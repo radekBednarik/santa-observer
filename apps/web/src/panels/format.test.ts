@@ -16,6 +16,20 @@ describe('formatCountdown', () => {
     expect(formatCountdown(ms)).toBe(text);
   });
 
+  it.each([
+    [24 * H, '1d 00:00:00'],
+    [24 * H - 1000, '23:59:59'],
+    [22 * 24 * H + 22 * H, '22d 22:00:00'],
+    [3 * 24 * H + 4 * H + 5 * M + 6_000, '3d 04:05:06'],
+  ])('shows days for countdowns of a day or more: %i ms as %s', (ms, text) => {
+    expect(formatCountdown(ms)).toBe(text);
+  });
+
+  it('handles countdowns of more than 300 days (e.g. on 1 January)', () => {
+    const fromNewYear = Date.parse('2026-12-24T10:00:00Z') - Date.parse('2026-01-01T00:00:00Z');
+    expect(formatCountdown(fromNewYear)).toBe('357d 10:00:00');
+  });
+
   it('never shows a negative countdown', () => {
     expect(formatCountdown(-5_000)).toBe('00:00:00');
     expect(formatCountdown(Number.NaN)).toBe('00:00:00');
