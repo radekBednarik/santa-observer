@@ -45,10 +45,18 @@ export function Main() {
     let disposed = false;
     // Show Santa only once server time is known (FR-006); a total failure falls back to the
     // device clock after the sync attempt completes.
+    // Show the "time not verified" notice once per untrusted period, so a dismissed notice does
+    // not come back on every resync (focus, visibility, interval).
+    let timeNoticeShown = false;
     const unsubscribe = timeSync.onSync(() => {
       const store = useAppStore.getState();
-      if (timeSync.clock.isTrusted) store.dismissNotice(TIME_NOTICE.id);
-      else store.pushNotice(TIME_NOTICE);
+      if (timeSync.clock.isTrusted) {
+        store.dismissNotice(TIME_NOTICE.id);
+        timeNoticeShown = false;
+      } else if (!timeNoticeShown) {
+        store.pushNotice(TIME_NOTICE);
+        timeNoticeShown = true;
+      }
       ticker.refresh();
     });
     timeSync.start();

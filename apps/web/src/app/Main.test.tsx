@@ -120,4 +120,25 @@ describe('Main time gating', () => {
     });
     expect(useAppStore.getState().notices.map((n) => n.id)).not.toContain('time');
   });
+
+  it('does not bring a dismissed time notice back on later untrusted syncs', async () => {
+    render(<Main />);
+    control.trusted = false;
+    await act(async () => {
+      control.resolveFirst();
+      await Promise.resolve();
+    });
+    const fire = () => {
+      act(() => {
+        for (const listener of control.syncListeners) listener();
+      });
+    };
+    fire();
+    act(() => {
+      useAppStore.getState().dismissNotice('time');
+    });
+    fire();
+    fire();
+    expect(useAppStore.getState().notices.map((n) => n.id)).not.toContain('time');
+  });
 });

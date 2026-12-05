@@ -18,3 +18,22 @@ test('shows a "time not verified" notice when /api/time fails', async ({ page })
   await expect(page.getByTestId('info-panel')).toBeVisible();
   expect(await page.evaluate(() => window.__SANTA_STATE__?.trusted)).toBe(false);
 });
+
+// Notices must not cover the follow button on tablet-width layouts.
+test('notices leave the follow button clickable at 768 px', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
+  await page.route('**/api/time', (route) => route.fulfill({ status: 503, body: '' }));
+  await page.clock.install({ time: Date.parse('2026-12-24T22:27:30.000Z') });
+  await page.goto('/');
+  await expect(page.getByTestId('notice-map')).toBeVisible();
+  await expect(page.getByTestId('notice-time')).toBeVisible();
+  const button = await page.getByTestId('follow-button').boundingBox();
+  if (!button) throw new Error('no follow button');
+  const topmost = await page.evaluate(
+    ({ x, y }) =>
+      document.elementFromPoint(x, y)?.closest('[data-testid]')?.getAttribute('data-testid'),
+    { x: button.x + button.width / 2, y: button.y + button.height / 2 },
+  );
+  expect(topmost).toBe('follow-button');
+});
