@@ -66,7 +66,8 @@ export function stopsCollection(route: Route): Stops {
 const colors = {
   upcoming: '#9fb4d8',
   next: '#ffffff',
-  nextRing: '#7ee0ff',
+  // Warm, unlike the cyan My location ring, so the two stay apart when they mark the same stop.
+  nextRing: '#ff8a5c',
   visited: '#ffd166',
   path: '#ffd166',
 };
@@ -159,7 +160,8 @@ export async function addJourneyLayers(
       type: 'circle',
       source: AREA_SOURCE,
       paint: {
-        'circle-radius': 10,
+        // Always outside the next-stop marker (radius 5 to 9 plus its 2 px ring).
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 9, 6, 14],
         'circle-color': 'rgba(0,0,0,0)',
         'circle-stroke-color': '#7ee0ff',
         'circle-stroke-width': 2.5,

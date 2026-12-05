@@ -63,6 +63,20 @@ describe('travelledFeature', () => {
     expect(tip).toEqual(marker.geometry.coordinates);
   });
 
+  it('keeps true latitudes on the globe', () => {
+    const line = travelledFeature(
+      [
+        [10, 90],
+        [10, 84],
+      ],
+      'globe',
+    );
+    expect(line.geometry.coordinates).toEqual([
+      [10, 90],
+      [10, 84],
+    ]);
+  });
+
   it('keeps unwrapped longitudes and clamps polar latitudes in mercator', () => {
     const line = travelledFeature(
       [

@@ -173,8 +173,8 @@ residual risk because the DB is data and the scanner binary is pinned.
   unwrapped (continuous beyond ±180) so MapLibre draws antimeridian crossings the short
   way.
 - **Poles**: the first leg leaves from lat 90, where bearing is degenerate. We special-case
-  it with the bearing at the pole defined toward `b.lon`, and test it. In 2D, latitudes are
-  clamped to ±85.05° for display only.
+  it with the bearing at the pole defined toward `b.lon`, and test it. In 2D, Santa's marker and
+  path are clamped to ±82° for display only (data-model.md "Path geometry").
 - **Alternatives considered**: hand-written spherical interpolation (fine, but Principle IV
   prefers existing code). `d3-geo` `geoInterpolate` (exact, but slower release cadence).
 

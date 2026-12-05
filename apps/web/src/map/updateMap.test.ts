@@ -134,3 +134,31 @@ describe('createMapUpdater', () => {
     expect(env.calls.visited).toHaveLength(route.stops.length);
   });
 });
+
+describe('next-stop mark across phases (T082)', () => {
+  it('marks stop 0 before departure, re-sends on invalidate, follows time backwards, clears at the end', () => {
+    const env = setup();
+    const before = departFromStopUtc(route, Y, 0) - 86_400_000;
+    env.frame(before);
+    expect(env.calls.next).toEqual([[0, true]]);
+    env.updater.invalidate();
+    env.frame(before + 1000);
+    expect(env.calls.next.at(-1)).toEqual([0, true]);
+    env.frame(mid); // forward jump
+    expect(env.calls.next.slice(-2)).toEqual([
+      [0, false],
+      [101, true],
+    ]);
+    env.frame(arrivalUtc(route, Y, 6) + 1); // backwards (preview restart)
+    expect(env.calls.next.slice(-2)).toEqual([
+      [101, false],
+      [7, true],
+    ]);
+    const last = route.stops.length - 1;
+    env.frame(departFromStopUtc(route, Y, last) + 1000); // flying home
+    expect(env.calls.next.at(-1)).toEqual([7, false]);
+    const sent = env.calls.next.length;
+    env.frame(departFromStopUtc(route, Y, last) + 2000);
+    expect(env.calls.next).toHaveLength(sent);
+  });
+});

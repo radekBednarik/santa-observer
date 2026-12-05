@@ -145,6 +145,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         follow.dispose();
         unbindStops();
         delete container.current?.dataset.journeyReady;
+        delete container.current?.dataset.nextStop;
       };
       ticker.refresh();
       // Signal (for tests and debugging) that layers, updater and follow are attached.
