@@ -212,11 +212,11 @@ path, next stop and gift count match `getJourneyState` (quickstart.md scenario B
 ### Tests for User Story 1 ⚠️
 
 - [ ] T038 [P] [US1] Write failing e2e scenario B in `apps/web/e2e/live-2d.spec.ts`: at `2026-12-24T22:30:00Z` the info panel shows the next stop, countdown, `stopsVisited/total` and gifts equal to `window.__SANTA_STATE__`; after advancing the clock past the next arrival, that stop shows as visited and gifts increase by its `gifts`; no CSP violation is logged in the browser console while the map loads
-- [ ] T039 [P] [US1] Write failing tests in `apps/web/src/panels/format.test.ts` for `formatCountdown` (`hh:mm:ss`, never negative), `formatGifts` (locale thousands separators) and `formatLocalTime` (a visitor-timezone arrival time from a UTC instant via `Intl`)
+- [X] T039 [P] [US1] Write failing tests in `apps/web/src/panels/format.test.ts` for `formatCountdown` (`hh:mm:ss`, never negative), `formatGifts` (locale thousands separators) and `formatLocalTime` (a visitor-timezone arrival time from a UTC instant via `Intl`)
 
 ### Implementation for User Story 1
 
-- [ ] T040 [P] [US1] Implement `apps/web/src/panels/format.ts` to pass T039
+- [X] T040 [P] [US1] Implement `apps/web/src/panels/format.ts` to pass T039
 - [ ] T041 [US1] Implement map sources and layers in `apps/web/src/map/layers.ts`:
   - `santa` single point with a sleigh icon from `apps/web/public/icons/`, using `icon-rotate` from `headingDeg`.
   - `travelled` line.
