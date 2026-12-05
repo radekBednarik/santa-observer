@@ -17,3 +17,4 @@ export {
   unwrapLongitudes,
   type LngLat,
 } from './geo/geo.ts';
+export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
