@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { arrivalUtc, departureUtc, parseRoute, returnUtc } from '@santa/core';
+import {
+  arrivalUtc,
+  departFromStopUtc,
+  departureUtc,
+  greatCircleDistanceKm,
+  parseRoute,
+  returnUtc,
+} from '@santa/core';
 
 // Read at runtime so a missing file fails the tests, not the type checker.
 const readJson = (name: string): unknown =>
@@ -47,5 +54,18 @@ describe('committed route.json', () => {
     const span = returnUtc(route, 2026) - departureUtc(route, 2026);
     expect(span).toBeLessThan(28 * 3_600_000);
     expect(span / 600).toBeLessThan(3 * 60_000);
+  });
+
+  it('never needs more than 50 km/s on any leg (engine continuity guarantee)', () => {
+    let from: { lat: number; lon: number } = route.home;
+    let leaves = departureUtc(route, 2026);
+    route.stops.forEach((stop, i) => {
+      const arrives = arrivalUtc(route, 2026, i);
+      expect(greatCircleDistanceKm(from, stop) / ((arrives - leaves) / 1000)).toBeLessThan(50);
+      from = stop;
+      leaves = departFromStopUtc(route, 2026, i);
+    });
+    const home = (returnUtc(route, 2026) - leaves) / 1000;
+    expect(greatCircleDistanceKm(from, route.home) / home).toBeLessThan(50);
   });
 });
