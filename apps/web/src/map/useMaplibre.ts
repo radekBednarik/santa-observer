@@ -21,10 +21,14 @@ export function useMaplibre(
     let cancelled = false;
     let map: MaplibreMap | undefined;
 
-    void import('maplibre-gl')
-      .then(({ Map }) => {
+    // maplibre-gl resolves its worker relative to its own module URL, which breaks once bundled
+    // (it would request /assets/maplibre-gl-worker.mjs, which is never emitted). Import the
+    // self-contained worker as an emitted asset and point MapLibre at it explicitly.
+    void Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')])
+      .then(([{ Map, setWorkerUrl }, { default: workerUrl }]) => {
         const element = container.current;
         if (cancelled || !element) return;
+        setWorkerUrl(workerUrl);
         map = new Map({
           container: element,
           style: buildStyle(config),

@@ -223,7 +223,7 @@ path, next stop and gift count match `getJourneyState` (quickstart.md scenario B
   - `stops` points with a `visited` property styled differently from upcoming stops (FR-007).
   - Latitudes clamped to ±85.05° for display in mercator only.
 - [ ] T042 [US1] Wire the ticker to the map in `apps/web/src/map/updateMap.ts`: update the `santa` source every frame, `travelled` on leg change and at most 4 times per second, and the `stops` visited flags on arrival (research.md R9)
-- [ ] T043 [P] [US1] Implement `apps/web/src/panels/InfoPanel.tsx` (FR-013): the current location or "In flight to <next stop>", next stop, countdown to next arrival, `stopsVisited` of total, and total gifts, rendered from the 1 Hz snapshot
+- [ ] T043 [P] [US1] Implement `apps/web/src/panels/InfoPanel.tsx` (FR-013), mounted both over the map and inside `apps/web/src/panels/StatusView.tsx` (no-WebGL view, constitution Principle II): the current location or "In flight to <next stop>", next stop, countdown to next arrival, `stopsVisited` of total, and total gifts, rendered from the 1 Hz snapshot
 - [ ] T044 [US1] Implement Follow Santa in `apps/web/src/map/follow.ts` and `apps/web/src/panels/FollowButton.tsx` (FR-012): when on, re-centre on Santa each frame; user-initiated pan, zoom or rotate (events with `originalEvent`) switches it off
 - [ ] T045 [US1] Implement `apps/web/src/panels/StopDetails.tsx` and stop click handling in `apps/web/src/map/layers.ts` (FR-014): name, country, arrival time in the visitor's own time zone, gifts, visited/upcoming
 - [ ] T046 [US1] Implement `apps/web/src/panels/Notices.tsx`: a non-blocking notice on map tile/style load errors (Santa, path and panel stay visible) and a "time not verified" notice when `isTrusted === false`
@@ -327,7 +327,7 @@ scenario F).
 
 - [ ] T063 [US4] Implement `searchStops`, `nearestStop` and `areaStatus` in `packages/santa-core/src/location/location.ts`
 - [ ] T064 [US4] Implement `apps/web/src/services/geolocation.ts` (on request only; coordinates are passed straight to `nearestStop` and discarded)
-- [ ] T065 [US4] Implement `apps/web/src/panels/MyLocation.tsx` (FR-026 to FR-029): a search box with suggestions, a "Use my location" button, a denial/timeout message, a one-time "Nearest stop: <name>, <N> km from you" after "Use my location" (component state only, never persisted), and the ETA in local time with live distance or "already visited at …". Persist only `areaStopId` via `apps/web/src/services/preferences.ts` and highlight the chosen stop in `apps/web/src/map/layers.ts`.
+- [ ] T065 [US4] Implement `apps/web/src/panels/MyLocation.tsx` (also mounted inside `StatusView.tsx`) (FR-026 to FR-029): a search box with suggestions, a "Use my location" button, a denial/timeout message, a one-time "Nearest stop: <name>, <N> km from you" after "Use my location" (component state only, never persisted), and the ETA in local time with live distance or "already visited at …". Persist only `areaStopId` via `apps/web/src/services/preferences.ts` and highlight the chosen stop in `apps/web/src/map/layers.ts`.
 
 **Checkpoint**: Personal ETA works with no personal data leaving the device.
 

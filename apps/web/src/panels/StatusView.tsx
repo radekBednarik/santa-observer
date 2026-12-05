@@ -16,7 +16,7 @@ export function StatusView() {
   const route = useAppStore((s) => s.route);
 
   return (
-    <section className="status-view" aria-live="polite">
+    <section className="status-view" aria-label="Santa's journey">
       <p className="notice" role="note">
         Your device can&apos;t display the map, so Santa&apos;s journey is shown as text.
       </p>

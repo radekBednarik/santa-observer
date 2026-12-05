@@ -13,6 +13,12 @@ export function MapView({ config }: { config: AppConfig }) {
   }, [failed]);
 
   return (
-    <div ref={container} className="map" data-testid="map" aria-label="Map of Santa's journey" />
+    <div
+      ref={container}
+      className="map"
+      data-testid="map"
+      role="region"
+      aria-label="Map of Santa's journey"
+    />
   );
 }
