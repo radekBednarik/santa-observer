@@ -1,9 +1,21 @@
-# Santa Observer web server (contracts/http-api.md). Plain HTTP on :8080; no admin API,
-# no automatic HTTPS, no access logs (no personal data is collected or stored).
+# Santa Observer web server (contracts/http-api.md). No admin API, no access logs (no personal
+# data is collected or stored).
+#
+# SITE_ADDRESS (default ":8080") selects the mode:
+# - ":8080": plain HTTP on port 8080 (no certificates).
+# - a hostname, e.g. "santa.example.com" or "santa.home.arpa": automatic HTTPS on port 8443
+#   (Let's Encrypt for public names, Caddy's internal CA for local names), with HTTP on 8080
+#   redirecting to it. Certificates are kept in /data (a volume).
+# The container runs as non-root without capabilities, so it listens on 8080/8443 and Compose
+# maps them to the host ports.
 {
 	admin off
-	auto_https off
 	persist_config off
+	http_port 8080
+	https_port 8443
+	# Local names use Caddy's internal CA; installing it into this container's trust store is
+	# pointless (and impossible read-only). Visitors' devices trust its root certificate instead.
+	skip_install_trust
 }
 
 (security_headers) {
@@ -16,7 +28,7 @@
 	}
 }
 
-:8080 {
+(app) {
 	encode zstd gzip
 
 	import security_headers
@@ -63,4 +75,13 @@
 		header Content-Type "text/plain; charset=utf-8"
 		respond "{err.status_code} {err.status_text}"
 	}
+}
+
+# The container health check, always plain HTTP whatever the mode.
+http://127.0.0.1:8080 {
+	import app
+}
+
+{$SITE_ADDRESS::8080} {
+	import app
 }

@@ -76,13 +76,30 @@ docker compose ps         # web should become "healthy"
 ```
 
 Open `http://<pi-address>:8080`. The container restarts automatically, runs read-only as a
-non-root user with all capabilities dropped, and keeps no data. To update a running deployment:
+non-root user with all capabilities dropped, and keeps no data (only HTTPS certificates, when
+HTTPS mode is on). To update a running deployment:
 `git pull && docker compose up -d --build`.
 
 "My location" can use the device's position only on a secure page: browsers offer geolocation
 over HTTPS (or on localhost) only. Over plain HTTP from another device, visitors can still search
-for their city. To offer "Use my location", put the Pi behind a TLS reverse proxy (for example
-Caddy or Traefik with a certificate for your hostname). Everything else works over plain HTTP.
+for their city. To offer "Use my location", switch the container to HTTPS mode in `.env`:
+
+```bash
+SITE_ADDRESS=santa.home.arpa   # the hostname visitors use
+WEB_PORT=80                    # HTTP, redirects to HTTPS
+HTTPS_PORT=443
+```
+
+- With a **public name** (DNS pointing at your network, ports 80 and 443 forwarded to the Pi),
+  Caddy gets a Let's Encrypt certificate automatically.
+- With a **local name** (`*.home.arpa`, `*.internal`, `*.localhost`), Caddy issues its own
+  certificate. Make the name resolve to the Pi (router DNS or hosts files), then copy its root
+  certificate with
+  `docker compose cp web:/data/caddy/pki/authorities/local/root.crt santa-root.crt` and trust
+  it on visitors' devices.
+
+Certificates are kept in the `caddy-data` volume, so restarts don't request new ones. Leave
+`SITE_ADDRESS` at `:8080` for plain HTTP.
 
 To build on a faster machine instead and copy the image across:
 
@@ -110,6 +127,8 @@ quotes or backslashes.
 | Variable          | Default                                                       | Purpose                                                                                 |
 | ----------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `WEB_PORT`        | `8080`                                                        | Host port for the app                                                                   |
+| `SITE_ADDRESS`    | `:8080`                                                       | `:8080` for plain HTTP, or a hostname for HTTPS mode (see above)                        |
+| `HTTPS_PORT`      | `8443`                                                        | Host port for HTTPS mode                                                                |
 | `TILES_URL`       | `https://tiles.openfreemap.org/planet`                        | TileJSON URL of OpenMapTiles-schema vector tiles                                        |
 | `GLYPHS_URL`      | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf` | Font glyphs for map labels                                                              |
 | `MAP_ATTRIBUTION` | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`          | Attribution shown on the map                                                            |

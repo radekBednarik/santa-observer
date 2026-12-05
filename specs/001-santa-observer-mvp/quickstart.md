@@ -115,7 +115,8 @@ below are still open.
 1. `docker compose up -d --build` on the Pi (or load the `pnpm build:arm64` image), then
    `docker compose ps` shows the service healthy.
 2. From another machine: `E2E_BASE_URL=http://<pi-address>:8080 pnpm e2e`. The
-   browser-location test needs HTTPS when the Pi is not on localhost.
+   browser-location test needs HTTPS when the Pi is not on localhost: enable HTTPS mode
+   (`SITE_ADDRESS`, see README) and use `E2E_BASE_URL=https://<hostname>`.
 3. From another machine: `pnpm loadtest -- --url http://<pi-address>:8080`, with `docker stats`
    on the Pi staying under 1 GB.
 4. The manual checks in section 4 on real devices: frame rate on a laptop (about 60 fps) and a
