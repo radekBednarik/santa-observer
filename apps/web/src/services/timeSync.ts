@@ -31,7 +31,7 @@ export interface TimeSync {
 const WAKE_EVENTS = ['pageshow', 'focus', 'online'] as const;
 
 async function fetchServerTime(fetchImpl: NonNullable<TimeSyncOptions['fetchImpl']>) {
-  const response = await fetchImpl('/api/time', { cache: 'no-store' });
+  const response = await fetchImpl(`${import.meta.env.BASE_URL}api/time`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`/api/time: HTTP ${String(response.status)}`);
   const body = (await response.json()) as { serverTimeMs?: unknown };
   if (typeof body.serverTimeMs !== 'number') throw new Error('/api/time: invalid body');

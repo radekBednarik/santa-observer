@@ -1,4 +1,4 @@
-// Runtime map configuration from GET /config.json (contracts/http-api.md). Never throws.
+// Runtime map configuration from GET <BASE_PATH>/config.json (contracts/http-api.md). Never throws.
 export interface AppConfig {
   tilesUrl: string;
   glyphsUrl: string;
@@ -21,7 +21,7 @@ export async function loadConfig(
 ): Promise<AppConfig> {
   let raw: unknown;
   try {
-    const response = await fetchImpl('/config.json');
+    const response = await fetchImpl(`${import.meta.env.BASE_URL}config.json`);
     if (!response.ok) return DEFAULT_CONFIG;
     raw = await response.json();
   } catch {

@@ -145,6 +145,13 @@ describe('addJourneyLayers', () => {
     expect([...env.images]).toEqual(['sleigh']);
   });
 
+  it('loads the sleigh icon under the base path', async () => {
+    const env = fakeMap();
+    const loadIcon = vi.fn(icon);
+    await addJourneyLayers(env.map, route, loadIcon);
+    expect(loadIcon).toHaveBeenCalledWith('/test-base/icons/sleigh.svg');
+  });
+
   it('adds sources and layers before the icon loads, and survives an icon failure', async () => {
     const env = fakeMap();
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);

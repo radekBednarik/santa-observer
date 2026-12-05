@@ -17,6 +17,15 @@ describe('loadConfig', () => {
     await expect(loadConfig(respond(JSON.stringify(config)))).resolves.toEqual(config);
   });
 
+  it('fetches config.json under the base path', async () => {
+    const urls: string[] = [];
+    await loadConfig((url) => {
+      urls.push(url);
+      return Promise.resolve(new Response('{}'));
+    });
+    expect(urls).toEqual(['/test-base/config.json']);
+  });
+
   it('falls back to defaults field by field for a partial config', async () => {
     const result = await loadConfig(respond(JSON.stringify({ tilesUrl: 'https://t.example/x' })));
     expect(result).toEqual({ ...DEFAULT_CONFIG, tilesUrl: 'https://t.example/x' });
