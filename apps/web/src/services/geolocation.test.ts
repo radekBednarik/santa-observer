@@ -110,4 +110,31 @@ describe('createGeolocation', () => {
     expect(stored).not.toContain(String(visitor.latitude));
     expect(stored).not.toContain(String(visitor.longitude));
   });
+
+  it('resolves unavailable when getCurrentPosition throws (e.g. permissions policy)', async () => {
+    const geolocation = {
+      getCurrentPosition: () => {
+        throw new Error('blocked');
+      },
+    } as unknown as Geolocation;
+    await expect(createGeolocation({ route, geolocation }).requestArea()).resolves.toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+
+  it('gives up with a timeout if the browser never answers (ignored prompt)', async () => {
+    vi.useFakeTimers();
+    let late: Success | undefined;
+    const geolocation = {
+      getCurrentPosition: (ok: Success) => {
+        late = ok;
+      },
+    } as unknown as Geolocation;
+    const pending = createGeolocation({ route, geolocation, requestTimeoutMs: 1000 }).requestArea();
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(pending).resolves.toEqual({ ok: false, reason: 'timeout' });
+    late?.({ coords: visitor }); // a late answer is ignored
+    vi.useRealTimers();
+  });
 });
