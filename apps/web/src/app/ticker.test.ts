@@ -12,7 +12,10 @@ import { createTicker, type SantaDebugState } from './ticker.ts';
 
 const route = parseRoute(
   JSON.parse(
-    readFileSync(join(process.cwd(), '../../packages/route-data/data/route.json'), 'utf8'),
+    readFileSync(
+      join(import.meta.dirname, '../../../../packages/route-data/data/route.json'),
+      'utf8',
+    ),
   ),
 );
 const T0 = departureUtc(route, 2026) + 3_600_000;

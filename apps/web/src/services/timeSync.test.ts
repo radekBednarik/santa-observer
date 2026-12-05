@@ -101,6 +101,85 @@ describe('createTimeSync', () => {
     env.sync.stop();
   });
 
+  it('ignores normal frames over a long time (no drift-triggered resyncs)', async () => {
+    const env = setup();
+    env.sync.start();
+    await flush();
+    const calls = env.fetchImpl.mock.calls.length;
+    for (let i = 0; i < 500; i++) {
+      env.advance(16, 15); // device runs 1 ms/frame faster: 500 ms total, below the threshold
+      env.sync.tick();
+    }
+    await flush();
+    expect(env.fetchImpl.mock.calls.length).toBe(calls);
+    env.sync.stop();
+  });
+
+  it('resyncs only when the per-tick gap exceeds 2000 ms', async () => {
+    const env = setup();
+    env.sync.start();
+    await flush();
+    const calls = env.fetchImpl.mock.calls.length;
+    env.advance(2016, 16); // exactly 2000 ms ahead: no resync
+    env.sync.tick();
+    await flush();
+    expect(env.fetchImpl.mock.calls.length).toBe(calls);
+    env.advance(2017, 16); // 2001 ms ahead: resync
+    env.sync.tick();
+    await flush();
+    expect(env.fetchImpl.mock.calls.length).toBeGreaterThan(calls);
+    env.sync.stop();
+  });
+
+  it('does nothing on tick() before start() or after stop()', async () => {
+    const env = setup();
+    env.advance(60 * 60_000, 0);
+    env.sync.tick();
+    await flush();
+    expect(env.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('registers one interval and one listener per event even if started twice', async () => {
+    vi.useFakeTimers();
+    const env = setup();
+    env.sync.start();
+    env.sync.start();
+    await vi.advanceTimersByTimeAsync(0);
+    const afterStart = env.fetchImpl.mock.calls.length;
+    env.windowTarget.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(env.fetchImpl.mock.calls.length - afterStart).toBe(3); // one sync = 3 samples
+    const afterFocus = env.fetchImpl.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(env.fetchImpl.mock.calls.length - afterFocus).toBe(3);
+    env.sync.stop();
+  });
+
+  it('clears the interval and the visibility listener on stop()', async () => {
+    vi.useFakeTimers();
+    const env = setup();
+    env.sync.start();
+    await vi.advanceTimersByTimeAsync(0);
+    env.sync.stop();
+    const calls = env.fetchImpl.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    env.documentTarget.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(env.fetchImpl.mock.calls.length).toBe(calls);
+  });
+
+  it('warns once a sync finishes untrusted', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const env = setup();
+    env.fetchImpl.mockImplementation(() => Promise.resolve(new Response('<html>')));
+    env.sync.start();
+    await flush();
+    await flush();
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/time sync failed/i));
+    env.sync.stop();
+    warn.mockRestore();
+  });
+
   it('stops listening after stop()', async () => {
     const env = setup();
     env.sync.start();

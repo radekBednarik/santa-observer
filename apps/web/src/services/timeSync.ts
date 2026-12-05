@@ -54,7 +54,10 @@ export function createTimeSync(options: TimeSyncOptions = {}): TimeSync {
   let lastMono = monotonicNow();
 
   const sync = () => {
-    void clock.sync();
+    void clock.sync().then(() => {
+      // Operator diagnostic: a misconfigured /api/time leaves the clock silently untrusted.
+      if (!clock.isTrusted) console.warn('Time sync failed: using the device clock (/api/time).');
+    });
   };
   const onVisibility = () => {
     if (documentTarget.visibilityState !== 'hidden') sync();
@@ -78,6 +81,7 @@ export function createTimeSync(options: TimeSyncOptions = {}): TimeSync {
       for (const type of WAKE_EVENTS) windowTarget.removeEventListener(type, sync);
     },
     tick() {
+      if (timer === undefined) return;
       const device = deviceNow();
       const mono = monotonicNow();
       // The device clock is only a trigger here, never a time source.

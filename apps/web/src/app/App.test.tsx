@@ -6,7 +6,7 @@ import { App } from './App.tsx';
 import { initialAppState, useAppStore } from './store.ts';
 
 const routeJson = readFileSync(
-  join(process.cwd(), '../../packages/route-data/data/route.json'),
+  join(import.meta.dirname, '../../../../packages/route-data/data/route.json'),
   'utf8',
 );
 

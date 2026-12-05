@@ -11,9 +11,8 @@ const respond =
 
 describe('loadAppRoute', () => {
   it('returns the parsed route', async () => {
-    // Vite rewrites `new URL(..., import.meta.url)` into asset URLs, so resolve from the
-    // package directory (Vitest's working directory) instead.
-    const file = join(process.cwd(), '../../packages/route-data/data/route.json');
+    // Vite rewrites `new URL(..., import.meta.url)` into asset URLs; resolve the path instead.
+    const file = join(import.meta.dirname, '../../../../packages/route-data/data/route.json');
     const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const result = await loadAppRoute(respond(raw));
     expect(result.ok).toBe(true);

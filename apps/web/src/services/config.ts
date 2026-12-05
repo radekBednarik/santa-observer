@@ -6,11 +6,11 @@ export interface AppConfig {
 }
 
 /** Must match docker/web/Dockerfile, compose.yaml and the Vite dev plugin. */
-export const DEFAULT_CONFIG: AppConfig = {
+export const DEFAULT_CONFIG: Readonly<AppConfig> = Object.freeze({
   tilesUrl: 'https://tiles.openfreemap.org/planet',
   glyphsUrl: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   attribution: 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap',
-};
+});
 
 const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '';
