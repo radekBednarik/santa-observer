@@ -60,6 +60,12 @@ describe('StopDetails', () => {
     expect(useAppStore.getState().selectedStopIndex).toBeNull();
   });
 
+  it('closes on Escape', () => {
+    show(10);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useAppStore.getState().selectedStopIndex).toBeNull();
+  });
+
   it('renders nothing when no stop is selected', () => {
     useAppStore.setState({ route, snapshot: getJourneyState(route, Y, now), snapshotNowUtc: now });
     const { container } = render(<StopDetails />);

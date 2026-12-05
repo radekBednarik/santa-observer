@@ -168,33 +168,67 @@ export async function addJourneyLayers(
 export const geojsonSource = (map: MaplibreMap, id: string) => map.getSource<GeoJSONSource>(id);
 
 export interface StopClickMap {
-  on(type: string, layer: string, listener: (event: StopClickEvent) => void): unknown;
-  off(type: string, layer: string, listener: (event: StopClickEvent) => void): unknown;
+  on(type: 'click' | 'mousemove', listener: (event: StopClickEvent) => void): unknown;
+  off(type: 'click' | 'mousemove', listener: (event: StopClickEvent) => void): unknown;
+  queryRenderedFeatures(
+    box: [[number, number], [number, number]],
+    options: { layers: string[] },
+  ): { properties: Record<string, unknown>; geometry: unknown }[];
+  project(lngLat: [number, number]): { x: number; y: number };
   getCanvas(): { style: { cursor: string } };
 }
 
 interface StopClickEvent {
-  features?: { properties: Record<string, unknown> }[];
+  point: { x: number; y: number };
 }
 
-/** Select a stop when its circle is clicked (FR-014); pointer cursor on hover. */
-export function bindStopClicks(map: StopClickMap, onSelect: (index: number) => void): () => void {
+/** Pixels around the pointer that count as hitting a stop (stops are only a few px wide). */
+export const STOP_HIT_RADIUS = 12;
+
+/** The stop nearest to `point` within STOP_HIT_RADIUS, or null. */
+function nearestStop(map: StopClickMap, point: { x: number; y: number }): number | null {
+  const r = STOP_HIT_RADIUS;
+  const features = map.queryRenderedFeatures(
+    [
+      [point.x - r, point.y - r],
+      [point.x + r, point.y + r],
+    ],
+    { layers: [STOPS_LAYER] },
+  );
+  let best: number | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const feature of features) {
+    const index = feature.properties.index;
+    const geometry = feature.geometry as { type?: string; coordinates?: unknown };
+    if (typeof index !== 'number' || geometry.type !== 'Point') continue;
+    const projected = map.project(geometry.coordinates as [number, number]);
+    const distance = Math.hypot(projected.x - point.x, projected.y - point.y);
+    if (distance <= r && distance < bestDistance) {
+      best = index;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/**
+ * Select the stop nearest to a click/tap (FR-014), with a generous hit radius for touch; a click
+ * away from any stop deselects. Pointer cursor while hovering near a stop.
+ */
+export function bindStopClicks(
+  map: StopClickMap,
+  onSelect: (index: number | null) => void,
+): () => void {
   const onClick = (event: StopClickEvent) => {
-    const index = event.features?.[0]?.properties.index;
-    if (typeof index === 'number') onSelect(index);
+    onSelect(nearestStop(map, event.point));
   };
-  const onEnter = () => {
-    map.getCanvas().style.cursor = 'pointer';
+  const onMove = (event: StopClickEvent) => {
+    map.getCanvas().style.cursor = nearestStop(map, event.point) === null ? '' : 'pointer';
   };
-  const onLeave = () => {
-    map.getCanvas().style.cursor = '';
-  };
-  map.on('click', STOPS_LAYER, onClick);
-  map.on('mouseenter', STOPS_LAYER, onEnter);
-  map.on('mouseleave', STOPS_LAYER, onLeave);
+  map.on('click', onClick);
+  map.on('mousemove', onMove);
   return () => {
-    map.off('click', STOPS_LAYER, onClick);
-    map.off('mouseenter', STOPS_LAYER, onEnter);
-    map.off('mouseleave', STOPS_LAYER, onLeave);
+    map.off('click', onClick);
+    map.off('mousemove', onMove);
   };
 }

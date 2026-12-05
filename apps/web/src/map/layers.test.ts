@@ -135,7 +135,12 @@ describe('addJourneyLayers', () => {
 });
 
 describe('bindStopClicks', () => {
-  type Handler = (e: { features?: { properties: Record<string, unknown> }[] }) => void;
+  type Handler = (e: { point: { x: number; y: number } }) => void;
+  // Two stops rendered at known pixels: #7 at (100,100) and #8 at (108,100).
+  const rendered = [
+    { index: 7, at: { x: 100, y: 100 } },
+    { index: 8, at: { x: 108, y: 100 } },
+  ];
   function clickMap() {
     const handlers = new Map<string, Handler>();
     const canvas = { style: { cursor: '' } };
@@ -143,32 +148,50 @@ describe('bindStopClicks', () => {
       canvas,
       handlers,
       map: {
-        on: (type: string, _layer: string, h: Handler) => handlers.set(type, h),
+        on: (type: string, h: Handler) => handlers.set(type, h),
         off: (type: string) => handlers.delete(type),
+        queryRenderedFeatures: (box: [[number, number], [number, number]]) =>
+          rendered
+            .filter(
+              ({ at }) =>
+                at.x >= box[0][0] && at.x <= box[1][0] && at.y >= box[0][1] && at.y <= box[1][1],
+            )
+            .map(({ index, at }) => ({
+              properties: { index },
+              geometry: { type: 'Point', coordinates: [at.x, at.y] },
+            })),
+        project: ([x, y]: [number, number]) => ({ x, y }),
         getCanvas: () => canvas,
       },
     };
   }
 
-  it('selects the clicked stop by its index and shows a pointer on hover', () => {
-    const env = clickMap();
-    const onSelect = vi.fn();
-    const unbind = bindStopClicks(env.map, onSelect);
-    env.handlers.get('click')?.({ features: [{ properties: { index: 7, name: 'Prague' } }] });
-    expect(onSelect).toHaveBeenCalledWith(7);
-    env.handlers.get('mouseenter')?.({});
-    expect(env.canvas.style.cursor).toBe('pointer');
-    env.handlers.get('mouseleave')?.({});
-    expect(env.canvas.style.cursor).toBe('');
-    unbind();
-    expect(env.handlers.size).toBe(0);
-  });
-
-  it('ignores clicks without a stop feature', () => {
+  it('selects the nearest stop within the touch hit radius', () => {
     const env = clickMap();
     const onSelect = vi.fn();
     bindStopClicks(env.map, onSelect);
-    env.handlers.get('click')?.({ features: [] });
-    expect(onSelect).not.toHaveBeenCalled();
+    env.handlers.get('click')?.({ point: { x: 106, y: 109 } }); // 2.8 px from #8, 10.8 from #7
+    expect(onSelect).toHaveBeenLastCalledWith(8);
+    env.handlers.get('click')?.({ point: { x: 92, y: 100 } }); // 8 px left of #7
+    expect(onSelect).toHaveBeenLastCalledWith(7);
+  });
+
+  it('deselects when clicking away from any stop', () => {
+    const env = clickMap();
+    const onSelect = vi.fn();
+    bindStopClicks(env.map, onSelect);
+    env.handlers.get('click')?.({ point: { x: 300, y: 300 } });
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
+  it('shows a pointer near a stop and unbinds cleanly', () => {
+    const env = clickMap();
+    const unbind = bindStopClicks(env.map, vi.fn());
+    env.handlers.get('mousemove')?.({ point: { x: 101, y: 103 } });
+    expect(env.canvas.style.cursor).toBe('pointer');
+    env.handlers.get('mousemove')?.({ point: { x: 400, y: 400 } });
+    expect(env.canvas.style.cursor).toBe('');
+    unbind();
+    expect(env.handlers.size).toBe(0);
   });
 });

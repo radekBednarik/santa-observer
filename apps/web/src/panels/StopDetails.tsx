@@ -1,4 +1,5 @@
 // Details of the stop selected on the map (FR-014).
+import { useEffect } from 'react';
 import { arrivalUtc, seasonYear } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { formatGifts, formatLocalTime } from './format.ts';
@@ -8,6 +9,19 @@ export function StopDetails() {
   const route = useAppStore((s) => s.route);
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
+
+  // Escape closes the card.
+  useEffect(() => {
+    if (index === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') useAppStore.getState().selectStop(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [index]);
+
   if (index === null || !route || !snapshot || nowUtc === null) return null;
   const stop = route.stops[index];
   if (!stop) return null;
