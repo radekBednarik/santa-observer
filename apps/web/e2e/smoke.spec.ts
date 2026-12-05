@@ -63,6 +63,15 @@ test('shows Santa at the expected position and gift count in 2D and in 3D', asyn
 
   const injected = Date.parse('2026-12-24T22:27:30.000Z');
   const expectMatchesRoute = async () => {
+    // The first state appears only after the first time sync (FR-006), and after a view switch
+    // the marker must be drawn again; wait (bounded) for both, then read them together.
+    await page
+      .waitForFunction(
+        () => window.__SANTA_STATE__ !== undefined && window.__SANTA_RENDERED__ !== undefined,
+        null,
+        { timeout: 5000 },
+      )
+      .catch(() => undefined); // the checks below then fail with a clear message
     // State and drawn marker read together, in one evaluation.
     const { shown, drawn, pageNow } = await page.evaluate(() => ({
       shown: window.__SANTA_STATE__,
@@ -73,7 +82,8 @@ test('shows Santa at the expected position and gift count in 2D and in 3D', asyn
     if (!drawn) throw new Error('Santa was not drawn in this view');
     // The app runs on the injected time: not before it, and not ahead of the page's own clock.
     expect(shown.nowUtc).toBeGreaterThanOrEqual(injected);
-    expect(shown.nowUtc).toBeLessThanOrEqual(pageNow + 1000);
+    // (Slack for the time sync's round trip, which runs in real time.)
+    expect(shown.nowUtc).toBeLessThanOrEqual(pageNow + 5000);
     const expected = getJourneyState(route, 2026, shown.nowUtc);
     expect(shown.phase).toBe(expected.phase);
     expect(greatCircleDistanceKm(shown.position, expected.position)).toBeLessThan(1);
@@ -98,7 +108,8 @@ test('shows Santa at the expected position and gift count in 2D and in 3D', asyn
   await expectMatchesRoute();
   await page.getByTestId('view-3d').click();
   await expect(map).toHaveAttribute('data-view', '3d');
-  // Forget what 2D drew, then run a few frames: the globe must draw Santa itself.
+  // Forget what 2D drew, then run a few frames: the globe must draw Santa itself (this, not the
+  // distance bound, is what proves the 3D view draws him).
   await page.evaluate(() => {
     delete window.__SANTA_RENDERED__;
   });
