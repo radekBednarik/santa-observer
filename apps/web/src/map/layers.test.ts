@@ -1,8 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
-import { MERCATOR_MAX_LAT, santaFeature, stopsCollection, travelledFeature } from './layers.ts';
+import {
+  addJourneyLayers,
+  MERCATOR_MAX_LAT,
+  santaFeature,
+  stopsCollection,
+  travelledFeature,
+  type JourneyLayerMap,
+} from './layers.ts';
 
 const route = parseRoute(
   JSON.parse(
@@ -65,5 +72,63 @@ describe('stopsCollection', () => {
     expect(third.id).toBe(2);
     expect(third.properties).toEqual({ index: 2, name: route.stops[2]!.name });
     expect(third.geometry.coordinates).toEqual([route.stops[2]!.lon, route.stops[2]!.lat]);
+  });
+});
+
+function fakeMap() {
+  const sources = new Set<string>();
+  const layers = new Set<string>();
+  const images = new Set<string>();
+  const map = {
+    getSource: (id: string) => (sources.has(id) ? {} : undefined),
+    addSource: (id: string) => {
+      if (sources.has(id)) throw new Error(`Source "${id}" already exists`);
+      sources.add(id);
+    },
+    getLayer: (id: string) => (layers.has(id) ? {} : undefined),
+    addLayer: (layer: { id: string }) => {
+      if (layers.has(layer.id)) throw new Error(`Layer "${layer.id}" already exists`);
+      layers.add(layer.id);
+    },
+    hasImage: (id: string) => images.has(id),
+    addImage: (id: string) => {
+      images.add(id);
+    },
+  } as unknown as JourneyLayerMap;
+  return { map, sources, layers, images };
+}
+
+const icon = () => Promise.resolve({} as HTMLImageElement);
+
+describe('addJourneyLayers', () => {
+  it('can run twice (StrictMode, style reload) without throwing', async () => {
+    const env = fakeMap();
+    await Promise.all([
+      addJourneyLayers(env.map, route, icon),
+      addJourneyLayers(env.map, route, icon),
+    ]);
+    await addJourneyLayers(env.map, route, icon);
+    expect([...env.sources].sort()).toEqual(['santa', 'stops', 'travelled']);
+    expect([...env.layers]).toEqual(['travelled', 'stops', 'santa']);
+    expect([...env.images]).toEqual(['sleigh']);
+  });
+
+  it('adds sources and layers before the icon loads, and survives an icon failure', async () => {
+    const env = fakeMap();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let reject: (e: Error) => void = () => undefined;
+    const pending = addJourneyLayers(
+      env.map,
+      route,
+      () =>
+        new Promise<HTMLImageElement>((_, r) => {
+          reject = r;
+        }),
+    );
+    expect(env.layers.size).toBe(3);
+    reject(new Error('decode failed'));
+    await expect(pending).resolves.toBeUndefined();
+    expect(env.images.size).toBe(0);
+    error.mockRestore();
   });
 });

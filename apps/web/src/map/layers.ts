@@ -1,6 +1,6 @@
 // Journey layers on the single MapLibre map (FR-007). GeoJSON builders are pure and tested; the
 // add* function only registers sources and layers.
-import type { GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl';
+import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl';
 import type { JourneyState, LngLat, Route } from '@santa/core';
 
 export const SANTA_SOURCE = 'santa';
@@ -62,60 +62,107 @@ const colors = {
   path: '#ffd166',
 };
 
-async function loadSleighIcon(map: MaplibreMap): Promise<void> {
-  if (map.hasImage(SLEIGH_ICON)) return;
+/** Load an image element, preferring decode() but falling back to onload (Safari SVG quirk). */
+async function loadImage(src: string): Promise<HTMLImageElement> {
   const image = new Image(64, 64);
-  image.src = '/icons/sleigh.svg';
-  await image.decode();
-  if (!map.hasImage(SLEIGH_ICON)) map.addImage(SLEIGH_ICON, image, { pixelRatio: 2 });
+  const loaded = new Promise<void>((resolve, reject) => {
+    image.onload = () => {
+      resolve();
+    };
+    image.onerror = () => {
+      reject(new Error(`Could not load ${src}`));
+    };
+  });
+  image.src = src;
+  try {
+    await image.decode();
+  } catch {
+    await loaded;
+  }
+  return image;
 }
 
-/** Register journey sources and layers. Call after the style has loaded. */
-export async function addJourneyLayers(map: MaplibreMap, route: Route): Promise<void> {
-  await loadSleighIcon(map);
+export type JourneyLayerMap = Pick<
+  MaplibreMap,
+  'getSource' | 'addSource' | 'getLayer' | 'addLayer' | 'hasImage' | 'addImage'
+>;
+
+/**
+ * Register journey sources and layers. Idempotent and synchronous up to the icon, so React
+ * StrictMode double effects or a style reload cannot fail with "source already exists"; the
+ * sleigh icon loads last and its failure only hides the sleigh, not the path or stops.
+ */
+export async function addJourneyLayers(
+  map: JourneyLayerMap,
+  route: Route,
+  loadIcon: (src: string) => Promise<HTMLImageElement> = loadImage,
+): Promise<void> {
   const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+  const visited: ExpressionSpecification = ['boolean', ['feature-state', 'visited'], false];
 
-  map.addSource(STOPS_SOURCE, { type: 'geojson', data: stopsCollection(route) });
-  map.addSource(TRAVELLED_SOURCE, { type: 'geojson', data: empty });
-  map.addSource(SANTA_SOURCE, { type: 'geojson', data: empty });
+  if (!map.getSource(STOPS_SOURCE)) {
+    map.addSource(STOPS_SOURCE, { type: 'geojson', data: stopsCollection(route) });
+  }
+  if (!map.getSource(TRAVELLED_SOURCE)) {
+    map.addSource(TRAVELLED_SOURCE, { type: 'geojson', data: empty });
+  }
+  if (!map.getSource(SANTA_SOURCE)) map.addSource(SANTA_SOURCE, { type: 'geojson', data: empty });
 
-  map.addLayer({
-    id: 'travelled',
-    type: 'line',
-    source: TRAVELLED_SOURCE,
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': colors.path, 'line-width': 2, 'line-opacity': 0.85 },
-  });
-  map.addLayer({
-    id: STOPS_LAYER,
-    type: 'circle',
-    source: STOPS_SOURCE,
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 6, 5],
-      'circle-color': [
-        'case',
-        ['boolean', ['feature-state', 'visited'], false],
-        colors.visited,
-        colors.upcoming,
-      ],
-      'circle-opacity': ['case', ['boolean', ['feature-state', 'visited'], false], 0.95, 0.6],
-      'circle-stroke-color': '#06122b',
-      'circle-stroke-width': 0.5,
-    },
-  });
-  map.addLayer({
-    id: 'santa',
-    type: 'symbol',
-    source: SANTA_SOURCE,
-    layout: {
-      'icon-image': SLEIGH_ICON,
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.8, 6, 1.2],
-      'icon-rotate': ['get', 'heading'],
-      'icon-rotation-alignment': 'map',
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-    },
-  });
+  if (!map.getLayer('travelled')) {
+    map.addLayer({
+      id: 'travelled',
+      type: 'line',
+      source: TRAVELLED_SOURCE,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': colors.path, 'line-width': 2, 'line-opacity': 0.85 },
+    });
+  }
+  if (!map.getLayer(STOPS_LAYER)) {
+    map.addLayer({
+      id: STOPS_LAYER,
+      type: 'circle',
+      source: STOPS_SOURCE,
+      paint: {
+        // Visited stops are larger as well as gold, so the difference is not colour-only.
+        'circle-radius': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          1,
+          ['case', visited, 3.5, 2.5],
+          6,
+          ['case', visited, 7, 5],
+        ],
+        'circle-color': ['case', visited, colors.visited, colors.upcoming],
+        'circle-opacity': ['case', visited, 0.95, 0.6],
+        'circle-stroke-color': '#06122b',
+        'circle-stroke-width': 0.5,
+      },
+    });
+  }
+  if (!map.getLayer('santa')) {
+    map.addLayer({
+      id: 'santa',
+      type: 'symbol',
+      source: SANTA_SOURCE,
+      layout: {
+        'icon-image': SLEIGH_ICON,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.8, 6, 1.2],
+        'icon-rotate': ['get', 'heading'],
+        'icon-rotation-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    });
+  }
+
+  if (map.hasImage(SLEIGH_ICON)) return;
+  try {
+    const image = await loadIcon('/icons/sleigh.svg');
+    if (!map.hasImage(SLEIGH_ICON)) map.addImage(SLEIGH_ICON, image, { pixelRatio: 2 });
+  } catch (error) {
+    console.error('Sleigh icon could not be loaded:', error);
+  }
 }
 
 export const geojsonSource = (map: MaplibreMap, id: string) => map.getSource<GeoJSONSource>(id);
