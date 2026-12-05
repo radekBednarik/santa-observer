@@ -79,7 +79,8 @@ export const useAppStore = create<AppState>()((set) => ({
     set({ areaStopIndex });
   },
   setWebgl2Supported: (webgl2Supported) => {
-    set({ webgl2Supported });
+    // data-model.md: the view is forced to 2D when 3D cannot be shown.
+    set(webgl2Supported ? { webgl2Supported } : { webgl2Supported, view: '2d' });
   },
   setSnapshot: (snapshot) => {
     set({ snapshot });

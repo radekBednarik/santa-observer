@@ -21,12 +21,17 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([loadConfig(), loadAppRoute()]).then(([config, result]) => {
-      if (cancelled) return;
-      const store = useAppStore.getState();
-      if (result.ok) store.ready(result.route, config);
-      else store.fail(result.reason);
-    });
+    Promise.all([loadConfig(), loadAppRoute()])
+      .then(([config, result]) => {
+        if (cancelled) return;
+        const store = useAppStore.getState();
+        if (result.ok) store.ready(result.route, config);
+        else store.fail(result.reason);
+      })
+      .catch((error: unknown) => {
+        console.error('Startup failed:', error);
+        if (!cancelled) useAppStore.getState().fail('unavailable');
+      });
     return () => {
       cancelled = true;
     };
@@ -35,7 +40,7 @@ export function App() {
   if (status === 'loading') {
     return (
       <main className="screen" aria-busy="true">
-        <p>Getting Santa&apos;s sleigh ready…</p>
+        <p role="status">Getting Santa&apos;s sleigh ready…</p>
       </main>
     );
   }
@@ -43,9 +48,11 @@ export function App() {
   if (status === 'error') {
     const message = ERROR_MESSAGES[loadError ?? 'unavailable'];
     return (
-      <main className="screen" role="alert">
-        <h1>{message.title}</h1>
-        <p>{message.body}</p>
+      <main className="screen">
+        <div role="alert">
+          <h1>{message.title}</h1>
+          <p>{message.body}</p>
+        </div>
         <button
           type="button"
           onClick={() => {
