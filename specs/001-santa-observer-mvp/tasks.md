@@ -163,7 +163,7 @@ production container. Every user story depends on these.
 
 ### Serving & runtime config
 
-- [ ] T027 [P] Create `docker/web/Caddyfile` per contracts/http-api.md:
+- [X] T027 [P] Create `docker/web/Caddyfile` per contracts/http-api.md:
   - Listen on `:8080`.
   - `GET /api/time` responds `{"serverTimeMs": {time.now.unix_ms}}` with `Cache-Control: no-store`.
   - `GET /config.json` is built from `{env.TILES_URL}`, `{env.GLYPHS_URL}`, `{env.MAP_ATTRIBUTION}` with `Cache-Control: no-cache`.
@@ -171,10 +171,10 @@ production container. Every user story depends on these.
   - SPA fallback to `index.html`, with immutable caching for hashed assets.
   - CSP exactly as in contracts/http-api.md: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' {env.MAP_CONNECT_SRC}; font-src 'self'; frame-ancestors 'none'; base-uri 'self'`.
   - Other headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: geolocation=(self)`.
-- [ ] T028 [P] Create `docker/web/Dockerfile`:
+- [X] T028 [P] Create `docker/web/Dockerfile`:
   - Build stage `node:26-alpine` with `corepack enable`, `pnpm install --frozen-lockfile` and `pnpm --filter @santa/web build`.
   - Runtime stage `caddy:2-alpine` at Caddy `>=2.11.8` (research.md R5), with `USER 10001`, writable `/data` and `/config`, `EXPOSE 8080`, and a `HEALTHCHECK` using `wget -qO- http://127.0.0.1:8080/healthz`.
-- [ ] T029 Create `compose.yaml` (single `web` service built from `docker/web/Dockerfile`, port `${WEB_PORT:-8080}:8080`, env `TILES_URL`, `GLYPHS_URL`, `MAP_ATTRIBUTION`, `MAP_CONNECT_SRC` with OpenFreeMap defaults, `restart: unless-stopped`, `read_only: true` with tmpfs where needed, healthcheck) and `.env.example`. Verify `docker compose up -d --build`, `curl localhost:8080/healthz`, `/api/time`, `/config.json` and a `docker buildx build --platform linux/arm64` succeed.
+- [X] T029 Create `compose.yaml` (single `web` service built from `docker/web/Dockerfile`, port `${WEB_PORT:-8080}:8080`, env `TILES_URL`, `GLYPHS_URL`, `MAP_ATTRIBUTION`, `MAP_CONNECT_SRC` with OpenFreeMap defaults, `restart: unless-stopped`, `read_only: true` with tmpfs where needed, healthcheck) and `.env.example`. Verify `docker compose up -d --build`, `curl localhost:8080/healthz`, `/api/time`, `/config.json` and a `docker buildx build --platform linux/arm64` succeed.
 - [X] T030 Add `scripts/scan.sh` (Trivy 0.77.0 image pinned by `@sha256` digest, `--severity CRITICAL --exit-code 1` against the built `web` image) and wire root scripts `pnpm scan` and `pnpm build:arm64`; run both once on the image from T029 (research.md R6, Trivy note; constitution Principle IV)
 - [X] T031 [P] Add a dev middleware plugin in `apps/web/vite.config.ts` serving `/api/time` and `/config.json` with exactly the same shapes as contracts/http-api.md
 
