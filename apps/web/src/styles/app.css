@@ -434,3 +434,30 @@ body,
     box-sizing: border-box;
   }
 }
+
+.pill-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.about-dialog {
+  max-width: min(32rem, calc(100% - 2rem));
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgb(232 240 255 / 20%);
+  border-radius: 0.75rem;
+  color: var(--text);
+  background: #0b1b3a;
+}
+
+.about-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.about-dialog h2 {
+  margin-top: 0;
+  color: var(--accent);
+}
+
+.about-dialog ul {
+  padding-left: 1.1rem;
+}

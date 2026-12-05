@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from 'react';
 import { areaStatus, searchStops, seasonYear } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { browserGeolocation, createGeolocation, type AreaResult } from '../services/geolocation.ts';
+import { About } from './About.tsx';
 import { formatLocalTime } from './format.ts';
 
 const MESSAGES: Record<Exclude<AreaResult, { ok: true }>['reason'], string> = {
@@ -63,19 +64,22 @@ export function MyLocation() {
 
   return (
     <div className="my-location">
-      <button
-        type="button"
-        className="pill-button"
-        aria-expanded={open}
-        data-testid="my-location-open"
-        onClick={() => {
-          // One card at a time on small screens: opening My location closes stop details.
-          if (!open) useAppStore.getState().selectStop(null);
-          setOpen(!open);
-        }}
-      >
-        My location
-      </button>
+      <div className="pill-row">
+        <button
+          type="button"
+          className="pill-button"
+          aria-expanded={open}
+          data-testid="my-location-open"
+          onClick={() => {
+            // One card at a time on small screens: opening My location closes stop details.
+            if (!open) useAppStore.getState().selectStop(null);
+            setOpen(!open);
+          }}
+        >
+          My location
+        </button>
+        <About />
+      </div>
       {open && (
         <section className="my-location-panel" data-testid="my-location" aria-label="My location">
           <label htmlFor={`${listId}-input`}>Find your city</label>
