@@ -6,17 +6,17 @@ How to run the MVP and prove it works end to end. Contracts:
 
 ## Prerequisites
 
-- **Development**: Node.js (version pinned in `.nvmrc`), pnpm via Corepack
-  (`corepack enable`), Docker with Compose v2.
+- **Development**: Node.js 26 (pinned in `.nvmrc`), pnpm 12 installed with
+  `npm install -g pnpm@12.26.0` (Node 26 no longer bundles Corepack), Docker with Compose v2.
 - **Production**: Raspberry Pi 5 with a 64-bit OS and Docker with Compose v2.
 
 ## 1. Install and verify locally
 
 ```bash
-corepack enable
+npm install -g pnpm@12.26.0
 pnpm install --frozen-lockfile
 pnpm verify          # turbo: lint + typecheck + test + route validation
-pnpm audit --audit-level=critical
+pnpm run audit       # pnpm audit --audit-level=critical
 ```
 
 **Expected**: all tasks green, and the audit reports no critical vulnerabilities.
@@ -68,14 +68,21 @@ deterministic.
   real time (SC-005).
 - **Phone**: open on a 360 px wide phone in portrait. There is no horizontal scrolling, and
   3D runs smoothly (SC-004).
-- **Pi resources**: `docker stats` on the Pi during a 200-client load test
-  (`pnpm loadtest`) stays responsive (SC-006).
+- **Frame rate (SC-004)**: in both views, a laptop holds about 60 fps and a mid-range phone at
+  least 30 fps (browser performance overlay or devtools FPS meter). The map element's
+  `data-quality` attribute shows `low` if the app has switched to lighter rendering.
+- **Time to Santa (SC-001)**: on a typical home broadband connection with an empty cache, Santa
+  is visible within 3 s of opening the app.
+- **Pi resources (SC-006)**: from another machine on the LAN run
+  `pnpm loadtest -- --url http://<pi-address>:8080` (arrival burst plus 60 s of watching, budgets
+  in research.md R10) while `docker stats` on the Pi stays under 1 GB.
 
 ## 5. Regenerate the route (yearly, optional)
 
 ```bash
-pnpm --filter @santa/route-data generate   # downloads GeoNames cities15000, writes route.json
+pnpm --filter @santa/route-data generate   # downloads GeoNames cities1000, writes route.json
 pnpm --filter @santa/route-data test       # schema + timing invariants (SC-008)
 ```
 
-Commit the regenerated `route.json`; it is reviewed like code.
+Commit the regenerated `route.json` and `route-meta.json`; they are reviewed like code. The route
+is relative to local midnight, so the same file works every year.
