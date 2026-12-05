@@ -9,11 +9,21 @@ type Listener = (event: { error?: unknown }) => void;
 // does in WebKit), before any React effect of the caller has run.
 // Later maps (after a config change) load fine and report style.load.
 let mapsCreated = 0;
+const created: { options: Record<string, unknown>; rotation: string[] }[] = [];
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: vi.fn(),
   Map: class {
     private readonly listeners = new Map<string, Set<Listener>>();
-    constructor() {
+    private readonly record = { options: {} as Record<string, unknown>, rotation: [] as string[] };
+    touchZoomRotate = {
+      disableRotation: () => this.record.rotation.push('touch'),
+    };
+    keyboard = {
+      disableRotation: () => this.record.rotation.push('keyboard'),
+    };
+    constructor(options: Record<string, unknown>) {
+      this.record.options = options;
+      created.push(this.record);
       const first = mapsCreated === 0;
       mapsCreated++;
       queueMicrotask(() => {
@@ -71,5 +81,18 @@ describe('useMaplibre', () => {
     });
     expect(result.current.resourceFailed).toBe(false);
     expect(result.current.map).not.toBe(firstMap);
+  });
+
+  it('turns rotation off for every input, keeping the map north-up (FR-010)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    created.length = 0;
+    const container = { current: document.createElement('div') };
+    const { result } = renderHook(() => useMaplibre(container, DEFAULT_CONFIG));
+    await waitFor(() => {
+      expect(result.current.map).not.toBeNull();
+    });
+    const map = created.at(-1);
+    expect(map?.options).toMatchObject({ dragRotate: false, touchPitch: false });
+    expect(map?.rotation.sort()).toEqual(['keyboard', 'touch']);
   });
 });

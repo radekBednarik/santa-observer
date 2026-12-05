@@ -55,8 +55,13 @@ export function useMaplibre(
           center: [0, 25],
           zoom: 1.4,
           attributionControl: { compact: true },
+          // North stays up for every input (FR-010): the globe spins by dragging, not rotating,
+          // and there is no compass to reset a bearing.
           dragRotate: false,
+          touchPitch: false,
         });
+        created.touchZoomRotate.disableRotation();
+        created.keyboard.disableRotation();
         map = created;
         bindMapErrorNotice(created, () => {
           if (!cancelled) setState((s) => ({ ...s, resourceFailed: true }));
