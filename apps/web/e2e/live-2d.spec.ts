@@ -1,0 +1,53 @@
+import { expect, readSantaState, test } from './fixtures.ts';
+import { digits, route } from './route.ts';
+
+// Quickstart scenario B (US1, FR-007, FR-013): live 2D tracking at 24 Dec 22:30 UTC.
+test('shows the live journey in the info panel and advances at the next arrival', async ({
+  page,
+  setJourneyTime,
+}) => {
+  const cspViolations: string[] = [];
+  page.on('console', (message) => {
+    const text = message.text();
+    if (/content security policy|refused to/i.test(text)) cspViolations.push(text);
+  });
+
+  await setJourneyTime('2026-12-24T22:30:00.000Z');
+  await page.goto('/');
+  const panel = page.getByTestId('info-panel');
+  await expect(panel).toBeVisible();
+
+  const state = await readSantaState(page);
+  expect(state.nextStopIndex).not.toBeNull();
+  const next = route.stops[state.nextStopIndex ?? -1];
+  if (!next) throw new Error('no next stop');
+
+  await expect(page.getByTestId('info-next-stop')).toContainText(next.name);
+  await expect(page.getByTestId('info-stops')).toHaveText(
+    `${String(state.stopsVisited)} / ${String(route.stops.length)}`,
+  );
+  await expect
+    .poll(async () => digits(await page.getByTestId('info-gifts').textContent()))
+    .toBe(state.giftsDelivered);
+
+  const countdown = await page.getByTestId('info-countdown').textContent();
+  expect(countdown).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+  const [h, m, s] = (countdown ?? '').split(':').map(Number);
+  const shownSeconds = (h ?? 0) * 3600 + (m ?? 0) * 60 + (s ?? 0);
+  const expectedSeconds = ((state.nextArrivalUtc ?? state.nowUtc) - state.nowUtc) / 1000;
+  expect(Math.abs(shownSeconds - expectedSeconds)).toBeLessThanOrEqual(3);
+
+  // Jump just past the next arrival: that stop is now visited and its gifts are counted.
+  await page.clock.fastForward((state.nextArrivalUtc ?? state.nowUtc) - state.nowUtc + 500);
+  await expect
+    .poll(async () => (await readSantaState(page)).stopsVisited)
+    .toBe(state.stopsVisited + 1);
+  await expect(page.getByTestId('info-stops')).toHaveText(
+    `${String(state.stopsVisited + 1)} / ${String(route.stops.length)}`,
+  );
+  await expect
+    .poll(async () => digits(await page.getByTestId('info-gifts').textContent()))
+    .toBe(state.giftsDelivered + next.gifts);
+
+  expect(cspViolations).toEqual([]);
+});
