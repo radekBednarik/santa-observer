@@ -121,7 +121,8 @@ This is tracked as a follow-up, not a constitution deviation.
 
 **Trivy supply-chain note**: Trivy releases were compromised in March 2026
 (GHSA-69fq-xp46-6x23, malicious v0.69.4 to v0.69.6). We pin 0.77.0 by image digest, never by
-a mutable tag.
+a mutable tag. Its vulnerability DB is still downloaded at scan time; that is accepted as a
+residual risk because the DB is data and the scanner binary is pinned.
 
 ## R7. Route data source and generation
 

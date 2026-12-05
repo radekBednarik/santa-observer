@@ -11,6 +11,8 @@ IMAGE="${1:-santa-observer-web:latest}"
 # aquasec/trivy:0.77.0 (same digest on docker.io and ghcr.io, verified 2026-12-05)
 TRIVY="aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
 
+# Accepted residual: Trivy downloads its vulnerability DB at run time; the DB is data (not code)
+# and the scanner itself is digest-pinned (research.md R6).
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 

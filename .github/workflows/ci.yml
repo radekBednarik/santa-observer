@@ -38,6 +38,7 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Keep these commands in sync with the root `build:arm64` and `scan` scripts in package.json.
       - name: Build arm64 image
         run: docker buildx build --platform linux/arm64 -f docker/web/Dockerfile -t santa-observer-web:arm64 .
       - name: Build local image for scanning
