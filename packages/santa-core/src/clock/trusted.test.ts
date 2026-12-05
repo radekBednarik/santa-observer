@@ -5,12 +5,15 @@ import { createTrustedClock } from './trusted.ts';
 const SERVER_NOW = Date.parse('2026-12-24T22:30:00.000Z');
 const DAY = 86_400_000;
 
+/** One scripted request: delay before the server stamps its time (up) and after (down). */
+type Leg = { up: number; down: number } | 'fail';
+
 /**
  * Fake environment: a monotonic counter (ms), a device wall clock that can be wrong, and a
- * server whose responses take a scripted round-trip time. The server time is read halfway
- * through the round trip, so the true offset estimate is `server + rtt/2`.
+ * server whose responses take scripted network delays. A number is a symmetric round trip;
+ * `{ up, down }` is asymmetric, which makes `server + rtt/2` wrong by (down - up) / 2.
  */
-function fakeEnvironment(rtts: (number | 'fail')[], deviceSkew = 0) {
+function fakeEnvironment(rtts: (number | Leg)[], deviceSkew = 0) {
   let mono = 1_000;
   let trueUtc = SERVER_NOW;
   let call = 0;
@@ -25,15 +28,17 @@ function fakeEnvironment(rtts: (number | 'fail')[], deviceSkew = 0) {
     trueNow: () => trueUtc,
     calls: () => call,
     fetchServerTime: async () => {
-      const rtt = rtts[call++ % rtts.length];
+      const script = rtts[call++ % rtts.length];
       await Promise.resolve();
-      if (rtt === 'fail' || rtt === undefined) {
+      if (script === 'fail' || script === undefined) {
         advance(50);
         throw new Error('network down');
       }
-      advance(rtt / 2);
+      const { up, down } =
+        typeof script === 'number' ? { up: script / 2, down: script / 2 } : script;
+      advance(up);
       const server = trueUtc;
-      advance(rtt / 2);
+      advance(down);
       return server;
     },
   };
@@ -56,21 +61,25 @@ describe('createTrustedClock', () => {
   });
 
   it('takes 3 samples and uses the one with the lowest round-trip time', async () => {
-    // Asymmetric delays make the slow samples wrong by up to rtt/2; the fastest wins.
-    const env = fakeEnvironment([400, 20, 900]);
+    // Slow samples are badly asymmetric (estimates off by -350 ms and +400 ms); the fastest one,
+    // in the middle so neither first-wins nor last-wins passes, is symmetric and exact.
+    const env = fakeEnvironment([
+      { up: 800, down: 100 },
+      { up: 10, down: 10 },
+      { up: 50, down: 850 },
+    ]);
     const clock = createTrustedClock(env);
     await clock.sync();
     expect(env.calls()).toBe(3);
     expect(clock.isTrusted).toBe(true);
-    // Exact for symmetric delays: estimate = server + rtt/2 at the end of the fastest sample.
-    expect(Math.abs(clock.now() - env.trueNow())).toBeLessThanOrEqual(10);
+    expect(clock.now()).toBe(env.trueNow());
   });
 
   it('applies offset = server + rtt/2 - deviceNow for the best sample', async () => {
     let mono = 0;
     const clock = createTrustedClock({
       monotonicNow: () => mono,
-      deviceNow: () => 0,
+      deviceNow: () => 12_345, // ignored once synced
       fetchServerTime: async () => {
         await Promise.resolve();
         mono += 100; // rtt 100 ms; the server stamps its time at the end of the round trip
