@@ -123,6 +123,19 @@ describe('app store', () => {
       expect(saved().view).toBe('3d');
       useAppStore.getState().setView('3d');
       expect(useAppStore.getState().view).toBe('2d');
+      // Later preference writes (e.g. a drag turning follow off) keep the saved 3D choice.
+      useAppStore.getState().setFollow(false);
+      useAppStore.getState().setArea(3);
+      expect(saved().view).toBe('3d');
+    });
+
+    it('keeps the saved 3D choice on a device without WebGL2 after other changes', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setWebgl2Supported(false);
+      useAppStore.getState().setFollow(false);
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(saved().view).toBe('3d');
     });
 
     it('persists follow mode and the area as a stop id', () => {

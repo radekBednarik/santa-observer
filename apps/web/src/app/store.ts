@@ -23,7 +23,10 @@ export interface AppState {
   route: Route | null;
   config: AppConfig | null;
   mode: Mode;
+  /** The view on screen (forced to '2d' when 3D cannot be shown). */
   view: View;
+  /** The visitor's own choice, persisted (FR-016); a forced 2D fallback never overwrites it. */
+  preferredView: View;
   follow: boolean;
   selectedStopIndex: number | null;
   areaStopIndex: number | null;
@@ -58,6 +61,7 @@ export const initialAppState = {
   config: null,
   mode: 'live',
   view: '2d',
+  preferredView: '2d',
   follow: true,
   selectedStopIndex: null,
   areaStopIndex: null,
@@ -73,7 +77,7 @@ function persist(state: AppState): void {
   const areaStopId =
     state.areaStopIndex === null ? undefined : state.route?.stops[state.areaStopIndex]?.id;
   savePreferences({
-    view: state.view,
+    view: state.preferredView,
     follow: state.follow,
     ...(areaStopId === undefined ? {} : { areaStopId }),
   });
@@ -95,6 +99,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       route,
       config,
       view: prefs.view === '3d' && canShowGlobe(state) ? '3d' : '2d',
+      preferredView: prefs.view,
       follow: prefs.follow,
       areaStopIndex: areaIndex >= 0 ? areaIndex : null,
     }));
@@ -105,11 +110,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
   setView: (view) => {
     // data-model.md: 3D is never selected when the device cannot show it.
     if (view === '3d' && !canShowGlobe(get())) {
+      // Shown in 2D, and the visitor's saved choice is left as it was.
       set({ view: '2d' });
       get().pushNotice(GLOBE_NOTICE);
-    } else {
-      set({ view });
+      return;
     }
+    set({ view, preferredView: view });
     persist(get());
   },
   setFollow: (follow) => {
