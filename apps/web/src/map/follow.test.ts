@@ -30,12 +30,10 @@ function setup(initiallyFollowing = true) {
   const emit = (type: string, event: { originalEvent?: unknown }) => {
     for (const l of listeners.get(type) ?? []) l(event);
   };
-  const pointerTarget = new EventTarget();
-  const releaseTarget = new EventTarget();
+  const interactionTarget = new EventTarget();
   const controller = createFollowController({
     map,
-    pointerTarget,
-    releaseTarget,
+    interactionTarget,
     isFollowing: () => following,
     stopFollowing: () => {
       following = false;
@@ -48,8 +46,8 @@ function setup(initiallyFollowing = true) {
     emit,
     following: () => following,
     listeners,
-    pointer: (type: string, target: 'map' | 'window' = 'map') => {
-      (target === 'map' ? pointerTarget : releaseTarget).dispatchEvent(new Event(type));
+    domEvent: (type: string) => {
+      interactionTarget.dispatchEvent(new Event(type));
     },
   };
 }
@@ -77,7 +75,7 @@ describe('createFollowController', () => {
     expect(env.jumps).toEqual([[0, MERCATOR_MAX_LAT]]);
   });
 
-  it.each(['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'])(
+  it.each(['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'])(
     'stops following on a user %s',
     (type) => {
       const env = setup();
@@ -92,23 +90,25 @@ describe('createFollowController', () => {
     expect(env.following()).toBe(true);
   });
 
-  it('pauses re-centring while a pointer is down so a drag can start', () => {
+  it('stops following on mouse-wheel input (single notches emit no originalEvent)', () => {
     const env = setup();
-    env.pointer('pointerdown');
+    env.domEvent('wheel');
+    expect(env.following()).toBe(false);
+  });
+
+  it('keeps following on a plain pointer press (e.g. clicking a stop)', () => {
+    const env = setup();
+    env.domEvent('pointerdown');
     env.controller.update(state);
-    expect(env.jumps).toEqual([]);
-    env.pointer('pointerup', 'window'); // a click: follow resumes
-    env.controller.update(state);
-    expect(env.jumps).toHaveLength(1);
     expect(env.following()).toBe(true);
+    expect(env.jumps).toHaveLength(1);
   });
 
   it('removes its listeners on dispose', () => {
     const env = setup();
     env.controller.dispose();
     expect([...env.listeners.values()].every((set) => set.size === 0)).toBe(true);
-    env.pointer('pointerdown');
-    env.controller.update(state);
-    expect(env.jumps).toHaveLength(1); // pointerdown no longer pauses after dispose
+    env.domEvent('wheel');
+    expect(env.following()).toBe(true); // wheel listener removed
   });
 });

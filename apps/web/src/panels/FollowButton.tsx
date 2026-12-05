@@ -13,7 +13,7 @@ export function FollowButton() {
         useAppStore.getState().setFollow(!follow);
       }}
     >
-      {follow ? 'Following Santa' : 'Follow Santa'}
+      Follow Santa
     </button>
   );
 }

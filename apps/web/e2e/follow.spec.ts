@@ -33,3 +33,31 @@ test('a user drag stops following Santa and the button resumes it', async ({
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
+
+async function readyWithFollowOn(
+  page: import('@playwright/test').Page,
+  setJourneyTime: (iso: string) => Promise<void>,
+) {
+  await setJourneyTime('2026-12-24T22:27:30.000Z');
+  await page.goto('/');
+  await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
+  const button = page.getByTestId('follow-button');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  return button;
+}
+
+test('a single mouse-wheel notch stops following', async ({ page, setJourneyTime }) => {
+  const button = await readyWithFollowOn(page, setJourneyTime);
+  const box = await page.getByTestId('map').boundingBox();
+  if (!box) throw new Error('map not laid out');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 120);
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('keyboard panning stops following', async ({ page, setJourneyTime }) => {
+  const button = await readyWithFollowOn(page, setJourneyTime);
+  await page.locator('.maplibregl-canvas').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+});

@@ -69,8 +69,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       const follow = createFollowController({
         map,
         projection,
-        pointerTarget: map.getCanvasContainer(),
-        releaseTarget: window,
+        interactionTarget: map.getCanvasContainer(),
         isFollowing: () => useAppStore.getState().follow,
         stopFollowing: () => {
           useAppStore.getState().setFollow(false);
