@@ -9,6 +9,8 @@ function expectSecurityHeaders(headers: Record<string, string>) {
   const csp = headers['content-security-policy'] ?? '';
   expect(csp.startsWith(CSP_PREFIX), csp).toBe(true);
   expect(csp.endsWith(CSP_SUFFIX), csp).toBe(true);
+  // Only origins in between (MAP_CONNECT_SRC), never another directive.
+  expect(csp.slice(CSP_PREFIX.length, csp.length - CSP_SUFFIX.length)).not.toContain(';');
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(headers['permissions-policy']).toBe('geolocation=(self)');
@@ -16,9 +18,13 @@ function expectSecurityHeaders(headers: Record<string, string>) {
 }
 
 test.describe('HTTP contract', () => {
+  // Plain HTTP requests: the same in every browser, so checked once.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'request-only spec');
+
   test('GET /api/time returns the server time, never cached', async ({ request }) => {
     const before = Date.now();
     const response = await request.get('/api/time');
+    const after = Date.now();
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/json');
     expect(response.headers()['cache-control']).toBe('no-store');
@@ -26,7 +32,9 @@ test.describe('HTTP contract', () => {
     const body = (await response.json()) as { serverTimeMs: unknown };
     expect(Object.keys(body)).toEqual(['serverTimeMs']);
     expect(Number.isInteger(body.serverTimeMs)).toBe(true);
-    expect(Math.abs((body.serverTimeMs as number) - before)).toBeLessThan(5000);
+    // Within the request's own time window (with slack for clocks on different machines).
+    expect(body.serverTimeMs as number).toBeGreaterThan(before - 5000);
+    expect(body.serverTimeMs as number).toBeLessThan(after + 5000);
   });
 
   test('GET /config.json returns exactly the map settings, revalidated', async ({ request }) => {
@@ -34,6 +42,7 @@ test.describe('HTTP contract', () => {
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/json');
     expect(response.headers()['cache-control']).toBe('no-cache');
+    expectSecurityHeaders(response.headers());
     const body = (await response.json()) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(['attribution', 'glyphsUrl', 'tilesUrl']);
     for (const value of Object.values(body)) expect(typeof value).toBe('string');
@@ -43,6 +52,7 @@ test.describe('HTTP contract', () => {
     const response = await request.get('/healthz');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('text/plain');
+    expectSecurityHeaders(response.headers());
     expect(await response.text()).toBe('ok');
   });
 
@@ -58,20 +68,31 @@ test.describe('HTTP contract', () => {
   test('hashed route data is immutable; a missing hashed file is a real, uncached 404', async ({
     request,
   }) => {
-    const html = await (await request.get('/')).text();
+    const page = await request.get('/');
+    expectSecurityHeaders(page.headers());
+    const html = await page.text();
     const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1] ?? '');
     let routePath: string | undefined;
     for (const src of scripts) {
       routePath ??= /\/data\/route\.[\w-]+\.json/.exec(await (await request.get(src)).text())?.[0];
     }
+    // The route is fetched by the entry bundle; if it ever moves to a lazy chunk, update this.
     expect(routePath).toBeDefined();
     const route = await request.get(routePath ?? '');
     expect(route.status()).toBe(200);
+    expect(route.headers()['content-type']).toContain('application/json');
     expect(route.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+    expectSecurityHeaders(route.headers());
 
-    const missing = await request.get('/assets/missing-0000.js');
-    expect(missing.status()).toBe(404);
-    expect(missing.headers()['cache-control']).toBe('no-store');
-    expectSecurityHeaders(missing.headers());
+    const script = await request.get(scripts[0] ?? '');
+    expect(script.status()).toBe(200);
+    expect(script.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+
+    for (const path of ['/assets/missing-0000.js', '/data/route.missing.json']) {
+      const missing = await request.get(path);
+      expect(missing.status(), path).toBe(404);
+      expect(missing.headers()['cache-control']).toBe('no-store');
+      expectSecurityHeaders(missing.headers());
+    }
   });
 });
