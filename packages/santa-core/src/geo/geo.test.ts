@@ -88,6 +88,12 @@ describe('initialBearingDeg', () => {
     expect(bearing).toBeLessThan(360);
   });
 
+  it('gives exact cardinal bearings on simple cases', () => {
+    expect(initialBearingDeg({ lat: 0, lon: 0 }, { lat: 0, lon: 10 })).toBeCloseTo(90, 9);
+    expect(initialBearingDeg({ lat: 0, lon: 0 }, { lat: 10, lon: 0 })).toBeCloseTo(0, 9);
+    expect(initialBearingDeg({ lat: 0, lon: 0 }, { lat: 0, lon: -10 })).toBeCloseTo(270, 9);
+  });
+
   it('points roughly west from Prague to London', () => {
     expect(initialBearingDeg(prague, london)).toBeGreaterThan(270);
     expect(initialBearingDeg(prague, london)).toBeLessThan(300);
@@ -111,6 +117,21 @@ describe('densifyLeg', () => {
         greatCircleDistanceKm({ lat: lat1, lon: lon1 }, { lat: lat2, lon: lon2 }),
       ).toBeLessThanOrEqual(100.001);
     }
+  });
+
+  it('follows the great circle, not a straight line in longitude/latitude', () => {
+    // Prague -> Suva arcs far north of the straight lon/lat line; summed length matches.
+    const points = densifyLeg(prague, suva);
+    let length = 0;
+    for (let i = 1; i < points.length; i++) {
+      const [lon1, lat1] = points[i - 1]!;
+      const [lon2, lat2] = points[i]!;
+      length += greatCircleDistanceKm({ lat: lat1, lon: lon1 }, { lat: lat2, lon: lon2 });
+    }
+    expect(length).toBeCloseTo(greatCircleDistanceKm(prague, suva), 0);
+    const [midLon, midLat] = points[Math.floor(points.length / 2)]!;
+    const mid = interpolateGreatCircle(prague, suva, 0.5);
+    expect(greatCircleDistanceKm({ lat: midLat, lon: midLon }, mid)).toBeLessThan(100);
   });
 
   it('honours a custom step', () => {
