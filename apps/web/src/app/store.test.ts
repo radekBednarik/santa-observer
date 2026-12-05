@@ -166,11 +166,17 @@ describe('app store', () => {
     const at = (t: number) => getJourneyState(route, 2026, t);
     const dep = () => departureUtc(route, 2026);
 
+    it('does not start before the first trusted time is known (no device-clock fallback)', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().startPreview()).toBe(false);
+      expect(useAppStore.getState().mode).toBe('live');
+    });
+
     it.each([
       ['in-flight', () => dep() + 3_600_000],
       ['at-stop', () => arrivalUtc(route, 2026, 10)],
     ])('refuses to start a preview while the live journey is %s (FR-025)', (_phase, time) => {
-      useAppStore.setState({ route, snapshot: at(time()) });
+      useAppStore.setState({ route, snapshot: at(time()), snapshotNowUtc: time() });
       expect(useAppStore.getState().startPreview()).toBe(false);
       expect(useAppStore.getState().mode).toBe('live');
     });
@@ -179,20 +185,32 @@ describe('app store', () => {
       ['before departure', () => dep() - 86_400_000],
       ['after return', () => returnUtc(route, 2026) + 1000],
     ])('starts a preview %s, keeping view and follow', (_label, time) => {
-      useAppStore.setState({ route, snapshot: at(time()), view: '3d', follow: false });
+      useAppStore.setState({
+        route,
+        snapshot: at(time()),
+        snapshotNowUtc: time(),
+        view: '3d',
+        follow: false,
+      });
       expect(useAppStore.getState().startPreview()).toBe(true);
       expect(useAppStore.getState()).toMatchObject({ mode: 'preview', view: '3d', follow: false });
     });
 
     it('returns to live mode when the preview is exited or ends', () => {
-      useAppStore.setState({ route, snapshot: at(dep() - 1000), view: '3d', follow: true });
+      useAppStore.setState({
+        route,
+        snapshot: at(dep() - 1000),
+        snapshotNowUtc: dep() - 1000,
+        view: '3d',
+        follow: true,
+      });
       useAppStore.getState().startPreview();
       useAppStore.getState().exitPreview();
       expect(useAppStore.getState()).toMatchObject({ mode: 'live', view: '3d', follow: true });
     });
 
     it('ends the preview with a notice when live departure arrives', () => {
-      useAppStore.setState({ route, snapshot: at(dep() - 1000) });
+      useAppStore.setState({ route, snapshot: at(dep() - 1000), snapshotNowUtc: dep() - 1000 });
       useAppStore.getState().startPreview();
       useAppStore.getState().endPreviewForLiveDeparture();
       expect(useAppStore.getState().mode).toBe('live');

@@ -160,8 +160,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const { mode, snapshot, snapshotNowUtc, route } = get();
     if (mode === 'preview') return true;
     // FR-025: no preview while the live journey is underway.
-    if (!route || snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop') return false;
-    const year = seasonYear(snapshotNowUtc ?? Date.now());
+    // The season comes from the injected clock's time (Principle I): no snapshot yet, no preview.
+    if (!route || snapshotNowUtc === null) return false;
+    if (snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop') return false;
+    const year = seasonYear(snapshotNowUtc);
     set({
       mode: 'preview',
       previewClock: createPreviewClock({
