@@ -13,8 +13,8 @@ export interface SantaFixtures {
   /** Wait for the app to publish its state and return it. */
   santaState: () => Promise<SantaDebugState>;
   /**
-   * Automatic: answer every OpenFreeMap request (TileJSON, vector tiles, glyphs) locally with an
-   * empty basemap, so the gating suite never depends on the network (Constitution III). Routes a
+   * Automatic: serve /config.json pointing at OpenFreeMap and answer every OpenFreeMap request
+   * (TileJSON, vector tiles, glyphs) locally with an empty basemap, so the gating suite never depends on the network (Constitution III). Routes a
    * test registers on the page take precedence (e.g. to simulate a tile outage). Set
    * E2E_REAL_TILES=1 to use the real tile service instead.
    */
@@ -40,9 +40,22 @@ export const test = base.extend<SantaFixtures>({
           if (url.pathname === '/planet') {
             return route.fulfill({ contentType: 'application/json', json: TILEJSON });
           }
-          // An empty body is a valid empty vector tile and an empty glyph range.
+          // An empty body is a valid empty vector tile (and would be an empty glyph range; with no
+          // label features, glyphs are not requested).
           return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) });
         });
+        // The app's tile settings, fixed to the stubbed host whatever the stack was started with.
+        await context.route('**/config.json', (route) =>
+          route.fulfill({
+            contentType: 'application/json',
+            headers: { 'cache-control': 'no-cache' },
+            json: {
+              tilesUrl: `${TILES_ORIGIN}/planet`,
+              glyphsUrl: `${TILES_ORIGIN}/fonts/{fontstack}/{range}.pbf`,
+              attribution: 'Test tiles',
+            },
+          }),
+        );
       }
       await use(undefined);
     },
@@ -71,23 +84,6 @@ export const test = base.extend<SantaFixtures>({
 export async function readSantaState(page: Page): Promise<SantaDebugState> {
   await page.waitForFunction(() => window.__SANTA_STATE__ !== undefined);
   return page.evaluate(() => window.__SANTA_STATE__ as SantaDebugState);
-}
-
-/** Wait until the page has rendered `count` animation frames (no wall-clock sleeps). */
-export async function animationFrames(page: Page, count = 1): Promise<void> {
-  await page.evaluate(
-    (n) =>
-      new Promise<void>((resolve) => {
-        let left = n;
-        const tick = () => {
-          left -= 1;
-          if (left <= 0) resolve();
-          else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }),
-    count,
-  );
 }
 
 export { expect };

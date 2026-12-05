@@ -4,8 +4,13 @@ import { expect, test } from './fixtures.ts';
 // until the first sync lands, even though the map style is ready earlier.
 test('publishes no journey state before the first trusted time sync', async ({ page }) => {
   const start = Date.parse('2026-12-24T21:00:00.000Z');
+  // /api/time is held until the "no state yet" checks are done, then answered (no sleeps).
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route('**/api/time', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await held;
     const serverTimeMs = await page.evaluate(() => Date.now());
     await route.fulfill({
       contentType: 'application/json',
@@ -18,6 +23,7 @@ test('publishes no journey state before the first trusted time sync', async ({ p
 
   expect(await page.evaluate(() => window.__SANTA_STATE__)).toBeUndefined();
   await expect(page.getByTestId('info-panel')).toHaveCount(0);
+  release();
 
   await page.waitForFunction(() => window.__SANTA_STATE__ !== undefined, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__SANTA_STATE__?.trusted)).toBe(true);

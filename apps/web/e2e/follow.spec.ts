@@ -1,4 +1,4 @@
-import { animationFrames, expect, test } from './fixtures.ts';
+import { expect, test } from './fixtures.ts';
 
 // FR-012: Follow Santa is on by default, a user drag turns it off, the button turns it back on.
 test('a user drag stops following Santa and the button resumes it', async ({
@@ -17,15 +17,15 @@ test('a user drag stops following Santa and the button resumes it', async ({
   const map = page.getByTestId('map');
   const box = await map.boundingBox();
   if (!box) throw new Error('map not laid out');
-  // Drag like a person: MapLibre recognises drags across animation frames, so moves sent all
-  // within one frame (Playwright's `steps`) are not seen as a drag.
+  // Drag like a person: MapLibre recognises drags across animation frames, so the page's (fake)
+  // clock advances between moves, running its frame callbacks deterministically.
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) {
     await page.mouse.move(cx + i * 20, cy + i * 8);
-    await animationFrames(page); // each move in its own frame
+    await page.clock.runFor(20);
   }
   await page.mouse.up();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -77,7 +77,7 @@ test('on the 3D globe, dragging and zooming stop following', async ({ page, setJ
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) {
     await page.mouse.move(cx + i * 15, cy + i * 5);
-    await animationFrames(page); // each move in its own frame
+    await page.clock.runFor(20);
   }
   await page.mouse.up();
   await expect(button).toHaveAttribute('aria-pressed', 'false');

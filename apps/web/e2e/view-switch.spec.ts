@@ -25,8 +25,14 @@ test('switching 2D -> 3D -> 2D keeps the journey, the panel and follow mode', as
   for (const view of ['3d', '2d'] as const) {
     const started = Date.now();
     await page.getByTestId(`view-${view}`).click();
-    await expect(map).toHaveAttribute('data-view', view, { timeout: 2000 });
-    expect(Date.now() - started).toBeLessThan(2000);
+    await expect(map).toHaveAttribute('data-view', view);
+    // SC-003's 2 s budget depends on the machine, so it is reported, and enforced only in an
+    // opt-in performance run (E2E_PERF=1), not in the deterministic gate (Constitution III).
+    const switchMs = Date.now() - started;
+    test
+      .info()
+      .annotations.push({ type: 'switch-ms', description: `${view}: ${String(switchMs)}` });
+    if (process.env.E2E_PERF === '1') expect(switchMs).toBeLessThan(2000);
     await expect(page.getByTestId(`view-${view}`)).toHaveAttribute('aria-pressed', 'true');
 
     const state = await readSantaState(page);
