@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://santa-observer.local/schemas/route-v1.json",
+  "title": "Santa Observer Route",
+  "description": "Year-independent route. Absolute times are derived per season year (see data-model.md). Cross-field rules (unique ids, strictly increasing arrivals) are enforced by santa-core, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "routeVersion",
+    "home",
+    "departureLocalMidnightOffsetMinutes",
+    "dwellSeconds",
+    "returnFlightSeconds",
+    "stops",
+    "attribution"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "routeVersion": { "type": "string", "pattern": "^\\d{4}\\.\\d+$" },
+    "home": { "$ref": "#/$defs/geoPoint" },
+    "departureLocalMidnightOffsetMinutes": { "type": "integer", "minimum": -720, "maximum": 840 },
+    "dwellSeconds": { "type": "integer", "minimum": 1, "maximum": 120 },
+    "returnFlightSeconds": { "type": "integer", "minimum": 600, "maximum": 7200 },
+    "attribution": { "type": "string", "minLength": 1 },
+    "stops": {
+      "type": "array",
+      "minItems": 200,
+      "maxItems": 400,
+      "items": { "$ref": "#/$defs/stop" }
+    }
+  },
+  "$defs": {
+    "geoPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lat", "lon"],
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "country",
+        "countryCode",
+        "lat",
+        "lon",
+        "timeZone",
+        "utcOffsetMinutes",
+        "arrivalOffsetSeconds",
+        "gifts"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z]{2}-[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "country": { "type": "string", "minLength": 1 },
+        "countryCode": { "type": "string", "pattern": "^[A-Z]{2}$" },
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "timeZone": { "type": "string", "minLength": 1 },
+        "utcOffsetMinutes": { "type": "integer", "minimum": -720, "maximum": 840 },
+        "arrivalOffsetSeconds": { "type": "integer", "minimum": 0, "maximum": 3540 },
+        "gifts": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
