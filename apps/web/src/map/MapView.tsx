@@ -11,6 +11,7 @@ import {
   STOPS_SOURCE,
   TRAVELLED_SOURCE,
 } from './layers.ts';
+import { createFollowController } from './follow.ts';
 import { createMapUpdater } from './updateMap.ts';
 import { useMaplibre } from './useMaplibre.ts';
 
@@ -28,18 +29,19 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (!map || !ticker) return;
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
+    // getProjection() is undefined until a projection is set explicitly (default: mercator),
+    // despite its declared type.
+    const projection = () =>
+      (map.getProjection() as { type?: string } | undefined)?.type === 'globe'
+        ? 'globe'
+        : 'mercator';
 
     const attach = async () => {
       await addJourneyLayers(map, route);
       if (cancelled) return;
       const updater = createMapUpdater({
         route,
-        // getProjection() is undefined until a projection is set explicitly (default: mercator),
-        // despite its declared type.
-        projection: () =>
-          (map.getProjection() as { type?: string } | undefined)?.type === 'globe'
-            ? 'globe'
-            : 'mercator',
+        projection,
         sink: {
           // setData resolves when the worker has applied the data; nothing waits for it.
           setSanta: (feature) => {
@@ -53,10 +55,28 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           },
         },
       });
-      unsubscribe = ticker.subscribe((state, nowUtc) => {
-        updater.update(state, nowUtc);
+      const follow = createFollowController({
+        map,
+        projection,
+        pointerTarget: map.getCanvasContainer(),
+        releaseTarget: window,
+        isFollowing: () => useAppStore.getState().follow,
+        stopFollowing: () => {
+          useAppStore.getState().setFollow(false);
+        },
       });
+      const unsubscribeFrames = ticker.subscribe((state, nowUtc) => {
+        updater.update(state, nowUtc);
+        follow.update(state);
+      });
+      unsubscribe = () => {
+        unsubscribeFrames();
+        follow.dispose();
+        delete container.current?.dataset.journeyReady;
+      };
       ticker.refresh();
+      // Signal (for tests and debugging) that layers, updater and follow are attached.
+      if (container.current) container.current.dataset.journeyReady = 'true';
     };
 
     // Attach as soon as the style is usable; addJourneyLayers is idempotent, so a duplicate

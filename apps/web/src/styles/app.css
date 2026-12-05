@@ -84,3 +84,21 @@ body,
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.follow-button {
+  position: absolute;
+  right: 1rem;
+  bottom: 2.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font: inherit;
+  color: var(--text);
+  background: rgb(6 18 43 / 85%);
+  cursor: pointer;
+}
+
+.follow-button[aria-pressed='true'] {
+  color: var(--sky);
+  background: var(--accent);
+}
