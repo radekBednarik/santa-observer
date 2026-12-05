@@ -36,4 +36,42 @@ describe('app store', () => {
     useAppStore.getState().setWebgl2Supported(true);
     expect(useAppStore.getState().view).toBe('3d');
   });
+
+  describe('view switching (US2)', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('keeps follow mode and the selected stop when switching views', () => {
+      useAppStore.setState({ follow: false, selectedStopIndex: 12, webgl2Supported: true });
+      useAppStore.getState().setView('3d');
+      expect(useAppStore.getState()).toMatchObject({
+        view: '3d',
+        follow: false,
+        selectedStopIndex: 12,
+      });
+      useAppStore.getState().setView('2d');
+      expect(useAppStore.getState()).toMatchObject({
+        view: '2d',
+        follow: false,
+        selectedStopIndex: 12,
+      });
+    });
+
+    it('stays in 2D and explains why when 3D is requested but unsupported', () => {
+      useAppStore.getState().setWebgl2Supported(false);
+      useAppStore.getState().setView('3d');
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(useAppStore.getState().notices.map((n) => n.id)).toContain('globe-unsupported');
+    });
+
+    it('persists the view choice to localStorage (santa-observer:prefs:v1)', () => {
+      useAppStore.setState({ webgl2Supported: true });
+      useAppStore.getState().setView('3d');
+      const stored = JSON.parse(localStorage.getItem('santa-observer:prefs:v1') ?? '{}') as {
+        view?: string;
+      };
+      expect(stored.view).toBe('3d');
+    });
+  });
 });
