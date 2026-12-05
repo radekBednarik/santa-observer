@@ -69,6 +69,6 @@ describe('PreviewControls', () => {
     const { container } = render(<PreviewControls />);
     expect(container.textContent).toBe('');
     render(<WatchPreviewButton />);
-    expect(screen.getByTestId('preview-start')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Watch preview' })).toBeTruthy();
   });
 });

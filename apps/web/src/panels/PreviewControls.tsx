@@ -94,7 +94,7 @@ export function WatchPreviewButton() {
         useAppStore.getState().startPreview();
       }}
     >
-      Watch a preview of the journey
+      Watch preview
     </button>
   );
 }
