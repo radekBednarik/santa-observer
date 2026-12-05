@@ -50,7 +50,10 @@ export interface Ticker {
   /** Swap the time source (live vs preview); takes effect immediately. */
   setClock(clock: Clock): void;
   subscribe(listener: FrameListener): () => void;
-  /** Compute and publish right now (also used after visibility changes). */
+  /**
+   * Compute and publish right now. A no-op until start(): nothing may be shown before the
+   * owner starts the ticker (e.g. before the first time sync, FR-006).
+   */
   refresh(): void;
 }
 
@@ -158,7 +161,7 @@ export function createTicker(options: TickerOptions): Ticker {
       };
     },
     refresh() {
-      safeCompute(true);
+      if (running) safeCompute(true);
     },
   };
 }

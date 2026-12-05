@@ -59,16 +59,27 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       ticker.refresh();
     };
 
+    // Attach as soon as the style is usable; addJourneyLayers is idempotent, so a duplicate
+    // trigger is harmless. 'styledata' and 'idle' cover a style that loaded before this effect
+    // ran while sources were still loading (isStyleLoaded() false, 'load' already fired).
+    let attaching = false;
     const run = () => {
+      if (attaching || cancelled || !map.isStyleLoaded()) return;
+      attaching = true;
       attach().catch((error: unknown) => {
         console.error('Journey layers could not be added:', error);
       });
     };
-    if (map.isStyleLoaded()) run();
-    else map.once('load', run);
+    map.on('load', run);
+    map.on('styledata', run);
+    map.on('idle', run);
+    run();
 
     return () => {
       cancelled = true;
+      map.off('load', run);
+      map.off('styledata', run);
+      map.off('idle', run);
       unsubscribe?.();
     };
   }, [map, ticker, route]);

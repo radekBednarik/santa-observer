@@ -181,4 +181,18 @@ describe('createTicker', () => {
     env.ticker.stop();
     error.mockRestore();
   });
+
+  it('publishes nothing on refresh() before start() (time gating, FR-006)', () => {
+    const env = setup();
+    const listener = vi.fn();
+    env.ticker.subscribe(listener);
+    env.ticker.refresh();
+    expect(listener).not.toHaveBeenCalled();
+    expect(env.snapshots).toHaveLength(0);
+    expect(env.debugTarget.__SANTA_STATE__).toBeUndefined();
+    env.ticker.start();
+    env.ticker.refresh();
+    expect(listener).toHaveBeenCalledTimes(2);
+    env.ticker.stop();
+  });
 });
