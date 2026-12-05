@@ -64,8 +64,16 @@ test('keyboard panning stops following', async ({ page, setJourneyTime }) => {
 
 // US2 scenario 3: on the globe, Follow Santa keeps working and globe drag/zoom turn it off.
 test('on the 3D globe, dragging and zooming stop following', async ({ page, setJourneyTime }) => {
+  // The globe is rendered in software in headless browsers, which is slow on small CI runners:
+  // render a smaller view in the app's light mode, and pause the page clock so frame callbacks
+  // run only when the test advances it, leaving the main thread free to handle input.
+  test.slow();
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const button = await readyWithFollowOn(page, setJourneyTime);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
   await page.getByTestId('view-3d').click();
+  await page.clock.runFor(200);
   await expect(page.getByTestId('map')).toHaveAttribute('data-view', '3d');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 
@@ -80,11 +88,14 @@ test('on the 3D globe, dragging and zooming stop following', async ({ page, setJ
     await page.clock.runFor(20);
   }
   await page.mouse.up();
+  await page.clock.runFor(100);
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 
   await button.click();
+  await page.clock.runFor(100);
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await page.mouse.move(cx, cy);
   await page.mouse.wheel(0, -120);
+  await page.clock.runFor(100);
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 });
