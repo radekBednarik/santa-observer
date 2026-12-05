@@ -16,7 +16,6 @@ import {
 } from './layers.ts';
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { createFollowController } from './follow.ts';
-import { bindMapErrorNotice } from './mapErrors.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import { useMaplibre } from './useMaplibre.ts';
@@ -34,7 +33,7 @@ function reducedMotionQuery(): MediaQueryList | undefined {
 
 export function MapView({ config, route }: { config: AppConfig; route: Route }) {
   const container = useRef<HTMLDivElement>(null);
-  const { map, styleReady, failed } = useMaplibre(container, config);
+  const { map, styleReady, failed, resourceFailed } = useMaplibre(container, config);
   const ticker = useTicker();
   const view = useAppStore((s) => s.view);
   const areaIndex = useAppStore((s) => s.areaStopIndex);
@@ -73,11 +72,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
 
   // Tile/style/glyph failures: non-blocking notice; Santa, path and panel stay visible.
   useEffect(() => {
-    if (!map) return;
-    return bindMapErrorNotice(map, () => {
-      useAppStore.getState().pushNotice(MAP_NOTICE);
-    });
-  }, [map]);
+    if (resourceFailed) useAppStore.getState().pushNotice(MAP_NOTICE);
+  }, [resourceFailed]);
 
   // Journey layers + per-frame updates once the style is ready and the ticker exists.
   useEffect(() => {

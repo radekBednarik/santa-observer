@@ -3,6 +3,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import type { Map as MaplibreMap } from 'maplibre-gl';
 import type { AppConfig } from '../services/config.ts';
+import { bindMapErrorNotice } from './mapErrors.ts';
 import { buildStyle } from './style.ts';
 // Only the emitted asset URL (a string); the worker itself loads when MapLibre starts.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -18,6 +19,11 @@ export interface MaplibreState {
   styleReady: boolean;
   /** Set when the renderer could not start (e.g. GPU initialisation failed). */
   failed: boolean;
+  /**
+   * Set when a map resource (style source, tiles, glyphs) failed to load. Listened for right after
+   * construction: a fast failure (an aborted request, offline) can fire before any React effect.
+   */
+  resourceFailed: boolean;
 }
 
 export function useMaplibre(
@@ -28,6 +34,7 @@ export function useMaplibre(
     map: null,
     styleReady: false,
     failed: false,
+    resourceFailed: false,
   });
 
   useEffect(() => {
@@ -51,14 +58,18 @@ export function useMaplibre(
           dragRotate: false,
         });
         map = created;
-        created.once('style.load', () => {
-          if (!cancelled) setState({ map: created, styleReady: true, failed: false });
+        bindMapErrorNotice(created, () => {
+          if (!cancelled) setState((s) => ({ ...s, resourceFailed: true }));
         });
-        setState({ map: created, styleReady: false, failed: false });
+        created.once('style.load', () => {
+          if (!cancelled) setState((s) => ({ ...s, map: created, styleReady: true }));
+        });
+        // resourceFailed is left as is: an early failure may already have set it.
+        setState((s) => ({ ...s, map: created, styleReady: false, failed: false }));
       })
       .catch((error: unknown) => {
         console.error('Map could not be created:', error);
-        if (!cancelled) setState({ map: null, styleReady: false, failed: true });
+        if (!cancelled) setState((s) => ({ ...s, map: null, styleReady: false, failed: true }));
       });
 
     return () => {
