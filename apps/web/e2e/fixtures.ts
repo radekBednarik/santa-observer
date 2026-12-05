@@ -44,7 +44,8 @@ export const test = base.extend<SantaFixtures>({
           // label features, glyphs are not requested).
           return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) });
         });
-        // The app's tile settings, fixed to the stubbed host whatever the stack was started with.
+        // The app's tile settings, fixed to the stubbed host. The served CSP must still allow that
+        // host (the default MAP_CONNECT_SRC does): the browser checks CSP before routing.
         await context.route('**/config.json', (route) =>
           route.fulfill({
             contentType: 'application/json',

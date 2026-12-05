@@ -6,10 +6,15 @@ test('publishes no journey state before the first trusted time sync', async ({ p
   const start = Date.parse('2026-12-24T21:00:00.000Z');
   // /api/time is held until the "no state yet" checks are done, then answered (no sleeps).
   let release: () => void = () => undefined;
+  let requested: () => void = () => undefined;
+  const firstRequest = new Promise<void>((resolve) => {
+    requested = resolve;
+  });
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
   await page.route('**/api/time', async (route) => {
+    requested();
     await held;
     const serverTimeMs = await page.evaluate(() => Date.now());
     await route.fulfill({
@@ -21,6 +26,8 @@ test('publishes no journey state before the first trusted time sync', async ({ p
   await page.goto('/');
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
 
+  // The app is waiting for server time (not just slow to ask): nothing is published yet.
+  await firstRequest;
   expect(await page.evaluate(() => window.__SANTA_STATE__)).toBeUndefined();
   await expect(page.getByTestId('info-panel')).toHaveCount(0);
   release();

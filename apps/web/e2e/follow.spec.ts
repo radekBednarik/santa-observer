@@ -17,8 +17,8 @@ test('a user drag stops following Santa and the button resumes it', async ({
   const map = page.getByTestId('map');
   const box = await map.boundingBox();
   if (!box) throw new Error('map not laid out');
-  // Drag like a person: MapLibre recognises drags across animation frames, so the page's (fake)
-  // clock advances between moves, running its frame callbacks deterministically.
+  // Drag like a person, one move at a time. The page's (fake) clock is advanced between moves so
+  // frame callbacks run deterministically (each round trip usually spans a frame anyway).
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);
