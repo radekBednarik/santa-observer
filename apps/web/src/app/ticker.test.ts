@@ -25,13 +25,17 @@ function setup(clock: Clock = createFixedClock(T0)) {
   let nextId = 1;
   let mono = 0;
   const snapshots: JourneyState[] = [];
+  const snapshotTimes: number[] = [];
   const documentTarget = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   const debugTarget: { __SANTA_STATE__?: SantaDebugState } = {};
   const onTick = vi.fn();
   const ticker = createTicker({
     route,
     clock,
-    onSnapshot: (s) => snapshots.push(s),
+    onSnapshot: (s, now) => {
+      snapshots.push(s);
+      snapshotTimes.push(now);
+    },
     onTick,
     requestFrame: (cb) => {
       const id = nextId++;
@@ -51,10 +55,39 @@ function setup(clock: Clock = createFixedClock(T0)) {
     const next = frames.shift();
     next?.cb();
   };
-  return { ticker, snapshots, step, documentTarget, debugTarget, onTick, frames };
+  return { ticker, snapshots, snapshotTimes, step, documentTarget, debugTarget, onTick, frames };
 }
 
 describe('createTicker', () => {
+  it('publishes every clock second exactly once at 60 Hz, so the countdown never skips', () => {
+    const elapsed = { ms: 0 };
+    const env = setup({ now: () => T0 + 400 + elapsed.ms });
+    env.ticker.start();
+    for (let i = 0; i < 200 * 60; i++) {
+      elapsed.ms += 1000 / 60;
+      env.step(1000 / 60);
+    }
+    const seconds = env.snapshotTimes.map((t) => Math.floor(t / 1000));
+    for (let i = 1; i < seconds.length; i++) {
+      expect(seconds[i]! - seconds[i - 1]!, `snapshot ${String(i)}`).toBe(1);
+    }
+    expect(seconds.length).toBeGreaterThanOrEqual(200);
+    env.ticker.stop();
+  });
+
+  it('limits snapshots to two per second when the clock runs fast (preview at 600x)', () => {
+    const elapsed = { ms: 0 };
+    const env = setup({ now: () => T0 + elapsed.ms * 600 });
+    env.ticker.start();
+    for (let i = 0; i < 10 * 60; i++) {
+      elapsed.ms += 1000 / 60;
+      env.step(1000 / 60);
+    }
+    expect(env.snapshots.length).toBeLessThanOrEqual(21);
+    expect(env.snapshots.length).toBeGreaterThanOrEqual(19);
+    env.ticker.stop();
+  });
+
   it('computes the journey state from the clock on start and every frame', () => {
     const env = setup();
     const seen: number[] = [];
@@ -67,14 +100,27 @@ describe('createTicker', () => {
     env.ticker.stop();
   });
 
-  it('publishes a snapshot immediately and then at most once per second', () => {
-    const env = setup();
+  it('publishes a snapshot immediately and then when the clock reaches the next second', () => {
+    const elapsed = { ms: 0 };
+    const env = setup({ now: () => T0 + elapsed.ms });
+    const step = (ms: number) => {
+      elapsed.ms += ms;
+      env.step(ms);
+    };
     env.ticker.start();
     expect(env.snapshots).toHaveLength(1);
-    for (let i = 0; i < 60; i++) env.step(16); // ~960 ms
+    for (let i = 0; i < 60; i++) step(16); // ~960 ms
     expect(env.snapshots).toHaveLength(1);
-    env.step(50); // crosses 1 s
+    step(50); // crosses 1 s
     expect(env.snapshots).toHaveLength(2);
+    env.ticker.stop();
+  });
+
+  it('publishes nothing new while the clock stands still', () => {
+    const env = setup();
+    env.ticker.start();
+    for (let i = 0; i < 300; i++) env.step(16);
+    expect(env.snapshots).toHaveLength(1);
     env.ticker.stop();
   });
 

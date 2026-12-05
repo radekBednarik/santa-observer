@@ -30,7 +30,11 @@ declare global {
 export interface TickerOptions {
   route: Route;
   clock: Clock;
-  /** Receives a snapshot (and its instant) at most once per `snapshotIntervalMs`. */
+  /**
+   * Receives a snapshot (and its instant) whenever the clock enters a new `snapshotIntervalMs`
+   * period (each second, so a countdown never skips one), but no more often than twice per
+   * interval of real time (fast preview clocks).
+   */
   onSnapshot: (state: JourneyState, nowUtc: number) => void;
   /** Called on every frame before listeners (e.g. TimeSync.tick for the wake detector). */
   onTick?: () => void;
@@ -74,6 +78,7 @@ export function createTicker(options: TickerOptions): Ticker {
   let handle: number | undefined;
   let running = false;
   let lastSnapshotAt = Number.NEGATIVE_INFINITY;
+  let lastSnapshotPeriod = Number.NaN;
   // Each distinct failure is logged once while it keeps happening; a clean frame resets this so
   // a failure that returns later is reported again.
   const reported = new Set<string>();
@@ -108,8 +113,13 @@ export function createTicker(options: TickerOptions): Ticker {
       trusted: options.isTrusted?.() ?? true,
     });
     const mono = monotonicNow();
-    if (forceSnapshot || mono - lastSnapshotAt >= snapshotIntervalMs) {
+    const period = Math.floor(nowUtc / snapshotIntervalMs);
+    if (
+      forceSnapshot ||
+      (period !== lastSnapshotPeriod && mono - lastSnapshotAt >= snapshotIntervalMs / 2)
+    ) {
       lastSnapshotAt = mono;
+      lastSnapshotPeriod = period;
       options.onSnapshot(state, nowUtc);
     }
   }
