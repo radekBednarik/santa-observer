@@ -24,12 +24,16 @@ afterEach(() => {
 describe('StatusView', () => {
   it('is never blank: explains the missing map and shows the journey status', () => {
     const snapshot = getJourneyState(route, 2026, departureUtc(route, 2026) - 1);
-    useAppStore.setState({ route, config: DEFAULT_CONFIG, snapshot });
+    useAppStore.setState({
+      route,
+      config: DEFAULT_CONFIG,
+      snapshot,
+      snapshotNowUtc: departureUtc(route, 2026) - 1,
+    });
     render(<StatusView />);
     expect(screen.getByRole('note').textContent).toMatch(/can't display the map/i);
-    expect(screen.getByTestId('status-summary').textContent).toMatch(/north pole/i);
-    expect(screen.getByTestId('status-summary').textContent).toMatch(
-      new RegExp(`of ${String(route.stops.length)}`),
-    );
+    // The phase panels (here the countdown) carry the journey status; no duplicate summary.
+    expect(screen.getByTestId('countdown')).toBeTruthy();
+    expect(screen.queryByTestId('status-summary')).toBeNull();
   });
 });

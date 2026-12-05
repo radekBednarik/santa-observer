@@ -29,6 +29,16 @@ test('counts down at the North Pole and starts tracking at departure', async ({
   const shown = countdownSeconds(await page.getByTestId('countdown-time').textContent());
   expect(Math.abs(shown - (DEPARTURE - state.nowUtc) / 1000)).toBeLessThanOrEqual(3);
 
+  // In the 2D home view the map's top edge is at the top of the viewport and Santa's marker (held
+  // at 82°N, about 100 px down at zoom 1.4) is at the top centre, not hidden by any control.
+  await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
+  const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
+  const underSanta = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.className ?? '',
+    { x: viewport.width / 2, y: 100 },
+  );
+  expect(underSanta).toContain('maplibregl-canvas');
+
   // Jump to just after departure: no reload, live tracking takes over.
   await page.clock.fastForward(DEPARTURE - state.nowUtc + 5_000);
   await expect.poll(async () => (await readSantaState(page)).phase).toBe('in-flight');

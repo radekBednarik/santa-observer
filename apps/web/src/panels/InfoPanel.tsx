@@ -1,36 +1,16 @@
 // Live journey summary (FR-013), rendered from the 1 Hz store snapshot.
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useSheetHeight } from './useSheetHeight.ts';
 import { useAppStore } from '../app/store.ts';
 import { formatCountdown, formatGifts } from './format.ts';
-
-/** Publish the panel's height as --sheet-height so controls can sit above the mobile sheet. */
-function useSheetHeight(ref: React.RefObject<HTMLElement | null>, rendered: boolean) {
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || typeof ResizeObserver === 'undefined') return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry)
-        root.style.setProperty(
-          '--sheet-height',
-          `${String(entry.target.getBoundingClientRect().height)}px`,
-        );
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty('--sheet-height');
-    };
-    // Re-subscribe only when the panel appears or disappears, not on every 1 Hz update.
-  }, [ref, rendered]);
-}
 
 export function InfoPanel() {
   const ref = useRef<HTMLElement>(null);
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
   const route = useAppStore((s) => s.route);
-  useSheetHeight(ref, snapshot !== null && route !== null && nowUtc !== null);
+  const live = snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop';
+  useSheetHeight(ref, live && route !== null && nowUtc !== null);
   // Live journey only; Countdown and Summary cover before departure and after return.
   if (!snapshot || !route || nowUtc === null) return null;
   if (snapshot.phase === 'pre-departure' || snapshot.phase === 'returned') return null;

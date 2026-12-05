@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { departureUtc, getJourneyState, parseRoute, returnUtc } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
@@ -57,5 +57,39 @@ describe('phase panels', () => {
     expect(Number(screen.getByTestId('summary-gifts').textContent.replace(/\D/g, ''))).toBe(total);
     expect(screen.queryByTestId('info-panel')).toBeNull();
     expect(screen.queryByTestId('countdown')).toBeNull();
+  });
+
+  it('switches exactly at the boundaries (>= rule)', () => {
+    at(departureUtc(route, Y) - 1);
+    expect(screen.getByTestId('countdown-time').textContent).toBe('00:00:01');
+    cleanup();
+    at(departureUtc(route, Y));
+    expect(screen.getByTestId('info-panel')).toBeTruthy();
+    expect(screen.queryByTestId('countdown')).toBeNull();
+    cleanup();
+    at(returnUtc(route, Y));
+    expect(screen.getByTestId('summary')).toBeTruthy();
+  });
+
+  it('swaps the countdown for live tracking without remounting when departure passes', () => {
+    const before = departureUtc(route, Y) - 1000;
+    useAppStore.setState({
+      route,
+      snapshot: getJourneyState(route, Y, before),
+      snapshotNowUtc: before,
+    });
+    render(
+      <>
+        <Countdown />
+        <InfoPanel />
+      </>,
+    );
+    expect(screen.getByTestId('countdown')).toBeTruthy();
+    const after = departureUtc(route, Y) + 1000;
+    act(() => {
+      useAppStore.setState({ snapshot: getJourneyState(route, Y, after), snapshotNowUtc: after });
+    });
+    expect(screen.queryByTestId('countdown')).toBeNull();
+    expect(screen.getByTestId('info-panel')).toBeTruthy();
   });
 });

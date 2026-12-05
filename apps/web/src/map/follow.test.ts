@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getJourneyState, parseRoute, departureUtc } from '@santa/core';
-import { createFollowController, type FollowMap } from './follow.ts';
-import { MERCATOR_MAX_LAT } from './layers.ts';
+import { createFollowController, HOME_VIEW_CENTER, type FollowMap } from './follow.ts';
+import { SANTA_MARKER_MAX_LAT } from './layers.ts';
 
 const route = parseRoute(
   JSON.parse(
@@ -69,10 +69,25 @@ describe('createFollowController', () => {
     expect(env.jumps).toEqual([]);
   });
 
-  it('clamps the centre to the Web Mercator limit near the pole', () => {
+  it('keeps the 2D centre on Santa’s marker near the pole while flying', () => {
     const env = setup();
-    env.controller.update({ ...state, position: { lat: 90, lon: 0 } });
-    expect(env.jumps).toEqual([[0, MERCATOR_MAX_LAT]]);
+    env.controller.update({ ...state, position: { lat: 89, lon: 0 } });
+    expect(env.jumps).toEqual([[0, SANTA_MARKER_MAX_LAT]]);
+  });
+
+  it.each(['pre-departure', 'returned'] as const)(
+    'uses the home view in 2D while Santa is at home (%s)',
+    (phase) => {
+      const env = setup();
+      env.controller.update({ ...state, phase, position: { lat: 90, lon: 0 } });
+      expect(env.jumps).toEqual([HOME_VIEW_CENTER]);
+    },
+  );
+
+  it('centres on the pole itself on the globe while Santa is at home', () => {
+    const env = setup(true, 'globe');
+    env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
+    expect(env.jumps).toEqual([[0, 90]]);
   });
 
   it('centres on the true latitude near the pole on the globe (no Mercator clamp)', () => {

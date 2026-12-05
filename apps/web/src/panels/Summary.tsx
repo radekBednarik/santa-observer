@@ -1,13 +1,18 @@
 // After the journey (FR-018): Santa is home; every stop visited and the final gift total.
+import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
+import { useSheetHeight } from './useSheetHeight.ts';
 import { formatGifts } from './format.ts';
 
 export function Summary() {
   const snapshot = useAppStore((s) => s.snapshot);
   const route = useAppStore((s) => s.route);
-  if (snapshot?.phase !== 'returned' || !route) return null;
+  const ref = useRef<HTMLElement>(null);
+  const shown = snapshot?.phase === 'returned' && route !== null;
+  useSheetHeight(ref, shown);
+  if (!shown) return null;
   return (
-    <section className="info-panel" data-testid="summary" aria-label="Journey summary">
+    <section ref={ref} className="info-panel" data-testid="summary" aria-label="Journey summary">
       <h2 className="info-headline">Santa is back home at the North Pole</h2>
       <dl className="info-facts">
         <div>

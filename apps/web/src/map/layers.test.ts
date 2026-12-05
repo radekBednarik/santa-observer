@@ -6,6 +6,7 @@ import {
   addJourneyLayers,
   bindStopClicks,
   MERCATOR_MAX_LAT,
+  SANTA_MARKER_MAX_LAT,
   santaFeature,
   stopsCollection,
   travelledFeature,
@@ -41,8 +42,11 @@ describe('santaFeature', () => {
     });
   });
 
-  it('clamps latitude for Web Mercator only', () => {
-    expect(santaFeature(atPole, 'mercator').geometry.coordinates).toEqual([0, MERCATOR_MAX_LAT]);
+  it('keeps the 2D marker just inside the map near the pole, and unclamped on the globe', () => {
+    expect(santaFeature(atPole, 'mercator').geometry.coordinates).toEqual([
+      0,
+      SANTA_MARKER_MAX_LAT,
+    ]);
     expect(santaFeature(atPole, 'globe').geometry.coordinates).toEqual([0, 90]);
   });
 });
