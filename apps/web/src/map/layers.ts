@@ -8,6 +8,7 @@ export const TRAVELLED_SOURCE = 'travelled';
 export const STOPS_SOURCE = 'stops';
 export const STOPS_LAYER = 'stops';
 export const SLEIGH_ICON = 'sleigh';
+export const AREA_SOURCE = 'area';
 
 /** Web Mercator cannot show the poles; clamp for display in 2D only (data-model.md). */
 export const MERCATOR_MAX_LAT = 85.05;
@@ -115,6 +116,7 @@ export async function addJourneyLayers(
     map.addSource(TRAVELLED_SOURCE, { type: 'geojson', data: empty });
   }
   if (!map.getSource(SANTA_SOURCE)) map.addSource(SANTA_SOURCE, { type: 'geojson', data: empty });
+  if (!map.getSource(AREA_SOURCE)) map.addSource(AREA_SOURCE, { type: 'geojson', data: empty });
 
   if (!map.getLayer('travelled')) {
     map.addLayer({
@@ -145,6 +147,20 @@ export async function addJourneyLayers(
         'circle-opacity': ['case', visited, 0.95, 0.6],
         'circle-stroke-color': '#06122b',
         'circle-stroke-width': 0.5,
+      },
+    });
+  }
+  if (!map.getLayer('area')) {
+    // Ring around the visitor's chosen stop (My location).
+    map.addLayer({
+      id: 'area',
+      type: 'circle',
+      source: AREA_SOURCE,
+      paint: {
+        'circle-radius': 10,
+        'circle-color': 'rgba(0,0,0,0)',
+        'circle-stroke-color': '#7ee0ff',
+        'circle-stroke-width': 2.5,
       },
     });
   }

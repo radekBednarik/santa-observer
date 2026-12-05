@@ -1,6 +1,7 @@
 import { useAppStore } from '../app/store.ts';
 import { Countdown } from './Countdown.tsx';
 import { InfoPanel } from './InfoPanel.tsx';
+import { MyLocation } from './MyLocation.tsx';
 import { Summary } from './Summary.tsx';
 
 /**
@@ -19,6 +20,7 @@ export function StatusView() {
       <Countdown />
       <InfoPanel />
       <Summary />
+      <MyLocation />
     </section>
   );
 }

@@ -113,8 +113,8 @@ describe('addJourneyLayers', () => {
       addJourneyLayers(env.map, route, icon),
     ]);
     await addJourneyLayers(env.map, route, icon);
-    expect([...env.sources].sort()).toEqual(['santa', 'stops', 'travelled']);
-    expect([...env.layers]).toEqual(['travelled', 'stops', 'santa']);
+    expect([...env.sources].sort()).toEqual(['area', 'santa', 'stops', 'travelled']);
+    expect([...env.layers]).toEqual(['travelled', 'stops', 'area', 'santa']);
     expect([...env.images]).toEqual(['sleigh']);
   });
 
@@ -130,7 +130,7 @@ describe('addJourneyLayers', () => {
           reject = r;
         }),
     );
-    expect(env.layers.size).toBe(3);
+    expect(env.layers.size).toBe(4);
     reject(new Error('decode failed'));
     await expect(pending).resolves.toBeUndefined();
     expect(env.images.size).toBe(0);

@@ -1,5 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { applyView } from './projection.ts';
 import type { Route } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
@@ -7,6 +7,7 @@ import { useTicker } from '../app/tickerContext.ts';
 import type { AppConfig } from '../services/config.ts';
 import {
   addJourneyLayers,
+  AREA_SOURCE,
   bindStopClicks,
   geojsonSource,
   SANTA_SOURCE,
@@ -24,6 +25,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const { map, styleReady, failed } = useMaplibre(container, config);
   const ticker = useTicker();
   const view = useAppStore((s) => s.view);
+  const areaIndex = useAppStore((s) => s.areaStopIndex);
+  const [layersReady, setLayersReady] = useState(false);
   const updaterRef = useRef<MapUpdater | null>(null);
 
   useEffect(() => {
@@ -95,6 +98,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       ticker.refresh();
       // Signal (for tests and debugging) that layers, updater and follow are attached.
       if (container.current) container.current.dataset.journeyReady = 'true';
+      setLayersReady(true);
     };
 
     attach().catch((error: unknown) => {
@@ -118,6 +122,24 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (container.current) container.current.dataset.view = shown;
     updaterRef.current?.invalidate();
   }, [map, styleReady, view]);
+
+  // Highlight the visitor's chosen stop (My location).
+  useEffect(() => {
+    if (!map || !layersReady) return;
+    const stop = areaIndex === null ? undefined : route.stops[areaIndex];
+    void geojsonSource(map, AREA_SOURCE)?.setData({
+      type: 'FeatureCollection',
+      features: stop
+        ? [
+            {
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
+            },
+          ]
+        : [],
+    });
+  }, [map, layersReady, areaIndex, route]);
 
   return (
     <div

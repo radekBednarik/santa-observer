@@ -208,13 +208,13 @@ body,
   }
 
   .stop-details {
-    top: 3.75rem;
+    top: 6.5rem;
     right: 0.5rem;
     left: 0.5rem;
     width: auto;
     /* Above notices; leaves room for the button row above and the attribution below. */
     z-index: 3;
-    max-height: calc(100% - var(--sheet-height, 9.5rem) - 3.75rem - 2.5rem);
+    max-height: calc(100% - var(--sheet-height, 9.5rem) - 6.5rem - 2.5rem);
     overflow-y: auto;
     box-sizing: border-box;
   }
@@ -279,4 +279,100 @@ body,
   margin: 0;
   font-size: 0.75rem;
   opacity: 0.7;
+}
+
+.my-location {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  max-width: min(22rem, calc(100% - 2rem));
+}
+
+.pill-button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font: inherit;
+  color: var(--text);
+  background: rgb(6 18 43 / 85%);
+  cursor: pointer;
+}
+
+.my-location-panel {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  box-sizing: border-box;
+  background: rgb(6 18 43 / 92%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+}
+
+.my-location-panel input {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgb(232 240 255 / 30%);
+  border-radius: 0.4rem;
+  font: inherit;
+  color: var(--text);
+  background: rgb(232 240 255 / 8%);
+}
+
+.area-options {
+  max-height: 12rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.area-options li {
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+
+.area-options li:hover,
+.area-options li:focus {
+  background: rgb(232 240 255 / 12%);
+  outline: none;
+}
+
+.link-button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.area-status h3 {
+  margin: 0.25rem 0;
+  font-size: 1rem;
+}
+
+.area-status p,
+.area-message {
+  margin: 0.2rem 0;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  /* Second row under the view toggle; the panel opens below it at full width. */
+  .my-location {
+    top: 3.5rem;
+    bottom: auto;
+    left: 0.75rem;
+    max-width: calc(100% - 1.5rem);
+    z-index: 4;
+  }
+
+  .my-location-panel {
+    width: calc(100vw - 1.5rem);
+  }
 }

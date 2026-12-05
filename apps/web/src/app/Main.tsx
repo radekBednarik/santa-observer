@@ -4,6 +4,7 @@ import { detectWebGL2 } from '../map/webgl.ts';
 import { FollowButton } from '../panels/FollowButton.tsx';
 import { Countdown } from '../panels/Countdown.tsx';
 import { InfoPanel } from '../panels/InfoPanel.tsx';
+import { MyLocation } from '../panels/MyLocation.tsx';
 import { Summary } from '../panels/Summary.tsx';
 import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
@@ -87,6 +88,7 @@ export function Main() {
             <Summary />
             <StopDetails />
             <ViewToggle />
+            <MyLocation />
             <FollowButton />
           </>
         )}
