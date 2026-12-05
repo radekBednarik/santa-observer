@@ -1,7 +1,7 @@
-# Research: Sub-path Deployment Behind a Shared Reverse Proxy
+# Research: Sub-path Deployment With the App's Own Nginx
 
-No open NEEDS CLARIFICATION items remained after the spec; this file records the design
-decisions and the alternatives weighed.
+Design decisions after the user's clarifications (no shared proxy on the Pi; every app has its own
+Nginx; Nginx replaces Caddy; HTTPS mode dropped).
 
 ## R1. Build-time base path vs. runtime-relative URLs
 
@@ -12,98 +12,94 @@ decisions and the alternatives weighed.
   (`docker compose up --build`), so a build-time value costs nothing. Vite rewrites `index.html`,
   the `new URL('../data/route.json', import.meta.url)` route asset and exposes
   `import.meta.env.BASE_URL` for runtime fetches.
-- **Alternatives considered**:
-  - `base: './'` with relative fetches (one image for every prefix). Rejected: an unknown deep
-    path such as `/santa/a/b` makes `./assets/x.js` resolve to `/santa/a/assets/x.js`, which the
-    SPA fallback answers with HTML, so the page breaks; fixing that needs a `<base>` tag injected
-    at runtime (Caddy templates), which is more moving parts than one build argument.
-  - Runtime `<base href>` injection via Caddy `templates`. Rejected: adds templating to every page
-    response and a second source of truth for asset URLs.
+- **Alternatives considered**: `base: './'` with relative fetches. Rejected: an unknown deep path
+  such as `/santa/a/b` makes `./assets/x.js` resolve to `/santa/a/assets/x.js`, which the SPA
+  fallback answers with HTML. Runtime `<base href>` injection. Rejected: a second source of truth.
 
-## R2. Prefix stripping: proxy or app
+## R2. Files on disk under the prefix (no stripping, no `alias`)
 
-- **Decision**: The shared Nginx forwards the full path (`proxy_pass http://upstream;` with no
-  URI part). Caddy mounts the app under `handle_path {$BASE_PATH}/*`, which strips the prefix
-  internally so the existing handlers stay unchanged.
-- **Rationale**: Browser and server see identical paths, so the app's own redirects
-  (`/santa` → `/santa/`, root → prefix) produce correct, host-relative `Location` headers through
-  the proxy. The app is also correct when opened directly on its port (CI, troubleshooting).
-- **Alternatives considered**: Nginx strips the prefix (`proxy_pass http://upstream/;`).
-  Rejected: the server then cannot redirect to the right place and every proxy must be set up
-  with matching trailing-slash rules, a classic source of breakage.
+- **Decision**: The image copies the build to `/srv<BASE_PATH>/` (e.g. `/srv/santa/`) and Nginx
+  uses `root /srv`. URLs map to files one to one.
+- **Rationale**: Avoids `alias` (whose interaction with `try_files` is a known Nginx pitfall) and
+  any rewrite; the browser and server see identical paths.
 
 ## R3. One source of truth for the prefix
 
-- **Decision**: `BASE_PATH` lives in `.env`, is passed by `compose.yaml` only as a **build
-  argument**; the Dockerfile reuses the same `ARG` for the build stage (Vite) and sets it as
-  `ENV BASE_PATH` in the runtime stage (Caddy, health check). Compose does not set it as a runtime
-  environment variable.
-- **Rationale**: The browser bundle and the server can never disagree (spec edge case).
-- **Alternatives considered**: Separate build arg and runtime env. Rejected: two values that can
-  drift.
+- **Decision**: `BASE_PATH` lives in `.env` and is passed by `compose.yaml` only as a **build
+  argument**; the Dockerfile reuses the same `ARG` for the build stage (Vite) and the runtime stage
+  (`ENV BASE_PATH`, read by the Nginx template and the health check). Compose does not set it at
+  run time.
+- **Rationale**: The browser bundle and the server cannot disagree.
 
 ## R4. Validation of the prefix
 
-- **Decision**: A small pure function `resolveBasePath(raw)` in `apps/web/basePath.ts`, used by
-  `vite.config.ts`. It returns the normalised base (`/santa/`) or throws an error naming
-  `BASE_PATH` with a valid example. Rule: `^(/[a-z0-9_-]+)+$`. Unset or empty means `/santa`.
-  The Docker build stage runs `vite build`, so an invalid value stops `docker compose build`.
-- **Rationale**: One validation, unit-tested (TDD on config parsing, Principle III), covering dev,
-  CI and Docker builds. The strict character set keeps the value safe to substitute into the
-  Caddyfile and the Nginx snippet.
-- **Alternatives considered**: Shell `case` check in the Dockerfile. Rejected: duplicate logic,
-  not unit-tested.
+- **Decision**: Pure function `resolveBasePath(raw)` in `apps/web/basePath.ts`, used by
+  `vite.config.ts`. Returns `/santa/` style or throws an error naming `BASE_PATH` with an example.
+  Rule `^(/[a-z0-9_-]+)+$`; unset or empty means `/santa`. The Docker build stage runs `vite build`,
+  so an invalid value stops `docker compose build`.
+- **Rationale**: One unit-tested validation (TDD on config parsing). The strict character set keeps
+  the value safe to substitute into the Nginx configuration.
 
-## R5. Caddy routing under the prefix
+## R5. Nginx replaces Caddy (user decision)
 
-- **Decision**:
-  - `@noslash path {$BASE_PATH}` → `redir {$BASE_PATH}/{?query} 308`.
-  - `handle_path {$BASE_PATH}/*` → the existing `/api/time`, `/config.json`, `/healthz`, hashed
-    files and SPA fallback handlers, unchanged.
-  - `handle /` → `redir {$BASE_PATH}/ 308` (container root).
-  - `handle` (everything else) → `error 404`, answered by the existing `handle_errors`.
-- **Rationale**: Minimal change; `{$VAR}` is substituted when the Caddyfile is parsed, so path
-  matchers see a literal prefix. `{?query}` keeps the query string only when present. A
-  path-only redirect target gives a host-relative `Location`, correct behind any proxy.
-- **Alternatives considered**: `route` with `uri strip_prefix`. Equivalent but more verbose.
+- **Decision**: Runtime image `nginxinc/nginx-unprivileged:1.30-alpine` (official, maintained,
+  stable branch, non-root uid 101, listens on 8080, arm64). Configuration is a template,
+  `docker/nginx/default.conf.template` plus `docker/nginx/security-headers.inc.template`, rendered
+  at start-up by the image's `envsubst` step into `/etc/nginx/conf.d` (a tmpfs, since the root file
+  system is read-only). `NGINX_ENVSUBST_FILTER` limits substitution to `BASE_PATH`, `TILES_URL`,
+  `GLYPHS_URL`, `MAP_ATTRIBUTION` and `MAP_CONNECT_SRC`, so Nginx's own `$variables` stay intact.
+- **Mapping of the old Caddy behaviour**:
+  - `GET P/api/time`: `return 200 '{"serverTimeMs": $santa_time_ms}'`, where a `map` turns
+    `$msec` (`1798106400.123`) into whole milliseconds (`1798106400123`) by dropping the dot
+    (`$msec` always has three decimals). `Cache-Control: no-store`.
+  - `GET P/config.json`: `return 200` with the three env values substituted at start-up;
+    `Cache-Control: no-cache`.
+  - `GET P/healthz`: `return 200 "ok"`, `text/plain; charset=utf-8`.
+  - `P/assets/`, `P/data/`: `try_files $uri =404`, `Cache-Control: public, max-age=31536000,
+immutable`.
+  - `P/` and anything else under it: `try_files $uri P/index.html`, `Cache-Control: no-cache`.
+  - `= P` → `308 P/$is_args$args`; `= /` → `308 P/`; anything else → 404.
+  - 404s: `error_page 404 @notfound` answering `404 Not Found` as `text/plain; charset=utf-8`,
+    `Cache-Control: no-store`.
+  - Security headers: one include file with `add_header … always`, included in every location
+    (Nginx drops inherited `add_header`s when a location sets its own). Same CSP as before with
+    `${MAP_CONNECT_SRC}`.
+  - `server_tokens off` (header `Server: nginx`, no version), `absolute_redirect off`
+    (host-relative `Location`), `access_log off` (no visitor data, as before), gzip for text types
+    (Caddy also offered zstd; gzip is enough).
+  - MIME: stock `mime.types` lacks `.mjs` (MapLibre's module worker); the Dockerfile adds `mjs` to
+    the `application/javascript` line, which matters under `nosniff`.
+- **Rationale**: One container, one config, matching how the Pi's other apps are set up.
+- **Alternatives considered**: Nginx in front of Caddy (two containers, kept automatic HTTPS).
+  Rejected by the user in favour of simplicity. Building a custom Nginx with zstd. Rejected: no
+  need.
 
-## R6. Health check
+## R6. HTTPS mode dropped (user decision)
 
-- **Decision**: `wget -qO- http://127.0.0.1:8080${BASE_PATH}/healthz` in both the Dockerfile
-  `HEALTHCHECK` and the Compose `healthcheck` (shell form, so `BASE_PATH` from the image
-  environment is expanded).
-- **Rationale**: Every app path lives under the prefix (FR-004); the check needs no proxy (FR-008).
+- **Decision**: Remove `SITE_ADDRESS`, `HTTPS_PORT`, the `caddy-data` volume, the Caddyfile and
+  the README HTTPS section. Document that "Use my location" with the device position needs a
+  secure page (works on the Pi itself), city search works everywhere, and how to remove the old
+  volume (`docker volume rm santa-observer_caddy-data`).
+- **Rationale**: Plain HTTP like the other apps; Nginx cannot issue certificates automatically.
 
-## R7. Nginx snippet and test proxy
+## R7. Container hardening and health check
 
-- **Decision**: Ship `docker/nginx/santa-observer.locations.template`: an exact
-  `location = ${BASE_PATH}` (redirect to the slash form) and `location ${BASE_PATH}/` with
-  `proxy_pass ${SANTA_UPSTREAM};`, `Host`, `X-Forwarded-*` headers. CI uses it unchanged through
-  the official Nginx image's `envsubst` templates, wrapped by a test-only `default.conf.template`
-  that also serves a stand-in neighbour app at `/wizard/`. A Compose overlay
-  `compose.proxy.yaml` adds that `proxy` service (unprivileged Nginx image).
-- **Rationale**: The file the owner copies is exactly the file CI tests. The overlay is not part of
-  the production stack (no new production component, Principle VI), and the neighbour stand-in
-  lets CI prove the prefix does not swallow other apps' paths (US1 scenario 4).
-- **Alternatives considered**: Hand-written docs only. Rejected: untested config rots.
-  Adding Nginx to the production `compose.yaml`. Rejected: the Pi already has a shared proxy; a
-  second one would fight over port 80.
-- **Image**: `nginxinc/nginx-unprivileged:alpine` (official, maintained, runs as non-root,
-  listens on 8080). Test and example only (not in the shipped image), but it can run on the Pi as an example, so CI scans it with `scripts/scan.sh` like the app image.
+- **Decision**: Compose service `web`: `read_only: true`; tmpfs `/tmp` (pid, temp paths of the
+  unprivileged image) and `/etc/nginx/conf.d` (`uid=101,gid=101,mode=0755`); `cap_drop: [ALL]`;
+  `no-new-privileges`. Health check `wget -qO- "http://127.0.0.1:8080${BASE_PATH}/healthz"` in the
+  Dockerfile and Compose (`$$` in Compose so the container shell expands it).
+- **Rationale**: Principle V and FR-011, unchanged in spirit from the Caddy container.
 
-## R8. End-to-end tests through the proxy
+## R8. End-to-end tests
 
-- **Decision**: Playwright `baseURL` becomes the app URL including the prefix
-  (default `http://localhost:8080/santa/`; CI: `http://localhost:8081/santa/` through the proxy).
-  Specs navigate with relative URLs (`./`, `api/time`). A new `subpath.spec.ts` checks:
+- **Decision**: Playwright `baseURL` is the app URL including the prefix (default and CI
+  `http://localhost:8080/santa/`). Specs navigate with relative URLs. `subpath.spec.ts` checks
   every same-origin request stays under the prefix during load and a view switch (SC-001), the
-  no-slash redirect, the container root redirect and outside-prefix 404 (direct port,
-  `E2E_DIRECT_URL`, default `http://localhost:8080`), and the neighbour app when
-  `E2E_NEIGHBOUR_URL` is set.
-- **Rationale**: Runs the whole suite the way the Pi serves the app (FR-010, SC-002).
+  root redirect, outside-prefix 404s and the health endpoint. The HTTP contract spec accepts
+  `Server: nginx` (no version) or no header.
+- **Rationale**: Runs the whole suite through the production container (FR-010, SC-002).
 
 ## R9. Load test script
 
 - **Decision**: `scripts/loadtest.mjs --url` accepts the app URL with a path (for example
-  `http://pi.local/santa/`); requests are resolved against it instead of the origin.
-- **Rationale**: Keeps the existing deployment check usable under the prefix.
+  `http://pi.local:8080/santa/`); requests are resolved against it.

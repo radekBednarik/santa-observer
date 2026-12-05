@@ -2,51 +2,50 @@
 
 Prerequisites: Docker with Compose v2, Node 26, `pnpm install`.
 
-## 1. Unit tests (prefix validation)
+## 1. Unit tests (prefix validation, prefixed requests)
 
 ```bash
-pnpm --filter @santa/web test -- basePath
+pnpm --filter @santa/web test
 ```
 
 Expected: valid prefixes normalise to `<prefix>/`; invalid ones (`santa`, `/santa/`, `/`,
-`/Santa`, `/a b`, `/a//b`, `/..`) throw an error naming `BASE_PATH`.
+`/Santa`, `/a b`, `/a//b`, `/..`) throw an error naming `BASE_PATH`; config, time and icon requests
+go under the (stubbed) base URL.
 
-## 2. Direct container at the default prefix
+## 2. The stack at the default prefix
 
 ```bash
-docker compose up -d --build --wait
-curl -sI http://localhost:8080/            # 308, location: /santa/
-curl -sI http://localhost:8080/santa       # 308, location: /santa/
+docker compose up -d --build --wait            # web becomes healthy
+curl -sI http://localhost:8080/                # 308, location: /santa/
+curl -sI http://localhost:8080/santa           # 308, location: /santa/
 curl -s  http://localhost:8080/santa/healthz   # ok
-curl -sI http://localhost:8080/other       # 404
+curl -s  http://localhost:8080/santa/api/time  # {"serverTimeMs": <integer>}
+curl -sI http://localhost:8080/other           # 404
 ```
 
-## 3. Behind the test reverse proxy (as on the Pi)
+## 3. End-to-end suite
 
 ```bash
-docker compose -f compose.yaml -f compose.proxy.yaml up -d --build --wait
-curl -s http://localhost:8081/wizard/      # neighbour stand-in answers
-E2E_BASE_URL=http://localhost:8081/santa/ E2E_NEIGHBOUR_URL=http://localhost:8081/wizard/ pnpm e2e
+pnpm e2e        # baseURL http://localhost:8080/santa/
 ```
 
 Expected: the whole suite passes, including `subpath.spec.ts` (all requests under `/santa/`).
 
-## 4. Another prefix
+## 4. Another prefix and port
 
 ```bash
-BASE_PATH=/xmas docker compose -f compose.yaml -f compose.proxy.yaml up -d --build --wait
-curl -s http://localhost:8081/xmas/healthz # ok
-curl -sI http://localhost:8081/santa/      # 404 from the proxy (not routed)
+BASE_PATH=/xmas WEB_PORT=8099 docker compose up -d --build --wait
+curl -s  http://localhost:8099/xmas/healthz    # ok
+curl -sI http://localhost:8099/santa/          # 404
 ```
 
 ## 5. Invalid prefix
 
 ```bash
-BASE_PATH=santa docker compose build web   # fails, message names BASE_PATH
+BASE_PATH=santa docker compose build web       # fails, message names BASE_PATH
 ```
 
 ## 6. On the Pi
 
-Follow README "Behind a shared reverse proxy": set `BASE_PATH`/`WEB_PORT` in `.env`, add the
-rendered snippet from `docker/nginx/santa-observer.locations.template` to the shared Nginx,
-`nginx -t && nginx -s reload`, open `http://<pi-address>/santa/`.
+Follow README "Deploying on a Raspberry Pi 5": set `WEB_PORT` (free port) and optionally
+`BASE_PATH` in `.env`, `docker compose up -d --build`, open `http://<pi-address>:<WEB_PORT>/santa/`.
