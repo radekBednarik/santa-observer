@@ -226,7 +226,7 @@ path, next stop and gift count match `getJourneyState` (quickstart.md scenario B
 - [X] T043 [P] [US1] Implement `apps/web/src/panels/InfoPanel.tsx` (FR-013), mounted both over the map and inside `apps/web/src/panels/StatusView.tsx` (no-WebGL view, constitution Principle II): the current location or "In flight to <next stop>", next stop, countdown to next arrival, `stopsVisited` of total, and total gifts, rendered from the 1 Hz snapshot
 - [X] T044 [US1] Implement Follow Santa in `apps/web/src/map/follow.ts` and `apps/web/src/panels/FollowButton.tsx` (FR-012): when on, re-centre on Santa each frame; user-initiated pan, zoom or rotate (events with `originalEvent`) switches it off
 - [ ] T045 [US1] Implement `apps/web/src/panels/StopDetails.tsx` and stop click handling in `apps/web/src/map/layers.ts` (FR-014): name, country, arrival time in the visitor's own time zone, gifts, visited/upcoming
-- [ ] T046 [US1] Implement `apps/web/src/panels/Notices.tsx`: a non-blocking notice on map tile/style load errors (Santa, path and panel stay visible) and a "time not verified" notice when `isTrusted === false`
+- [X] T046 [US1] Implement `apps/web/src/panels/Notices.tsx`: a non-blocking notice on map tile/style load errors (Santa, path and panel stay visible) and a "time not verified" notice when `isTrusted === false`
 - [ ] T047 [US1] Implement the responsive layout in `apps/web/src/styles/app.css` (FR-019): usable from 360 px portrait without horizontal scrolling; the panel collapses to a bottom sheet on small screens
 
 **Checkpoint**: The MVP is complete. The live 2D tracking works end to end on the composed
