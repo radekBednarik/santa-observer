@@ -5,7 +5,6 @@ import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
 import {
   addJourneyLayers,
   bindStopClicks,
-  MERCATOR_MAX_LAT,
   SANTA_MARKER_MAX_LAT,
   santaFeature,
   stopsCollection,
@@ -52,6 +51,18 @@ describe('santaFeature', () => {
 });
 
 describe('travelledFeature', () => {
+  it('starts the 2D path under the sleigh near the pole (same display limit as the marker)', () => {
+    const tip = travelledFeature(
+      [
+        [10, 90],
+        [10, 84],
+      ],
+      'mercator',
+    ).geometry.coordinates.at(-1);
+    const marker = santaFeature({ ...atPole, position: { lat: 84, lon: 10 } }, 'mercator');
+    expect(tip).toEqual(marker.geometry.coordinates);
+  });
+
   it('keeps unwrapped longitudes and clamps polar latitudes in mercator', () => {
     const line = travelledFeature(
       [
@@ -62,7 +73,7 @@ describe('travelledFeature', () => {
       'mercator',
     );
     expect(line.geometry.coordinates).toEqual([
-      [-150, MERCATOR_MAX_LAT],
+      [-150, SANTA_MARKER_MAX_LAT],
       [-150, 80],
       [188, -14],
     ]);

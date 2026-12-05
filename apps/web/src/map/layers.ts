@@ -10,18 +10,19 @@ export const STOPS_LAYER = 'stops';
 export const SLEIGH_ICON = 'sleigh';
 export const AREA_SOURCE = 'area';
 
-/** Web Mercator cannot show the poles; clamp for display in 2D only (data-model.md). */
-export const MERCATOR_MAX_LAT = 85.05;
 /**
- * Santa's 2D marker stays at or below this latitude: at the Mercator edge itself the symbol is
- * culled at the world boundary, so at home (North Pole) he is shown just inside the map.
+ * 2D display limit for Santa's marker and his travelled path (data-model.md "Path geometry").
+ * Web Mercator ends at ±85.05°, and a symbol at that edge is culled at the world boundary, so
+ * near the pole he is shown just inside the map; the path uses the same limit to start under him.
  */
 export const SANTA_MARKER_MAX_LAT = 82;
 
 export type Projection = 'mercator' | 'globe';
 
 const clampLat = (lat: number, projection: Projection) =>
-  projection === 'mercator' ? Math.max(-MERCATOR_MAX_LAT, Math.min(MERCATOR_MAX_LAT, lat)) : lat;
+  projection === 'mercator'
+    ? Math.max(-SANTA_MARKER_MAX_LAT, Math.min(SANTA_MARKER_MAX_LAT, lat))
+    : lat;
 
 type Point = GeoJSON.Feature<GeoJSON.Point, { heading: number }>;
 type Line = GeoJSON.Feature<GeoJSON.LineString>;
@@ -30,10 +31,7 @@ type Stops = GeoJSON.FeatureCollection<GeoJSON.Point, { index: number; name: str
 /** Santa's marker; in 2D held at or below SANTA_MARKER_MAX_LAT so it stays visible at home. */
 export function santaFeature(state: JourneyState, projection: Projection): Point {
   const { lat, lon } = state.position;
-  const shownLat =
-    projection === 'mercator'
-      ? Math.max(-SANTA_MARKER_MAX_LAT, Math.min(SANTA_MARKER_MAX_LAT, lat))
-      : lat;
+  const shownLat = clampLat(lat, projection);
   return {
     type: 'Feature',
     properties: { heading: state.headingDeg },

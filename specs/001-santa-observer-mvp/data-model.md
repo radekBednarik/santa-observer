@@ -96,7 +96,10 @@ home.
 - Longitudes are **unwrapped** (continuous, may go beyond ±180) so lines cross the
   antimeridian the short way instead of across the whole map.
 - Each leg is densified along the great circle (one point per ~100 km) for drawing.
-- In the 2D view, latitudes beyond ±85.05° are clamped for display only (Web Mercator limit).
+- In the 2D view, latitudes beyond ±82° are clamped for display only, for Santa's marker and the
+  travelled path alike: Web Mercator ends at ±85.05°, and a symbol at that edge is cut off, so the
+  sleigh is shown just inside the map and the path starts under it. The globe shows true
+  latitudes.
 
 ## Clock (injectable time source)
 
