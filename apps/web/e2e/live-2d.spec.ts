@@ -27,6 +27,11 @@ test('shows the live journey in the info panel and advances at the next arrival'
   expect(marginSeconds).toBeGreaterThan(60);
 
   await expect(page.getByTestId('info-next-stop')).toContainText(next.name);
+  // The map marks the same stop as next (FR-007).
+  await expect(page.getByTestId('map')).toHaveAttribute(
+    'data-next-stop',
+    String(state.nextStopIndex),
+  );
   await expect(page.getByTestId('info-stops')).toHaveText(
     `${String(state.stopsVisited)} / ${String(route.stops.length)}`,
   );
@@ -55,6 +60,10 @@ test('shows the live journey in the info panel and advances at the next arrival'
     .poll(async () => digits(await page.getByTestId('info-gifts').textContent()))
     .toBe(state.giftsDelivered + next.gifts);
   await expect(page.getByTestId('info-next-stop')).not.toContainText(next.name);
+  await expect(page.getByTestId('map')).toHaveAttribute(
+    'data-next-stop',
+    String((state.nextStopIndex ?? 0) + 1),
+  );
 
   // The map has loaded by now; nothing it fetched may have violated the CSP.
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();

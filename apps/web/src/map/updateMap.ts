@@ -8,6 +8,8 @@ export interface MapSink {
   setSanta(feature: ReturnType<typeof santaFeature>): void;
   setTravelled(feature: ReturnType<typeof travelledFeature>): void;
   setVisited(stopIndex: number, visited: boolean): void;
+  /** Mark (or unmark) the stop Santa is heading to next (FR-007). */
+  setNext(stopIndex: number, next: boolean): void;
 }
 
 export interface MapUpdater {
@@ -36,6 +38,7 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
   let lastLeg: number | undefined;
   let lastPhase: JourneyState['phase'] | undefined;
   let lastPathAt = Number.NEGATIVE_INFINITY;
+  let markedNext: number | null = null;
   let dirty = true;
 
   return {
@@ -68,6 +71,13 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
         for (let i = state.stopsVisited; i < visitedCount; i++) sink.setVisited(i, false);
       }
       visitedCount = state.stopsVisited;
+
+      const next = state.nextStopIndex;
+      if (dirty || next !== markedNext) {
+        if (markedNext !== null && markedNext !== next) sink.setNext(markedNext, false);
+        if (next !== null) sink.setNext(next, true);
+        markedNext = next;
+      }
       dirty = false;
     },
     invalidate() {

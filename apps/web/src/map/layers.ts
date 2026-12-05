@@ -65,6 +65,8 @@ export function stopsCollection(route: Route): Stops {
 
 const colors = {
   upcoming: '#9fb4d8',
+  next: '#ffffff',
+  nextRing: '#7ee0ff',
   visited: '#ffd166',
   path: '#ffd166',
 };
@@ -106,6 +108,7 @@ export async function addJourneyLayers(
 ): Promise<void> {
   const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
   const visited: ExpressionSpecification = ['boolean', ['feature-state', 'visited'], false];
+  const next: ExpressionSpecification = ['boolean', ['feature-state', 'next'], false];
 
   if (!map.getSource(STOPS_SOURCE)) {
     map.addSource(STOPS_SOURCE, { type: 'geojson', data: stopsCollection(route) });
@@ -131,20 +134,21 @@ export async function addJourneyLayers(
       type: 'circle',
       source: STOPS_SOURCE,
       paint: {
-        // Visited stops are larger as well as gold, so the difference is not colour-only.
+        // Visited stops are larger as well as gold, and the next stop is the largest, white with a
+        // ring, so the differences are not colour-only (FR-007).
         'circle-radius': [
           'interpolate',
           ['linear'],
           ['zoom'],
           1,
-          ['case', visited, 3.5, 2.5],
+          ['case', next, 5, visited, 3.5, 2.5],
           6,
-          ['case', visited, 7, 5],
+          ['case', next, 9, visited, 7, 5],
         ],
-        'circle-color': ['case', visited, colors.visited, colors.upcoming],
-        'circle-opacity': ['case', visited, 0.95, 0.6],
-        'circle-stroke-color': '#06122b',
-        'circle-stroke-width': 0.5,
+        'circle-color': ['case', next, colors.next, visited, colors.visited, colors.upcoming],
+        'circle-opacity': ['case', next, 1, visited, 0.95, 0.6],
+        'circle-stroke-color': ['case', next, colors.nextRing, '#06122b'],
+        'circle-stroke-width': ['case', next, 2, 0.5],
       },
     });
   }

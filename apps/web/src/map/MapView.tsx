@@ -105,6 +105,16 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           setVisited: (stopIndex, visited) => {
             map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { visited });
           },
+          setNext: (stopIndex, next) => {
+            map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { next });
+            // Exposed for tests and debugging, like data-view and data-quality.
+            if (container.current) {
+              if (next) container.current.dataset.nextStop = String(stopIndex);
+              else if (container.current.dataset.nextStop === String(stopIndex)) {
+                delete container.current.dataset.nextStop;
+              }
+            }
+          },
         },
       });
       updaterRef.current = updater;

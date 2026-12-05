@@ -16,11 +16,17 @@ const Y = 2026;
 
 function setup() {
   let mono = 0;
-  const calls = { santa: 0, travelled: 0, visited: [] as [number, boolean][] };
+  const calls = {
+    santa: 0,
+    travelled: 0,
+    visited: [] as [number, boolean][],
+    next: [] as [number, boolean][],
+  };
   const sink: MapSink = {
     setSanta: () => calls.santa++,
     setTravelled: () => calls.travelled++,
     setVisited: (i, v) => calls.visited.push([i, v]),
+    setNext: (i, v) => calls.next.push([i, v]),
   };
   const updater = createMapUpdater({
     route,
@@ -41,6 +47,19 @@ const legEnd = arrivalUtc(route, Y, 101);
 const mid = (legStart + legEnd) / 2;
 
 describe('createMapUpdater', () => {
+  it('marks the next stop, and moves the mark when Santa reaches it (FR-007)', () => {
+    const env = setup();
+    env.frame(mid);
+    expect(env.calls.next).toEqual([[101, true]]);
+    env.frame(mid + 1000);
+    expect(env.calls.next).toHaveLength(1); // unchanged: nothing re-sent
+    env.frame(arrivalUtc(route, Y, 101) + 1);
+    expect(env.calls.next.slice(1)).toEqual([
+      [101, false],
+      [102, true],
+    ]);
+  });
+
   it('draws the path with the current step size (T074 low quality)', () => {
     let stepKm = 100;
     const points: number[] = [];
@@ -52,6 +71,7 @@ describe('createMapUpdater', () => {
         setSanta: () => undefined,
         setTravelled: (feature) => points.push(feature.geometry.coordinates.length),
         setVisited: () => undefined,
+        setNext: () => undefined,
       },
     });
     updater.update(getJourneyState(route, Y, mid), mid);
