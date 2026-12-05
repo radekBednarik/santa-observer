@@ -2,13 +2,40 @@
 import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
 
+/** Links for the map sources the configuration actually uses (FR-021: correct attribution). */
+export function mapSourceLinks(tilesUrl: string, attribution: string) {
+  const links: { href: string; label: string }[] = [];
+  if (/openfreemap\.org/i.test(tilesUrl)) {
+    links.push({ href: 'https://openfreemap.org/', label: 'OpenFreeMap' });
+  }
+  if (/openmaptiles/i.test(attribution)) {
+    links.push({ href: 'https://openmaptiles.org/', label: 'OpenMapTiles' });
+  }
+  if (/openstreetmap|\bosm\b/i.test(attribution)) {
+    links.push({
+      href: 'https://www.openstreetmap.org/copyright',
+      label: 'OpenStreetMap contributors',
+    });
+  }
+  return links;
+}
+
+function ExternalLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
 export function About() {
   const route = useAppStore((s) => s.route);
   const config = useAppStore((s) => s.config);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   if (!route || !config) return null;
-  const openFreeMap = /openfreemap/i.test(config.attribution);
+  const mapLinks = mapSourceLinks(config.tilesUrl, config.attribution);
 
   return (
     <>
@@ -40,42 +67,27 @@ export function About() {
         <h3>Data and credits</h3>
         <ul>
           <li data-testid="about-route">
-            {route.attribution} The stops were selected and transformed from{' '}
-            <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">
-              GeoNames
-            </a>{' '}
-            data under the{' '}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              CC BY 4.0 licence
-            </a>
-            .
+            {route.attribution} Licence:{' '}
+            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">
+              CC BY 4.0
+            </ExternalLink>
+            . The stops were selected and transformed from the original data.
           </li>
           <li data-testid="about-map">
-            Map: {config.attribution}. Map data ©{' '}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              OpenStreetMap contributors
-            </a>
-            , schema ©{' '}
-            <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">
-              OpenMapTiles
-            </a>
-            {openFreeMap && (
+            Map: {config.attribution.replace(/\.\s*$/, '')}.
+            {mapLinks.length > 0 && (
               <>
-                , tiles by{' '}
-                <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">
-                  OpenFreeMap
-                </a>
+                {' '}
+                Sources:{' '}
+                {mapLinks.map((link, i) => (
+                  <span key={link.href}>
+                    {i > 0 && ', '}
+                    <ExternalLink href={link.href}>{link.label}</ExternalLink>
+                  </span>
+                ))}
+                .
               </>
             )}
-            .
           </li>
           <li>Route version {route.routeVersion}</li>
         </ul>
