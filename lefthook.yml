@@ -8,3 +8,12 @@ pre-commit:
     - name: eslint
       glob: '*.{js,mjs,ts,tsx}'
       run: pnpm exec eslint --no-warn-ignored {staged_files}
+
+# Pre-push merge gate (Development Workflow & Quality Gates): lint, typecheck, unit tests,
+# critical audit and a production build. E2E and the image scan run in CI.
+pre-push:
+  jobs:
+    - name: verify
+      run: pnpm verify
+    - name: build
+      run: pnpm build
