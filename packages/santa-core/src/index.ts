@@ -18,3 +18,4 @@ export {
   type LngLat,
 } from './geo/geo.ts';
 export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
+export { remainingStopIndices, travelledPath } from './journey/path.ts';

@@ -1,12 +1,53 @@
-// Interface stub for TDD (T020); implemented in T021.
-import type { Route } from '../route/schema.ts';
-import type { LngLat } from '../geo/geo.ts';
-import type { JourneyState } from './state.ts';
+// Travelled path and remaining stops for drawing (data-model.md "Path geometry").
+import type { GeoPoint, Route } from '../route/schema.ts';
+import { densifyLeg, unwrapLongitudes, type LngLat } from '../geo/geo.ts';
+import { getJourneyState, type JourneyState } from './state.ts';
 
-export function travelledPath(_route: Route, _year: number, _nowUtc: number): LngLat[] {
-  throw new Error('travelledPath: not implemented');
+/**
+ * Densified completed legs, year-independent: legs[i] goes from home (i = 0) or stop i-1 to
+ * stop i; legs[stops.length] is the flight home. Cached per immutable parsed route.
+ */
+const legCache = new WeakMap<Route, LngLat[][]>();
+
+function legsFor(route: Route): LngLat[][] {
+  let legs = legCache.get(route);
+  if (!legs) {
+    const points: GeoPoint[] = [route.home, ...route.stops, route.home];
+    legs = points.slice(1).map((to, i) => densifyLeg(points[i] as GeoPoint, to));
+    legCache.set(route, legs);
+  }
+  return legs;
 }
 
-export function remainingStopIndices(_state: JourneyState, _route: Route): number[] {
-  throw new Error('remainingStopIndices: not implemented');
+/** Append `leg` without repeating its first point (shared with the previous leg's end). */
+function appendLeg(path: LngLat[], leg: LngLat[]): void {
+  for (let i = 1; i < leg.length; i++) path.push(leg[i] as LngLat);
+}
+
+/**
+ * Line from home through every visited stop to Santa's current position, densified along great
+ * circles, with unwrapped longitudes so antimeridian crossings draw the short way.
+ */
+export function travelledPath(route: Route, year: number, nowUtc: number): LngLat[] {
+  const state = getJourneyState(route, year, nowUtc);
+  const path: LngLat[] = [[route.home.lon, route.home.lat]];
+  if (state.phase === 'pre-departure') return path;
+
+  const legs = legsFor(route);
+  const completedLegs = state.phase === 'returned' ? legs.length : state.stopsVisited;
+  for (let i = 0; i < completedLegs; i++) appendLeg(path, legs[i] as LngLat[]);
+
+  if (state.phase === 'in-flight') {
+    const lastStop = route.stops[state.lastStopIndex];
+    const legStart: GeoPoint = lastStop ?? route.home;
+    appendLeg(path, densifyLeg(legStart, state.position));
+  }
+  return unwrapLongitudes(path);
+}
+
+/** Indices of stops not visited yet, in visit order. */
+export function remainingStopIndices(state: JourneyState, route: Route): number[] {
+  const remaining: number[] = [];
+  for (let i = state.stopsVisited; i < route.stops.length; i++) remaining.push(i);
+  return remaining;
 }
