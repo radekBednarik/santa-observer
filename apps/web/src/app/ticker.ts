@@ -1,5 +1,6 @@
 // Frame loop (research.md R9): Santa's state is recomputed every animation frame from the active
-// clock; React only receives a snapshot at most once per second.
+// clock; React only receives a snapshot once per clock second (at most twice per real second
+// when a preview runs fast).
 import {
   getJourneyState,
   seasonYear,
@@ -120,7 +121,9 @@ export function createTicker(options: TickerOptions): Ticker {
       forceSnapshot ||
       (period !== lastSnapshotPeriod && mono - lastSnapshotAt >= snapshotIntervalMs / 2)
     ) {
-      lastSnapshotAt = mono;
+      // Forced snapshots (sync, clock swap, visibility) do not count towards the rate limit, so
+      // the next second still appears on time.
+      if (!forceSnapshot) lastSnapshotAt = mono;
       lastSnapshotPeriod = period;
       options.onSnapshot(state, nowUtc);
     }

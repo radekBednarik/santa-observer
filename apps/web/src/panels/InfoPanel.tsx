@@ -1,4 +1,4 @@
-// Live journey summary (FR-013), rendered from the 1 Hz store snapshot.
+// Live journey summary (FR-013), rendered from the store's once-per-second snapshot.
 import { useRef } from 'react';
 import { useSheetHeight } from './useSheetHeight.ts';
 import { useAppStore } from '../app/store.ts';

@@ -75,6 +75,23 @@ describe('createTicker', () => {
     env.ticker.stop();
   });
 
+  it('publishes the next second on time after a forced snapshot (e.g. a time sync)', () => {
+    const elapsed = { ms: 0 };
+    const env = setup({ now: () => T0 + elapsed.ms });
+    env.ticker.start();
+    const step = (ms: number) => {
+      elapsed.ms += ms;
+      env.step(ms);
+    };
+    while (elapsed.ms < 2900) step(1000 / 60);
+    env.ticker.refresh(); // forced, late in a second
+    const before = env.snapshotTimes.length;
+    while (elapsed.ms < 3020) step(1000 / 60);
+    // The second that started at 3000 ms is out within a frame, not held back by the refresh.
+    expect(env.snapshotTimes.slice(before).some((t) => t - T0 >= 3000 && t - T0 < 3020)).toBe(true);
+    env.ticker.stop();
+  });
+
   it('limits snapshots to two per second when the clock runs fast (preview at 600x)', () => {
     const elapsed = { ms: 0 };
     const env = setup({ now: () => T0 + elapsed.ms * 600 });

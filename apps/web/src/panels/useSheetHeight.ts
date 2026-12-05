@@ -20,7 +20,7 @@ function publish(property: string): void {
 /**
  * Publish an element's height as a CSS custom property on the root while it is rendered, so other
  * overlays can make room for it. `rendered` must change whenever the element mounts or unmounts
- * (it re-subscribes only then, not on every 1 Hz update).
+ * (it re-subscribes only then, not on every snapshot update).
  */
 export function usePublishedHeight(
   ref: RefObject<HTMLElement | null>,

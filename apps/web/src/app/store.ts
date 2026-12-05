@@ -1,5 +1,5 @@
 // Application UI state (plan.md, data-model.md). Journey state itself is derived each frame by
-// the ticker; the store only holds a 1 Hz snapshot for panels.
+// the ticker; the store only holds a once-per-second snapshot for panels.
 import { create } from 'zustand';
 import {
   createPreviewClock,
@@ -47,7 +47,7 @@ export interface AppState {
   webgl2Supported: boolean | null;
   /** false once enabling the globe projection has failed (FR-015). */
   globeSupported: boolean;
-  /** Journey state, refreshed at most once per second for panels. */
+  /** Journey state, refreshed each clock second for panels (at most twice per real second). */
   snapshot: JourneyState | null;
   /** The instant `snapshot` was computed for (UTC ms), e.g. for countdowns. */
   snapshotNowUtc: number | null;
@@ -159,9 +159,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
   startPreview: () => {
     const { mode, snapshot, snapshotNowUtc, route } = get();
     if (mode === 'preview') return true;
-    // FR-025: no preview while the live journey is underway.
     // The season comes from the injected clock's time (Principle I): no snapshot yet, no preview.
     if (!route || snapshotNowUtc === null) return false;
+    // FR-025: no preview while the live journey is underway.
     if (snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop') return false;
     const year = seasonYear(snapshotNowUtc);
     set({

@@ -185,8 +185,8 @@ residual risk because the DB is data and the scanner binary is pinned.
     heading).
   - It updates the travelled-path source on leg change, plus a partial segment at most
     4 times per second.
-  - React panels re-render at most once per second (countdowns), driven by a selector, not
-    per frame.
+  - React panels re-render once per clock second (countdowns; at most twice per real second
+    during a fast preview), driven by a selector, not per frame.
 - **Rationale**: keeps React out of the 60 fps path. Data volume is tiny. Visibility change
   resyncs the clock and recomputes state, so there is no replay of missed movement.
 - **Bundle**: MapLibre is the largest dependency. It is code-split so the info panel renders

@@ -10,6 +10,7 @@ test('plays the whole journey at 600x in under 3 minutes and returns to the coun
   await setJourneyTime('2026-12-01T12:00:00.000Z');
   await page.goto('/');
   await expect(page.getByTestId('countdown')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Watch preview' })).toBeVisible(); // scenario A
   await page.getByTestId('preview-start').click();
 
   const banner = page.getByTestId('preview-banner');
