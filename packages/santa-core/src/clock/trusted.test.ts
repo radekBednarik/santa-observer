@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFixedClock } from './fixed.ts';
 import { createTrustedClock } from './trusted.ts';
 
@@ -157,5 +157,48 @@ describe('createTrustedClock', () => {
     const clock = createTrustedClock(env);
     await Promise.all([clock.sync(), clock.sync()]);
     expect(env.calls()).toBe(3);
+  });
+
+  describe('robustness', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('times out a hung request so later syncs still work', async () => {
+      vi.useFakeTimers();
+      let hang = true;
+      const env = fakeEnvironment([20]);
+      const clock = createTrustedClock({
+        ...env,
+        sampleTimeoutMs: 1_000,
+        fetchServerTime: () =>
+          hang ? new Promise<number>(() => undefined) : env.fetchServerTime(),
+      });
+      const first = clock.sync();
+      await vi.advanceTimersByTimeAsync(3 * 1_000);
+      await expect(first).resolves.toBeUndefined();
+      expect(clock.isTrusted).toBe(false);
+
+      hang = false;
+      await clock.sync();
+      expect(clock.isTrusted).toBe(true);
+    });
+
+    it.each([
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['Unix seconds', 1_798_150_000],
+      ['zero', 0],
+      ['far future', Date.UTC(2200, 0, 1)],
+    ])('ignores an implausible server value (%s)', async (_label, value) => {
+      const clock = createTrustedClock({
+        deviceNow: () => SERVER_NOW,
+        monotonicNow: () => 0,
+        fetchServerTime: () => Promise.resolve(value),
+      });
+      await clock.sync();
+      expect(clock.isTrusted).toBe(false);
+      expect(clock.now()).toBe(SERVER_NOW);
+    });
   });
 });

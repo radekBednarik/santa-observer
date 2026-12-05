@@ -62,10 +62,12 @@ are gated by `pnpm audit --audit-level=critical` and an image scan.
 
 - **Decision**: `GET /api/time` answered directly by **Caddy** using the
   `{time.now.unix_ms}` placeholder in a `respond` directive. The client takes 3 samples,
-  picks the one with the lowest round-trip time, and computes
-  `offset = server + rtt/2 - deviceNow`. It resyncs every 10 min and on tab visibility
-  change. If the endpoint fails, it uses the device clock and shows a subtle "time not
-  verified" notice.
+  picks the one with the lowest round-trip time, and anchors `server + rtt/2` to the
+  monotonic clock (`performance.now()`), so later device clock changes do not move Santa.
+  Samples time out after 5 s and implausible answers are ignored. It resyncs every 10 min and
+  on visibility change, `pageshow`, `focus` and `online` (monotonic time may stall during
+  sleep). If no sync has ever succeeded, it uses the device clock and shows a subtle "time
+  not verified" notice; after one success, a failed resync keeps the last anchor.
 - **Rationale**: millisecond-level accuracy is plenty (Santa moves under 1 km per second of
   error). Verified in Caddy source: `respond` bodies pass through the request-time replacer,
   which defines `time.now.unix_ms` and `env.*`. No application backend needed.

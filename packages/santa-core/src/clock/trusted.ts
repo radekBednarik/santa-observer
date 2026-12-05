@@ -8,16 +8,40 @@ export interface TrustedClockOptions {
   deviceNow?: () => number;
   /** Monotonic milliseconds, unaffected by wall-clock changes. Default performance.now. */
   monotonicNow?: () => number;
+  /** A sample that has not answered within this time counts as failed. Default 5000 ms. */
+  sampleTimeoutMs?: number;
 }
 
 export interface TrustedClock extends Clock {
   /** Take samples and re-anchor; never rejects. Concurrent calls share one sync. */
   sync(): Promise<void>;
-  /** True once at least one sync succeeded. */
+  /**
+   * True once at least one sync succeeded. A later failed sync keeps the last anchor (the
+   * monotonic clock keeps it valid), so the clock stays trusted. Callers should also resync
+   * when the page wakes (pageshow, focus, online): monotonic time may not advance during
+   * device sleep on some platforms.
+   */
   readonly isTrusted: boolean;
 }
 
 const SAMPLES = 3;
+const DEFAULT_SAMPLE_TIMEOUT_MS = 5_000;
+// Server answers outside this window are misconfigurations (e.g. Unix seconds), not time.
+const MIN_PLAUSIBLE_UTC = Date.UTC(2020, 0, 1);
+const MAX_PLAUSIBLE_UTC = Date.UTC(2100, 0, 1);
+
+/** Resolves to the promise's value, or rejects after `ms` (clearing the timer either way). */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`no answer within ${String(ms)} ms`));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    clearTimeout(timer);
+  });
+}
 
 interface Anchor {
   /** Monotonic reading at the end of the best sample. */
@@ -34,15 +58,18 @@ function defaultMonotonicNow(): () => number {
 export function createTrustedClock(options: TrustedClockOptions): TrustedClock {
   const deviceNow = options.deviceNow ?? (() => Date.now());
   const monotonicNow = options.monotonicNow ?? defaultMonotonicNow();
+  const sampleTimeoutMs = options.sampleTimeoutMs ?? DEFAULT_SAMPLE_TIMEOUT_MS;
   let anchor: Anchor | undefined;
   let inFlight: Promise<void> | undefined;
 
   async function sample(): Promise<{ rtt: number; anchor: Anchor } | undefined> {
     const start = monotonicNow();
     try {
-      const server = await options.fetchServerTime();
+      const server = await withTimeout(options.fetchServerTime(), sampleTimeoutMs);
       const end = monotonicNow();
-      if (!Number.isFinite(server)) return undefined;
+      if (!Number.isFinite(server) || server < MIN_PLAUSIBLE_UTC || server > MAX_PLAUSIBLE_UTC) {
+        return undefined;
+      }
       const rtt = end - start;
       return { rtt, anchor: { mono: end, utc: server + rtt / 2 } };
     } catch {
