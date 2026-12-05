@@ -1,0 +1,38 @@
+import { expect, readSantaState, test } from './fixtures.ts';
+
+// Quickstart scenario C (US2, FR-011, SC-003): 2D -> 3D -> 2D keeps the journey state, the info
+// panel and follow mode, and each switch completes within 2 s. Mid-leg start (22:27:30) so no
+// arrival happens during the test (see live-2d.spec.ts).
+test('switching 2D -> 3D -> 2D keeps the journey, the panel and follow mode', async ({
+  page,
+  setJourneyTime,
+}) => {
+  await setJourneyTime('2026-12-24T22:27:30.000Z');
+  await page.goto('/');
+  const map = page.getByTestId('map');
+  await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
+  await expect(map).toHaveAttribute('data-view', '2d');
+
+  const panelText = async () => ({
+    next: await page.getByTestId('info-next-stop').textContent(),
+    stops: await page.getByTestId('info-stops').textContent(),
+    gifts: await page.getByTestId('info-gifts').textContent(),
+    follow: await page.getByTestId('follow-button').getAttribute('aria-pressed'),
+  });
+  const before = await readSantaState(page);
+  const panelBefore = await panelText();
+
+  for (const view of ['3d', '2d'] as const) {
+    const started = Date.now();
+    await page.getByTestId(`view-${view}`).click();
+    await expect(map).toHaveAttribute('data-view', view, { timeout: 2000 });
+    expect(Date.now() - started).toBeLessThan(2000);
+    await expect(page.getByTestId(`view-${view}`)).toHaveAttribute('aria-pressed', 'true');
+
+    const state = await readSantaState(page);
+    expect(state.nextStopIndex).toBe(before.nextStopIndex);
+    expect(state.stopsVisited).toBe(before.stopsVisited);
+    expect(state.giftsDelivered).toBe(before.giftsDelivered);
+    expect(await panelText()).toEqual(panelBefore);
+  }
+});
