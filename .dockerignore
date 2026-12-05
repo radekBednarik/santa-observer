@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+**/test-results
+**/playwright-report
+.git
+.github
+.specify
+.claude
+specs
+packages/route-data/.cache
+**/*.log
+.env
+.env.*
+Dockerfile*
+.dockerignore
