@@ -52,9 +52,11 @@ Useful commands:
 | `pnpm format`                 | Prettier over the repository                                                                                     |
 
 Before the first E2E run, install the browsers with
-`pnpm --filter @santa/web exec playwright install --with-deps` (add `firefox webkit` for all
-browsers) and start the stack from the current code with `docker compose up -d --build`. Set
-`E2E_BASE_URL` to test another deployment, for example the Pi.
+`pnpm --filter @santa/web exec playwright install --with-deps chromium` (add `firefox webkit`
+for all browsers) and start the stack from the current code with `docker compose up -d --build`. Set
+`E2E_BASE_URL` to test another deployment, for example the Pi behind HTTPS (over plain HTTP
+from another machine, the browser-location test fails because geolocation needs a secure
+context).
 
 A pre-commit hook (lefthook) runs Prettier and ESLint on staged files.
 
@@ -130,7 +132,7 @@ Every host in `TILES_URL`, `GLYPHS_URL` and the tile URLs inside the TileJSON mu
 `MAP_CONNECT_SRC`, or the browser's content security policy will block it. Keep the attribution
 your tile data requires. The map style uses the `water`, `park`, `boundary` and `place` source
 layers and the `Noto Sans Regular` font stack, so your tiles and glyph server must provide them.
-If the app is served over HTTPS, the tile server must be too, or browsers block it as mixed
+If the app is served over HTTPS, the tile and glyph servers must be too, or browsers block it as mixed
 content.
 
 If the tiles can't be loaded, Santa, the route and the panels still work on a plain background,
