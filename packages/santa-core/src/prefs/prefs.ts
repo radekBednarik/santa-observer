@@ -1,4 +1,4 @@
-// Interface stub for TDD (T048); implemented in T051.
+// Device-local view preferences (data-model.md "View Preferences", FR-016, FR-030).
 import type { Route } from '../route/schema.ts';
 
 export type View = '2d' | '3d';
@@ -10,12 +10,39 @@ export interface ViewPreferences {
   areaStopId?: string;
 }
 
-export const DEFAULT_PREFERENCES: ViewPreferences = { view: '2d', follow: true };
+export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
+  view: '2d',
+  follow: true,
+});
 
-export function parsePreferences(_raw: string | null, _route: Route): ViewPreferences {
-  throw new Error('parsePreferences: not implemented');
+/** Parse stored preferences field by field; unknown or invalid values fall back. Never throws. */
+export function parsePreferences(raw: string | null, route: Route): ViewPreferences {
+  let data: unknown;
+  try {
+    data = raw === null ? null : JSON.parse(raw);
+  } catch {
+    data = null;
+  }
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    return { ...DEFAULT_PREFERENCES };
+  }
+  const record = data as Record<string, unknown>;
+  const prefs: ViewPreferences = {
+    view: record.view === '2d' || record.view === '3d' ? record.view : DEFAULT_PREFERENCES.view,
+    follow: typeof record.follow === 'boolean' ? record.follow : DEFAULT_PREFERENCES.follow,
+  };
+  const area = record.areaStopId;
+  if (typeof area === 'string' && route.stops.some((stop) => stop.id === area)) {
+    prefs.areaStopId = area;
+  }
+  return prefs;
 }
 
-export function serializePreferences(_prefs: ViewPreferences): string {
-  throw new Error('serializePreferences: not implemented');
+/** Serialize only the known fields. */
+export function serializePreferences(prefs: ViewPreferences): string {
+  return JSON.stringify({
+    view: prefs.view,
+    follow: prefs.follow,
+    ...(prefs.areaStopId === undefined ? {} : { areaStopId: prefs.areaStopId }),
+  });
 }

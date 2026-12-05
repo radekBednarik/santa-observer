@@ -26,3 +26,10 @@ export {
   type TrustedClock,
   type TrustedClockOptions,
 } from './clock/trusted.ts';
+export {
+  DEFAULT_PREFERENCES,
+  parsePreferences,
+  serializePreferences,
+  type View,
+  type ViewPreferences,
+} from './prefs/prefs.ts';
