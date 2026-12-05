@@ -76,8 +76,8 @@ docker compose ps         # web should become "healthy"
 ```
 
 Open `http://<pi-address>:8080`. The container restarts automatically, runs read-only as a
-non-root user with all capabilities dropped, and keeps no data (only HTTPS certificates, when
-HTTPS mode is on). To update a running deployment:
+non-root user with all capabilities dropped, and keeps no visitor data (only Caddy's certificates
+and keys, in the `caddy-data` volume). To update a running deployment:
 `git pull && docker compose up -d --build`.
 
 "My location" can use the device's position only on a secure page: browsers offer geolocation
@@ -92,14 +92,22 @@ HTTPS_PORT=443
 
 - With a **public name** (DNS pointing at your network, ports 80 and 443 forwarded to the Pi),
   Caddy gets a Let's Encrypt certificate automatically.
-- With a **local name** (`*.home.arpa`, `*.internal`, `*.localhost`), Caddy issues its own
-  certificate. Make the name resolve to the Pi (router DNS or hosts files), then copy its root
-  certificate with
-  `docker compose cp web:/data/caddy/pki/authorities/local/root.crt santa-root.crt` and trust
-  it on visitors' devices.
+- With a **local name**, Caddy issues its own certificate. The Pi's mDNS name
+  (`raspberrypi.local`, or whatever its hostname is) needs no DNS setup; `*.home.arpa` and
+  `*.internal` names need router DNS or hosts entries. (`*.localhost` does not work for other
+  devices: browsers resolve it to themselves.) Copy Caddy's root certificate with
+  `docker compose cp web:/data/caddy/pki/authorities/local/root.crt santa-root.crt` and trust it
+  on visitors' devices.
 
-Certificates are kept in the `caddy-data` volume, so restarts don't request new ones. Leave
-`SITE_ADDRESS` at `:8080` for plain HTTP.
+In HTTPS mode, visitors open `https://<SITE_ADDRESS>`; plain HTTP redirects there (port 443, so
+keep `WEB_PORT=80` and `HTTPS_PORT=443`), and links by IP address no longer work. With another
+`HTTPS_PORT`, visitors must open `https://<SITE_ADDRESS>:<port>` directly.
+
+Caddy keeps its certificates and keys (including its local CA) in the `caddy-data` volume; no
+visitor data is stored. Keep the volume across upgrades (`git pull && docker compose up -d
+--build` does) and do not run `docker compose down -v`: a new volume means a new local CA, so
+every device would have to trust the new root certificate again, and repeated Let's Encrypt
+requests can hit rate limits. Leave `SITE_ADDRESS` at `:8080` for plain HTTP.
 
 To build on a faster machine instead and copy the image across:
 

@@ -17,8 +17,9 @@ services:
     restart: unless-stopped
     read_only: true
     volumes:
-      # HTTPS certificates and keys (unused in plain HTTP mode). A named volume starts out owned
-      # by the image's non-root user (uid 10001).
+      # Caddy's certificates and keys (its local CA and, in HTTPS mode, the site certificate); no
+      # visitor data. A named volume starts out owned by the image's non-root user (uid 10001).
+      # Keep it across upgrades: do not use `docker compose down -v`.
       - caddy-data:/data
     tmpfs:
       # Owned by the image's non-root user; a plain tmpfs would be root-owned.

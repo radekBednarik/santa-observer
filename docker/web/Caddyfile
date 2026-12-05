@@ -2,10 +2,12 @@
 # data is collected or stored).
 #
 # SITE_ADDRESS (default ":8080") selects the mode:
-# - ":8080": plain HTTP on port 8080 (no certificates).
-# - a hostname, e.g. "santa.example.com" or "santa.home.arpa": automatic HTTPS on port 8443
-#   (Let's Encrypt for public names, Caddy's internal CA for local names), with HTTP on 8080
-#   redirecting to it. Certificates are kept in /data (a volume).
+# - ":8080": plain HTTP on port 8080.
+# - a hostname, e.g. "santa.example.com", "santa.home.arpa" or "raspberrypi.local": automatic
+#   HTTPS on port 8443 (Let's Encrypt for public names, Caddy's internal CA for local names), with
+#   HTTP on 8080 redirecting to it.
+# /data (a volume) holds Caddy's certificates and keys, including its local CA, which Caddy sets
+# up even in plain mode; no visitor data is stored.
 # The container runs as non-root without capabilities, so it listens on 8080/8443 and Compose
 # maps them to the host ports.
 {
@@ -16,6 +18,10 @@
 	# Local names use Caddy's internal CA; installing it into this container's trust store is
 	# pointless (and impossible read-only). Visitors' devices trust its root certificate instead.
 	skip_install_trust
+	# TCP only: Compose publishes no UDP port, so do not advertise HTTP/3.
+	servers {
+		protocols h1 h2
+	}
 }
 
 (security_headers) {
