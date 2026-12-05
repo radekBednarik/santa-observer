@@ -37,3 +37,16 @@ test('notices leave the follow button clickable at 768 px', async ({ page }) => 
   );
   expect(topmost).toBe('follow-button');
 });
+
+// A hanging (not failing) tile server must not keep Santa off the map: layers attach once the
+// style is parsed, without waiting for basemap tiles.
+test('shows Santa even when the tile server never answers', async ({ page, setJourneyTime }) => {
+  await page.route('https://tiles.openfreemap.org/**', () => {
+    // Never fulfil: the request hangs.
+  });
+  await setJourneyTime('2026-12-24T22:27:30.000Z');
+  await page.goto('/');
+  await expect(page.locator('[data-journey-ready="true"]')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('map')).toHaveAttribute('data-view', '2d');
+  await expect(page.getByTestId('info-panel')).toBeVisible();
+});

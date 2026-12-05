@@ -10,9 +10,10 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 export interface MaplibreState {
   map: MaplibreMap | null;
   /**
-   * True once the style has loaded. Observed via 'load' registered right after construction;
-   * map.isStyleLoaded() is not usable as a gate because it is false whenever any source
-   * (e.g. Santa's GeoJSON, updated every frame) is loading.
+   * True once the style is parsed ('style.load', registered right after construction), which is
+   * all addSource/addLayer/setProjection need. Not 'load': that waits for every basemap tile,
+   * so a hanging tile server would keep Santa off the map. Not map.isStyleLoaded(): it is false
+   * whenever any source (e.g. Santa's GeoJSON, updated every frame) is loading.
    */
   styleReady: boolean;
   /** Set when the renderer could not start (e.g. GPU initialisation failed). */
@@ -50,7 +51,7 @@ export function useMaplibre(
           dragRotate: false,
         });
         map = created;
-        created.once('load', () => {
+        created.once('style.load', () => {
           if (!cancelled) setState({ map: created, styleReady: true, failed: false });
         });
         setState({ map: created, styleReady: false, failed: false });

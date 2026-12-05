@@ -124,9 +124,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
     persist(get());
   },
   markGlobeUnsupported: () => {
+    // Not persisted: a one-off globe failure should not overwrite the visitor's saved choice.
     set({ globeSupported: false, view: '2d' });
     get().pushNotice(GLOBE_NOTICE);
-    persist(get());
   },
   setWebgl2Supported: (webgl2Supported) => {
     // data-model.md: the view is forced to 2D when 3D cannot be shown.

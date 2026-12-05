@@ -1,5 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { parseRoute } from '@santa/core';
+import { DEFAULT_CONFIG } from '../services/config.ts';
 import { initialAppState, useAppStore } from './store.ts';
+
+const route = parseRoute(
+  JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '../../../../packages/route-data/data/route.json'),
+      'utf8',
+    ),
+  ),
+);
+const KEY = 'santa-observer:prefs:v1';
+const saved = () => JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
 
 afterEach(() => {
   useAppStore.setState(initialAppState);
@@ -72,6 +87,51 @@ describe('app store', () => {
         view?: string;
       };
       expect(stored.view).toBe('3d');
+    });
+  });
+
+  describe('preferences (FR-016)', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('restores the saved view, follow mode and area when the route is ready', () => {
+      const area = route.stops[42]!;
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: false, areaStopId: area.id }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState()).toMatchObject({
+        view: '3d',
+        follow: false,
+        areaStopIndex: 42,
+      });
+    });
+
+    it('falls back to 2D when a saved 3D view meets a device without WebGL2 (and keeps the saved choice)', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setWebgl2Supported(false);
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(saved().view).toBe('3d');
+    });
+
+    it('marks the globe unsupported: 2D, a notice, and the saved choice untouched', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().markGlobeUnsupported();
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(useAppStore.getState().notices.map((n) => n.id)).toContain('globe-unsupported');
+      expect(saved().view).toBe('3d');
+      useAppStore.getState().setView('3d');
+      expect(useAppStore.getState().view).toBe('2d');
+    });
+
+    it('persists follow mode and the area as a stop id', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setFollow(false);
+      useAppStore.getState().setArea(7);
+      expect(saved()).toEqual({ view: '2d', follow: false, areaStopId: route.stops[7]!.id });
+      useAppStore.getState().setArea(null);
+      expect(saved()).toEqual({ view: '2d', follow: false });
     });
   });
 });
