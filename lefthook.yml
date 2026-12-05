@@ -1,0 +1,10 @@
+# Pre-commit quality gate (constitution: ESLint and Prettier enforced in pre-commit and CI).
+pre-commit:
+  parallel: true
+  jobs:
+    - name: prettier
+      glob: '*.{js,mjs,cjs,ts,tsx,json,css,md,yml,yaml,html}'
+      run: pnpm exec prettier --check --no-error-on-unmatched-pattern {staged_files}
+    - name: eslint
+      glob: '*.{js,mjs,ts,tsx}'
+      run: pnpm exec eslint --no-warn-ignored {staged_files}
