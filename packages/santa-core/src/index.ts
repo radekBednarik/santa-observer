@@ -1,2 +1,4 @@
 // Public API of @santa/core. See specs/001-santa-observer-mvp/contracts/santa-core-api.md.
-export {};
+export type { GeoPoint, Route, Stop } from './route/schema.ts';
+export { MIN_FIRST_FLIGHT_SECONDS } from './route/schema.ts';
+export { parseRoute, RouteValidationError } from './route/parse.ts';
