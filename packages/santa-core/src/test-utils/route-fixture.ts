@@ -2,10 +2,13 @@
  * Synthetic, schema-valid route for tests (T011).
  *
  * - 200 stops spread across UTC offsets from +840 (UTC+14) to -660 (UTC-11).
- * - Includes an antimeridian leg (Samoa +13 -> Fiji +12) and a high-latitude stop
- *   (Longyearbyen, 78.2°N). The journey starts at the North Pole.
+ * - Includes a consecutive antimeridian leg (Apia, Samoa +13 -> Suva, Fiji +12) and a
+ *   high-latitude stop (Longyearbyen, 78.2°N). The journey starts at the North Pole.
  * - Arrivals are strictly increasing: each offset group's arrivals fit inside
  *   `min(57 min, time until the next group's midnight - 1 min)` (research.md R7).
+ * - Geometry is realistic enough for continuity tests: latitudes snake (alternate sweep
+ *   direction per group) so consecutive groups connect, and every group starts at least
+ *   300 s after its local midnight, leaving time for the hop from the previous group.
  *
  * The shape mirrors contracts/route.schema.json. It is a plain JSON-like object so tests can
  * feed it to `parseRoute` and mutate it to produce invalid inputs.
@@ -38,6 +41,8 @@ export interface FixtureRoute {
 export interface RouteFixtureOptions {
   /** Shallow overrides for top-level route fields. */
   route?: Partial<Omit<FixtureRoute, 'stops'>>;
+  /** Multiply every group's stop count (e.g. 2 gives 400 stops). Default 1. */
+  countMultiplier?: number;
   /** Transform the generated stops (e.g. to inject invalid values). */
   stops?: (stops: FixtureStop[]) => FixtureStop[];
 }
@@ -46,7 +51,6 @@ export interface RouteFixtureOptions {
 const GROUPS: readonly (readonly [offset: number, count: number])[] = [
   [840, 4],
   [780, 5],
-  [765, 2],
   [720, 7],
   [660, 6],
   [630, 3],
@@ -66,7 +70,7 @@ const GROUPS: readonly (readonly [offset: number, count: number])[] = [
   [180, 8],
   [120, 11],
   [60, 13],
-  [0, 12],
+  [0, 14],
   [-60, 5],
   [-120, 3],
   [-180, 8],
@@ -84,9 +88,15 @@ const GROUPS: readonly (readonly [offset: number, count: number])[] = [
 
 const MAX_WINDOW_SECONDS = 57 * 60;
 const FIRST_ARRIVAL_SECONDS = 600; // MIN_FIRST_FLIGHT_SECONDS after departure
-const GROUP_START_SECONDS = 30;
+const GROUP_START_SECONDS = 300;
+const LAT_NORTH = 50;
+const LAT_SOUTH = -20;
 
-/** Real places pinned into specific groups: [offset, index in group, stop]. */
+/**
+ * Real places pinned into specific groups: [offset, index in group (-1 = last), stop].
+ * Apia is the last stop at UTC+13 and Suva the first at UTC+12, so they are consecutive and the
+ * leg between them crosses the antimeridian (about 1,300 km).
+ */
 const PINNED: readonly (readonly [
   number,
   number,
@@ -94,7 +104,7 @@ const PINNED: readonly (readonly [
 ])[] = [
   [
     780,
-    4,
+    -1,
     {
       id: 'ws-apia',
       name: 'Apia',
@@ -140,31 +150,41 @@ function wrapLon(lon: number): number {
   return ((((lon + 180) % 360) + 360) % 360) - 180;
 }
 
+/**
+ * Synthetic stop placement. Longitude follows the offset (15° per hour). Latitude sweeps
+ * between LAT_NORTH and LAT_SOUTH, alternating direction per group, so the last stop of one
+ * group is near the first stop of the next.
+ */
 function syntheticStop(
   offset: number,
+  groupIndex: number,
   index: number,
+  count: number,
   globalIndex: number,
 ): Omit<FixtureStop, 'utcOffsetMinutes' | 'arrivalOffsetSeconds'> {
-  // Longitude roughly matches the offset; stops in a group step south in small increments
-  // so legs stay short (keeps the continuity property realistic).
-  const baseLon = wrapLon(offset / 4);
+  const progress = count > 1 ? index / (count - 1) : 0;
+  const southward = groupIndex % 2 === 0;
+  const lat = southward
+    ? LAT_NORTH + (LAT_SOUTH - LAT_NORTH) * progress
+    : LAT_SOUTH + (LAT_NORTH - LAT_SOUTH) * progress;
   return {
     id: `zz-stop-${String(globalIndex).padStart(3, '0')}`,
     name: `Stop ${String(globalIndex)}`,
     country: 'Testland',
     countryCode: 'ZZ',
-    lat: 55 - index * 6,
-    lon: wrapLon(baseLon - index * 0.5),
+    lat: Math.round(lat * 1000) / 1000,
+    lon: wrapLon(offset / 4 - index * 0.2),
     timeZone: 'Etc/Unknown',
     gifts: 1000 + globalIndex * 37,
   };
 }
 
-function buildStops(): FixtureStop[] {
+function buildStops(countMultiplier: number): FixtureStop[] {
   const stops: FixtureStop[] = [];
   let globalIndex = 0;
 
-  GROUPS.forEach(([offset, count], groupIndex) => {
+  GROUPS.forEach(([offset, baseCount], groupIndex) => {
+    const count = baseCount * countMultiplier;
     const next = GROUPS[groupIndex + 1];
     const minutesToNext = next ? offset - next[0] : 60;
     const windowEnd = Math.min(MAX_WINDOW_SECONDS, minutesToNext * 60 - 60);
@@ -172,8 +192,10 @@ function buildStops(): FixtureStop[] {
     const step = count > 1 ? Math.floor((windowEnd - start) / (count - 1)) : 0;
 
     for (let i = 0; i < count; i++) {
-      const pinned = PINNED.find(([o, idx]) => o === offset && idx === i);
-      const base = pinned ? pinned[2] : syntheticStop(offset, i, globalIndex);
+      const pinned = PINNED.find(
+        ([o, idx]) => o === offset && (idx === i || (idx === -1 && i === count - 1)),
+      );
+      const base = pinned ? pinned[2] : syntheticStop(offset, groupIndex, i, count, globalIndex);
       stops.push({
         ...base,
         utcOffsetMinutes: offset,
@@ -187,7 +209,7 @@ function buildStops(): FixtureStop[] {
 }
 
 export function buildRouteFixture(options: RouteFixtureOptions = {}): FixtureRoute {
-  const stops = buildStops();
+  const stops = buildStops(options.countMultiplier ?? 1);
   return {
     schemaVersion: 1,
     routeVersion: '2026.1',
