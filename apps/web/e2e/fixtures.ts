@@ -4,8 +4,9 @@ import type { SantaDebugState } from '../src/app/ticker.ts';
 
 export interface SantaFixtures {
   /**
-   * Freeze the journey at `iso`: installs Playwright's fake clock in the page (Date, timers,
-   * performance) and serves /api/time from the same timeline. Call before `page.goto`.
+   * Start the journey clock at `iso`: installs Playwright's fake clock in the page (Date,
+   * timers, performance; time keeps flowing) and serves /api/time from the same timeline.
+   * Call before `page.goto`.
    */
   setJourneyTime: (iso: string) => Promise<void>;
   /** Wait for the app to publish its state and return it. */
@@ -17,7 +18,7 @@ export const test = base.extend<SantaFixtures>({
     await use(async (iso) => {
       const start = Date.parse(iso);
       if (Number.isNaN(start)) throw new Error(`Invalid ISO time: ${iso}`);
-      const realStart = Date.now();
+      let realStart = Date.now();
       await page.route('**/api/time', (route) =>
         route.fulfill({
           contentType: 'application/json',
@@ -26,6 +27,7 @@ export const test = base.extend<SantaFixtures>({
           body: JSON.stringify({ serverTimeMs: start + (Date.now() - realStart) }),
         }),
       );
+      realStart = Date.now(); // align the mock with the moment the page clock starts
       await page.clock.install({ time: start });
     });
   },
