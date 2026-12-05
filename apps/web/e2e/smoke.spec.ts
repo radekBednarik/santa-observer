@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getJourneyState, greatCircleDistanceKm, parseRoute } from '@santa/core';
-import { animationFrames, expect, readSantaState, test } from './fixtures.ts';
+import { expect, readSantaState, test } from './fixtures.ts';
+import { digits } from './route.ts';
 
 // The committed route, parsed by the domain package independently of the app (SC-002).
 const route = parseRoute(
@@ -44,8 +45,9 @@ test('loads the app, starts the map and computes Santa from the trusted time', a
   expect(['in-flight', 'at-stop']).toContain(state.phase);
   expect(Math.abs(state.nowUtc - Date.parse('2026-12-24T22:30:00.000Z'))).toBeLessThan(60_000);
 
-  // Let many frames run through the map updater, then require a clean console.
-  await animationFrames(page, 60);
+  // Run a second of the page's (fake) clock: about 60 animation frames through the map updater,
+  // deterministically, then require a clean console.
+  await page.clock.runFor(1000);
   expect(consoleErrors).toEqual([]);
 });
 
@@ -59,18 +61,37 @@ test('shows Santa at the expected position and gift count in 2D and in 3D', asyn
   const map = page.getByTestId('map');
   await expect(map).toHaveAttribute('data-journey-ready', 'true');
 
+  const injected = Date.parse('2026-12-24T22:27:30.000Z');
   const expectMatchesRoute = async () => {
     const shown = await readSantaState(page);
+    // The app runs on the injected time (the page clock keeps flowing from it).
+    expect(Math.abs(shown.nowUtc - injected)).toBeLessThan(30_000);
     const expected = getJourneyState(route, 2026, shown.nowUtc);
     expect(shown.phase).toBe(expected.phase);
     expect(greatCircleDistanceKm(shown.position, expected.position)).toBeLessThan(1);
     expect(shown.giftsDelivered).toBe(expected.giftsDelivered);
     expect(shown.nextStopIndex).toBe(expected.nextStopIndex);
+
+    // What the map drew in this view (Santa moves about 1 km/s, so allow a few frames).
+    const drawn = await page.evaluate(() => window.__SANTA_RENDERED__);
+    if (!drawn) throw new Error('Santa was never drawn');
+    expect(greatCircleDistanceKm({ lon: drawn[0], lat: drawn[1] }, expected.position)).toBeLessThan(
+      20,
+    );
+    // What the panel shows (mid-leg, so the values are stable for minutes).
+    const next = route.stops[expected.nextStopIndex ?? -1];
+    if (!next) throw new Error('no next stop');
+    await expect(page.getByTestId('info-next-stop')).toContainText(next.name);
+    await expect
+      .poll(async () => digits(await page.getByTestId('info-gifts').textContent()))
+      .toBe(expected.giftsDelivered);
   };
 
   await expect(map).toHaveAttribute('data-view', '2d');
   await expectMatchesRoute();
   await page.getByTestId('view-3d').click();
   await expect(map).toHaveAttribute('data-view', '3d');
+  // Run a few frames on the globe before reading what was drawn.
+  await page.clock.runFor(100);
   await expectMatchesRoute();
 });

@@ -24,6 +24,8 @@ export type SantaDebugState = Readonly<
 declare global {
   interface Window {
     __SANTA_STATE__?: SantaDebugState;
+    /** Santa's marker as last drawn on the map, [lon, lat] (for tests and debugging). */
+    __SANTA_RENDERED__?: readonly [number, number];
   }
 }
 

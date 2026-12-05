@@ -97,7 +97,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         sink: {
           // setData resolves when the worker has applied the data; nothing waits for it.
           setSanta: (feature) => {
-            void geojsonSource(map, SANTA_SOURCE)?.setData(feature);
+            const source = geojsonSource(map, SANTA_SOURCE);
+            void source?.setData(feature);
+            if (source) {
+              const [lon = Number.NaN, lat = Number.NaN] = feature.geometry.coordinates;
+              window.__SANTA_RENDERED__ = [lon, lat];
+            }
           },
           setTravelled: (feature) => {
             void geojsonSource(map, TRAVELLED_SOURCE)?.setData(feature);
