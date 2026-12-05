@@ -1,0 +1,18 @@
+# Test stand-in for the Pi's shared reverse proxy (compose.proxy.yaml): Santa Observer at its
+# prefix, plus a neighbour app at /wizard/ so tests can check the prefix leaves it alone.
+server {
+    listen 8080;
+    server_name _;
+
+    include /etc/nginx/conf.d/santa-observer.locations;
+
+    # Stand-in for another app on the same Pi.
+    location /wizard/ {
+        default_type text/plain;
+        return 200 "wizard\n";
+    }
+
+    location / {
+        return 404;
+    }
+}

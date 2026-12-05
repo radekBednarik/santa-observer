@@ -1,0 +1,30 @@
+# Santa Observer behind a shared Nginx reverse proxy (specs/002-subpath-deployment).
+#
+# Paste these two locations into the shared proxy's existing `server { }` block, next to the other
+# apps' locations, after replacing the two placeholders by hand:
+#   ${BASE_PATH}       the app's BASE_PATH from its .env, e.g. /santa (no trailing slash)
+#   ${SANTA_UPSTREAM}  scheme, host and port of the app, NO path, e.g. http://127.0.0.1:8080
+#                      (host Nginx) or http://<pi-lan-ip>:8080 (Nginx in another container)
+# Then run `nginx -t` and reload Nginx. CI renders this same file with the official Nginx image's
+# envsubst templates (compose.proxy.yaml), so what you paste is what is tested.
+
+# The prefix without its trailing slash.
+location = ${BASE_PATH} {
+    # Host-relative Location, so it is right whatever port or name visitors used.
+    absolute_redirect off;
+    return 308 ${BASE_PATH}/$is_args$args;
+}
+
+location ${BASE_PATH}/ {
+    # No URI after the upstream: the full original path (with the prefix) is forwarded, never
+    # stripped. The app serves every path under its prefix and redirects with host-relative URLs.
+    proxy_pass ${SANTA_UPSTREAM};
+    # Keep the app's own host-relative redirects as they are.
+    proxy_redirect off;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+}
