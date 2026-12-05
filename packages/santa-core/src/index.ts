@@ -33,3 +33,4 @@ export {
   type View,
   type ViewPreferences,
 } from './prefs/prefs.ts';
+export { areaStatus, nearestStop, searchStops, type AreaStatus } from './location/location.ts';
