@@ -14,8 +14,9 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs:
-      - /data
-      - /config
+      # Owned by the image's non-root user (uid 10001); a plain tmpfs would be root-owned.
+      - /data:uid=10001,gid=10001,mode=0700
+      - /config:uid=10001,gid=10001,mode=0700
       - /tmp
     cap_drop:
       - ALL
