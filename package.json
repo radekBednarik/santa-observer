@@ -1,0 +1,25 @@
+{
+  "name": "santa-observer",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@santa/web",
+    "build": "turbo run build",
+    "build:arm64": "docker buildx build --platform linux/arm64 -f docker/web/Dockerfile -t santa-observer-web:arm64 .",
+    "verify": "turbo run lint typecheck test",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "pnpm --filter @santa/web e2e",
+    "audit": "pnpm audit --audit-level=critical",
+    "scan": "sh scripts/scan.sh",
+    "loadtest": "node scripts/loadtest.mjs",
+    "prepare": "lefthook install || true"
+  }
+}
