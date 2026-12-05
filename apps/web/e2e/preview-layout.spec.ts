@@ -6,6 +6,7 @@ import { overlaps, tappableStop, topmostAt } from './tappable.ts';
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 1024, height: 768 },
+  { width: 640, height: 800 },
   { width: 360, height: 740 },
   { width: 740, height: 360 },
 ]) {

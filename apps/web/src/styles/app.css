@@ -411,8 +411,18 @@ body,
 
 /* Without a map the banner stays at the top and the status view starts below it. */
 .app:has(.status-view) .preview-banner {
+  /* Fixed: the status view scrolls on small screens and the label must stay in view. */
+  position: fixed;
   top: 1rem;
   bottom: auto;
+}
+
+/* Narrow desktop (601 to 720 px): the banner and the stop details would meet at the top, so the
+   stop details also start below the banner. */
+@media (min-width: 601px) and (max-width: 45rem) and (min-height: 501px) {
+  .app:has(.preview-banner) .stop-details {
+    top: calc(1.5rem + var(--banner-height, 0px));
+  }
 }
 
 .app:has(.preview-banner) .status-view {
@@ -468,7 +478,7 @@ body,
   }
 
   .app:has(.preview-banner) .notices {
-    bottom: calc(var(--sheet-height, 9.5rem) + 4.25rem + var(--banner-height, 0px));
+    bottom: calc(var(--sheet-height, 9.5rem) + 5rem + var(--banner-height, 0px));
   }
 
   .app:has(.preview-banner) .maplibregl-ctrl-bottom-right {
