@@ -196,8 +196,17 @@ residual risk because the DB is data and the scanner binary is pinned.
   automated gate; Firefox and WebKit are run before release.
 - **Not tested**: map style colours, layer paint properties, MapLibre internals, CSS layout
   (manual check at 360 px).
-- **Load (SC-006)**: a 200-connection HTTP load test against the Pi, with the tool chosen at
-  task time under Principle IV. The candidate is `autocannon`.
+- **Load (SC-006)**: `scripts/loadtest.mjs` with `autocannon` 9 (MIT, maintained, audit clean),
+  run from another machine on the LAN against the Pi. It models real visitors rather than
+  saturating the server:
+  - *Arrival*: 200 visitors load every first-visit file at once (page, scripts, styles,
+    `/config.json`, route data, `/api/time`). Budget: p99 <= 1.5 s per request, half of
+    SC-001's 3 s.
+  - *Watching*: 200 open connections request `/api/time` at 1/s each (about 600 times the
+    app's real rate). Budget: p99 <= 250 ms, so the trusted clock (server time + rtt/2) stays
+    within 125 ms.
+  - Any connection error, timeout or non-2xx response fails. `--stress` adds a closed-loop
+    capacity run without a budget.
 
 ## R11. Geolocation and privacy (FR-027 to FR-030)
 
