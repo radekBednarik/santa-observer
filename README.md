@@ -7,13 +7,15 @@ journey.
 
 - Runs in modern browsers (Chrome, Edge, Firefox, Safari), on desktop and phones.
 - Self-hosted with Docker Compose. Built to run on a Raspberry Pi 5.
-- No accounts, cookies or tracking. "My location" works on the device: only the chosen stop is
-  remembered in the browser, never your coordinates.
+- No accounts, cookies or tracking. "My location" is worked out on the device: only the chosen
+  stop (and your view settings) are remembered in the browser, never your coordinates. Map tiles
+  come from OpenFreeMap unless you host them yourself.
 
 ## How it works
 
 The journey is computed in the browser from a static route file and the current time. The server
-only serves files and the current time, so it needs very little CPU or memory.
+only serves static files, the current time and the runtime map settings, so it needs very little
+CPU or memory.
 
 | Path                           | What it is                                                                           |
 | ------------------------------ | ------------------------------------------------------------------------------------ |
@@ -39,15 +41,20 @@ pnpm dev                 # Vite dev server for apps/web
 
 Useful commands:
 
-| Command                       | What it does                                                             |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `pnpm verify`                 | Lint, typecheck and unit tests for every package (run before committing) |
-| `pnpm e2e`                    | Playwright tests against `http://localhost:8080` (start the stack first) |
-| `E2E_ALL_BROWSERS=1 pnpm e2e` | The same in Chromium, Firefox and WebKit                                 |
-| `pnpm audit`                  | Fails on any critical vulnerability in dependencies                      |
-| `pnpm scan`                   | Trivy scan of the container image (critical findings fail)               |
-| `pnpm loadtest`               | 200 visitors for 60 s against the running stack (SC-006)                 |
-| `pnpm format`                 | Prettier over the repository                                             |
+| Command                       | What it does                                                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                 | Lint, typecheck and unit tests for every package (run before committing)                                         |
+| `pnpm e2e`                    | Playwright tests against `http://localhost:8080` (start the stack first)                                         |
+| `E2E_ALL_BROWSERS=1 pnpm e2e` | The same in Chromium, Firefox and WebKit                                                                         |
+| `pnpm run audit`              | Fails on any critical vulnerability in dependencies (`pnpm audit` alone is pnpm's built-in at its default level) |
+| `pnpm scan [image]`           | Trivy scan of the built image (`santa-observer-web:latest` by default); critical findings fail                   |
+| `pnpm loadtest`               | 200 visitors arriving and watching, against the running stack (SC-006)                                           |
+| `pnpm format`                 | Prettier over the repository                                                                                     |
+
+Before the first E2E run, install the browsers with
+`pnpm --filter @santa/web exec playwright install --with-deps` (add `firefox webkit` for all
+browsers) and start the stack from the current code with `docker compose up -d --build`. Set
+`E2E_BASE_URL` to test another deployment, for example the Pi.
 
 A pre-commit hook (lefthook) runs Prettier and ESLint on staged files.
 
@@ -67,7 +74,13 @@ docker compose ps         # web should become "healthy"
 ```
 
 Open `http://<pi-address>:8080`. The container restarts automatically, runs read-only as a
-non-root user with all capabilities dropped, and keeps no data.
+non-root user with all capabilities dropped, and keeps no data. To update a running deployment:
+`git pull && docker compose up -d --build`.
+
+"My location" can use the device's position only on a secure page: browsers offer geolocation
+over HTTPS (or on localhost) only. Over plain HTTP from another device, visitors can still search
+for their city. To offer "Use my location", put the Pi behind a TLS reverse proxy (for example
+Caddy or Traefik with a certificate for your hostname). Everything else works over plain HTTP.
 
 To build on a faster machine instead and copy the image across:
 
@@ -75,15 +88,21 @@ To build on a faster machine instead and copy the image across:
 pnpm build:arm64                                          # docker buildx, linux/arm64
 docker save santa-observer-web:arm64 | ssh pi docker load
 ssh pi 'docker tag santa-observer-web:arm64 santa-observer-web:latest'
-# then on the Pi: docker compose up -d --no-build
+# then on the Pi, in the cloned repository: docker compose up -d --no-build
 ```
 
-Check the deployment with `pnpm loadtest -- --url http://<pi-address>:8080` and `docker stats`.
+Cross-building needs arm64 emulation (built into Docker Desktop; on Linux install QEMU binfmt).
+If your buildx builder does not use the default `docker` driver, add `--load` to the build.
+
+To check the deployment, run `pnpm loadtest -- --url http://<pi-address>:8080` from your
+development machine (not on the Pi, where it would compete for CPU) and watch `docker stats` on
+the Pi.
 
 ### Configuration (`.env`)
 
-All values are optional. The container serves them to the browser as `/config.json`, so after a
-change run `docker compose up -d` to recreate it with the new environment. Don't use double
+All values are optional. The map settings are served to the browser as `/config.json` and
+`MAP_CONNECT_SRC` goes into the Content-Security-Policy header, so after a change run
+`docker compose up -d` to recreate the container with the new environment. Don't use double
 quotes or backslashes.
 
 | Variable          | Default                                                       | Purpose                                                                                 |
@@ -109,7 +128,10 @@ MAP_ATTRIBUTION=© OpenMapTiles © OpenStreetMap contributors
 
 Every host in `TILES_URL`, `GLYPHS_URL` and the tile URLs inside the TileJSON must be listed in
 `MAP_CONNECT_SRC`, or the browser's content security policy will block it. Keep the attribution
-your tile data requires.
+your tile data requires. The map style uses the `water`, `park`, `boundary` and `place` source
+layers and the `Noto Sans Regular` font stack, so your tiles and glyph server must provide them.
+If the app is served over HTTPS, the tile server must be too, or browsers block it as mixed
+content.
 
 If the tiles can't be loaded, Santa, the route and the panels still work on a plain background,
 and the app shows a notice.
