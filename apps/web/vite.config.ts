@@ -13,7 +13,7 @@ const DEFAULT_CONFIG = {
 };
 
 /**
- * Dev-server stand-ins for the Caddy endpoints, with the same response shapes
+ * Dev-server stand-ins for the Nginx endpoints, with the same response shapes
  * (contracts/http-api.md), under the same prefix. Env vars override the defaults as in
  * production.
  */

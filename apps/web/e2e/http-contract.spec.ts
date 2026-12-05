@@ -14,8 +14,8 @@ function expectSecurityHeaders(headers: Record<string, string>) {
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(headers['permissions-policy']).toBe('geolocation=(self)');
-  // The app sends no Server header; a reverse proxy in front may add its own (CI: Nginx).
-  expect(headers.server ?? '').not.toMatch(/caddy/i);
+  // Nginx with server_tokens off: no version (specs/002 contract).
+  expect([undefined, 'nginx']).toContain(headers.server);
 }
 
 test.describe('HTTP contract', () => {
@@ -61,7 +61,7 @@ test.describe('HTTP contract', () => {
     ] as const) {
       const response = await request.get(new URL(path, baseURL).href, { maxRedirects: 0 });
       expect(response.status(), path).toBe(308);
-      // Host-relative, so it is right behind the proxy and on the direct port alike.
+      // Host-relative, so it is right whatever host and port visitors used.
       expect(response.headers().location).toBe(location);
       expectSecurityHeaders(response.headers());
     }
@@ -106,6 +106,18 @@ test.describe('HTTP contract', () => {
     expect(route.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
     expectSecurityHeaders(route.headers());
 
+    // MapLibre's worker is an ES module: under nosniff it must be served as JavaScript.
+    let workerPath: string | undefined;
+    for (const src of scripts) {
+      workerPath ??= /maplibre-gl-worker-[\w-]+\.mjs/.exec(
+        await (await request.get(src)).text(),
+      )?.[0];
+    }
+    expect(workerPath).toBeDefined();
+    const worker = await request.get(`assets/${workerPath ?? ''}`);
+    expect(worker.status()).toBe(200);
+    expect(worker.headers()['content-type']).toContain('javascript');
+
     const script = await request.get(scripts[0] ?? '');
     expect(script.status()).toBe(200);
     expect(script.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
@@ -116,6 +128,7 @@ test.describe('HTTP contract', () => {
       const missing = await request.get(path);
       expect(missing.status(), path).toBe(404);
       expect(missing.headers()['cache-control']).toBe('no-store');
+      expect(missing.headers()['content-type']).toContain('text/plain');
       expectSecurityHeaders(missing.headers());
     }
   });

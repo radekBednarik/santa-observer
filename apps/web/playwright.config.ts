@@ -2,9 +2,8 @@ import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end tests run against the composed production stack (`docker compose up`, in CI behind
- * the test reverse proxy of compose.proxy.yaml), so they
- * exercise Caddy, the real build and the real route (constitution Principle III).
+ * End-to-end tests run against the composed production stack (`docker compose up`), so they
+ * exercise Nginx, the real build and the real route (constitution Principle III).
  * Chromium gates merges; set E2E_ALL_BROWSERS=1 to also run Firefox and WebKit before releases.
  */
 const allBrowsers = process.env.E2E_ALL_BROWSERS === '1';
@@ -23,12 +22,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     // The app URL, prefix included and ending with "/" (specs/002-subpath-deployment): specs
-    // navigate and request relative to it ('./', 'api/time'). CI goes through the test proxy:
-    // E2E_BASE_URL=http://localhost:8081/santa/.
+    // navigate and request relative to it ('./', 'api/time').
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080/santa/',
     trace: 'retain-on-failure',
-    // For a deployment in HTTPS mode with Caddy's local CA, which test browsers do not trust.
-    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === '1',
   },
   projects: [
     {
