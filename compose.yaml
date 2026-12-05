@@ -20,11 +20,8 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs:
-      # Nginx's pid and temporary files.
+      # Nginx's pid, temporary files and the configuration rendered at start-up.
       - /tmp
-      # The configuration rendered from the templates at start-up, owned by the image's non-root
-      # user (uid 101); a plain tmpfs would be root-owned.
-      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
     cap_drop:
       - ALL
     security_opt:

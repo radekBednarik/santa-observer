@@ -20,24 +20,28 @@ ARG BASE_PATH=/santa
 RUN BASE_PATH="$BASE_PATH" pnpm --filter @santa/web build
 
 # ---- runtime: Nginx serves the static build (specs/002-subpath-deployment) ----
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+# Alpine's own nginx package: maintained by Alpine with prompt security fixes, and without the
+# extra modules of the nginx.org image.
+FROM alpine:3.24
 ARG BASE_PATH=/santa
-USER root
-# MapLibre's worker is an ES module (.mjs): without a JavaScript type, nosniff blocks it.
-RUN sed -i -E 's/^([[:space:]]*application\/javascript[[:space:]]+js);/\1 mjs;/' /etc/nginx/mime.types \
- && grep -Eq 'application/javascript[[:space:]]+js mjs;' /etc/nginx/mime.types
-# Rendered into /etc/nginx/conf.d at start-up; only these variables are substituted, so Nginx's
-# own $variables stay as they are. Map setting values must not contain ", ', \ or $.
+RUN apk add --no-cache nginx gettext-envsubst \
+ # MapLibre's worker is an ES module (.mjs): without a JavaScript type, nosniff blocks it.
+ && sed -i -E 's/^([[:space:]]*application\/javascript[[:space:]]+js);/\1 mjs;/' /etc/nginx/mime.types \
+ && grep -Eq 'application/javascript[[:space:]]+js mjs;' /etc/nginx/mime.types \
+ && adduser -S -D -H -u 10001 -G nginx santa
+# Map settings for config.json and the CSP; values must not contain ", ', \ or $ (checked at start).
 ENV TILES_URL="https://tiles.openfreemap.org/planet" \
     GLYPHS_URL="https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf" \
     MAP_ATTRIBUTION="OpenFreeMap © OpenMapTiles Data from OpenStreetMap" \
     MAP_CONNECT_SRC="https://tiles.openfreemap.org" \
-    BASE_PATH="$BASE_PATH" \
-    NGINX_ENVSUBST_FILTER="^(BASE_PATH|TILES_URL|GLYPHS_URL|MAP_ATTRIBUTION|MAP_CONNECT_SRC)$"
+    BASE_PATH="$BASE_PATH"
+COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY docker/nginx/default.conf.template docker/nginx/security-headers.inc.template /etc/nginx/templates/
+COPY docker/nginx/entrypoint.sh /usr/local/bin/santa-entrypoint
 # The build lives under its URL prefix, so URLs map to files one to one.
 COPY --from=build /app/apps/web/dist /srv${BASE_PATH}
-USER 101
+USER 10001
 EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/santa-entrypoint"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:8080${BASE_PATH}/healthz" >/dev/null || exit 1
