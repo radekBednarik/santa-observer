@@ -30,8 +30,8 @@ declare global {
 export interface TickerOptions {
   route: Route;
   clock: Clock;
-  /** Receives a snapshot at most once per `snapshotIntervalMs`. */
-  onSnapshot: (state: JourneyState) => void;
+  /** Receives a snapshot (and its instant) at most once per `snapshotIntervalMs`. */
+  onSnapshot: (state: JourneyState, nowUtc: number) => void;
   /** Called on every frame before listeners (e.g. TimeSync.tick for the wake detector). */
   onTick?: () => void;
   /** Reports whether the active clock is trusted (exposed in the debug state). */
@@ -107,7 +107,7 @@ export function createTicker(options: TickerOptions): Ticker {
     const mono = monotonicNow();
     if (forceSnapshot || mono - lastSnapshotAt >= snapshotIntervalMs) {
       lastSnapshotAt = mono;
-      options.onSnapshot(state);
+      options.onSnapshot(state, nowUtc);
     }
   }
 

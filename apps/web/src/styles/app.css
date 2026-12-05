@@ -44,3 +44,43 @@ body,
   box-sizing: border-box;
   text-align: center;
 }
+
+.info-panel {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  max-width: 22rem;
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  background: rgb(6 18 43 / 85%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+}
+
+.status-view .info-panel {
+  position: static;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.info-headline {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.info-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.info-facts dt {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.info-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

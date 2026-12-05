@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
+import { InfoPanel } from '../panels/InfoPanel.tsx';
 import { StatusView } from '../panels/StatusView.tsx';
 import { createTimeSync } from '../services/timeSync.ts';
 import { createTicker } from './ticker.ts';
@@ -24,8 +25,8 @@ export function Main() {
       onTick: () => {
         timeSync.tick();
       },
-      onSnapshot: (state) => {
-        useAppStore.getState().setSnapshot(state);
+      onSnapshot: (state, nowUtc) => {
+        useAppStore.getState().setSnapshot(state, nowUtc);
       },
     });
     return { timeSync, ticker };
@@ -60,7 +61,12 @@ export function Main() {
     <TickerContext value={runtime?.ticker ?? null}>
       <main className="app" data-testid="app-ready">
         {webgl2Supported === false && <StatusView />}
-        {webgl2Supported === true && config && route && <MapView config={config} route={route} />}
+        {webgl2Supported === true && config && route && (
+          <>
+            <MapView config={config} route={route} />
+            <InfoPanel />
+          </>
+        )}
       </main>
     </TickerContext>
   );

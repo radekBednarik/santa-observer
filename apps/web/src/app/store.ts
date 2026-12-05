@@ -30,6 +30,8 @@ export interface AppState {
   webgl2Supported: boolean | null;
   /** Journey state, refreshed at most once per second for panels. */
   snapshot: JourneyState | null;
+  /** The instant `snapshot` was computed for (UTC ms), e.g. for countdowns. */
+  snapshotNowUtc: number | null;
 
   ready(route: Route, config: AppConfig): void;
   fail(reason: LoadError): void;
@@ -38,7 +40,7 @@ export interface AppState {
   selectStop(index: number | null): void;
   setArea(index: number | null): void;
   setWebgl2Supported(supported: boolean): void;
-  setSnapshot(snapshot: JourneyState): void;
+  setSnapshot(snapshot: JourneyState, nowUtc: number): void;
   pushNotice(notice: Notice): void;
   dismissNotice(id: string): void;
 }
@@ -56,6 +58,7 @@ export const initialAppState = {
   notices: [],
   webgl2Supported: null,
   snapshot: null,
+  snapshotNowUtc: null,
 } satisfies Partial<AppState>;
 
 export const useAppStore = create<AppState>()((set, get) => ({
@@ -83,8 +86,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // data-model.md: the view is forced to 2D when 3D cannot be shown.
     set(webgl2Supported ? { webgl2Supported } : { webgl2Supported, view: '2d' });
   },
-  setSnapshot: (snapshot) => {
-    set({ snapshot });
+  setSnapshot: (snapshot, snapshotNowUtc) => {
+    set({ snapshot, snapshotNowUtc });
   },
   pushNotice: (notice) => {
     set((state) => ({ notices: [...state.notices.filter((n) => n.id !== notice.id), notice] }));
