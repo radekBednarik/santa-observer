@@ -75,6 +75,8 @@ export function useMaplibre(
     return () => {
       cancelled = true;
       map?.remove();
+      // A new map (config change) starts clean: no removed map, style or old failure.
+      setState({ map: null, styleReady: false, failed: false, resourceFailed: false });
     };
   }, [container, config]);
 
