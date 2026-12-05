@@ -176,7 +176,7 @@ production container. Every user story depends on these.
   - Runtime stage `caddy:2-alpine` at Caddy `>=2.11.8` (research.md R5), with `USER 10001`, writable `/data` and `/config`, `EXPOSE 8080`, and a `HEALTHCHECK` using `wget -qO- http://127.0.0.1:8080/healthz`.
 - [ ] T029 Create `compose.yaml` (single `web` service built from `docker/web/Dockerfile`, port `${WEB_PORT:-8080}:8080`, env `TILES_URL`, `GLYPHS_URL`, `MAP_ATTRIBUTION`, `MAP_CONNECT_SRC` with OpenFreeMap defaults, `restart: unless-stopped`, `read_only: true` with tmpfs where needed, healthcheck) and `.env.example`. Verify `docker compose up -d --build`, `curl localhost:8080/healthz`, `/api/time`, `/config.json` and a `docker buildx build --platform linux/arm64` succeed.
 - [X] T030 Add `scripts/scan.sh` (Trivy 0.77.0 image pinned by `@sha256` digest, `--severity CRITICAL --exit-code 1` against the built `web` image) and wire root scripts `pnpm scan` and `pnpm build:arm64`; run both once on the image from T029 (research.md R6, Trivy note; constitution Principle IV)
-- [ ] T031 [P] Add a dev middleware plugin in `apps/web/vite.config.ts` serving `/api/time` and `/config.json` with exactly the same shapes as contracts/http-api.md
+- [X] T031 [P] Add a dev middleware plugin in `apps/web/vite.config.ts` serving `/api/time` and `/config.json` with exactly the same shapes as contracts/http-api.md
 
 ### Web app foundation
 
