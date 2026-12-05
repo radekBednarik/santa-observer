@@ -190,7 +190,7 @@ production container. Every user story depends on these.
   - It publishes a store snapshot at most once per second.
   - It recomputes immediately on `visibilitychange`, with no replay of missed movement.
   - It exposes a read-only `window.__SANTA_STATE__` for e2e assertions.
-- [ ] T036 Implement the map bootstrap:
+- [X] T036 Implement the map bootstrap:
   - `apps/web/src/map/useMaplibre.ts` (create one map instance, lazy-load `maplibre-gl` via dynamic import so the panel renders first).
   - `apps/web/src/map/style.ts` (night-themed style spec v25 using the config `tilesUrl`, `glyphsUrl` and `attribution`).
   - WebGL2 detection; without WebGL2, render the non-blank status view (journey state, info panel, My location) with a visible notice in `apps/web/src/panels/StatusView.tsx` (FR-015, constitution v1.1.0 Principle II).
