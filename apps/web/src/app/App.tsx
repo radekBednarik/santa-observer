@@ -1,3 +1,5 @@
+import { routeUrl } from '@santa/route-data';
+
 export function App() {
-  return <main>Santa Observer</main>;
+  return <main data-route-url={routeUrl}>Santa Observer</main>;
 }
