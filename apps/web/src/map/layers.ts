@@ -88,9 +88,9 @@ export type JourneyLayerMap = Pick<
 >;
 
 /**
- * Register journey sources and layers. Idempotent and synchronous up to the icon, so React
- * StrictMode double effects or a style reload cannot fail with "source already exists"; the
- * sleigh icon loads last and its failure only hides the sleigh, not the path or stops.
+ * Register journey sources and layers. Idempotent and synchronous up to the icon, so repeated
+ * calls (React StrictMode double effects, retries) cannot fail with "source already exists";
+ * the sleigh icon loads last and its failure only hides the sleigh, not the path or stops.
  */
 export async function addJourneyLayers(
   map: JourneyLayerMap,

@@ -79,8 +79,9 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       if (container.current) container.current.dataset.journeyReady = 'true';
     };
 
-    // Attach as soon as the style is usable; addJourneyLayers is idempotent, so a duplicate
-    // trigger is harmless. 'styledata' and 'idle' cover a style that loaded before this effect
+    // Attach once, as soon as the style is usable; addJourneyLayers is idempotent, so a
+    // duplicate trigger is harmless and a failed attempt is retried on the next event. (The
+    // style is set once; a later setStyle would need to re-attach.) 'styledata' and 'idle' cover a style that loaded before this effect
     // ran while sources were still loading (isStyleLoaded() false, 'load' already fired).
     let attaching = false;
     const run = () => {
@@ -88,6 +89,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       attaching = true;
       attach().catch((error: unknown) => {
         console.error('Journey layers could not be added:', error);
+        attaching = false;
       });
     };
     map.on('load', run);
