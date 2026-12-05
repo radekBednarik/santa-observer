@@ -132,8 +132,8 @@ Every host in `TILES_URL`, `GLYPHS_URL` and the tile URLs inside the TileJSON mu
 `MAP_CONNECT_SRC`, or the browser's content security policy will block it. Keep the attribution
 your tile data requires. The map style uses the `water`, `park`, `boundary` and `place` source
 layers and the `Noto Sans Regular` font stack, so your tiles and glyph server must provide them.
-If the app is served over HTTPS, the tile and glyph servers must be too, or browsers block it as mixed
-content.
+If the app is served over HTTPS, the tile and glyph servers must be too, or browsers block them
+as mixed content.
 
 If the tiles can't be loaded, Santa, the route and the panels still work on a plain background,
 and the app shows a notice.
