@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # ---- build: compile the SPA ----
-FROM node:26-alpine AS build
+# Static output is platform-independent: build natively even when targeting linux/arm64.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 # Node 26 no longer bundles Corepack; install the pnpm version pinned in package.json.
 RUN npm install -g pnpm@12.26.0
 WORKDIR /app
