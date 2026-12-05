@@ -1,12 +1,17 @@
 // Display formatting for the panels. Pure; locale and time zone default to the visitor's own.
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Remaining time as hh:mm:ss, floored to whole seconds and never negative. */
+/**
+ * Remaining time as hh:mm:ss, or `Xd hh:mm:ss` from one day up; floored to whole seconds and
+ * never negative.
+ */
 export function formatCountdown(ms: number): string {
   const total = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0;
-  const hours = Math.floor(total / 3600);
+  const days = Math.floor(total / 86_400);
+  const hours = Math.floor((total % 86_400) / 3600);
   const minutes = Math.floor((total % 3600) / 60);
-  return `${pad(hours)}:${pad(minutes)}:${pad(total % 60)}`;
+  const clock = `${pad(hours)}:${pad(minutes)}:${pad(total % 60)}`;
+  return days > 0 ? `${String(days)}d ${clock}` : clock;
 }
 
 export function formatGifts(count: number, locale?: string): string {
