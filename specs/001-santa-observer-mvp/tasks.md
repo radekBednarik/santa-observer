@@ -244,7 +244,7 @@ follow mode stay identical, and each switch takes under 2 s (quickstart.md scena
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T048 [P] [US2] Write failing tests in `packages/santa-core/src/prefs/prefs.test.ts`:
+- [X] T048 [P] [US2] Write failing tests in `packages/santa-core/src/prefs/prefs.test.ts`:
   - `parsePreferences` never throws.
   - `null`, non-JSON and corrupt values give defaults `{ view: '2d', follow: true }`.
   - `view` must be `'2d' | '3d'`.
@@ -258,7 +258,7 @@ follow mode stay identical, and each switch takes under 2 s (quickstart.md scena
 
 ### Implementation for User Story 2
 
-- [ ] T051 [US2] Implement `parsePreferences` and `serializePreferences` in `packages/santa-core/src/prefs/prefs.ts`, and storage in `apps/web/src/services/preferences.ts` (FR-016)
+- [X] T051 [US2] Implement `parsePreferences` and `serializePreferences` in `packages/santa-core/src/prefs/prefs.ts`, and storage in `apps/web/src/services/preferences.ts` (FR-016)
 - [ ] T052 [US2] Implement the projection switch in `apps/web/src/map/projection.ts`:
   - `'2d'` maps to `setProjection({ type: 'mercator' })` and `'3d'` maps to `setProjection({ type: 'globe' })`, with sky and atmosphere only in globe.
   - Latitude clamping applies only in mercator.
