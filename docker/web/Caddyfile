@@ -1,0 +1,54 @@
+# Santa Observer web server (contracts/http-api.md). Plain HTTP on :8080; no admin API,
+# no automatic HTTPS, no access logs (no personal data is collected or stored).
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' {env.MAP_CONNECT_SRC}; font-src 'self'; frame-ancestors 'none'; base-uri 'self'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self)"
+		-Server
+	}
+
+	# Trusted time reference (FR-006).
+	handle /api/time {
+		header Cache-Control "no-store"
+		header Content-Type "application/json"
+		respond `{"serverTimeMs": {time.now.unix_ms}}` 200
+	}
+
+	# Runtime configuration from environment variables (Principle V).
+	handle /config.json {
+		header Cache-Control "no-cache"
+		header Content-Type "application/json"
+		respond `{"tilesUrl": "{env.TILES_URL}", "glyphsUrl": "{env.GLYPHS_URL}", "attribution": "{env.MAP_ATTRIBUTION}"}` 200
+	}
+
+	handle /healthz {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "ok" 200
+	}
+
+	# Content-hashed files: cache forever, real 404 when missing.
+	@hashed path /assets/* /data/*
+	handle @hashed {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Single-page app with index.html fallback.
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
