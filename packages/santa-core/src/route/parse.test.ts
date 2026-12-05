@@ -9,7 +9,12 @@ function withStop(index: number, patch: Partial<FixtureStop>) {
   });
 }
 
-function expectInvalid(input: unknown, pathFragment?: string): RouteValidationError {
+/** `path` matches exactly or as a prefix segment ('stops.3' matches 'stops.3.lat', not 'stops.30'). */
+function pathMatches(actual: string, expected: string): boolean {
+  return actual === expected || actual.startsWith(`${expected}.`);
+}
+
+function expectInvalid(input: unknown, expectedPath?: string): RouteValidationError {
   let caught: unknown;
   try {
     parseRoute(input);
@@ -18,17 +23,27 @@ function expectInvalid(input: unknown, pathFragment?: string): RouteValidationEr
   }
   expect(caught).toBeInstanceOf(RouteValidationError);
   const error = caught as RouteValidationError;
-  if (pathFragment !== undefined) expect(error.path).toContain(pathFragment);
+  if (expectedPath !== undefined) {
+    expect(pathMatches(error.path, expectedPath), `path '${error.path}'`).toBe(true);
+  }
   return error;
+}
+
+/** Schema accepts the value at `path`; any remaining error must come from elsewhere. */
+function expectNotInvalidAt(input: unknown, path: string): void {
+  try {
+    parseRoute(input);
+  } catch (error) {
+    expect(error).toBeInstanceOf(RouteValidationError);
+    expect(pathMatches((error as RouteValidationError).path, path)).toBe(false);
+  }
 }
 
 describe('parseRoute', () => {
   it('accepts the synthetic fixture and returns an equivalent route', () => {
     const fixture = buildRouteFixture();
     const route = parseRoute(fixture);
-    expect(route.stops).toHaveLength(200);
-    expect(route.stops[0]?.id).toBe(fixture.stops[0]?.id);
-    expect(route.home).toEqual({ lat: 90, lon: 0 });
+    expect(route).toEqual(fixture);
   });
 
   describe('top-level fields', () => {
@@ -57,16 +72,35 @@ describe('parseRoute', () => {
     });
 
     it('rejects fewer than 200 stops', () => {
-      expectInvalid(buildRouteFixture({ stops: (s) => s.slice(0, 199) }), 'stops');
+      const error = expectInvalid(buildRouteFixture({ stops: (s) => s.slice(0, 199) }));
+      expect(error.path).toBe('stops');
     });
 
-    it('rejects more than 400 stops', () => {
-      const route = buildRouteFixture();
-      const extra = Array.from({ length: 201 }, (_, i) => ({
-        ...route.stops[route.stops.length - 1]!,
-        id: `zz-extra-${String(i)}`,
-      }));
-      expectInvalid({ ...route, stops: [...route.stops, ...extra] }, 'stops');
+    it('accepts exactly 400 stops and rejects 401 otherwise valid stops', () => {
+      const route400 = buildRouteFixture({ countMultiplier: 2 });
+      expect(parseRoute(route400).stops).toHaveLength(400);
+
+      // One more stop after the last one (UTC-12, 300 s after midnight): only the count is wrong.
+      const last = route400.stops[399]!;
+      const extra = {
+        ...last,
+        id: 'zz-extra-401',
+        utcOffsetMinutes: -720,
+        arrivalOffsetSeconds: 300,
+      };
+      const error = expectInvalid({ ...route400, stops: [...route400.stops, extra] });
+      expect(error.path).toBe('stops');
+    });
+
+    it.each([
+      ['dwellSeconds', 1],
+      ['dwellSeconds', 120],
+      ['returnFlightSeconds', 600],
+      ['returnFlightSeconds', 7200],
+      ['departureLocalMidnightOffsetMinutes', -720],
+      ['departureLocalMidnightOffsetMinutes', 840],
+    ] as const)('accepts %s at its bound %i', (field, value) => {
+      expectNotInvalidAt(buildRouteFixture({ route: { [field]: value } }), field);
     });
   });
 
@@ -103,6 +137,15 @@ describe('parseRoute', () => {
       expectInvalid(withStop(5, { gifts }), 'stops.5.gifts');
     });
 
+    it.each([
+      ['utcOffsetMinutes', -720],
+      ['utcOffsetMinutes', 840],
+      ['arrivalOffsetSeconds', 0],
+      ['arrivalOffsetSeconds', 3540],
+    ] as const)('accepts %s at its bound %i', (field, value) => {
+      expectNotInvalidAt(withStop(199, { [field]: value }), `stops.199.${field}`);
+    });
+
     it('accepts zero gifts', () => {
       expect(() => parseRoute(withStop(5, { gifts: 0 }))).not.toThrow();
     });
@@ -121,6 +164,12 @@ describe('parseRoute', () => {
       const stops = [...route.stops];
       [stops[20], stops[21]] = [stops[21]!, stops[20]!];
       const error = expectInvalid({ ...route, stops }, 'stops.21');
+      expect(error.reason).toMatch(/increasing|order/i);
+    });
+
+    it('compares absolute arrival times across offset groups', () => {
+      // Moving stop 100 to UTC+14 puts its absolute arrival far before stop 99.
+      const error = expectInvalid(withStop(100, { utcOffsetMinutes: 840 }), 'stops.100');
       expect(error.reason).toMatch(/increasing|order/i);
     });
 
@@ -160,7 +209,9 @@ describe('parseRoute', () => {
 
     it('rejects non-object input', () => {
       expectInvalid(null);
+      expectInvalid(undefined);
       expectInvalid('route');
+      expectInvalid([]);
     });
   });
 });
