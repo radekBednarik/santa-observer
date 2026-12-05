@@ -1,5 +1,9 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { resolveBasePath } from './basePath.ts';
+
+/** URL prefix the app is served under, e.g. `/santa/` (specs/002-subpath-deployment). */
+const base = resolveBasePath(process.env.BASE_PATH);
 
 /** Runtime config defaults; must match docker/web/Dockerfile and compose.yaml. */
 const DEFAULT_CONFIG = {
@@ -10,20 +14,23 @@ const DEFAULT_CONFIG = {
 
 /**
  * Dev-server stand-ins for the Caddy endpoints, with the same response shapes
- * (contracts/http-api.md). Env vars override the defaults as in production.
+ * (contracts/http-api.md), under the same prefix. Env vars override the defaults as in
+ * production.
  */
 function devApi(): Plugin {
+  const timePath = `${base}api/time`;
+  const configPath = `${base}config.json`;
   return {
     name: 'santa-dev-api',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0];
-        if (req.method !== 'GET' || (path !== '/api/time' && path !== '/config.json')) {
+        if (req.method !== 'GET' || (path !== timePath && path !== configPath)) {
           next();
           return;
         }
         const body =
-          path === '/api/time'
+          path === timePath
             ? { serverTimeMs: Date.now() }
             : {
                 tilesUrl: process.env.TILES_URL ?? DEFAULT_CONFIG.tilesUrl,
@@ -31,7 +38,7 @@ function devApi(): Plugin {
                 attribution: process.env.MAP_ATTRIBUTION ?? DEFAULT_CONFIG.attribution,
               };
         res.setHeader('Content-Type', 'application/json');
-        res.setHeader('Cache-Control', path === '/api/time' ? 'no-store' : 'no-cache');
+        res.setHeader('Cache-Control', path === timePath ? 'no-store' : 'no-cache');
         res.end(JSON.stringify(body));
       });
     },
@@ -39,6 +46,7 @@ function devApi(): Plugin {
 }
 
 export default defineConfig({
+  base,
   plugins: [react(), devApi()],
   build: {
     target: 'es2022',
