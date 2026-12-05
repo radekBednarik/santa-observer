@@ -54,9 +54,7 @@ Useful commands:
 Before the first E2E run, install the browsers with
 `pnpm --filter @santa/web exec playwright install --with-deps chromium` (add `firefox webkit`
 for all browsers) and start the stack from the current code with `docker compose up -d --build`. Set
-`E2E_BASE_URL` to test another deployment, for example the Pi behind HTTPS (over plain HTTP
-from another machine, the browser-location test fails because geolocation needs a secure
-context).
+`E2E_BASE_URL` to test another deployment, for example the Pi behind HTTPS (over plain HTTP from another machine, the browser-location test fails because geolocation needs a secure context; add `E2E_IGNORE_HTTPS_ERRORS=1` for a local name, whose CA the test browsers do not trust).
 
 A pre-commit hook (lefthook) runs Prettier and ESLint on staged files.
 
@@ -93,7 +91,7 @@ HTTPS_PORT=443
 - With a **public name** (DNS pointing at your network, ports 80 and 443 forwarded to the Pi),
   Caddy gets a Let's Encrypt certificate automatically.
 - With a **local name**, Caddy issues its own certificate. The Pi's mDNS name
-  (`raspberrypi.local`, or whatever its hostname is) needs no DNS setup; `*.home.arpa` and
+  (`raspberrypi.local`, or whatever its hostname is) needs no DNS setup on most devices (they resolve mDNS names); `*.home.arpa` and
   `*.internal` names need router DNS or hosts entries. (`*.localhost` does not work for other
   devices: browsers resolve it to themselves.) Copy Caddy's root certificate with
   `docker compose cp web:/data/caddy/pki/authorities/local/root.crt santa-root.crt` and trust it

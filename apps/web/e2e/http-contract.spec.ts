@@ -87,6 +87,8 @@ test.describe('HTTP contract', () => {
     const script = await request.get(scripts[0] ?? '');
     expect(script.status()).toBe(200);
     expect(script.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(script.headers()['content-type']).toContain('javascript'); // matters under nosniff
+    expectSecurityHeaders(script.headers());
 
     for (const path of ['/assets/missing-0000.js', '/data/route.missing.json']) {
       const missing = await request.get(path);
