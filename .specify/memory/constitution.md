@@ -29,8 +29,9 @@ any day of the year, and identical across clients and views.
   package. View code MUST NOT re-implement position, route or delivery logic.
 - A feature that changes what the user sees about Santa's journey MUST be delivered for both
   views, or the spec MUST explicitly record why one view is out of scope.
-- If the 3D view cannot run (e.g. WebGL unavailable), the app MUST fall back to the 2D view
-  with a visible notice rather than a blank screen.
+- If the 3D view cannot run, the app MUST fall back to the 2D view with a visible notice.
+  If no map can be rendered at all (e.g. WebGL unavailable), the app MUST show a non-blank
+  status view (Santa's journey state, info panel, My location) with a visible notice.
 
 **Rationale**: Parity is a core product promise; a single source of truth prevents the two
 views from drifting apart.
@@ -149,4 +150,4 @@ Baseline stack (changes require a constitution amendment or a justified plan dev
 - Runtime development guidance for agents lives in `CLAUDE.md` once it is created; it MUST
   NOT contradict this constitution.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05

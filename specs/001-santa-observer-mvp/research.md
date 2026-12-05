@@ -26,8 +26,8 @@ are gated by `pnpm audit --audit-level=critical` and an image scan.
 - **Consequences**:
   - **WebGL2 is required** (MapLibre v6 throws `GPUInitializationError` otherwise). FR-015:
     if the globe projection fails, stay in mercator with a notice. If WebGL2 is unavailable
-    altogether, render a text-only fallback (Santa's status, info panel, My location)
-    instead of a blank screen.
+    altogether, render a non-blank status view (Santa's status, info panel, My location)
+    with a notice, as required by constitution v1.1.0 Principle II.
   - v6 is ESM-only and uses style spec v25, so the map style is authored against v25
     expressions.
 

@@ -36,6 +36,7 @@ Runtime configuration rendered from environment variables (Constitution Principl
 | `TILES_URL` | OpenFreeMap planet TileJSON | Vector tile source (OpenMapTiles schema) |
 | `GLYPHS_URL` | OpenFreeMap fonts | Font glyph endpoint |
 | `MAP_ATTRIBUTION` | OpenFreeMap / OSM credit | Shown in the map attribution control (FR-021) |
+| `MAP_CONNECT_SRC` | `https://tiles.openfreemap.org` | Space-separated tile and glyph origins allowed by the CSP `connect-src` |
 
 Missing or invalid config: the client uses the built-in defaults above.
 
@@ -53,6 +54,9 @@ hash in its name in production builds (`/data/route.<hash>.json`) so it can be c
 
 Single-page app. Unknown paths return `index.html` (SPA fallback). Static assets are served
 with long-lived cache headers. Security headers on every response:
-`Content-Security-Policy` (self plus the configured tile and glyph hosts),
+`Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
+'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:;
+connect-src 'self' <MAP_CONNECT_SRC>; font-src 'self'; frame-ancestors 'none';
+base-uri 'self'` (MapLibre needs `blob:` workers and `data:`/`blob:` images),
 `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
 `Permissions-Policy: geolocation=(self)`.

@@ -40,8 +40,10 @@ Year-independent description of Santa's journey. Stored as `route.json` (schema:
 - Stop `id`s are unique.
 - Absolute arrival times (see below) are strictly increasing in array order, so the order of
   visits is consistent with time.
-- The first arrival is later than departure plus a minimum flight time from home. The gap
+- The first arrival is at least `MIN_FIRST_FLIGHT_SECONDS = 600` after departure. The gap
   between consecutive arrivals is at least `dwellSeconds` plus 1 second.
+- Generated route constants: `dwellSeconds = 20`, `returnFlightSeconds = 3600`. With a
+  57-minute window this allows up to about 160 stops per offset group, far above real need.
 - An invalid route fails fast with a descriptive error; the UI shows a friendly error screen
   rather than a broken map.
 

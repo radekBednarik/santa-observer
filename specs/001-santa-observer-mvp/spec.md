@@ -231,7 +231,7 @@ journey moment.
   stop>"), the next stop, the countdown to the next arrival, the number of stops visited out of
   the total, and the total gifts delivered so far.
 - **FR-014**: Visitors MUST be able to select any stop on the map or globe to see its name,
-  country, local arrival time (in the visitor's own time zone) and gift count.
+  country, arrival time shown in the visitor's own time zone, and gift count.
 - **FR-015**: If the 3D globe cannot be displayed on the visitor's device, the system MUST keep
   the visitor in the 2D view and show a short explanatory message.
 - **FR-016**: The last view used (2D or 3D) MUST be remembered on the same device and restored
