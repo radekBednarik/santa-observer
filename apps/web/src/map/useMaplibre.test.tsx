@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { useMaplibre } from './useMaplibre.ts';
 
@@ -7,13 +7,18 @@ type Listener = (event: { error?: unknown }) => void;
 
 // A fake MapLibre whose resource request fails right after construction (as an aborted request
 // does in WebKit), before any React effect of the caller has run.
+// Later maps (after a config change) load fine and report style.load.
+let mapsCreated = 0;
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: vi.fn(),
   Map: class {
     private readonly listeners = new Map<string, Set<Listener>>();
     constructor() {
+      const first = mapsCreated === 0;
+      mapsCreated++;
       queueMicrotask(() => {
-        for (const listener of this.listeners.get('error') ?? []) {
+        const type = first ? 'error' : 'style.load';
+        for (const listener of this.listeners.get(type) ?? []) {
           listener({ error: new Error('TileJSON aborted') });
         }
       });
@@ -33,15 +38,38 @@ vi.mock('maplibre-gl', () => ({
   },
 }));
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('useMaplibre', () => {
   it('reports a resource failure that happens right after the map is created', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mapsCreated = 0;
     const container = { current: document.createElement('div') };
     const { result } = renderHook(() => useMaplibre(container, DEFAULT_CONFIG));
     await waitFor(() => {
       expect(result.current.resourceFailed).toBe(true);
     });
     expect(result.current.map).not.toBeNull();
-    warn.mockRestore();
+  });
+
+  it('starts a new map clean after a config change', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mapsCreated = 0;
+    const container = { current: document.createElement('div') };
+    const { result, rerender } = renderHook(({ config }) => useMaplibre(container, config), {
+      initialProps: { config: DEFAULT_CONFIG },
+    });
+    await waitFor(() => {
+      expect(result.current.resourceFailed).toBe(true);
+    });
+    const firstMap = result.current.map;
+    rerender({ config: { ...DEFAULT_CONFIG } });
+    await waitFor(() => {
+      expect(result.current.styleReady).toBe(true);
+    });
+    expect(result.current.resourceFailed).toBe(false);
+    expect(result.current.map).not.toBe(firstMap);
   });
 });

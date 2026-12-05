@@ -64,7 +64,7 @@ export function useMaplibre(
         created.once('style.load', () => {
           if (!cancelled) setState((s) => ({ ...s, map: created, styleReady: true }));
         });
-        // resourceFailed is left as is: an early failure may already have set it.
+        // resourceFailed is not touched here; the cleanup resets it for each new map.
         setState((s) => ({ ...s, map: created, styleReady: false, failed: false }));
       })
       .catch((error: unknown) => {
