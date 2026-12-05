@@ -59,6 +59,19 @@ describe('createPreviewClock', () => {
     expect(env.clock.status).toBe('playing');
   });
 
+  it('changes speed while paused without moving time, and stays paused', () => {
+    const env = setup();
+    env.advance(1000);
+    env.clock.pause();
+    env.clock.setSpeed(600);
+    expect(env.clock.status).toBe('paused');
+    env.advance(5000);
+    expect(env.clock.now()).toBe(START + 60_000);
+    env.clock.play();
+    env.advance(1000);
+    expect(env.clock.now()).toBe(START + 660_000);
+  });
+
   it('stops at endUtc with status "ended"', () => {
     const env = setup();
     env.clock.setSpeed(600);

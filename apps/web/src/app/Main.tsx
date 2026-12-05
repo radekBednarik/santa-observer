@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import { departureUtc, returnUtc, seasonYear } from '@santa/core';
 import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
 import { FollowButton } from '../panels/FollowButton.tsx';
@@ -13,6 +12,7 @@ import { StopDetails } from '../panels/StopDetails.tsx';
 import { ViewToggle } from '../panels/ViewToggle.tsx';
 import { StatusView } from '../panels/StatusView.tsx';
 import { createTimeSync } from '../services/timeSync.ts';
+import { previewAction } from './previewGuard.ts';
 import { createTicker } from './ticker.ts';
 import { TickerContext } from './tickerContext.ts';
 import { useAppStore } from './store.ts';
@@ -33,15 +33,16 @@ export function Main() {
       isTrusted: () => timeSync.clock.isTrusted,
       onTick: () => {
         timeSync.tick();
-        const { mode, previewClock, route: r } = useAppStore.getState();
-        if (mode !== 'preview' || !previewClock || !r) return;
-        // FR-025: the real journey takes precedence over a preview.
-        const live = timeSync.clock.now();
-        if (live >= departureUtc(r, seasonYear(live)) && live < returnUtc(r, seasonYear(live))) {
-          useAppStore.getState().endPreviewForLiveDeparture();
-        } else if (previewClock.status === 'ended') {
-          useAppStore.getState().exitPreview();
-        }
+        const store = useAppStore.getState();
+        if (store.mode !== 'preview' || !store.route) return;
+        const action = previewAction({
+          mode: store.mode,
+          previewStatus: store.previewClock?.status ?? null,
+          route: store.route,
+          liveNowUtc: timeSync.clock.now(),
+        });
+        if (action === 'live-departure') store.endPreviewForLiveDeparture();
+        else if (action === 'exit') store.exitPreview();
       },
       onSnapshot: (state, nowUtc) => {
         useAppStore.getState().setSnapshot(state, nowUtc);

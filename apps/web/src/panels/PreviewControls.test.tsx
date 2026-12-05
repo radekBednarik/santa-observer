@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createPreviewClock } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
@@ -42,6 +42,21 @@ describe('PreviewControls', () => {
     expect(env.clock.status).toBe('playing');
     fireEvent.click(screen.getByTestId('preview-restart'));
     expect(env.clock.now()).toBe(1_000_000);
+  });
+
+  it('shows the new clock state when a new preview starts after an exit', () => {
+    const first = withPreview();
+    fireEvent.click(screen.getByTestId('preview-speed-600'));
+    fireEvent.click(screen.getByTestId('preview-pause'));
+    expect(first.clock.status).toBe('paused');
+    fireEvent.click(screen.getByTestId('preview-exit'));
+    const second = createPreviewClock({ startUtc: 1_000_000, endUtc: 9_000_000, realNow: () => 0 });
+    act(() => {
+      useAppStore.setState({ mode: 'preview', previewClock: second });
+    });
+    expect(screen.getByTestId('preview-speed-60').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('preview-speed-600').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByTestId('preview-pause').textContent).toBe('Pause');
   });
 
   it('exits back to live mode', () => {

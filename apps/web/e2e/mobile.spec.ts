@@ -1,7 +1,5 @@
-import type { Page } from '@playwright/test';
-import { expect, readSantaState, test } from './fixtures.ts';
-import { screenPoint } from './mercator.ts';
-import { route } from './route.ts';
+import { expect, test } from './fixtures.ts';
+import { tappableStop } from './tappable.ts';
 
 // FR-019: usable on a 360 px wide phone in portrait, without horizontal scrolling.
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
@@ -43,33 +41,6 @@ test('fits a 360 px portrait phone with the panel as a bottom sheet', async ({
   );
   expect(topmost).toBe('follow-button');
 });
-
-/** Screen point of a stop that is visible and tappable: not under the sheet, buttons or notices. */
-async function tappableStop(page: Page, viewport: { width: number; height: number }) {
-  const state = await readSantaState(page);
-  const sheet = await page.getByTestId('info-panel').boundingBox();
-  const blockers = (
-    await Promise.all((await page.locator('.notice').all()).map((notice) => notice.boundingBox()))
-  ).filter((box) => box !== null);
-  const freeBottom = (sheet?.y ?? viewport.height) - 16;
-  const blocked = (p: { x: number; y: number }) =>
-    blockers.some(
-      (b) =>
-        p.x > b.x - 16 && p.x < b.x + b.width + 16 && p.y > b.y - 16 && p.y < b.y + b.height + 16,
-    );
-  const point = route.stops
-    .map((stop) => screenPoint(stop, state.position, 1.4, viewport))
-    .filter(
-      (p) => p.x > 16 && p.x < viewport.width - 16 && p.y > 64 && p.y < freeBottom && !blocked(p),
-    )
-    .sort(
-      (a, b) =>
-        Math.hypot(a.x - viewport.width / 2, a.y - viewport.height / 2) -
-        Math.hypot(b.x - viewport.width / 2, b.y - viewport.height / 2),
-    )[0];
-  if (!point) throw new Error('no tappable stop in the free map area');
-  return point;
-}
 
 // The stop-details close button must not be covered by the follow button on phones.
 for (const viewport of [

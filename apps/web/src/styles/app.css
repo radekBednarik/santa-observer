@@ -379,22 +379,37 @@ body,
   }
 }
 
+/* Desktop: the banner heads the left column and the info panel moves below it (--banner-height is
+   published by PreviewControls), so it never covers the info panel or the stop details. */
 .preview-banner {
   position: absolute;
   top: 1rem;
-  left: 50%;
+  left: 1rem;
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   align-items: center;
-  justify-content: center;
-  max-width: calc(100% - 2rem);
+  width: min(22rem, calc(100% - 2rem));
   padding: 0.5rem 0.9rem;
   border: 2px solid #7ee0ff;
   border-radius: 0.75rem;
+  box-sizing: border-box;
   background: rgb(6 18 43 / 92%);
-  transform: translateX(-50%);
+}
+
+.app:has(.preview-banner) .info-panel {
+  top: calc(1.5rem + var(--banner-height, 0px));
+}
+
+/* Without a map the banner stays at the top and the status view starts below it. */
+.app:has(.status-view) .preview-banner {
+  top: 1rem;
+  bottom: auto;
+}
+
+.app:has(.preview-banner) .status-view {
+  padding-top: calc(2.5rem + var(--banner-height, 0px));
 }
 
 .preview-label {
@@ -429,11 +444,34 @@ body,
   background: #7ee0ff;
 }
 
+/* Phones: the top holds the buttons, stop details and the My location panel, so the banner docks
+   just above the bottom sheet, under those cards, and the notices, attribution and stop details
+   make room for it. */
 @media (max-width: 600px), (max-height: 500px) {
   .preview-banner {
-    top: 6.25rem;
+    top: auto;
+    bottom: calc(var(--sheet-height, 9.5rem) + 0.5rem);
+    left: 0.75rem;
+    z-index: 2;
     width: calc(100% - 1.5rem);
-    box-sizing: border-box;
+  }
+
+  .app:has(.preview-banner) .info-panel {
+    top: auto;
+  }
+
+  .app:has(.preview-banner) .notices {
+    bottom: calc(var(--sheet-height, 9.5rem) + 4.25rem + var(--banner-height, 0px));
+  }
+
+  .app:has(.preview-banner) .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--sheet-height, 9.5rem) + 1rem + var(--banner-height, 0px));
+  }
+
+  .app:has(.preview-banner) .stop-details {
+    max-height: calc(
+      100% - var(--sheet-height, 9.5rem) - 6.5rem - 1.5rem - var(--banner-height, 0px)
+    );
   }
 }
 
@@ -513,5 +551,11 @@ body,
   .stop-details {
     top: 3.75rem;
     max-height: calc(100% - var(--sheet-height, 9.5rem) - 3.75rem - 2.5rem);
+  }
+
+  .app:has(.preview-banner) .stop-details {
+    max-height: calc(
+      100% - var(--sheet-height, 9.5rem) - 3.75rem - 1.5rem - var(--banner-height, 0px)
+    );
   }
 }
