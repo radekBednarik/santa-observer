@@ -57,6 +57,23 @@ describe('nearestStop', () => {
     expect(nearestStop(route, { lat: prague.lat + 0.1, lon: prague.lon - 0.1 })).toBe(60);
   });
 
+  it('picks the true nearest stop across the antimeridian, not the nearest by longitude', () => {
+    // A route where a naive lon/lat difference would choose the wrong stop.
+    const across = parseRoute(
+      buildRouteFixture({
+        stops: (stops) =>
+          stops.map((s, i) =>
+            i === 0
+              ? { ...s, lat: 0, lon: -179.5 } // 0.6° away across 180°
+              : i === 1
+                ? { ...s, lat: 0, lon: 178 } // 1.9° away on the same side
+                : { ...s, lat: 60 },
+          ),
+      }),
+    );
+    expect(nearestStop(across, { lat: 0, lon: 179.9 })).toBe(0);
+  });
+
   it('works across the antimeridian', () => {
     const apia = route.stops.findIndex((s) => s.id === 'ws-apia');
     // 179.9°E is 1.9° from Suva (178.4°E) but on the other side of 180° from Apia (-171.8°).
