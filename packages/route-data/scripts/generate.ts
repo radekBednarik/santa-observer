@@ -18,7 +18,9 @@ const CACHE = `${ROOT}.cache`;
 const DATA = `${ROOT}data`;
 const GEONAMES = 'https://download.geonames.org/export/dump';
 
-const TARGET_STOPS = 300;
+const TARGET_STOPS = 340;
+/** Each inhabited offset gets up to this many well-separated cities before the global fill. */
+const MIN_CITIES_PER_OFFSET = 3;
 const MIN_SEPARATION_KM = 100;
 const DEPARTURE_OFFSET_MINUTES = 840;
 const FIRST_ARRIVAL_SECONDS = 600; // MIN_FIRST_FLIGHT_SECONDS
@@ -60,7 +62,11 @@ async function download(file: string): Promise<string> {
 
 const offsetCache = new Map<string, number | null>();
 
-/** UTC offset in force around local midnight on 25 Dec of `year`, or null if unknown. */
+/**
+ * UTC offset sampled at 24 Dec 12:00 UTC of `year`, or null if unknown. Every zone's local
+ * midnight of 25 Dec falls between 24 Dec 10:00 and 25 Dec 12:00 UTC, and no zone changes its
+ * offset in that span, so this is the offset in force at Santa's visit.
+ */
 function utcOffsetMinutes(timeZone: string, year: number): number | null {
   const key = `${timeZone}|${String(year)}`;
   if (offsetCache.has(key)) return offsetCache.get(key) ?? null;
@@ -136,24 +142,27 @@ function selectCities(cities: City[]): { selected: City[]; capitals: City[] } {
     if (best) add(best);
   }
 
-  // Every inhabited offset gets at least its most populous city.
+  const isWellSeparated = (city: City) =>
+    ![...selected.values()].some((s) => greatCircleDistanceKm(s, city) < MIN_SEPARATION_KM);
+
+  // Every inhabited offset gets up to MIN_CITIES_PER_OFFSET cities (its most populous
+  // well-separated ones), so no time zone looks empty (e.g. the US West Coast at UTC-8).
   const inhabited = [
     ...new Set(cities.filter((c) => c.population > 0).map((c) => c.utcOffsetMinutes)),
   ];
   for (const offset of inhabited) {
-    if ([...selected.values()].some((c) => c.utcOffsetMinutes === offset)) continue;
-    const best = cities.filter((c) => c.utcOffsetMinutes === offset).sort(byPopulation)[0];
-    if (best) add(best);
+    const inOffset = cities.filter((c) => c.utcOffsetMinutes === offset).sort(byPopulation);
+    for (const city of inOffset) {
+      const count = [...selected.values()].filter((c) => c.utcOffsetMinutes === offset).length;
+      if (count >= MIN_CITIES_PER_OFFSET) break;
+      if (!selected.has(city.geonameId) && city.population > 0 && isWellSeparated(city)) add(city);
+    }
   }
 
   // Fill with the most populous cities that are not near an already selected stop.
   for (const city of [...cities].sort(byPopulation)) {
     if (selected.size >= TARGET_STOPS) break;
-    if (selected.has(city.geonameId)) continue;
-    const tooClose = [...selected.values()].some(
-      (s) => greatCircleDistanceKm(s, city) < MIN_SEPARATION_KM,
-    );
-    if (!tooClose) add(city);
+    if (!selected.has(city.geonameId) && isWellSeparated(city)) add(city);
   }
 
   return { selected: [...selected.values()], capitals };
@@ -187,6 +196,11 @@ function orderGroup(group: City[], from: GeoPoint): City[] {
  * proportion to leg length so Santa's speed is roughly even.
  */
 function scheduleGroup(ordered: City[], start: number, end: number): number[] {
+  if (start > end) {
+    throw new Error(
+      `Group at offset ${String(ordered[0]?.utcOffsetMinutes)} cannot start at ${String(start)} s, after its window ends (${String(end)} s)`,
+    );
+  }
   if (ordered.length === 1) return [start];
   const hops = ordered.slice(1).map((city, i) => greatCircleDistanceKm(ordered[i] as City, city));
   const spare = end - start - MIN_GAP_SECONDS * hops.length;
@@ -289,6 +303,10 @@ async function main(): Promise<void> {
     }
     from = stop;
     leaves = arrives + DWELL_SECONDS;
+  }
+  const homeSpeed = greatCircleDistanceKm(from, NORTH_POLE) / RETURN_FLIGHT_SECONDS;
+  if (homeSpeed > MAX_LEG_SPEED_KMS) {
+    throw new Error(`Flight home needs ${homeSpeed.toFixed(1)} km/s`);
   }
 
   const route = parseRoute({

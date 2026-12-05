@@ -10,6 +10,18 @@
   "returnFlightSeconds": 3600,
   "stops": [
     {
+      "id": "ki-napari-village",
+      "name": "Napari Village",
+      "country": "Kiribati",
+      "countryCode": "KI",
+      "lat": 3.90806,
+      "lon": -159.38832,
+      "timeZone": "Pacific/Kiritimati",
+      "utcOffsetMinutes": 840,
+      "arrivalOffsetSeconds": 600,
+      "gifts": 39
+    },
+    {
       "id": "ki-tabwakea-village",
       "name": "Tabwakea Village",
       "country": "Kiribati",
@@ -18,7 +30,7 @@
       "lon": -157.48773,
       "timeZone": "Pacific/Kiritimati",
       "utcOffsetMinutes": 840,
-      "arrivalOffsetSeconds": 600,
+      "arrivalOffsetSeconds": 840,
       "gifts": 376
     },
     {
@@ -32,6 +44,18 @@
       "utcOffsetMinutes": 825,
       "arrivalOffsetSeconds": 120,
       "gifts": 800
+    },
+    {
+      "id": "nz-waitangi",
+      "name": "Waitangi",
+      "country": "New Zealand",
+      "countryCode": "NZ",
+      "lat": -43.95353,
+      "lon": -176.55973,
+      "timeZone": "Pacific/Chatham",
+      "utcOffsetMinutes": 825,
+      "arrivalOffsetSeconds": 2640,
+      "gifts": 28
     },
     {
       "id": "nz-wellington",
@@ -238,6 +262,18 @@
       "gifts": 1087118
     },
     {
+      "id": "au-mount-gambier",
+      "name": "Mount Gambier",
+      "country": "Australia",
+      "countryCode": "AU",
+      "lat": -37.8318,
+      "lon": 140.77919,
+      "timeZone": "Australia/Adelaide",
+      "utcOffsetMinutes": 630,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 5118
+    },
+    {
       "id": "au-adelaide",
       "name": "Adelaide",
       "country": "Australia",
@@ -246,8 +282,20 @@
       "lon": 138.59863,
       "timeZone": "Australia/Adelaide",
       "utcOffsetMinutes": 630,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 1118,
       "gifts": 293833
+    },
+    {
+      "id": "au-whyalla",
+      "name": "Whyalla",
+      "country": "Australia",
+      "countryCode": "AU",
+      "lat": -33.03268,
+      "lon": 137.56483,
+      "timeZone": "Australia/Adelaide",
+      "utcOffsetMinutes": 630,
+      "arrivalOffsetSeconds": 1740,
+      "gifts": 4176
     },
     {
       "id": "pg-port-moresby",
@@ -296,6 +344,30 @@
       "utcOffsetMinutes": 570,
       "arrivalOffsetSeconds": 120,
       "gifts": 27980
+    },
+    {
+      "id": "au-katherine",
+      "name": "Katherine",
+      "country": "Australia",
+      "countryCode": "AU",
+      "lat": -14.46517,
+      "lon": 132.26347,
+      "timeZone": "Australia/Darwin",
+      "utcOffsetMinutes": 570,
+      "arrivalOffsetSeconds": 469,
+      "gifts": 1196
+    },
+    {
+      "id": "au-alice-springs",
+      "name": "Alice Springs",
+      "country": "Australia",
+      "countryCode": "AU",
+      "lat": -23.69748,
+      "lon": 133.88362,
+      "timeZone": "Australia/Darwin",
+      "utcOffsetMinutes": 570,
+      "arrivalOffsetSeconds": 1740,
+      "gifts": 5182
     },
     {
       "id": "tl-dili",
@@ -378,7 +450,7 @@
       "lon": 121.44081,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 165,
+      "arrivalOffsetSeconds": 162,
       "gifts": 1420420
     },
     {
@@ -390,7 +462,7 @@
       "lon": 120.38042,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 214,
+      "arrivalOffsetSeconds": 207,
       "gifts": 1434490
     },
     {
@@ -402,7 +474,7 @@
       "lon": 119.10194,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 256,
+      "arrivalOffsetSeconds": 246,
       "gifts": 1877341
     },
     {
@@ -414,212 +486,32 @@
       "lon": 116.99722,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 305,
+      "arrivalOffsetSeconds": 292,
       "gifts": 1670515
     },
     {
-      "id": "cn-shijiazhuang",
-      "name": "Shijiazhuang",
+      "id": "cn-zaozhuang",
+      "name": "Zaozhuang",
       "country": "China",
       "countryCode": "CN",
-      "lat": 38.04139,
-      "lon": 114.47861,
+      "lat": 34.86472,
+      "lon": 117.55417,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 365,
-      "gifts": 1151681
+      "arrivalOffsetSeconds": 339,
+      "gifts": 771120
     },
     {
-      "id": "cn-taiyuan",
-      "name": "Taiyuan",
+      "id": "cn-huai-an",
+      "name": "Huai'an",
       "country": "China",
       "countryCode": "CN",
-      "lat": 37.86944,
-      "lon": 112.56028,
+      "lat": 33.58861,
+      "lon": 119.01917,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 411,
-      "gifts": 1061012
-    },
-    {
-      "id": "cn-zhengzhou",
-      "name": "Zhengzhou",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 34.75778,
-      "lon": 113.64861,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 482,
-      "gifts": 1330106
-    },
-    {
-      "id": "cn-xi-an",
-      "name": "Xi’an",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 34.25833,
-      "lon": 108.92861,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 563,
-      "gifts": 2590581
-    },
-    {
-      "id": "cn-wuzhong",
-      "name": "Wuzhong",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 37.9867,
-      "lon": 106.201,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 650,
-      "gifts": 1440531
-    },
-    {
-      "id": "cn-chengdu",
-      "name": "Chengdu",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 30.66667,
-      "lon": 104.06667,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 782,
-      "gifts": 4187551
-    },
-    {
-      "id": "cn-chongqing",
-      "name": "Chongqing",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 29.56026,
-      "lon": 106.55771,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 842,
-      "gifts": 4400000
-    },
-    {
-      "id": "cn-guiyang",
-      "name": "Guiyang",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 26.58333,
-      "lon": 106.71667,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 909,
-      "gifts": 901227
-    },
-    {
-      "id": "cn-kunming",
-      "name": "Kunming",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 25.03889,
-      "lon": 102.71833,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 990,
-      "gifts": 1190116
-    },
-    {
-      "id": "cn-nanning",
-      "name": "Nanning",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 22.81667,
-      "lon": 108.31667,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1095,
-      "gifts": 1195437
-    },
-    {
-      "id": "cn-guangzhou",
-      "name": "Guangzhou",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 23.11667,
-      "lon": 113.25,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1185,
-      "gifts": 3735321
-    },
-    {
-      "id": "mo-macau",
-      "name": "Macau",
-      "country": "Macao",
-      "countryCode": "MO",
-      "lat": 22.20056,
-      "lon": 113.54611,
-      "timeZone": "Asia/Macau",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1223,
-      "gifts": 129867
-    },
-    {
-      "id": "hk-hong-kong",
-      "name": "Hong Kong",
-      "country": "Hong Kong",
-      "countryCode": "HK",
-      "lat": 22.27832,
-      "lon": 114.17469,
-      "timeZone": "Asia/Hong_Kong",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1257,
-      "gifts": 1479215
-    },
-    {
-      "id": "cn-xiamen",
-      "name": "Xiamen",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 24.47979,
-      "lon": 118.08187,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1342,
-      "gifts": 923450
-    },
-    {
-      "id": "tw-taipei",
-      "name": "Taipei",
-      "country": "Taiwan",
-      "countryCode": "TW",
-      "lat": 25.05306,
-      "lon": 121.52639,
-      "timeZone": "Asia/Taipei",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1412,
-      "gifts": 1574380
-    },
-    {
-      "id": "cn-hangzhou",
-      "name": "Hangzhou",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 30.29365,
-      "lon": 120.16142,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1514,
-      "gifts": 2387202
-    },
-    {
-      "id": "cn-shanghai",
-      "name": "Shanghai",
-      "country": "China",
-      "countryCode": "CN",
-      "lat": 31.22222,
-      "lon": 121.45806,
-      "timeZone": "Asia/Shanghai",
-      "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1559,
-      "gifts": 4974900
+      "arrivalOffsetSeconds": 385,
+      "gifts": 911246
     },
     {
       "id": "cn-nanjing",
@@ -630,7 +522,7 @@
       "lon": 118.77778,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1619,
+      "arrivalOffsetSeconds": 429,
       "gifts": 1862937
     },
     {
@@ -642,32 +534,260 @@
       "lon": 117.28083,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1662,
+      "arrivalOffsetSeconds": 469,
       "gifts": 1893176
     },
     {
-      "id": "cn-huai-an",
-      "name": "Huai'an",
+      "id": "cn-wuxi",
+      "name": "Wuxi",
       "country": "China",
       "countryCode": "CN",
-      "lat": 33.58861,
-      "lon": 119.01917,
+      "lat": 31.56887,
+      "lon": 120.28857,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1719,
-      "gifts": 911246
+      "arrivalOffsetSeconds": 525,
+      "gifts": 879367
     },
     {
-      "id": "cn-wuhan",
-      "name": "Wuhan",
+      "id": "cn-shanghai",
+      "name": "Shanghai",
       "country": "China",
       "countryCode": "CN",
-      "lat": 30.58333,
-      "lon": 114.26667,
+      "lat": 31.22222,
+      "lon": 121.45806,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1816,
-      "gifts": 2747800
+      "arrivalOffsetSeconds": 563,
+      "gifts": 4974900
+    },
+    {
+      "id": "cn-ningbo",
+      "name": "Ningbo",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 29.87819,
+      "lon": 121.54945,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 604,
+      "gifts": 746241
+    },
+    {
+      "id": "cn-hangzhou",
+      "name": "Hangzhou",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 30.29365,
+      "lon": 120.16142,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 645,
+      "gifts": 2387202
+    },
+    {
+      "id": "cn-fuzhou",
+      "name": "Fuzhou",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 26.06139,
+      "lon": 119.30611,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 721,
+      "gifts": 818898
+    },
+    {
+      "id": "cn-xiamen",
+      "name": "Xiamen",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 24.47979,
+      "lon": 118.08187,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 770,
+      "gifts": 923450
+    },
+    {
+      "id": "cn-shantou",
+      "name": "Shantou",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 23.35489,
+      "lon": 116.67876,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 815,
+      "gifts": 767780
+    },
+    {
+      "id": "hk-hong-kong",
+      "name": "Hong Kong",
+      "country": "Hong Kong",
+      "countryCode": "HK",
+      "lat": 22.27832,
+      "lon": 114.17469,
+      "timeZone": "Asia/Hong_Kong",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 871,
+      "gifts": 1479215
+    },
+    {
+      "id": "mo-macau",
+      "name": "Macau",
+      "country": "Macao",
+      "countryCode": "MO",
+      "lat": 22.20056,
+      "lon": 113.54611,
+      "timeZone": "Asia/Macau",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 903,
+      "gifts": 129867
+    },
+    {
+      "id": "cn-guangzhou",
+      "name": "Guangzhou",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 23.11667,
+      "lon": 113.25,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 939,
+      "gifts": 3735321
+    },
+    {
+      "id": "cn-nanning",
+      "name": "Nanning",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 22.81667,
+      "lon": 108.31667,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1019,
+      "gifts": 1195437
+    },
+    {
+      "id": "cn-guiyang",
+      "name": "Guiyang",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 26.58333,
+      "lon": 106.71667,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1093,
+      "gifts": 901227
+    },
+    {
+      "id": "cn-chongqing",
+      "name": "Chongqing",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 29.56026,
+      "lon": 106.55771,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1154,
+      "gifts": 4400000
+    },
+    {
+      "id": "cn-chengdu",
+      "name": "Chengdu",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 30.66667,
+      "lon": 104.06667,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1208,
+      "gifts": 4187551
+    },
+    {
+      "id": "cn-lanzhou",
+      "name": "Lanzhou",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 36.05701,
+      "lon": 103.83987,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1298,
+      "gifts": 871889
+    },
+    {
+      "id": "cn-wuzhong",
+      "name": "Wuzhong",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 37.9867,
+      "lon": 106.201,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1355,
+      "gifts": 1440531
+    },
+    {
+      "id": "cn-xi-an",
+      "name": "Xi’an",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 34.25833,
+      "lon": 108.92861,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1432,
+      "gifts": 2590581
+    },
+    {
+      "id": "cn-shiyan",
+      "name": "Shiyan",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 32.6475,
+      "lon": 110.77806,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1484,
+      "gifts": 692000
+    },
+    {
+      "id": "cn-zhengzhou",
+      "name": "Zhengzhou",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 34.75778,
+      "lon": 113.64861,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1548,
+      "gifts": 1330106
+    },
+    {
+      "id": "cn-taiyuan",
+      "name": "Taiyuan",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 37.86944,
+      "lon": 112.56028,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1612,
+      "gifts": 1061012
+    },
+    {
+      "id": "cn-shijiazhuang",
+      "name": "Shijiazhuang",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 38.04139,
+      "lon": 114.47861,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1655,
+      "gifts": 1151681
     },
     {
       "id": "cn-tianjin",
@@ -678,7 +798,7 @@
       "lon": 117.17667,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 1968,
+      "arrivalOffsetSeconds": 1709,
       "gifts": 2773202
     },
     {
@@ -690,8 +810,32 @@
       "lon": 116.39723,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 2007,
+      "arrivalOffsetSeconds": 1745,
       "gifts": 3792149
+    },
+    {
+      "id": "cn-hohhot",
+      "name": "Hohhot",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 40.81056,
+      "lon": 111.65222,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1815,
+      "gifts": 689220
+    },
+    {
+      "id": "mn-ulan-bator",
+      "name": "Ulan Bator",
+      "country": "Mongolia",
+      "countryCode": "MN",
+      "lat": 47.90771,
+      "lon": 106.88324,
+      "timeZone": "Asia/Ulaanbaatar",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 1935,
+      "gifts": 168964
     },
     {
       "id": "cn-shenyang",
@@ -702,7 +846,7 @@
       "lon": 123.43278,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 2112,
+      "arrivalOffsetSeconds": 2119,
       "gifts": 1814019
     },
     {
@@ -714,7 +858,7 @@
       "lon": 125.32278,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 2173,
+      "arrivalOffsetSeconds": 2174,
       "gifts": 1138205
     },
     {
@@ -726,20 +870,32 @@
       "lon": 126.65,
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 2228,
+      "arrivalOffsetSeconds": 2224,
       "gifts": 2001971
     },
     {
-      "id": "mn-ulan-bator",
-      "name": "Ulan Bator",
-      "country": "Mongolia",
-      "countryCode": "MN",
-      "lat": 47.90771,
-      "lon": 106.88324,
-      "timeZone": "Asia/Ulaanbaatar",
+      "id": "cn-wuhan",
+      "name": "Wuhan",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 30.58333,
+      "lon": 114.26667,
+      "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 2447,
-      "gifts": 168964
+      "arrivalOffsetSeconds": 2466,
+      "gifts": 2747800
+    },
+    {
+      "id": "tw-taipei",
+      "name": "Taipei",
+      "country": "Taiwan",
+      "countryCode": "TW",
+      "lat": 25.05306,
+      "lon": 121.52639,
+      "timeZone": "Asia/Taipei",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 2593,
+      "gifts": 1574380
     },
     {
       "id": "ph-manila",
@@ -750,7 +906,7 @@
       "lon": 120.9822,
       "timeZone": "Asia/Manila",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 2976,
+      "arrivalOffsetSeconds": 2744,
       "gifts": 320000
     },
     {
@@ -762,7 +918,7 @@
       "lon": 114.94006,
       "timeZone": "Asia/Brunei",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 3163,
+      "arrivalOffsetSeconds": 2906,
       "gifts": 12882
     },
     {
@@ -774,7 +930,7 @@
       "lon": 103.85007,
       "timeZone": "Asia/Singapore",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 3354,
+      "arrivalOffsetSeconds": 3071,
       "gifts": 1127740
     },
     {
@@ -786,8 +942,56 @@
       "lon": 101.68653,
       "timeZone": "Asia/Kuala_Lumpur",
       "utcOffsetMinutes": 480,
-      "arrivalOffsetSeconds": 3420,
+      "arrivalOffsetSeconds": 3130,
       "gifts": 290795
+    },
+    {
+      "id": "cn-kunming",
+      "name": "Kunming",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 25.03889,
+      "lon": 102.71833,
+      "timeZone": "Asia/Shanghai",
+      "utcOffsetMinutes": 480,
+      "arrivalOffsetSeconds": 3420,
+      "gifts": 1190116
+    },
+    {
+      "id": "vn-hanoi",
+      "name": "Hanoi",
+      "country": "Vietnam",
+      "countryCode": "VN",
+      "lat": 21.0245,
+      "lon": 105.84117,
+      "timeZone": "Asia/Bangkok",
+      "utcOffsetMinutes": 420,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 1610733
+    },
+    {
+      "id": "la-vientiane",
+      "name": "Vientiane",
+      "country": "Laos",
+      "countryCode": "LA",
+      "lat": 17.96667,
+      "lon": 102.6,
+      "timeZone": "Asia/Vientiane",
+      "utcOffsetMinutes": 420,
+      "arrivalOffsetSeconds": 316,
+      "gifts": 168188
+    },
+    {
+      "id": "th-bangkok",
+      "name": "Bangkok",
+      "country": "Thailand",
+      "countryCode": "TH",
+      "lat": 13.75398,
+      "lon": 100.50144,
+      "timeZone": "Asia/Bangkok",
+      "utcOffsetMinutes": 420,
+      "arrivalOffsetSeconds": 526,
+      "gifts": 1020895
     },
     {
       "id": "kh-phnom-penh",
@@ -798,7 +1002,7 @@
       "lon": 104.91601,
       "timeZone": "Asia/Phnom_Penh",
       "utcOffsetMinutes": 420,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 743,
       "gifts": 314709
     },
     {
@@ -810,44 +1014,8 @@
       "lon": 106.62965,
       "timeZone": "Asia/Ho_Chi_Minh",
       "utcOffsetMinutes": 420,
-      "arrivalOffsetSeconds": 199,
+      "arrivalOffsetSeconds": 841,
       "gifts": 2800520
-    },
-    {
-      "id": "th-bangkok",
-      "name": "Bangkok",
-      "country": "Thailand",
-      "countryCode": "TH",
-      "lat": 13.75398,
-      "lon": 100.50144,
-      "timeZone": "Asia/Bangkok",
-      "utcOffsetMinutes": 420,
-      "arrivalOffsetSeconds": 424,
-      "gifts": 1020895
-    },
-    {
-      "id": "la-vientiane",
-      "name": "Vientiane",
-      "country": "Laos",
-      "countryCode": "LA",
-      "lat": 17.96667,
-      "lon": 102.6,
-      "timeZone": "Asia/Vientiane",
-      "utcOffsetMinutes": 420,
-      "arrivalOffsetSeconds": 589,
-      "gifts": 168188
-    },
-    {
-      "id": "vn-hanoi",
-      "name": "Hanoi",
-      "country": "Vietnam",
-      "countryCode": "VN",
-      "lat": 21.0245,
-      "lon": 105.84117,
-      "timeZone": "Asia/Bangkok",
-      "utcOffsetMinutes": 420,
-      "arrivalOffsetSeconds": 743,
-      "gifts": 1610733
     },
     {
       "id": "id-jakarta",
@@ -858,7 +1026,7 @@
       "lon": 106.84513,
       "timeZone": "Asia/Jakarta",
       "utcOffsetMinutes": 420,
-      "arrivalOffsetSeconds": 1584,
+      "arrivalOffsetSeconds": 1541,
       "gifts": 1708024
     },
     {
@@ -870,7 +1038,7 @@
       "lon": 105.67912,
       "timeZone": "Indian/Christmas",
       "utcOffsetMinutes": 420,
-      "arrivalOffsetSeconds": 1739,
+      "arrivalOffsetSeconds": 1740,
       "gifts": 271
     },
     {
@@ -886,6 +1054,18 @@
       "gifts": 24
     },
     {
+      "id": "mm-yangon",
+      "name": "Yangon",
+      "country": "Myanmar",
+      "countryCode": "MM",
+      "lat": 16.80528,
+      "lon": 96.15611,
+      "timeZone": "Asia/Yangon",
+      "utcOffsetMinutes": 390,
+      "arrivalOffsetSeconds": 1570,
+      "gifts": 895528
+    },
+    {
       "id": "mm-nay-pyi-taw",
       "name": "Nay Pyi Taw",
       "country": "Myanmar",
@@ -898,6 +1078,18 @@
       "gifts": 185000
     },
     {
+      "id": "bd-chattogram",
+      "name": "Chattogram",
+      "country": "Bangladesh",
+      "countryCode": "BD",
+      "lat": 22.3384,
+      "lon": 91.83168,
+      "timeZone": "Asia/Dhaka",
+      "utcOffsetMinutes": 360,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 784044
+    },
+    {
       "id": "bd-dhaka",
       "name": "Dhaka",
       "country": "Bangladesh",
@@ -906,7 +1098,7 @@
       "lon": 90.40744,
       "timeZone": "Asia/Dhaka",
       "utcOffsetMinutes": 360,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 182,
       "gifts": 2071300
     },
     {
@@ -918,8 +1110,20 @@
       "lon": 89.64191,
       "timeZone": "Asia/Thimphu",
       "utcOffsetMinutes": 360,
-      "arrivalOffsetSeconds": 254,
+      "arrivalOffsetSeconds": 282,
       "gifts": 19735
+    },
+    {
+      "id": "cn-ueruemqi",
+      "name": "Ürümqi",
+      "country": "China",
+      "countryCode": "CN",
+      "lat": 43.80096,
+      "lon": 87.60046,
+      "timeZone": "Asia/Urumqi",
+      "utcOffsetMinutes": 360,
+      "arrivalOffsetSeconds": 628,
+      "gifts": 810800
     },
     {
       "id": "kg-bishkek",
@@ -934,6 +1138,18 @@
       "gifts": 180000
     },
     {
+      "id": "np-pokhara",
+      "name": "Pokhara",
+      "country": "Nepal",
+      "countryCode": "NP",
+      "lat": 28.26689,
+      "lon": 83.96851,
+      "timeZone": "Asia/Kathmandu",
+      "utcOffsetMinutes": 345,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 120010
+    },
+    {
       "id": "np-kathmandu",
       "name": "Kathmandu",
       "country": "Nepal",
@@ -942,8 +1158,20 @@
       "lon": 85.3206,
       "timeZone": "Asia/Kathmandu",
       "utcOffsetMinutes": 345,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 400,
       "gifts": 288454
+    },
+    {
+      "id": "np-biratnagar",
+      "name": "Biratnagar",
+      "country": "Nepal",
+      "countryCode": "NP",
+      "lat": 26.45505,
+      "lon": 87.27007,
+      "timeZone": "Asia/Kathmandu",
+      "utcOffsetMinutes": 345,
+      "arrivalOffsetSeconds": 840,
+      "gifts": 48950
     },
     {
       "id": "in-kolkata",
@@ -1066,6 +1294,18 @@
       "gifts": 2600827
     },
     {
+      "id": "pk-faisalabad",
+      "name": "Faisalabad",
+      "country": "Pakistan",
+      "countryCode": "PK",
+      "lat": 31.41554,
+      "lon": 73.08969,
+      "timeZone": "Asia/Karachi",
+      "utcOffsetMinutes": 300,
+      "arrivalOffsetSeconds": 152,
+      "gifts": 760039
+    },
+    {
       "id": "pk-islamabad",
       "name": "Islamabad",
       "country": "Pakistan",
@@ -1074,7 +1314,7 @@
       "lon": 73.04329,
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 161,
+      "arrivalOffsetSeconds": 192,
       "gifts": 120320
     },
     {
@@ -1086,7 +1326,7 @@
       "lon": 71.57849,
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 195,
+      "arrivalOffsetSeconds": 225,
       "gifts": 951752
     },
     {
@@ -1098,7 +1338,7 @@
       "lon": 68.77905,
       "timeZone": "Asia/Dushanbe",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 254,
+      "arrivalOffsetSeconds": 284,
       "gifts": 135880
     },
     {
@@ -1110,7 +1350,7 @@
       "lon": 69.21627,
       "timeZone": "Asia/Tashkent",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 298,
+      "arrivalOffsetSeconds": 327,
       "gifts": 395606
     },
     {
@@ -1122,7 +1362,7 @@
       "lon": 58.38333,
       "timeZone": "Asia/Ashgabat",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 384,
+      "arrivalOffsetSeconds": 412,
       "gifts": 206013
     },
     {
@@ -1134,7 +1374,7 @@
       "lon": 67.0104,
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 511,
+      "arrivalOffsetSeconds": 537,
       "gifts": 2324844
     },
     {
@@ -1146,7 +1386,7 @@
       "lon": 73.50916,
       "timeZone": "Indian/Maldives",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 684,
+      "arrivalOffsetSeconds": 706,
       "gifts": 20739
     },
     {
@@ -1158,7 +1398,7 @@
       "lon": 71.44598,
       "timeZone": "Asia/Almaty",
       "utcOffsetMinutes": 300,
-      "arrivalOffsetSeconds": 1029,
+      "arrivalOffsetSeconds": 1045,
       "gifts": 308828
     },
     {
@@ -1186,16 +1426,40 @@
       "gifts": 886910
     },
     {
-      "id": "om-muscat",
-      "name": "Muscat",
-      "country": "Oman",
-      "countryCode": "OM",
-      "lat": 23.58413,
-      "lon": 58.40778,
-      "timeZone": "Asia/Muscat",
+      "id": "af-mazar-e-sharif",
+      "name": "Mazār-e Sharīf",
+      "country": "Afghanistan",
+      "countryCode": "AF",
+      "lat": 36.70904,
+      "lon": 67.11087,
+      "timeZone": "Asia/Kabul",
+      "utcOffsetMinutes": 270,
+      "arrivalOffsetSeconds": 775,
+      "gifts": 104660
+    },
+    {
+      "id": "af-herat",
+      "name": "Herāt",
+      "country": "Afghanistan",
+      "countryCode": "AF",
+      "lat": 34.34817,
+      "lon": 62.19967,
+      "timeZone": "Asia/Kabul",
+      "utcOffsetMinutes": 270,
+      "arrivalOffsetSeconds": 1740,
+      "gifts": 114860
+    },
+    {
+      "id": "ae-dubai",
+      "name": "Dubai",
+      "country": "United Arab Emirates",
+      "countryCode": "AE",
+      "lat": 25.07725,
+      "lon": 55.30927,
+      "timeZone": "Asia/Dubai",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 120,
-      "gifts": 159400
+      "gifts": 758000
     },
     {
       "id": "ae-abu-dhabi",
@@ -1206,8 +1470,20 @@
       "lon": 54.39696,
       "timeZone": "Asia/Dubai",
       "utcOffsetMinutes": 240,
-      "arrivalOffsetSeconds": 205,
+      "arrivalOffsetSeconds": 160,
       "gifts": 361400
+    },
+    {
+      "id": "om-muscat",
+      "name": "Muscat",
+      "country": "Oman",
+      "countryCode": "OM",
+      "lat": 23.58413,
+      "lon": 58.40778,
+      "timeZone": "Asia/Muscat",
+      "utcOffsetMinutes": 240,
+      "arrivalOffsetSeconds": 243,
+      "gifts": 159400
     },
     {
       "id": "az-baku",
@@ -1218,7 +1494,7 @@
       "lon": 49.89201,
       "timeZone": "Asia/Baku",
       "utcOffsetMinutes": 240,
-      "arrivalOffsetSeconds": 495,
+      "arrivalOffsetSeconds": 549,
       "gifts": 470260
     },
     {
@@ -1230,7 +1506,7 @@
       "lon": 44.83412,
       "timeZone": "Asia/Tbilisi",
       "utcOffsetMinutes": 240,
-      "arrivalOffsetSeconds": 585,
+      "arrivalOffsetSeconds": 637,
       "gifts": 266297
     },
     {
@@ -1242,7 +1518,7 @@
       "lon": 44.5126,
       "timeZone": "Asia/Yerevan",
       "utcOffsetMinutes": 240,
-      "arrivalOffsetSeconds": 635,
+      "arrivalOffsetSeconds": 685,
       "gifts": 228940
     },
     {
@@ -1254,7 +1530,7 @@
       "lon": 55.45501,
       "timeZone": "Indian/Mahe",
       "utcOffsetMinutes": 240,
-      "arrivalOffsetSeconds": 1403,
+      "arrivalOffsetSeconds": 1417,
       "gifts": 4576
     },
     {
@@ -1266,7 +1542,7 @@
       "lon": 57.49889,
       "timeZone": "Indian/Mauritius",
       "utcOffsetMinutes": 240,
-      "arrivalOffsetSeconds": 1681,
+      "arrivalOffsetSeconds": 1683,
       "gifts": 31045
     },
     {
@@ -1282,6 +1558,18 @@
       "gifts": 30953
     },
     {
+      "id": "ir-isfahan",
+      "name": "Isfahan",
+      "country": "Iran",
+      "countryCode": "IR",
+      "lat": 32.65246,
+      "lon": 51.67462,
+      "timeZone": "Asia/Tehran",
+      "utcOffsetMinutes": 210,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 309433
+    },
+    {
       "id": "ir-tehran",
       "name": "Tehran",
       "country": "Iran",
@@ -1290,20 +1578,20 @@
       "lon": 51.42151,
       "timeZone": "Asia/Tehran",
       "utcOffsetMinutes": 210,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 638,
       "gifts": 1430662
     },
     {
-      "id": "iq-baghdad",
-      "name": "Baghdad",
-      "country": "Iraq",
-      "countryCode": "IQ",
-      "lat": 33.34058,
-      "lon": 44.40088,
-      "timeZone": "Asia/Baghdad",
-      "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 120,
-      "gifts": 1443200
+      "id": "ir-mashhad",
+      "name": "Mashhad",
+      "country": "Iran",
+      "countryCode": "IR",
+      "lat": 36.29807,
+      "lon": 59.60567,
+      "timeZone": "Asia/Tehran",
+      "utcOffsetMinutes": 210,
+      "arrivalOffsetSeconds": 1740,
+      "gifts": 461435
     },
     {
       "id": "kw-kuwait-city",
@@ -1314,7 +1602,7 @@
       "lon": 47.97429,
       "timeZone": "Asia/Kuwait",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 220,
+      "arrivalOffsetSeconds": 120,
       "gifts": 12013
     },
     {
@@ -1326,7 +1614,7 @@
       "lon": 50.58565,
       "timeZone": "Asia/Bahrain",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 303,
+      "arrivalOffsetSeconds": 201,
       "gifts": 29415
     },
     {
@@ -1338,7 +1626,7 @@
       "lon": 51.53096,
       "timeZone": "Asia/Qatar",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 347,
+      "arrivalOffsetSeconds": 244,
       "gifts": 68988
     },
     {
@@ -1350,7 +1638,7 @@
       "lon": 46.72185,
       "timeZone": "Asia/Riyadh",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 438,
+      "arrivalOffsetSeconds": 333,
       "gifts": 841192
     },
     {
@@ -1362,7 +1650,7 @@
       "lon": 39.18624,
       "timeZone": "Asia/Riyadh",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 578,
+      "arrivalOffsetSeconds": 469,
       "gifts": 939400
     },
     {
@@ -1374,7 +1662,7 @@
       "lon": 38.93184,
       "timeZone": "Africa/Asmara",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 695,
+      "arrivalOffsetSeconds": 583,
       "gifts": 112786
     },
     {
@@ -1386,7 +1674,7 @@
       "lon": 44.20646,
       "timeZone": "Asia/Aden",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 797,
+      "arrivalOffsetSeconds": 682,
       "gifts": 387490
     },
     {
@@ -1398,7 +1686,7 @@
       "lon": 43.14503,
       "timeZone": "Africa/Djibouti",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 880,
+      "arrivalOffsetSeconds": 764,
       "gifts": 125302
     },
     {
@@ -1410,7 +1698,7 @@
       "lon": 38.74689,
       "timeZone": "Africa/Addis_Ababa",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 981,
+      "arrivalOffsetSeconds": 862,
       "gifts": 772000
     },
     {
@@ -1422,7 +1710,7 @@
       "lon": 45.34375,
       "timeZone": "Africa/Mogadishu",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1149,
+      "arrivalOffsetSeconds": 1026,
       "gifts": 517437
     },
     {
@@ -1434,7 +1722,7 @@
       "lon": 36.81667,
       "timeZone": "Africa/Nairobi",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1312,
+      "arrivalOffsetSeconds": 1184,
       "gifts": 879415
     },
     {
@@ -1446,7 +1734,7 @@
       "lon": 32.58219,
       "timeZone": "Africa/Kampala",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1405,
+      "arrivalOffsetSeconds": 1275,
       "gifts": 336120
     },
     {
@@ -1458,7 +1746,7 @@
       "lon": 35.73947,
       "timeZone": "Africa/Dar_es_Salaam",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1538,
+      "arrivalOffsetSeconds": 1404,
       "gifts": 153036
     },
     {
@@ -1470,7 +1758,7 @@
       "lon": 39.26951,
       "timeZone": "Africa/Dar_es_Salaam",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1616,
+      "arrivalOffsetSeconds": 1481,
       "gifts": 1076746
     },
     {
@@ -1482,7 +1770,7 @@
       "lon": 43.25506,
       "timeZone": "Indian/Comoro",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1735,
+      "arrivalOffsetSeconds": 1597,
       "gifts": 14950
     },
     {
@@ -1494,7 +1782,7 @@
       "lon": 45.22878,
       "timeZone": "Indian/Mayotte",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1794,
+      "arrivalOffsetSeconds": 1654,
       "gifts": 10966
     },
     {
@@ -1506,7 +1794,7 @@
       "lon": 47.53613,
       "timeZone": "Indian/Antananarivo",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 1917,
+      "arrivalOffsetSeconds": 1774,
       "gifts": 269900
     },
     {
@@ -1518,7 +1806,7 @@
       "lon": 35.94503,
       "timeZone": "Asia/Amman",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 2723,
+      "arrivalOffsetSeconds": 2554,
       "gifts": 255171
     },
     {
@@ -1530,8 +1818,20 @@
       "lon": 36.29128,
       "timeZone": "Asia/Damascus",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 2772,
+      "arrivalOffsetSeconds": 2602,
       "gifts": 313879
+    },
+    {
+      "id": "iq-baghdad",
+      "name": "Baghdad",
+      "country": "Iraq",
+      "countryCode": "IQ",
+      "lat": 33.34058,
+      "lon": 44.40088,
+      "timeZone": "Asia/Baghdad",
+      "utcOffsetMinutes": 180,
+      "arrivalOffsetSeconds": 2725,
+      "gifts": 1443200
     },
     {
       "id": "tr-ankara",
@@ -1542,7 +1842,7 @@
       "lon": 32.85427,
       "timeZone": "Europe/Istanbul",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 2901,
+      "arrivalOffsetSeconds": 2915,
       "gifts": 703436
     },
     {
@@ -1554,7 +1854,7 @@
       "lon": 28.94966,
       "timeZone": "Europe/Istanbul",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 2974,
+      "arrivalOffsetSeconds": 2986,
       "gifts": 3140320
     },
     {
@@ -1566,7 +1866,7 @@
       "lon": 27.56653,
       "timeZone": "Europe/Minsk",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 3193,
+      "arrivalOffsetSeconds": 3199,
       "gifts": 348425
     },
     {
@@ -1578,7 +1878,7 @@
       "lon": 37.61781,
       "timeZone": "Europe/Moscow",
       "utcOffsetMinutes": 180,
-      "arrivalOffsetSeconds": 3309,
+      "arrivalOffsetSeconds": 3312,
       "gifts": 2076244
     },
     {
@@ -1962,7 +2262,7 @@
       "lon": 15.31357,
       "timeZone": "Africa/Kinshasa",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 190,
+      "arrivalOffsetSeconds": 189,
       "gifts": 3200000
     },
     {
@@ -1974,7 +2274,7 @@
       "lon": 15.28318,
       "timeZone": "Africa/Brazzaville",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 216,
+      "arrivalOffsetSeconds": 215,
       "gifts": 396400
     },
     {
@@ -1986,7 +2286,7 @@
       "lon": 10.82361,
       "timeZone": "Africa/Malabo",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 308,
+      "arrivalOffsetSeconds": 307,
       "gifts": 400
     },
     {
@@ -1998,7 +2298,7 @@
       "lon": 9.45356,
       "timeZone": "Africa/Libreville",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 350,
+      "arrivalOffsetSeconds": 348,
       "gifts": 169218
     },
     {
@@ -2010,7 +2310,7 @@
       "lon": 11.51667,
       "timeZone": "Africa/Douala",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 412,
+      "arrivalOffsetSeconds": 410,
       "gifts": 259874
     },
     {
@@ -2022,7 +2322,7 @@
       "lon": 7.49508,
       "timeZone": "Africa/Lagos",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 497,
+      "arrivalOffsetSeconds": 494,
       "gifts": 538000
     },
     {
@@ -2034,7 +2334,7 @@
       "lon": 8.51672,
       "timeZone": "Africa/Lagos",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 551,
+      "arrivalOffsetSeconds": 547,
       "gifts": 982000
     },
     {
@@ -2046,7 +2346,7 @@
       "lon": 15.0444,
       "timeZone": "Africa/Ndjamena",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 634,
+      "arrivalOffsetSeconds": 630,
       "gifts": 271905
     },
     {
@@ -2058,8 +2358,20 @@
       "lon": 18.55496,
       "timeZone": "Africa/Bangui",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 737,
+      "arrivalOffsetSeconds": 732,
       "gifts": 162481
+    },
+    {
+      "id": "ng-ibadan",
+      "name": "Ibadan",
+      "country": "Nigeria",
+      "countryCode": "NG",
+      "lat": 7.37756,
+      "lon": 3.90591,
+      "timeZone": "Africa/Lagos",
+      "utcOffsetMinutes": 60,
+      "arrivalOffsetSeconds": 892,
+      "gifts": 729800
     },
     {
       "id": "bj-porto-novo",
@@ -2070,7 +2382,7 @@
       "lon": 2.60359,
       "timeZone": "Africa/Porto-Novo",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 910,
+      "arrivalOffsetSeconds": 931,
       "gifts": 52864
     },
     {
@@ -2082,7 +2394,7 @@
       "lon": 2.1098,
       "timeZone": "Africa/Niamey",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 999,
+      "arrivalOffsetSeconds": 1020,
       "gifts": 264738
     },
     {
@@ -2094,7 +2406,7 @@
       "lon": 3.08746,
       "timeZone": "Africa/Algiers",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1237,
+      "arrivalOffsetSeconds": 1255,
       "gifts": 472846
     },
     {
@@ -2106,7 +2418,7 @@
       "lon": 10.16579,
       "timeZone": "Africa/Tunis",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1315,
+      "arrivalOffsetSeconds": 1332,
       "gifts": 138642
     },
     {
@@ -2118,7 +2430,7 @@
       "lon": 14.5148,
       "timeZone": "Europe/Malta",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1373,
+      "arrivalOffsetSeconds": 1390,
       "gifts": 1359
     },
     {
@@ -2130,7 +2442,7 @@
       "lon": 12.51133,
       "timeZone": "Europe/Rome",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1455,
+      "arrivalOffsetSeconds": 1471,
       "gifts": 463779
     },
     {
@@ -2142,7 +2454,7 @@
       "lon": 12.45414,
       "timeZone": "Europe/Vatican",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1480,
+      "arrivalOffsetSeconds": 1496,
       "gifts": 166
     },
     {
@@ -2154,7 +2466,7 @@
       "lon": 12.44639,
       "timeZone": "Europe/San_Marino",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1524,
+      "arrivalOffsetSeconds": 1540,
       "gifts": 900
     },
     {
@@ -2166,7 +2478,7 @@
       "lon": 14.50513,
       "timeZone": "Europe/Ljubljana",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1572,
+      "arrivalOffsetSeconds": 1588,
       "gifts": 54444
     },
     {
@@ -2178,7 +2490,7 @@
       "lon": 15.97798,
       "timeZone": "Europe/Zagreb",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1607,
+      "arrivalOffsetSeconds": 1622,
       "gifts": 132718
     },
     {
@@ -2190,7 +2502,7 @@
       "lon": 16.37208,
       "timeZone": "Europe/Vienna",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1654,
+      "arrivalOffsetSeconds": 1669,
       "gifts": 338294
     },
     {
@@ -2202,7 +2514,7 @@
       "lon": 17.10674,
       "timeZone": "Europe/Bratislava",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1684,
+      "arrivalOffsetSeconds": 1699,
       "gifts": 84747
     },
     {
@@ -2214,7 +2526,7 @@
       "lon": 19.04045,
       "timeZone": "Europe/Budapest",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1722,
+      "arrivalOffsetSeconds": 1737,
       "gifts": 348208
     },
     {
@@ -2226,7 +2538,7 @@
       "lon": 20.46513,
       "timeZone": "Europe/Belgrade",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1773,
+      "arrivalOffsetSeconds": 1788,
       "gifts": 254730
     },
     {
@@ -2238,7 +2550,7 @@
       "lon": 18.35644,
       "timeZone": "Europe/Sarajevo",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1815,
+      "arrivalOffsetSeconds": 1829,
       "gifts": 139346
     },
     {
@@ -2250,7 +2562,7 @@
       "lon": 19.26309,
       "timeZone": "Europe/Podgorica",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1854,
+      "arrivalOffsetSeconds": 1868,
       "gifts": 47370
     },
     {
@@ -2262,7 +2574,7 @@
       "lon": 19.81866,
       "timeZone": "Europe/Tirane",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1890,
+      "arrivalOffsetSeconds": 1904,
       "gifts": 83699
     },
     {
@@ -2274,7 +2586,7 @@
       "lon": 21.43141,
       "timeZone": "Europe/Skopje",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1928,
+      "arrivalOffsetSeconds": 1941,
       "gifts": 94978
     },
     {
@@ -2286,7 +2598,7 @@
       "lon": 21.16688,
       "timeZone": "Europe/Belgrade",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 1959,
+      "arrivalOffsetSeconds": 1973,
       "gifts": 110000
     },
     {
@@ -2298,7 +2610,7 @@
       "lon": 14.42076,
       "timeZone": "Europe/Prague",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2064,
+      "arrivalOffsetSeconds": 2077,
       "gifts": 233116
     },
     {
@@ -2310,7 +2622,7 @@
       "lon": 13.41053,
       "timeZone": "Europe/Berlin",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2112,
+      "arrivalOffsetSeconds": 2125,
       "gifts": 685271
     },
     {
@@ -2322,7 +2634,7 @@
       "lon": 12.56553,
       "timeZone": "Europe/Copenhagen",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2167,
+      "arrivalOffsetSeconds": 2179,
       "gifts": 230723
     },
     {
@@ -2334,7 +2646,7 @@
       "lon": 10.74609,
       "timeZone": "Europe/Oslo",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2232,
+      "arrivalOffsetSeconds": 2243,
       "gifts": 216515
     },
     {
@@ -2346,7 +2658,7 @@
       "lon": 18.06871,
       "timeZone": "Europe/Stockholm",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2291,
+      "arrivalOffsetSeconds": 2302,
       "gifts": 303003
     },
     {
@@ -2358,7 +2670,7 @@
       "lon": 21.01178,
       "timeZone": "Europe/Warsaw",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2383,
+      "arrivalOffsetSeconds": 2393,
       "gifts": 340428
     },
     {
@@ -2370,7 +2682,7 @@
       "lon": 9.52154,
       "timeZone": "Europe/Vaduz",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2491,
+      "arrivalOffsetSeconds": 2500,
       "gifts": 1039
     },
     {
@@ -2382,7 +2694,7 @@
       "lon": 7.44744,
       "timeZone": "Europe/Zurich",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2529,
+      "arrivalOffsetSeconds": 2538,
       "gifts": 24326
     },
     {
@@ -2394,7 +2706,7 @@
       "lon": 6.13268,
       "timeZone": "Europe/Luxembourg",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2579,
+      "arrivalOffsetSeconds": 2588,
       "gifts": 15337
     },
     {
@@ -2406,7 +2718,7 @@
       "lon": 4.34878,
       "timeZone": "Europe/Brussels",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2620,
+      "arrivalOffsetSeconds": 2628,
       "gifts": 203804
     },
     {
@@ -2418,7 +2730,7 @@
       "lon": 4.88969,
       "timeZone": "Europe/Amsterdam",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2659,
+      "arrivalOffsetSeconds": 2667,
       "gifts": 148327
     },
     {
@@ -2430,7 +2742,7 @@
       "lon": 2.3488,
       "timeZone": "Europe/Paris",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2720,
+      "arrivalOffsetSeconds": 2727,
       "gifts": 427710
     },
     {
@@ -2442,7 +2754,7 @@
       "lon": 7.42145,
       "timeZone": "Europe/Monaco",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2802,
+      "arrivalOffsetSeconds": 2809,
       "gifts": 6593
     },
     {
@@ -2454,7 +2766,7 @@
       "lon": 1.52109,
       "timeZone": "Europe/Andorra",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2868,
+      "arrivalOffsetSeconds": 2874,
       "gifts": 4086
     },
     {
@@ -2466,7 +2778,7 @@
       "lon": -3.70256,
       "timeZone": "Europe/Madrid",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 2934,
+      "arrivalOffsetSeconds": 2939,
       "gifts": 651189
     },
     {
@@ -2478,7 +2790,7 @@
       "lon": -5.35257,
       "timeZone": "Europe/Gibraltar",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 3000,
+      "arrivalOffsetSeconds": 3005,
       "gifts": 5309
     },
     {
@@ -2490,7 +2802,7 @@
       "lon": 15.64689,
       "timeZone": "Arctic/Longyearbyen",
       "utcOffsetMinutes": 60,
-      "arrivalOffsetSeconds": 3420,
+      "arrivalOffsetSeconds": 3419,
       "gifts": 474
     },
     {
@@ -2794,6 +3106,30 @@
       "gifts": 27574
     },
     {
+      "id": "cv-espargos",
+      "name": "Espargos",
+      "country": "Cabo Verde",
+      "countryCode": "CV",
+      "lat": 16.75524,
+      "lon": -22.9446,
+      "timeZone": "Atlantic/Cape_Verde",
+      "utcOffsetMinutes": -60,
+      "arrivalOffsetSeconds": 1749,
+      "gifts": 4900
+    },
+    {
+      "id": "cv-mindelo",
+      "name": "Mindelo",
+      "country": "Cabo Verde",
+      "countryCode": "CV",
+      "lat": 16.89014,
+      "lon": -24.98042,
+      "timeZone": "Atlantic/Cape_Verde",
+      "utcOffsetMinutes": -60,
+      "arrivalOffsetSeconds": 3420,
+      "gifts": 13803
+    },
+    {
       "id": "gl-nuuk",
       "name": "Nuuk",
       "country": "Greenland",
@@ -2806,6 +3142,18 @@
       "gifts": 2960
     },
     {
+      "id": "gl-sisimiut",
+      "name": "Sisimiut",
+      "country": "Greenland",
+      "countryCode": "GL",
+      "lat": 66.93946,
+      "lon": -53.6735,
+      "timeZone": "America/Nuuk",
+      "utcOffsetMinutes": -120,
+      "arrivalOffsetSeconds": 219,
+      "gifts": 1045
+    },
+    {
       "id": "gs-grytviken",
       "name": "Grytviken",
       "country": "South Georgia and the South Sandwich Islands",
@@ -2814,7 +3162,7 @@
       "lon": -36.5092,
       "timeZone": "Atlantic/South_Georgia",
       "utcOffsetMinutes": -120,
-      "arrivalOffsetSeconds": 3420,
+      "arrivalOffsetSeconds": 3419,
       "gifts": 0
     },
     {
@@ -2960,6 +3308,30 @@
       "utcOffsetMinutes": -210,
       "arrivalOffsetSeconds": 189,
       "gifts": 22105
+    },
+    {
+      "id": "ca-grand-falls-windsor",
+      "name": "Grand Falls-Windsor",
+      "country": "Canada",
+      "countryCode": "CA",
+      "lat": 48.93324,
+      "lon": -55.66492,
+      "timeZone": "America/St_Johns",
+      "utcOffsetMinutes": -210,
+      "arrivalOffsetSeconds": 1136,
+      "gifts": 2771
+    },
+    {
+      "id": "ca-corner-brook",
+      "name": "Corner Brook",
+      "country": "Canada",
+      "countryCode": "CA",
+      "lat": 48.95001,
+      "lon": -57.95202,
+      "timeZone": "America/St_Johns",
+      "utcOffsetMinutes": -210,
+      "arrivalOffsetSeconds": 1739,
+      "gifts": 3863
     },
     {
       "id": "bm-hamilton",
@@ -3514,6 +3886,30 @@
       "gifts": 2458839
     },
     {
+      "id": "mx-ciudad-juarez",
+      "name": "Ciudad Juárez",
+      "country": "Mexico",
+      "countryCode": "MX",
+      "lat": 31.72024,
+      "lon": -106.46084,
+      "timeZone": "America/Ciudad_Juarez",
+      "utcOffsetMinutes": -420,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 302490
+    },
+    {
+      "id": "mx-hermosillo",
+      "name": "Hermosillo",
+      "country": "Mexico",
+      "countryCode": "MX",
+      "lat": 29.08874,
+      "lon": -110.96677,
+      "timeZone": "America/Hermosillo",
+      "utcOffsetMinutes": -420,
+      "arrivalOffsetSeconds": 1811,
+      "gifts": 162446
+    },
+    {
       "id": "us-phoenix",
       "name": "Phoenix",
       "country": "United States",
@@ -3522,8 +3918,32 @@
       "lon": -112.07404,
       "timeZone": "America/Phoenix",
       "utcOffsetMinutes": -420,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 3420,
       "gifts": 330014
+    },
+    {
+      "id": "mx-tijuana",
+      "name": "Tijuana",
+      "country": "Mexico",
+      "countryCode": "MX",
+      "lat": 32.5027,
+      "lon": -117.00371,
+      "timeZone": "America/Tijuana",
+      "utcOffsetMinutes": -480,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 384505
+    },
+    {
+      "id": "us-los-angeles",
+      "name": "Los Angeles",
+      "country": "United States",
+      "countryCode": "US",
+      "lat": 34.05223,
+      "lon": -118.24368,
+      "timeZone": "America/Los_Angeles",
+      "utcOffsetMinutes": -480,
+      "arrivalOffsetSeconds": 242,
+      "gifts": 764183
     },
     {
       "id": "pn-adamstown",
@@ -3534,8 +3954,20 @@
       "lon": -130.10147,
       "timeZone": "Pacific/Pitcairn",
       "utcOffsetMinutes": -480,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 3420,
       "gifts": 9
+    },
+    {
+      "id": "us-juneau",
+      "name": "Juneau",
+      "country": "United States",
+      "countryCode": "US",
+      "lat": 58.30194,
+      "lon": -134.41972,
+      "timeZone": "America/Juneau",
+      "utcOffsetMinutes": -540,
+      "arrivalOffsetSeconds": 120,
+      "gifts": 6311
     },
     {
       "id": "us-anchorage",
@@ -3546,8 +3978,32 @@
       "lon": -149.90028,
       "timeZone": "America/Anchorage",
       "utcOffsetMinutes": -540,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 1226,
       "gifts": 57920
+    },
+    {
+      "id": "us-fairbanks",
+      "name": "Fairbanks",
+      "country": "United States",
+      "countryCode": "US",
+      "lat": 64.83778,
+      "lon": -147.71639,
+      "timeZone": "America/Anchorage",
+      "utcOffsetMinutes": -540,
+      "arrivalOffsetSeconds": 1740,
+      "gifts": 6465
+    },
+    {
+      "id": "pf-taiohae",
+      "name": "Taiohae",
+      "country": "French Polynesia",
+      "countryCode": "PF",
+      "lat": -8.91093,
+      "lon": -140.09972,
+      "timeZone": "Pacific/Marquesas",
+      "utcOffsetMinutes": -570,
+      "arrivalOffsetSeconds": 166,
+      "gifts": 245
     },
     {
       "id": "pf-atuona",
@@ -3558,7 +4014,7 @@
       "lon": -139.04202,
       "timeZone": "Pacific/Marquesas",
       "utcOffsetMinutes": -570,
-      "arrivalOffsetSeconds": 120,
+      "arrivalOffsetSeconds": 1740,
       "gifts": 352
     },
     {
@@ -3582,20 +4038,32 @@
       "lon": -159.77546,
       "timeZone": "Pacific/Rarotonga",
       "utcOffsetMinutes": -600,
-      "arrivalOffsetSeconds": 3420,
+      "arrivalOffsetSeconds": 778,
       "gifts": 2675
     },
     {
-      "id": "nu-alofi",
-      "name": "Alofi",
-      "country": "Niue",
-      "countryCode": "NU",
-      "lat": -19.05294,
-      "lon": -169.91957,
-      "timeZone": "Pacific/Niue",
+      "id": "us-honolulu",
+      "name": "Honolulu",
+      "country": "United States",
+      "countryCode": "US",
+      "lat": 21.30694,
+      "lon": -157.85833,
+      "timeZone": "Pacific/Honolulu",
+      "utcOffsetMinutes": -600,
+      "arrivalOffsetSeconds": 3419,
+      "gifts": 70193
+    },
+    {
+      "id": "as-ta-u",
+      "name": "Ta`ū",
+      "country": "American Samoa",
+      "countryCode": "AS",
+      "lat": -14.23361,
+      "lon": -169.51444,
+      "timeZone": "Pacific/Pago_Pago",
       "utcOffsetMinutes": -660,
       "arrivalOffsetSeconds": 120,
-      "gifts": 125
+      "gifts": 175
     },
     {
       "id": "as-pago-pago",
@@ -3606,8 +4074,20 @@
       "lon": -170.7025,
       "timeZone": "Pacific/Pago_Pago",
       "utcOffsetMinutes": -660,
-      "arrivalOffsetSeconds": 3420,
+      "arrivalOffsetSeconds": 770,
       "gifts": 2300
+    },
+    {
+      "id": "nu-alofi",
+      "name": "Alofi",
+      "country": "Niue",
+      "countryCode": "NU",
+      "lat": -19.05294,
+      "lon": -169.91957,
+      "timeZone": "Pacific/Niue",
+      "utcOffsetMinutes": -660,
+      "arrivalOffsetSeconds": 3420,
+      "gifts": 125
     }
   ],
   "attribution": "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0. Gift counts are illustrative."
