@@ -318,7 +318,7 @@ scenario F).
   - Denied, timeout and unsupported cases map to typed errors.
   - The result is the nearest stop index plus the visitor-to-stop distance; coordinates are not retained.
   - Only the resulting stop id is persisted; raw coordinates are never written to `localStorage` (FR-030).
-- [X] T062 [P] [US4] Write failing e2e scenario F in `apps/web/e2e/my-location.spec.ts`:
+- [ ] T062 [P] [US4] Write failing e2e scenario F in `apps/web/e2e/my-location.spec.ts`:
   - Searching "Prag" and selecting Prague shows the ETA in local time and a live distance.
   - With geolocation granted near Prague, Prague is selected.
   - With geolocation denied, a friendly message appears and search still works.
