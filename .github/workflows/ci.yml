@@ -50,6 +50,12 @@ jobs:
         run: |
           sh scripts/scan.sh santa-observer-web:arm64
           sh scripts/scan.sh santa-observer-web:scan
+      # The example reverse proxy of compose.proxy.yaml can run on the Pi too (Principle IV).
+      - name: Scan the example proxy image
+        run: |
+          image=$(docker compose -f compose.yaml -f compose.proxy.yaml config --images | grep nginx)
+          docker pull "$image"
+          sh scripts/scan.sh "$image"
 
   e2e:
     runs-on: ubuntu-24.04
@@ -65,15 +71,19 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The deployed stack, exactly as on the Pi (Constitution III: e2e on the composed stack).
+      # The deployed stack as on the Pi, behind a stand-in for its shared reverse proxy
+      # (Constitution III: e2e on the composed stack; specs/002-subpath-deployment).
       - name: Start the stack
-        run: docker compose up -d --build --wait
+        run: docker compose -f compose.yaml -f compose.proxy.yaml up -d --build --wait
       - run: pnpm --filter @santa/web exec playwright install --with-deps chromium
       - name: End-to-end tests (Chromium gates merges)
         run: pnpm e2e
+        env:
+          E2E_BASE_URL: http://localhost:8081/santa/
+          E2E_NEIGHBOUR_URL: http://localhost:8081/wizard/
       - name: Container logs
         if: failure() || cancelled()
-        run: docker compose logs --no-color
+        run: docker compose -f compose.yaml -f compose.proxy.yaml logs --no-color
       - name: Upload the Playwright report
         if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -83,4 +93,4 @@ jobs:
           retention-days: 7
       - name: Stop the stack
         if: always()
-        run: docker compose down
+        run: docker compose -f compose.yaml -f compose.proxy.yaml down
