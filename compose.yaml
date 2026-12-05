@@ -4,32 +4,27 @@ services:
       context: .
       dockerfile: docker/web/Dockerfile
       args:
-        # URL prefix, e.g. http://<pi-address>/santa/ behind the shared reverse proxy. Set at build
-        # time only (one value for the page and the server): after a change, run
+        # URL prefix: the app answers at http://<pi-address>:<WEB_PORT>/santa/. Set at build time
+        # only (one value for the page and the server): after a change, run
         # `docker compose up -d --build`.
         BASE_PATH: ${BASE_PATH:-/santa}
     image: santa-observer-web:latest
     ports:
+      # The app's own Nginx; pick a port no other app on the Pi uses.
       - '${WEB_PORT:-8080}:8080'
-      # Used only when SITE_ADDRESS is a hostname (HTTPS mode).
-      - '${HTTPS_PORT:-8443}:8443'
     environment:
       TILES_URL: ${TILES_URL:-https://tiles.openfreemap.org/planet}
       GLYPHS_URL: ${GLYPHS_URL:-https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf}
       MAP_ATTRIBUTION: ${MAP_ATTRIBUTION:-OpenFreeMap © OpenMapTiles Data from OpenStreetMap}
       MAP_CONNECT_SRC: ${MAP_CONNECT_SRC:-https://tiles.openfreemap.org}
-      SITE_ADDRESS: ${SITE_ADDRESS:-:8080}
     restart: unless-stopped
     read_only: true
-    volumes:
-      # Caddy's certificates and keys (its local CA and, in HTTPS mode, the site certificate); no
-      # visitor data. A named volume starts out owned by the image's non-root user (uid 10001).
-      # Keep it across upgrades: do not use `docker compose down -v`.
-      - caddy-data:/data
     tmpfs:
-      # Owned by the image's non-root user; a plain tmpfs would be root-owned.
-      - /config:uid=10001,gid=10001,mode=0700
+      # Nginx's pid and temporary files.
       - /tmp
+      # The configuration rendered from the templates at start-up, owned by the image's non-root
+      # user (uid 101); a plain tmpfs would be root-owned.
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
     cap_drop:
       - ALL
     security_opt:
@@ -42,6 +37,3 @@ services:
       timeout: 3s
       start_period: 5s
       retries: 3
-
-volumes:
-  caddy-data:
