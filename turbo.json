@@ -10,7 +10,7 @@
     },
     "lint": {},
     "test": {
-      "outputs": ["coverage/**"]
+      "outputs": []
     },
     "e2e": {
       "cache": false
