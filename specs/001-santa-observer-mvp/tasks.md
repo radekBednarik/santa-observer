@@ -124,10 +124,10 @@ production container. Every user story depends on these.
   - Continuity: `distance(position(t), position(t+1s)) < 50 km` sampled across the whole fixture, including the antimeridian and polar legs.
   - `headingDeg` is in `0..360`.
 - [X] T019 Implement `getJourneyState` (binary search on arrival times) in `packages/santa-core/src/journey/state.ts`, returning `JourneyState` exactly as listed in data-model.md (phase, position, headingDeg, lastStopIndex, nextStopIndex, nextArrivalUtc, stopsVisited, giftsDelivered, departureUtc, returnUtc)
-- [ ] T020 [P] Write failing tests in `packages/santa-core/src/journey/path.test.ts`:
+- [X] T020 [P] Write failing tests in `packages/santa-core/src/journey/path.test.ts`:
   - `travelledPath` starts at home, passes through visited stops in order, ends at the current position, and uses unwrapped longitudes.
   - `remainingStopIndices` returns the not-yet-visited stops.
-- [ ] T021 Implement `travelledPath` and `remainingStopIndices` in `packages/santa-core/src/journey/path.ts`
+- [X] T021 Implement `travelledPath` and `remainingStopIndices` in `packages/santa-core/src/journey/path.ts`
 
 ### Clocks (`@santa/core`)
 
