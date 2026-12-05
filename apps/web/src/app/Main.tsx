@@ -2,7 +2,9 @@ import { useEffect, useMemo } from 'react';
 import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
 import { FollowButton } from '../panels/FollowButton.tsx';
+import { Countdown } from '../panels/Countdown.tsx';
 import { InfoPanel } from '../panels/InfoPanel.tsx';
+import { Summary } from '../panels/Summary.tsx';
 import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
 import { ViewToggle } from '../panels/ViewToggle.tsx';
@@ -80,7 +82,9 @@ export function Main() {
         {webgl2Supported === true && config && route && (
           <>
             <MapView config={config} route={route} />
+            <Countdown />
             <InfoPanel />
+            <Summary />
             <StopDetails />
             <ViewToggle />
             <FollowButton />

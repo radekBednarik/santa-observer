@@ -262,3 +262,21 @@ body,
     padding: 0.45rem 0.7rem;
   }
 }
+
+.countdown-label {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.countdown-time {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.info-panel .hint {
+  margin: 0;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}

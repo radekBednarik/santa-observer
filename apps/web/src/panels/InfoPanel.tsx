@@ -31,54 +31,35 @@ export function InfoPanel() {
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
   const route = useAppStore((s) => s.route);
   useSheetHeight(ref, snapshot !== null && route !== null && nowUtc !== null);
+  // Live journey only; Countdown and Summary cover before departure and after return.
   if (!snapshot || !route || nowUtc === null) return null;
+  if (snapshot.phase === 'pre-departure' || snapshot.phase === 'returned') return null;
 
   const next = snapshot.nextStopIndex === null ? null : route.stops[snapshot.nextStopIndex];
   const last = snapshot.lastStopIndex < 0 ? null : route.stops[snapshot.lastStopIndex];
-  const headingHome = snapshot.nextStopIndex === null && snapshot.phase !== 'returned';
-
-  let headline: string;
-  switch (snapshot.phase) {
-    case 'pre-departure':
-      headline = 'Santa is getting ready at the North Pole';
-      break;
-    case 'returned':
-      headline = 'Santa is back home at the North Pole';
-      break;
-    case 'at-stop':
-      headline = `Delivering gifts in ${last?.name ?? 'a town'}`;
-      break;
-    case 'in-flight':
-      headline = headingHome
-        ? 'Flying home to the North Pole'
-        : `In flight to ${next?.name ?? '…'}`;
-      break;
-  }
+  const headline =
+    snapshot.phase === 'at-stop'
+      ? `Delivering gifts in ${last?.name ?? 'a town'}`
+      : next
+        ? `In flight to ${next.name}`
+        : 'Flying home to the North Pole';
 
   return (
     <section ref={ref} className="info-panel" data-testid="info-panel" aria-label="Journey summary">
       <h2 className="info-headline">{headline}</h2>
       <dl className="info-facts">
-        {snapshot.phase !== 'returned' && (
-          <>
-            <div>
-              <dt>Next stop</dt>
-              <dd data-testid="info-next-stop">
-                {next ? `${next.name}, ${next.country}` : 'North Pole'}
-              </dd>
-            </div>
-            <div>
-              <dt>{snapshot.phase === 'pre-departure' ? 'Departs in' : 'Arrives in'}</dt>
-              <dd data-testid="info-countdown">
-                {formatCountdown(
-                  (snapshot.phase === 'pre-departure'
-                    ? snapshot.departureUtc
-                    : (snapshot.nextArrivalUtc ?? nowUtc)) - nowUtc,
-                )}
-              </dd>
-            </div>
-          </>
-        )}
+        <div>
+          <dt>Next stop</dt>
+          <dd data-testid="info-next-stop">
+            {next ? `${next.name}, ${next.country}` : 'North Pole'}
+          </dd>
+        </div>
+        <div>
+          <dt>Arrives in</dt>
+          <dd data-testid="info-countdown">
+            {formatCountdown((snapshot.nextArrivalUtc ?? nowUtc) - nowUtc)}
+          </dd>
+        </div>
         <div>
           <dt>Stops visited</dt>
           <dd data-testid="info-stops">

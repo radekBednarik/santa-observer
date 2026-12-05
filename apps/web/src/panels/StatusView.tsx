@@ -1,5 +1,7 @@
 import { useAppStore } from '../app/store.ts';
+import { Countdown } from './Countdown.tsx';
 import { InfoPanel } from './InfoPanel.tsx';
+import { Summary } from './Summary.tsx';
 
 const PHASE_TEXT = {
   'pre-departure': 'Santa is getting ready at the North Pole.',
@@ -29,7 +31,9 @@ export function StatusView() {
       ) : (
         <p>Checking where Santa is…</p>
       )}
+      <Countdown />
       <InfoPanel />
+      <Summary />
     </section>
   );
 }

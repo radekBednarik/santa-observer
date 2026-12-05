@@ -62,23 +62,12 @@ describe('InfoPanel', () => {
     expect(screen.getByTestId('info-next-stop').textContent).toBe('North Pole');
   });
 
-  it('shows the final totals without a countdown once Santa is home', () => {
+  it('stays out of the way before departure and after return (Countdown/Summary cover those)', () => {
+    show(departureUtc(route, Y) - 60_000);
+    expect(screen.queryByTestId('info-panel')).toBeNull();
+    cleanup();
     show(returnUtc(route, Y) + 1000);
-    expect(screen.getByRole('heading').textContent).toBe('Santa is back home at the North Pole');
-    expect(screen.queryByTestId('info-countdown')).toBeNull();
-    expect(screen.getByTestId('info-stops').textContent).toBe(
-      `${String(route.stops.length)} / ${String(route.stops.length)}`,
-    );
-  });
-
-  it('counts down to departure (not the first arrival) before Santa leaves', () => {
-    const t = departureUtc(route, Y) - 3_661_000; // 1 h 1 min 1 s before departure
-    show(t);
-    expect(screen.getByRole('heading').textContent).toBe(
-      'Santa is getting ready at the North Pole',
-    );
-    expect(screen.getByText('Departs in')).toBeTruthy();
-    expect(screen.getByTestId('info-countdown').textContent).toBe('01:01:01');
+    expect(screen.queryByTestId('info-panel')).toBeNull();
   });
 
   it('shows the flight home as next while delivering at the last stop', () => {
