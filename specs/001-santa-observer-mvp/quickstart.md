@@ -86,3 +86,37 @@ pnpm --filter @santa/route-data test       # schema + timing invariants (SC-008)
 
 Commit the regenerated `route.json` and `route-meta.json`; they are reviewed like code. The route
 is relative to local midnight, so the same file works every year.
+
+## 6. Validation results (T076)
+
+Run on 2026-12-05 on the development machine (x86-64, WSL2, Docker 29.9, Node 26.13). The
+Raspberry Pi 5 was not reachable from the development environment, so the on-device steps
+below are still open.
+
+### Done locally
+
+| Check | Result |
+| --- | --- |
+| `pnpm verify` (lint, typecheck, unit tests) | Pass |
+| `pnpm e2e`, Chromium | 36/36 pass, twice in a row |
+| `E2E_ALL_BROWSERS=1 pnpm e2e` (Chromium, Firefox, WebKit) | 108/108 pass. The first run found a real bug (no map notice when the TileJSON request failed fast in WebKit, fixed in `bc26b69`) and a Firefox test-harness hang (fixed in `036304e`) |
+| `pnpm loadtest` (200 visitors) against the composed stack | PASS (SC-006): whole first visit p99 434 ms (budget 1.5 s), `/api/time` p99 27 ms while watching (budget 250 ms), 0 errors |
+| `docker stats` during the load test | 67 MiB idle, 370 MiB peak (limit 1 GB) |
+| `pnpm build:arm64` | Builds `santa-observer-web:arm64` (linux/arm64, 24 MB); under QEMU it serves `/`, `/healthz`, `/api/time` and `/config.json` and uses 64 MiB |
+| `pnpm scan` (amd64 and arm64 images) | 0 critical findings (Alpine 3.24.4, Caddy 2.11.9) |
+| `pnpm run audit` | No known vulnerabilities |
+| `pnpm licenses list` | Production dependencies: MIT, ISC, BSD-2/3-Clause, 0BSD, MIT OR Apache-2.0. Dev only: also Apache-2.0, BlueOak-1.0.0, CC-BY-4.0 (caniuse-lite data), MIT AND Zlib. All compatible with self-hosted use |
+| Frame rate, software WebGL (headless Chromium) | 2D about 60 fps, 3D 23-48 fps depending on host load; real GPUs not measured |
+| Time to Santa, throttled network (cold cache, real tiles; measured in the T074 review) | Journey ready in about 1.0 s at 25 Mbps / 40 ms and 1.1 s at 9 Mbps / 85 ms (SC-001) |
+| No WebGL, antimeridian, wrong device clock, 360 px phone | Automated: e2e for the no-WebGL status view, time gating, the untrusted-time notice and phone layouts; unit tests for antimeridian paths and stop selection and for the trusted clock. Not yet looked at by eye on real devices |
+
+### Still to do on the Raspberry Pi 5
+
+1. `docker compose up -d --build` on the Pi (or load the `pnpm build:arm64` image), then
+   `docker compose ps` shows the service healthy.
+2. From another machine: `E2E_BASE_URL=http://<pi-address>:8080 pnpm e2e`. The
+   browser-location test needs HTTPS when the Pi is not on localhost.
+3. From another machine: `pnpm loadtest -- --url http://<pi-address>:8080`, with `docker stats`
+   on the Pi staying under 1 GB.
+4. The manual checks in section 4 on real devices: frame rate on a laptop (about 60 fps) and a
+   phone (at least 30 fps) in both views, time to Santa on home broadband, and a 360 px phone.
