@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createFixedClock,
+  departureUtc,
+  parseRoute,
+  type Clock,
+  type JourneyState,
+} from '@santa/core';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createTicker, type SantaDebugState } from './ticker.ts';
+
+const route = parseRoute(
+  JSON.parse(
+    readFileSync(join(process.cwd(), '../../packages/route-data/data/route.json'), 'utf8'),
+  ),
+);
+const T0 = departureUtc(route, 2026) + 3_600_000;
+
+function setup(clock: Clock = createFixedClock(T0)) {
+  const frames: (() => void)[] = [];
+  let mono = 0;
+  const snapshots: JourneyState[] = [];
+  const documentTarget = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  const debugTarget: { __SANTA_STATE__?: SantaDebugState } = {};
+  const onTick = vi.fn();
+  const ticker = createTicker({
+    route,
+    clock,
+    onSnapshot: (s) => snapshots.push(s),
+    onTick,
+    requestFrame: (cb) => frames.push(cb),
+    cancelFrame: () => undefined,
+    monotonicNow: () => mono,
+    documentTarget,
+    debugTarget,
+  });
+  const step = (ms = 16) => {
+    mono += ms;
+    const next = frames.shift();
+    next?.();
+  };
+  return { ticker, snapshots, step, documentTarget, debugTarget, onTick, frames };
+}
+
+describe('createTicker', () => {
+  it('computes the journey state from the clock on start and every frame', () => {
+    const env = setup();
+    const seen: number[] = [];
+    env.ticker.subscribe((_state, now) => seen.push(now));
+    env.ticker.start();
+    env.step();
+    env.step();
+    expect(seen).toEqual([T0, T0, T0]);
+    expect(env.onTick).toHaveBeenCalledTimes(3);
+    env.ticker.stop();
+  });
+
+  it('publishes a snapshot immediately and then at most once per second', () => {
+    const env = setup();
+    env.ticker.start();
+    expect(env.snapshots).toHaveLength(1);
+    for (let i = 0; i < 60; i++) env.step(16); // ~960 ms
+    expect(env.snapshots).toHaveLength(1);
+    env.step(50); // crosses 1 s
+    expect(env.snapshots).toHaveLength(2);
+    env.ticker.stop();
+  });
+
+  it('exposes a frozen debug state with the current instant and season year', () => {
+    const env = setup();
+    env.ticker.start();
+    const debug = env.debugTarget.__SANTA_STATE__;
+    expect(debug?.nowUtc).toBe(T0);
+    expect(debug?.year).toBe(2026);
+    expect(debug?.phase).toBe('in-flight');
+    expect(Object.isFrozen(debug)).toBe(true);
+    env.ticker.stop();
+  });
+
+  it('jumps to the current state when the tab becomes visible again (no replay)', () => {
+    let now = T0;
+    const env = setup({ now: () => now });
+    env.ticker.start();
+    const before = env.snapshots.length;
+    now = T0 + 2 * 3_600_000; // two hours later, no frames ran while hidden
+    env.documentTarget.dispatchEvent(new Event('visibilitychange'));
+    expect(env.snapshots).toHaveLength(before + 1);
+    expect(env.debugTarget.__SANTA_STATE__?.nowUtc).toBe(now);
+    env.ticker.stop();
+  });
+
+  it('switches clocks immediately', () => {
+    const env = setup();
+    env.ticker.start();
+    env.ticker.setClock(createFixedClock(T0 - 86_400_000));
+    expect(env.debugTarget.__SANTA_STATE__?.phase).toBe('pre-departure');
+    env.ticker.stop();
+  });
+
+  it('stops scheduling frames and notifying listeners after stop()', () => {
+    const env = setup();
+    const listener = vi.fn();
+    env.ticker.subscribe(listener);
+    env.ticker.start();
+    env.ticker.stop();
+    const calls = listener.mock.calls.length;
+    env.step();
+    env.documentTarget.dispatchEvent(new Event('visibilitychange'));
+    expect(listener.mock.calls.length).toBe(calls);
+  });
+});
