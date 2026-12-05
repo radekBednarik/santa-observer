@@ -101,18 +101,18 @@ production container. Every user story depends on these.
 
 ### Geo (`@santa/core`)
 
-- [ ] T016 [P] Write failing tests in `packages/santa-core/src/geo/geo.test.ts`. Cases:
+- [X] T016 [P] Write failing tests in `packages/santa-core/src/geo/geo.test.ts`. Cases:
   - `greatCircleDistanceKm` Prague–London within 1% of 1035 km.
   - `interpolateGreatCircle` at fractions 0, 1 and 0.5 (the midpoint is equidistant).
   - Start at the North Pole (`lat 90`) heads toward `b.lon` without NaN.
   - `initialBearingDeg` is in range `0..360`.
   - `densifyLeg` keeps consecutive points at most 100 km apart.
   - `unwrapLongitudes` turns a path from Fiji (178) to Samoa (-172) into continuous longitudes (178 → 188) and handles the reverse direction.
-- [ ] T017 Implement `packages/santa-core/src/geo/geo.ts` using `@turf/distance`, `@turf/bearing`, `@turf/destination` (`destination(a, distance*f, bearing)`, research.md R8), including the pole special case, `densifyLeg` and `unwrapLongitudes`
+- [X] T017 Implement `packages/santa-core/src/geo/geo.ts` using `@turf/distance`, `@turf/bearing`, `@turf/destination` (`destination(a, distance*f, bearing)`, research.md R8), including the pole special case, `densifyLeg` and `unwrapLongitudes`
 
 ### Journey engine (`@santa/core`)
 
-- [ ] T018 Write failing tests for `getJourneyState` in `packages/santa-core/src/journey/state.test.ts`. Cases:
+- [X] T018 Write failing tests for `getJourneyState` in `packages/santa-core/src/journey/state.test.ts`. Cases:
   - `phase` is `'pre-departure'` before departure.
   - Exactly at `departureUtc` it is `'in-flight'` at home.
   - Exactly at an arrival it is `'at-stop'` and the stop is counted visited, so `giftsDelivered` includes it.
@@ -123,7 +123,7 @@ production container. Every user story depends on these.
   - `stopsVisited` and `giftsDelivered` never decrease (sample every 60 s across the whole fixture).
   - Continuity: `distance(position(t), position(t+1s)) < 50 km` sampled across the whole fixture, including the antimeridian and polar legs.
   - `headingDeg` is in `0..360`.
-- [ ] T019 Implement `getJourneyState` (binary search on arrival times) in `packages/santa-core/src/journey/state.ts`, returning `JourneyState` exactly as listed in data-model.md (phase, position, headingDeg, lastStopIndex, nextStopIndex, nextArrivalUtc, stopsVisited, giftsDelivered, departureUtc, returnUtc)
+- [X] T019 Implement `getJourneyState` (binary search on arrival times) in `packages/santa-core/src/journey/state.ts`, returning `JourneyState` exactly as listed in data-model.md (phase, position, headingDeg, lastStopIndex, nextStopIndex, nextArrivalUtc, stopsVisited, giftsDelivered, departureUtc, returnUtc)
 - [ ] T020 [P] Write failing tests in `packages/santa-core/src/journey/path.test.ts`:
   - `travelledPath` starts at home, passes through visited stops in order, ends at the current position, and uses unwrapped longitudes.
   - `remainingStopIndices` returns the not-yet-visited stops.
