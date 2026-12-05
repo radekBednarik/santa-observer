@@ -17,17 +17,23 @@ export function createQualityMonitor(options: {
   windowMs?: number;
   /** A window averaging fewer frames per second than this switches to low quality. */
   minFps?: number;
-  /** A longer gap between frames (hidden tab, sleep) restarts the window instead of counting. */
+  /**
+   * A longer gap between frames (hidden tab, sleep) is a pause: it restarts the window instead of
+   * counting. Shorter stalls count as slow time.
+   */
   maxGapMs?: number;
 }): QualityMonitor {
   const windowMs = options.windowMs ?? 5000;
   const minFps = options.minFps ?? 24;
-  const maxGapMs = options.maxGapMs ?? 1000;
+  const maxGapMs = options.maxGapMs ?? 5000;
   let reducedMotion = options.reducedMotion;
   let slow = false;
   let windowStart: number | undefined;
   let lastFrame: number | undefined;
   let frames = 0;
+  // The first full window covers map start-up (tiles, symbols), so it is not judged: the switch
+  // is one-way and must not be decided by loading jank.
+  let warmedUp = false;
   const listeners = new Set<(quality: Quality) => void>();
 
   const current = (): Quality => (reducedMotion || slow ? 'low' : 'high');
@@ -53,7 +59,9 @@ export function createQualityMonitor(options: {
       lastFrame = nowMs;
       const elapsed = nowMs - windowStart;
       if (elapsed >= windowMs) {
-        if ((frames * 1000) / elapsed < minFps) {
+        if (!warmedUp) {
+          warmedUp = true;
+        } else if ((frames * 1000) / elapsed < minFps) {
           update(() => {
             slow = true;
           });

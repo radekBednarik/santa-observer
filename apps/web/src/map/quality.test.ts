@@ -20,7 +20,7 @@ describe('createQualityMonitor (T074)', () => {
     const onChange = vi.fn();
     const monitor = createQualityMonitor({ reducedMotion: false });
     monitor.subscribe(onChange);
-    const t = run(monitor, 0, 15, 6);
+    const t = run(monitor, 0, 15, 11); // the first 5 s window is warm-up
     expect(monitor.quality).toBe('low');
     expect(onChange).toHaveBeenCalledWith('low');
     run(monitor, t, 60, 20); // recovered frame rate: no flapping back
@@ -34,6 +34,29 @@ describe('createQualityMonitor (T074)', () => {
     t = run(monitor, t, 10, 1);
     run(monitor, t, 60, 10);
     expect(monitor.quality).toBe('high');
+  });
+
+  it('ignores a slow first window while the map is still loading', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    const t = run(monitor, 0, 10, 5.5);
+    run(monitor, t, 60, 20);
+    expect(monitor.quality).toBe('high');
+  });
+
+  it('counts frames more than a second apart as slow, not as a pause', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    for (let t = 0; t <= 60_000; t += 1100) monitor.frame(t);
+    expect(monitor.quality).toBe('low');
+  });
+
+  it('counts repeated stalls as slow time', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    let t = 0;
+    for (let i = 0; i < 30; i++) {
+      t = run(monitor, t, 10, 1.8);
+      t += 1200; // stall
+    }
+    expect(monitor.quality).toBe('low');
   });
 
   it('does not count a hidden tab (no frames) as slow', () => {

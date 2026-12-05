@@ -23,6 +23,8 @@ import { useMaplibre } from './useMaplibre.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
 const LOW_QUALITY_STEP_KM = 300;
+/** Pixel ratio cap in low quality (a 3x phone screen renders at half the pixels per axis). */
+const LOW_QUALITY_MAX_PIXEL_RATIO = 1.5;
 
 function reducedMotionQuery(): MediaQueryList | undefined {
   return typeof window.matchMedia === 'function'
@@ -51,6 +53,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       monitor.setReducedMotion(event.matches);
     };
     query?.addEventListener('change', onChange);
+    // The preference may have changed between the first render and this effect.
+    if (query) monitor.setReducedMotion(query.matches);
     return () => {
       unsubscribe();
       query?.removeEventListener('change', onChange);
@@ -160,6 +164,14 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     }
     updaterRef.current?.invalidate();
   }, [map, styleReady, view, quality]);
+
+  // Low quality also renders fewer pixels on high-density screens, the lever that most helps
+  // phone GPUs.
+  useEffect(() => {
+    if (!map) return;
+    const ratio = window.devicePixelRatio;
+    map.setPixelRatio(quality === 'low' ? Math.min(ratio, LOW_QUALITY_MAX_PIXEL_RATIO) : ratio);
+  }, [map, quality]);
 
   // Highlight the visitor's chosen stop (My location).
   useEffect(() => {
