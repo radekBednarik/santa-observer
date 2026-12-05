@@ -68,6 +68,15 @@ describe('createQualityMonitor (T074)', () => {
     }
   });
 
+  it('stays high after a window-long stall right after a window boundary', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    // Warm-up (0-5 s) and one judged window (5-10 s) at 10 ms frames; a window restarts at 10 s.
+    for (let t = 0; t <= 10_000; t += 10) monitor.frame(t);
+    monitor.frame(10_010); // one short interval in the new window
+    monitor.frame(15_000); // then a 4.99 s stall closes it with two intervals [10, 4990]
+    expect(monitor.quality).toBe('high');
+  });
+
   it('does not count time while paused (page hidden)', () => {
     const monitor = createQualityMonitor({ reducedMotion: false });
     let t = run(monitor, 0, 30, 12);

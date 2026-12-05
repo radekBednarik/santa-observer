@@ -54,7 +54,8 @@ export function createQualityMonitor(options: {
   };
   const median = (values: number[]) => {
     const sorted = [...values].sort((a, b) => a - b);
-    return sorted[Math.floor(sorted.length / 2)] ?? 0;
+    // Lower median: a window closed by one long stall (two intervals) is judged by the short one.
+    return sorted[Math.floor((sorted.length - 1) / 2)] ?? 0;
   };
 
   return {
