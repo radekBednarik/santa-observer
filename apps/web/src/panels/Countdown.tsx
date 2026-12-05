@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
 import { useSheetHeight } from './useSheetHeight.ts';
 import { formatCountdown, formatLocalTime } from './format.ts';
+import { WatchPreviewButton } from './PreviewControls.tsx';
 
 export function Countdown() {
   const snapshot = useAppStore((s) => s.snapshot);
@@ -27,6 +28,7 @@ export function Countdown() {
         {formatCountdown(remaining)}
       </p>
       <p className="hint">Departure: {formatLocalTime(snapshot.departureUtc)} (your time)</p>
+      <WatchPreviewButton />
     </section>
   );
 }

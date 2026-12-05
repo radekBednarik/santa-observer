@@ -6,6 +6,7 @@ import { FollowButton } from '../panels/FollowButton.tsx';
 import { Countdown } from '../panels/Countdown.tsx';
 import { InfoPanel } from '../panels/InfoPanel.tsx';
 import { MyLocation } from '../panels/MyLocation.tsx';
+import { PreviewControls } from '../panels/PreviewControls.tsx';
 import { Summary } from '../panels/Summary.tsx';
 import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
@@ -96,6 +97,7 @@ export function Main() {
     <TickerContext value={runtime?.ticker ?? null}>
       <main className="app" data-testid="app-ready">
         <Notices />
+        <PreviewControls />
         {webgl2Supported === false && <StatusView />}
         {webgl2Supported === true && config && route && (
           <>

@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
 import { useSheetHeight } from './useSheetHeight.ts';
 import { formatGifts } from './format.ts';
+import { WatchPreviewButton } from './PreviewControls.tsx';
 
 export function Summary() {
   const snapshot = useAppStore((s) => s.snapshot);
@@ -26,6 +27,7 @@ export function Summary() {
           <dd data-testid="summary-gifts">{formatGifts(snapshot.giftsDelivered)}</dd>
         </div>
       </dl>
+      <WatchPreviewButton />
     </section>
   );
 }
