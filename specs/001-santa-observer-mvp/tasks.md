@@ -488,7 +488,7 @@ valuable but can slip.
 - [X] T082 Mark the next stop on the map: a `next` feature-state (or layer) set from `state.nextStopIndex` in `apps/web/src/map/updateMap.ts`, styled apart from upcoming stops in both projections, with unit and e2e coverage, per FR-007 / US1/AC1 (partial)
 - [X] T083 Scan the production linux/arm64 image in CI (`--load` the arm64 build and run `scripts/scan.sh` on it) in addition to the native image, per Constitution IV (partial)
 - [X] T084 Include `pnpm audit --audit-level=critical` in the root `verify` script, per plan: audit in verify (contradicts)
-- [ ] T085 Enforce merge gates locally with a lefthook `pre-push` job (`pnpm verify` and `pnpm build`), and protect `main` with the CI checks once the repository is on GitHub, per Development Workflow & Quality Gates (partial)
+- [X] T085 Enforce merge gates locally with a lefthook `pre-push` job (`pnpm verify` and `pnpm build`), and protect `main` with the CI checks once the repository is on GitHub, per Development Workflow & Quality Gates (partial)
 - [ ] T086 Run the remaining on-device T076 steps on the Raspberry Pi 5 (compose healthy, e2e from another machine, load test with `docker stats` under 1 GB, real-device frame rate and time to Santa) and record them in `quickstart.md`, per Constitution V / SC-001 / SC-004 / SC-006 (partial)
 - [X] T087 Keep Santa's 2D marker on the path tip while in flight near the poles (apply the 82° marker clamp only at home, or record the rule in `data-model.md` "Path geometry"), per spec edge case: poles (partial)
 - [X] T088 Make map rotation consistent across inputs: disable touch and keyboard rotation like drag-rotate (spinning the globe stays drag-pan), in `apps/web/src/map/useMaplibre.ts`, per FR-010 / T054 (partial)
