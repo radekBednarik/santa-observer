@@ -24,7 +24,7 @@ the changes listed under "Server".
 
 ## Server
 
-- Served by Nginx (`nginxinc/nginx-unprivileged`), container port 8080, published as `WEB_PORT`.
+- Served by Nginx (Alpine `nginx` package on `alpine:3.24`), container port 8080, published as `WEB_PORT`.
 - `Server: nginx` without a version (001 had no `Server` header).
 - Compression: gzip (001 also offered zstd).
 - `.mjs` files are served as `application/javascript`.

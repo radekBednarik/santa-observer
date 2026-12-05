@@ -17,7 +17,7 @@ which has its own Nginx in its own Compose project. The prefix is one build argu
 
 **Language/Version**: TypeScript 6 (strict), Node 26; Nginx configuration; Dockerfile
 
-**Primary Dependencies**: Vite 8 (`base`), `nginxinc/nginx-unprivileged:1.30-alpine` (replaces
+**Primary Dependencies**: Vite 8 (`base`), Alpine 3.24 `nginx` package on `alpine:3.24` (replaces
 `caddy:2.11-alpine`). No new npm dependencies.
 
 **Storage**: N/A

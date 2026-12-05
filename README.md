@@ -17,13 +17,13 @@ The journey is computed in the browser from a static route file and the current 
 only serves static files, the current time and the runtime map settings, so it needs very little
 CPU or memory.
 
-| Path                           | What it is                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------ |
-| `apps/web`                     | React + MapLibre GL JS app (one map that switches between 2D and the globe)          |
-| `packages/santa-core`          | Pure, clock-injected journey logic: position, next stop, gifts, time sync            |
-| `packages/route-data`          | The route (340 stops) and the generator that builds it from GeoNames                 |
-| `docker/web`, `docker/nginx`   | Nginx image: static files, `/api/time`, `/config.json`, `/healthz`, security headers |
-| `specs/001-santa-observer-mvp` | Spec, plan, data model, contracts and the validation guide                           |
+| Path                           | What it is                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `apps/web`                     | React + MapLibre GL JS app (one map that switches between 2D and the globe)      |
+| `packages/santa-core`          | Pure, clock-injected journey logic: position, next stop, gifts, time sync        |
+| `packages/route-data`          | The route (340 stops) and the generator that builds it from GeoNames             |
+| `docker/web`, `docker/nginx`   | Nginx image: static files and `<BASE_PATH>/api/time`, `/config.json`, `/healthz` |
+| `specs/001-santa-observer-mvp` | Spec, plan, data model, contracts and the validation guide                       |
 
 The route is stored relative to each stop's local midnight on 25 December, so the same file works
 every year.
@@ -102,12 +102,14 @@ visitors search for their city instead; on the Pi itself the device position wor
 
 Upgrading from a version with the HTTPS mode (Caddy): remove `SITE_ADDRESS` and `HTTPS_PORT` from
 `.env`, and after `docker compose up -d --build` delete the unused certificate volume with
-`docker volume rm santa-observer_caddy-data`.
+`docker volume rm santa-observer_caddy-data` (the prefix is the Compose project name, by default
+the clone's directory name; `docker volume ls` lists it).
 
 To build on a faster machine instead and copy the image across:
 
 ```bash
 pnpm build:arm64                                          # docker buildx, linux/arm64
+# with another prefix: BASE_PATH=/xmas pnpm build:arm64 (it does not read .env)
 docker save santa-observer-web:arm64 | ssh pi docker load
 ssh pi 'docker tag santa-observer-web:arm64 santa-observer-web:latest'
 # then on the Pi, in the cloned repository: docker compose up -d --no-build

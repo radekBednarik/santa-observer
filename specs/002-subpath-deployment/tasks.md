@@ -64,15 +64,15 @@ request stays under `/santa/`.
 
 ### Phase 3b: Rework after clarification (own Nginx replaces Caddy, HTTPS dropped)
 
-- [ ] T028 [US1] Create docker/nginx/security-headers.inc.template: `add_header … always` for `Content-Security-Policy` (exactly the 001 policy with `${MAP_CONNECT_SRC}` in `connect-src`), `X-Content-Type-Options nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `Permissions-Policy "geolocation=(self)"`
-- [ ] T029 [US1] Create docker/nginx/default.conf.template per research R5: `map $msec $santa_time_ms` (drop the dot); `server` on 8080 (IPv4 and IPv6) with `root /srv`, `server_tokens off`, `absolute_redirect off`, `access_log off`, gzip for text/css/javascript/json/svg/plain, `error_page 404 @notfound`; locations `= ${BASE_PATH}` (308 to slash form with `$is_args$args`), `= /` (308 to `${BASE_PATH}/`), `= ${BASE_PATH}/api/time` (`no-store`, JSON), `= ${BASE_PATH}/config.json` (`no-cache`, JSON with `${TILES_URL}`, `${GLYPHS_URL}`, `${MAP_ATTRIBUTION}`), `= ${BASE_PATH}/healthz` (`ok`, text/plain), `^~ ${BASE_PATH}/assets/` and `^~ ${BASE_PATH}/data/` (`try_files $uri =404`, immutable), `${BASE_PATH}/` (`try_files $uri ${BASE_PATH}/index.html`, `no-cache`), `/` (404), `@notfound` (`404 Not Found`, text/plain, `no-store`); every location includes the security headers
-- [ ] T030 [US1] Switch the runtime stage of docker/web/Dockerfile to `nginxinc/nginx-unprivileged:1.30-alpine`: copy the build to `/srv${BASE_PATH}/`, the templates to `/etc/nginx/templates/`, add `mjs` to the `application/javascript` line of `/etc/nginx/mime.types`, `ENV` defaults for the map settings, `BASE_PATH` and `NGINX_ENVSUBST_FILTER='^(BASE_PATH|TILES_URL|GLYPHS_URL|MAP_ATTRIBUTION|MAP_CONNECT_SRC)$'`, `USER 101`, `EXPOSE 8080`, prefixed health check; delete docker/web/Caddyfile
-- [ ] T031 [US1] Rework compose.yaml: one port `${WEB_PORT:-8080}:8080`; drop `SITE_ADDRESS`, `HTTPS_PORT` and the `caddy-data` volume; `read_only`, tmpfs `/tmp` and `/etc/nginx/conf.d:uid=101,gid=101,mode=0755`, `cap_drop: [ALL]`, `no-new-privileges`; keep the prefixed health check
-- [ ] T032 [US1] Remove compose.proxy.yaml and docker/nginx/santa-observer.locations.template
-- [ ] T033 [US1] Update e2e for the single Nginx container: apps/web/e2e/http-contract.spec.ts accepts `Server: nginx` (no version) or none; apps/web/e2e/subpath.spec.ts checks root redirect, outside-prefix 404 (`text/plain`, `no-store`, security headers) and health via the `baseURL` origin (drop `E2E_DIRECT_URL` and `E2E_NEIGHBOUR_URL`); assert `.mjs` worker is served as JavaScript in the contract spec
-- [ ] T034 [US1] .github/workflows/ci.yml: e2e on plain `docker compose up -d --build --wait` with the default `baseURL`; remove the overlay and the separate proxy-image scan
-- [ ] T035 [US1] Update apps/web/vite.config.ts comments ("Caddy endpoints") and any other Caddy references in code comments (apps/web/src, scripts)
-- [ ] T036 [US1] Run the full e2e suite against the rebuilt stack (quickstart.md sections 2-3) and fix failures
+- [x] T028 [US1] Create docker/nginx/security-headers.inc.template: `add_header … always` for `Content-Security-Policy` (exactly the 001 policy with `${MAP_CONNECT_SRC}` in `connect-src`), `X-Content-Type-Options nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `Permissions-Policy "geolocation=(self)"`
+- [x] T029 [US1] Create docker/nginx/default.conf.template per research R5: `map $msec $santa_time_ms` (drop the dot); `server` on 8080 (IPv4 and IPv6) with `root /srv`, `server_tokens off`, `absolute_redirect off`, `access_log off`, gzip for text/css/javascript/json/svg/plain, `error_page 404 @notfound`; locations `= ${BASE_PATH}` (308 to slash form with `$is_args$args`), `= /` (308 to `${BASE_PATH}/`), `= ${BASE_PATH}/api/time` (`no-store`, JSON), `= ${BASE_PATH}/config.json` (`no-cache`, JSON with `${TILES_URL}`, `${GLYPHS_URL}`, `${MAP_ATTRIBUTION}`), `= ${BASE_PATH}/healthz` (`ok`, text/plain), `^~ ${BASE_PATH}/assets/` and `^~ ${BASE_PATH}/data/` (`try_files $uri =404`, immutable), `${BASE_PATH}/` (`try_files $uri ${BASE_PATH}/index.html`, `no-cache`), `/` (404), `@notfound` (`404 Not Found`, text/plain, `no-store`); every location includes the security headers
+- [x] T030 [US1] Switch the runtime stage of docker/web/Dockerfile to `nginxinc/nginx-unprivileged:1.30-alpine`: copy the build to `/srv${BASE_PATH}/`, the templates to `/etc/nginx/templates/`, add `mjs` to the `application/javascript` line of `/etc/nginx/mime.types`, `ENV` defaults for the map settings, `BASE_PATH` and `NGINX_ENVSUBST_FILTER='^(BASE_PATH|TILES_URL|GLYPHS_URL|MAP_ATTRIBUTION|MAP_CONNECT_SRC)$'`, `USER 101`, `EXPOSE 8080`, prefixed health check; delete docker/web/Caddyfile
+- [x] T031 [US1] Rework compose.yaml: one port `${WEB_PORT:-8080}:8080`; drop `SITE_ADDRESS`, `HTTPS_PORT` and the `caddy-data` volume; `read_only`, tmpfs `/tmp` and `/etc/nginx/conf.d:uid=101,gid=101,mode=0755`, `cap_drop: [ALL]`, `no-new-privileges`; keep the prefixed health check
+- [x] T032 [US1] Remove compose.proxy.yaml and docker/nginx/santa-observer.locations.template
+- [x] T033 [US1] Update e2e for the single Nginx container: apps/web/e2e/http-contract.spec.ts accepts `Server: nginx` (no version) or none; apps/web/e2e/subpath.spec.ts checks root redirect, outside-prefix 404 (`text/plain`, `no-store`, security headers) and health via the `baseURL` origin (drop `E2E_DIRECT_URL` and `E2E_NEIGHBOUR_URL`); assert `.mjs` worker is served as JavaScript in the contract spec
+- [x] T034 [US1] .github/workflows/ci.yml: e2e on plain `docker compose up -d --build --wait` with the default `baseURL`; remove the overlay and the separate proxy-image scan
+- [x] T035 [US1] Update apps/web/vite.config.ts comments ("Caddy endpoints") and any other Caddy references in code comments (apps/web/src, scripts)
+- [x] T036 [US1] Run the full e2e suite against the rebuilt stack (quickstart.md sections 2-3) and fix failures
 
 **Checkpoint**: US1 complete.
 
@@ -84,16 +84,16 @@ request stays under `/santa/`.
 
 - [x] T019 [P] [US2] Document `BASE_PATH` in .env.example (reworked in T037)
 - [x] T020 [US2] _Superseded by T038_ (README shared-proxy section)
-- [ ] T037 [P] [US2] .env.example: `BASE_PATH`, `WEB_PORT` (free port, convention `<IP>:<port>/santa/`); remove `SITE_ADDRESS`/`HTTPS_PORT`; map settings must not contain `"`, `'`, `\` or `$`
-- [ ] T038 [US2] README.md: replace the shared-proxy and HTTPS sections with: the app's own Nginx at `http://<pi-address>:<WEB_PORT>/santa/`, choosing a free port and prefix, "Use my location" needs a secure page (works on the Pi; city search elsewhere), removing the old `caddy-data` volume; update the configuration table, dev URL, `pnpm e2e`, loadtest URL and every Caddy mention
-- [ ] T021 [US2] Verify quickstart.md sections 4 and 5 by hand (alternate prefix and port, invalid prefix)
+- [x] T037 [P] [US2] .env.example: `BASE_PATH`, `WEB_PORT` (free port, convention `<IP>:<port>/santa/`); remove `SITE_ADDRESS`/`HTTPS_PORT`; map settings must not contain `"`, `'`, `\` or `$`
+- [x] T038 [US2] README.md: replace the shared-proxy and HTTPS sections with: the app's own Nginx at `http://<pi-address>:<WEB_PORT>/santa/`, choosing a free port and prefix, "Use my location" needs a secure page (works on the Pi; city search elsewhere), removing the old `caddy-data` volume; update the configuration table, dev URL, `pnpm e2e`, loadtest URL and every Caddy mention
+- [x] T021 [US2] Verify quickstart.md sections 4 and 5 by hand (alternate prefix and port, invalid prefix)
 
 ---
 
 ## Phase 5: User Story 3 - Opening the bare port leads to the app (Priority: P3)
 
 - [x] T022 [US3] _Reworked in T033_ (direct-port checks)
-- [ ] T023 [US3] Confirm `docker compose ps` reports `web` healthy with the prefixed health check
+- [x] T023 [US3] Confirm `docker compose ps` reports `web` healthy with the prefixed health check
 
 ---
 
@@ -101,8 +101,10 @@ request stays under `/santa/`.
 
 - [x] T024 [P] `--url` in scripts/loadtest.mjs accepts the app URL with a path
 - [x] T025 [P] Note in specs/001-santa-observer-mvp/contracts/http-api.md pointing at the 002 delta
-- [ ] T039 [P] Extend the note in specs/001-santa-observer-mvp/contracts/http-api.md: server is Nginx since 002, HTTPS mode removed
+- [x] T039 [P] Extend the note in specs/001-santa-observer-mvp/contracts/http-api.md: server is Nginx since 002, HTTPS mode removed
 - [ ] T026 Run `pnpm format:check`, `pnpm verify`, `pnpm build`, `pnpm build:arm64`, `pnpm scan`, and a short load test; check idle memory with `docker stats` (SC-005)
+- [x] T040 Replace the `nginxinc/nginx-unprivileged` runtime with `alpine:3.24` + Alpine `nginx` (critical CVEs pinned in the nginx.org image), own docker/nginx/nginx.conf and docker/nginx/entrypoint.sh (envsubst into /tmp/nginx, rejects `"`, `'`, `\`, `$` in values), single `/tmp` tmpfs in compose.yaml
+- [x] T041 Review follow-ups: IPv4-only listen, server-level security headers, no `always` on immutable Cache-Control, `BASE_PATH` build arg in `build:arm64` and CI, loadtest rejects a bare origin, App.test config stub under the base URL, README nits
 - [ ] T027 Independent review of each task's diff (constitution loop, max 3 rounds per task); fix confirmed issues
 
 ---

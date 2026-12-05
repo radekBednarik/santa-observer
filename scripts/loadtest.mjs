@@ -87,6 +87,8 @@ try {
   if (!/^https?:$/.test(url.protocol) || url.search !== '' || url.hash !== '') {
     throw new Error('not a plain http(s) URL');
   }
+  // The app lives under its prefix: a bare origin would load-test redirects and 404s.
+  if (url.pathname === '/') throw new Error('no prefix');
   origin = url.origin;
   base = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
 } catch {

@@ -14,7 +14,8 @@ function stubFetch(routeBody: string | null) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
-      if (url === '/config.json') return Promise.resolve(new Response('{}'));
+      if (url === `${import.meta.env.BASE_URL}config.json`)
+        return Promise.resolve(new Response('{}'));
       if (routeBody === null) return Promise.reject(new TypeError('offline'));
       return Promise.resolve(new Response(routeBody));
     }),

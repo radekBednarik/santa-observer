@@ -42,12 +42,18 @@ Nginx; Nginx replaces Caddy; HTTPS mode dropped).
 
 ## R5. Nginx replaces Caddy (user decision)
 
-- **Decision**: Runtime image `nginxinc/nginx-unprivileged:1.30-alpine` (official, maintained,
-  stable branch, non-root uid 101, listens on 8080, arm64). Configuration is a template,
-  `docker/nginx/default.conf.template` plus `docker/nginx/security-headers.inc.template`, rendered
-  at start-up by the image's `envsubst` step into `/etc/nginx/conf.d` (a tmpfs, since the root file
-  system is read-only). `NGINX_ENVSUBST_FILTER` limits substitution to `BASE_PATH`, `TILES_URL`,
-  `GLYPHS_URL`, `MAP_ATTRIBUTION` and `MAP_CONNECT_SRC`, so Nginx's own `$variables` stay intact.
+- **Decision**: Runtime image `alpine:3.24` with Alpine's `nginx` (stable branch) and
+  `gettext-envsubst` packages, running as a non-root user (uid 10001) on port 8080, arm64. Own
+  `docker/nginx/nginx.conf` (pid, temp paths and rendered config in `/tmp`, error log to stderr,
+  no access log). `docker/nginx/entrypoint.sh` rejects map settings containing `"`, `'`, `\` or `$`,
+  renders `docker/nginx/default.conf.template` and `docker/nginx/security-headers.inc.template`
+  into `/tmp/nginx` with `envsubst` limited to `BASE_PATH`, `TILES_URL`, `GLYPHS_URL`,
+  `MAP_ATTRIBUTION` and `MAP_CONNECT_SRC` (Nginx's own `$variables` stay intact), then runs
+  `nginx -e stderr`.
+- **Why not `nginxinc/nginx-unprivileged`** (first choice): its nginx is pinned to the nginx.org
+  build (`/etc/apk/world`), so `apk upgrade` cannot pick up fixes; in December 2026 it carried
+  critical CVEs (nginx 1.30.6, brotli) that the CI scan rejects, while Alpine main already shipped
+  nginx 1.30.8. Alpine's package also has fewer modules (no njs, geoip, xslt).
 - **Mapping of the old Caddy behaviour**:
   - `GET P/api/time`: `return 200 '{"serverTimeMs": $santa_time_ms}'`, where a `map` turns
     `$msec` (`1798106400.123`) into whole milliseconds (`1798106400123`) by dropping the dot
@@ -84,8 +90,8 @@ immutable`.
 
 ## R7. Container hardening and health check
 
-- **Decision**: Compose service `web`: `read_only: true`; tmpfs `/tmp` (pid, temp paths of the
-  unprivileged image) and `/etc/nginx/conf.d` (`uid=101,gid=101,mode=0755`); `cap_drop: [ALL]`;
+- **Decision**: Compose service `web`: `read_only: true`; tmpfs `/tmp` (pid, temp files, rendered
+  configuration); `cap_drop: [ALL]`;
   `no-new-privileges`. Health check `wget -qO- "http://127.0.0.1:8080${BASE_PATH}/healthz"` in the
   Dockerfile and Compose (`$$` in Compose so the container shell expands it).
 - **Rationale**: Principle V and FR-011, unchanged in spirit from the Caddy container.

@@ -1,5 +1,5 @@
 // URL path prefix the app is served under (specs/002-subpath-deployment/data-model.md).
-// Used at build time by vite.config.ts; the same value reaches Caddy through the Docker build.
+// Used at build time by vite.config.ts; the same value reaches Nginx through the Docker build.
 
 export const DEFAULT_BASE_PATH = '/santa';
 
