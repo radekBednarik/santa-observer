@@ -250,11 +250,11 @@ follow mode stay identical, and each switch takes under 2 s (quickstart.md scena
   - `view` must be `'2d' | '3d'`.
   - An `areaStopId` not present in the route is ignored.
   - `serializePreferences` round-trips.
-- [ ] T049 [P] [US2] Write failing store tests in `apps/web/src/app/store.test.ts`:
+- [X] T049 [P] [US2] Write failing store tests in `apps/web/src/app/store.test.ts`:
   - Switching view keeps `follow` and `selectedStopIndex`.
   - Requesting `'3d'` when globe is unsupported keeps `'2d'` and adds a notice.
   - The view choice is persisted to `localStorage` key `santa-observer:prefs:v1`.
-- [ ] T050 [P] [US2] Write failing e2e scenario C in `apps/web/e2e/view-switch.spec.ts`: at `2026-12-24T22:30:00Z`, toggling 2D → 3D → 2D keeps `window.__SANTA_STATE__`, the info panel values and the follow toggle unchanged, and each switch completes within 2 s
+- [X] T050 [P] [US2] Write failing e2e scenario C in `apps/web/e2e/view-switch.spec.ts`: at `2026-12-24T22:30:00Z`, toggling 2D → 3D → 2D keeps `window.__SANTA_STATE__`, the info panel values and the follow toggle unchanged, and each switch completes within 2 s
 
 ### Implementation for User Story 2
 
@@ -280,15 +280,15 @@ summary with all stops visited (quickstart.md scenarios A and D).
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T055 [P] [US3] Write failing e2e scenarios A and D in `apps/web/e2e/before-after.spec.ts`:
+- [X] T055 [P] [US3] Write failing e2e scenarios A and D in `apps/web/e2e/before-after.spec.ts`:
   - At `2026-12-01T12:00:00Z`, Santa is at the North Pole with a countdown to `2026-12-24T10:00:00Z`.
   - Advancing the clock past departure starts live tracking without a reload.
   - At `2026-12-26T12:00:00Z`, the summary shows all stops visited and the final gift total.
-- [ ] T056 [P] [US3] Extend `apps/web/src/panels/format.test.ts` with failing cases for `formatCountdown` including days (`Xd hh:mm:ss`), exactly zero, and more than 300 days (on 1 Jan)
+- [X] T056 [P] [US3] Extend `apps/web/src/panels/format.test.ts` with failing cases for `formatCountdown` including days (`Xd hh:mm:ss`), exactly zero, and more than 300 days (on 1 Jan)
 
 ### Implementation for User Story 3
 
-- [ ] T057 [US3] Extend `formatCountdown` in `apps/web/src/panels/format.ts` to pass T056
+- [X] T057 [US3] Extend `formatCountdown` in `apps/web/src/panels/format.ts` to pass T056
 - [ ] T058 [US3] Implement `apps/web/src/panels/Countdown.tsx` and the pre-departure map state (Santa marker at home, no travelled path) in `apps/web/src/map/updateMap.ts` (FR-017); the ticker phase change to `'in-flight'` switches the UI to live tracking automatically
 - [ ] T059 [US3] Implement `apps/web/src/panels/Summary.tsx` and the returned map state (all stops visited, full path) in `apps/web/src/map/updateMap.ts` (FR-018)
 
