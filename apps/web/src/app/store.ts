@@ -1,0 +1,93 @@
+// Application UI state (plan.md, data-model.md). Journey state itself is derived each frame by
+// the ticker; the store only holds a 1 Hz snapshot for panels.
+import { create } from 'zustand';
+import type { JourneyState, Route } from '@santa/core';
+import type { AppConfig } from '../services/config.ts';
+
+export type Mode = 'live' | 'preview';
+export type View = '2d' | '3d';
+export type LoadStatus = 'loading' | 'ready' | 'error';
+export type LoadError = 'invalid' | 'unavailable';
+
+export interface Notice {
+  /** Stable id: pushing the same id again replaces the notice instead of stacking it. */
+  id: string;
+  message: string;
+}
+
+export interface AppState {
+  status: LoadStatus;
+  loadError: LoadError | null;
+  route: Route | null;
+  config: AppConfig | null;
+  mode: Mode;
+  view: View;
+  follow: boolean;
+  selectedStopIndex: number | null;
+  areaStopIndex: number | null;
+  notices: Notice[];
+  /** null until detected. */
+  webgl2Supported: boolean | null;
+  /** Journey state, refreshed at most once per second for panels. */
+  snapshot: JourneyState | null;
+
+  ready(route: Route, config: AppConfig): void;
+  fail(reason: LoadError): void;
+  setView(view: View): void;
+  setFollow(follow: boolean): void;
+  selectStop(index: number | null): void;
+  setArea(index: number | null): void;
+  setWebgl2Supported(supported: boolean): void;
+  setSnapshot(snapshot: JourneyState): void;
+  pushNotice(notice: Notice): void;
+  dismissNotice(id: string): void;
+}
+
+export const initialAppState = {
+  status: 'loading',
+  loadError: null,
+  route: null,
+  config: null,
+  mode: 'live',
+  view: '2d',
+  follow: true,
+  selectedStopIndex: null,
+  areaStopIndex: null,
+  notices: [],
+  webgl2Supported: null,
+  snapshot: null,
+} satisfies Partial<AppState>;
+
+export const useAppStore = create<AppState>()((set) => ({
+  ...initialAppState,
+  ready: (route, config) => {
+    set({ status: 'ready', loadError: null, route, config });
+  },
+  fail: (reason) => {
+    set({ status: 'error', loadError: reason });
+  },
+  setView: (view) => {
+    set({ view });
+  },
+  setFollow: (follow) => {
+    set({ follow });
+  },
+  selectStop: (selectedStopIndex) => {
+    set({ selectedStopIndex });
+  },
+  setArea: (areaStopIndex) => {
+    set({ areaStopIndex });
+  },
+  setWebgl2Supported: (webgl2Supported) => {
+    set({ webgl2Supported });
+  },
+  setSnapshot: (snapshot) => {
+    set({ snapshot });
+  },
+  pushNotice: (notice) => {
+    set((state) => ({ notices: [...state.notices.filter((n) => n.id !== notice.id), notice] }));
+  },
+  dismissNotice: (id) => {
+    set((state) => ({ notices: state.notices.filter((n) => n.id !== id) }));
+  },
+}));
