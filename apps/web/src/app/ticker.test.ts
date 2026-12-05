@@ -112,4 +112,46 @@ describe('createTicker', () => {
     env.documentTarget.dispatchEvent(new Event('visibilitychange'));
     expect(listener.mock.calls.length).toBe(calls);
   });
+
+  it('keeps animating after a listener throws, and other listeners still run', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const env = setup();
+    const healthy = vi.fn();
+    env.ticker.subscribe(() => {
+      throw new Error('map exploded');
+    });
+    env.ticker.subscribe(healthy);
+    env.ticker.start();
+    env.step();
+    env.step();
+    expect(healthy).toHaveBeenCalledTimes(3);
+    expect(env.frames.length).toBe(1); // the next frame is still scheduled
+    expect(error).toHaveBeenCalledTimes(1); // the same failure is reported once
+    env.ticker.stop();
+    error.mockRestore();
+  });
+
+  it('does not leave a frame scheduled when stopped from inside a listener', () => {
+    const env = setup();
+    let stopNow = false;
+    env.ticker.subscribe(() => {
+      if (stopNow) env.ticker.stop();
+    });
+    env.ticker.start();
+    stopNow = true;
+    env.step();
+    const listener = vi.fn();
+    env.ticker.subscribe(listener);
+    env.step();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('reports whether the clock is trusted and deep-freezes the debug position', () => {
+    const env = setup();
+    env.ticker.start();
+    const debug = env.debugTarget.__SANTA_STATE__;
+    expect(debug?.trusted).toBe(true);
+    expect(Object.isFrozen(debug?.position)).toBe(true);
+    env.ticker.stop();
+  });
 });

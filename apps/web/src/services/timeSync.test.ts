@@ -180,6 +180,24 @@ describe('createTimeSync', () => {
     warn.mockRestore();
   });
 
+  it('notifies onSync listeners after each sync and resolves firstSync once', async () => {
+    const env = setup();
+    const listener = vi.fn();
+    env.sync.onSync(listener);
+    let first = false;
+    void env.sync.firstSync.then(() => {
+      first = true;
+    });
+    env.sync.start();
+    await flush();
+    expect(first).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+    env.windowTarget.dispatchEvent(new Event('focus'));
+    await flush();
+    expect(listener).toHaveBeenCalledTimes(2);
+    env.sync.stop();
+  });
+
   it('stops listening after stop()', async () => {
     const env = setup();
     env.sync.start();

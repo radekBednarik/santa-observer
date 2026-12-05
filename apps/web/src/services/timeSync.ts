@@ -22,6 +22,10 @@ export interface TimeSync {
   stop(): void;
   /** Call once per frame; triggers a resync when the device appears to have slept. */
   tick(): void;
+  /** Called after every completed sync (successful or not). Returns an unsubscribe function. */
+  onSync(listener: () => void): () => void;
+  /** Resolves once the first sync after start() has completed (successful or not). */
+  readonly firstSync: Promise<void>;
 }
 
 const WAKE_EVENTS = ['pageshow', 'focus', 'online'] as const;
@@ -50,6 +54,11 @@ export function createTimeSync(options: TimeSyncOptions = {}): TimeSync {
   });
 
   let timer: ReturnType<typeof setInterval> | undefined;
+  const syncListeners = new Set<() => void>();
+  let resolveFirstSync: () => void = () => undefined;
+  const firstSync = new Promise<void>((resolve) => {
+    resolveFirstSync = resolve;
+  });
   let lastDevice = deviceNow();
   let lastMono = monotonicNow();
 
@@ -57,6 +66,8 @@ export function createTimeSync(options: TimeSyncOptions = {}): TimeSync {
     void clock.sync().then(() => {
       // Operator diagnostic: a misconfigured /api/time leaves the clock silently untrusted.
       if (!clock.isTrusted) console.warn('Time sync failed: using the device clock (/api/time).');
+      resolveFirstSync();
+      for (const listener of syncListeners) listener();
     });
   };
   const onVisibility = () => {
@@ -79,6 +90,13 @@ export function createTimeSync(options: TimeSyncOptions = {}): TimeSync {
       timer = undefined;
       documentTarget.removeEventListener('visibilitychange', onVisibility);
       for (const type of WAKE_EVENTS) windowTarget.removeEventListener(type, sync);
+    },
+    firstSync,
+    onSync(listener) {
+      syncListeners.add(listener);
+      return () => {
+        syncListeners.delete(listener);
+      };
     },
     tick() {
       if (timer === undefined) return;

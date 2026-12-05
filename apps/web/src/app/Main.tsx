@@ -22,6 +22,7 @@ export function Main() {
     const ticker = createTicker({
       route,
       clock: timeSync.clock,
+      isTrusted: () => timeSync.clock.isTrusted,
       onTick: () => {
         timeSync.tick();
       },
@@ -29,9 +30,19 @@ export function Main() {
         useAppStore.getState().setSnapshot(state);
       },
     });
+    let disposed = false;
+    // Show Santa only once server time is known (FR-006); a total failure falls back to the
+    // device clock after the sync attempt completes.
+    const unsubscribe = timeSync.onSync(() => {
+      ticker.refresh();
+    });
     timeSync.start();
-    ticker.start();
+    void timeSync.firstSync.then(() => {
+      if (!disposed) ticker.start();
+    });
     return () => {
+      disposed = true;
+      unsubscribe();
       ticker.stop();
       timeSync.stop();
     };

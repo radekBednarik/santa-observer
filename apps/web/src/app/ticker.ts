@@ -11,7 +11,15 @@ import {
 export type FrameListener = (state: JourneyState, nowUtc: number) => void;
 
 /** Read-only state exposed for e2e assertions (quickstart.md). */
-export type SantaDebugState = Readonly<JourneyState & { nowUtc: number; year: number }>;
+export type SantaDebugState = Readonly<
+  Omit<JourneyState, 'position'> & {
+    position: Readonly<JourneyState['position']>;
+    nowUtc: number;
+    year: number;
+    /** Whether the active clock is synced with the server (false = device time). */
+    trusted: boolean;
+  }
+>;
 
 declare global {
   interface Window {
@@ -26,6 +34,8 @@ export interface TickerOptions {
   onSnapshot: (state: JourneyState) => void;
   /** Called on every frame before listeners (e.g. TimeSync.tick for the wake detector). */
   onTick?: () => void;
+  /** Reports whether the active clock is trusted (exposed in the debug state). */
+  isTrusted?: () => boolean;
   snapshotIntervalMs?: number;
   requestFrame?: (callback: () => void) => number;
   cancelFrame?: (handle: number) => void;
@@ -61,14 +71,36 @@ export function createTicker(options: TickerOptions): Ticker {
   let handle: number | undefined;
   let running = false;
   let lastSnapshotAt = Number.NEGATIVE_INFINITY;
+  let lastReported = '';
+
+  /** Log each distinct failure once instead of 60 times per second. */
+  function report(error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message === lastReported) return;
+    lastReported = message;
+    console.error('Frame update failed:', error);
+  }
 
   function compute(forceSnapshot: boolean): void {
     options.onTick?.();
     const nowUtc = clock.now();
     const year = seasonYear(nowUtc);
     const state = getJourneyState(options.route, year, nowUtc);
-    for (const listener of listeners) listener(state, nowUtc);
-    debugTarget.__SANTA_STATE__ = Object.freeze({ ...state, nowUtc, year });
+    // One failing listener (e.g. a map update) must not starve the others or the loop.
+    for (const listener of listeners) {
+      try {
+        listener(state, nowUtc);
+      } catch (error) {
+        report(error);
+      }
+    }
+    debugTarget.__SANTA_STATE__ = Object.freeze({
+      ...state,
+      position: Object.freeze({ ...state.position }),
+      nowUtc,
+      year,
+      trusted: options.isTrusted?.() ?? true,
+    });
     const mono = monotonicNow();
     if (forceSnapshot || mono - lastSnapshotAt >= snapshotIntervalMs) {
       lastSnapshotAt = mono;
@@ -76,15 +108,24 @@ export function createTicker(options: TickerOptions): Ticker {
     }
   }
 
+  function safeCompute(forceSnapshot: boolean): void {
+    try {
+      compute(forceSnapshot);
+    } catch (error) {
+      report(error);
+    }
+  }
+
   function loop(): void {
     if (!running) return;
-    compute(false);
+    // Schedule first: an exception in this frame must not stop the animation for good.
     handle = requestFrame(loop);
+    safeCompute(false);
   }
 
   const onVisibility = () => {
     // Frames pause while hidden; on return jump straight to the current position.
-    if (running && documentTarget.visibilityState !== 'hidden') compute(true);
+    if (running && documentTarget.visibilityState !== 'hidden') safeCompute(true);
   };
 
   return {
@@ -92,8 +133,8 @@ export function createTicker(options: TickerOptions): Ticker {
       if (running) return;
       running = true;
       documentTarget.addEventListener('visibilitychange', onVisibility);
-      compute(true);
       handle = requestFrame(loop);
+      safeCompute(true);
     },
     stop() {
       running = false;
@@ -103,7 +144,7 @@ export function createTicker(options: TickerOptions): Ticker {
     },
     setClock(next) {
       clock = next;
-      if (running) compute(true);
+      if (running) safeCompute(true);
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -112,7 +153,7 @@ export function createTicker(options: TickerOptions): Ticker {
       };
     },
     refresh() {
-      compute(true);
+      safeCompute(true);
     },
   };
 }
