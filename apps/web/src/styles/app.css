@@ -34,13 +34,14 @@ body,
   inset: 0;
 }
 
-.screen,
 /* The status view scrolls when its content is taller than the screen (landscape phones); `safe`
    keeps the top reachable instead of centring it off screen. */
 .app:has(> .status-view) {
   overflow-y: auto;
 }
 
+/* Loading and error screens, and the no-WebGL status view. */
+.screen,
 .status-view {
   display: grid;
   place-content: safe center;
