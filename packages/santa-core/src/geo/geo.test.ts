@@ -61,8 +61,10 @@ describe('interpolateGreatCircle', () => {
   it('reaches the North Pole at the end of a leg heading home', () => {
     const end = interpolateGreatCircle(apia, northPole, 1);
     expect(end.lat).toBe(90);
+    // 0.1% of the ~11,546 km leg remains: about 11.5 km, i.e. ~0.104° below the pole.
+    const total = greatCircleDistanceKm(apia, northPole);
     const nearEnd = interpolateGreatCircle(apia, northPole, 0.999);
-    expect(nearEnd.lat).toBeGreaterThan(89.9);
+    expect(nearEnd.lat).toBeCloseTo(90 - (total * 0.001) / KM_PER_DEGREE, 3);
   });
 
   it('stays continuous across the antimeridian', () => {

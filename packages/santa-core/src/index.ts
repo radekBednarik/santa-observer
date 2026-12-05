@@ -9,3 +9,11 @@ export {
   returnUtc,
   seasonYear,
 } from './route/times.ts';
+export {
+  densifyLeg,
+  greatCircleDistanceKm,
+  initialBearingDeg,
+  interpolateGreatCircle,
+  unwrapLongitudes,
+  type LngLat,
+} from './geo/geo.ts';
