@@ -106,6 +106,11 @@ are gated by `pnpm audit --audit-level=critical` and an image scan.
 | ESLint / typescript-eslint / Prettier | 10.16.x / 8.74.x / 3.10.x | |
 | Trivy | 0.77.0, image pinned by digest | Image scan at the critical threshold |
 
+**Pinned below the newest release (2026-12-05)**: `maplibre-gl ~6.20.0` and `lefthook ~2.2.4`.
+Their newest releases (6.21.0, 2.3.1) were less than 48 h old, and pnpm 12's minimum release
+age guard is kept on rather than bypassed. Bump them once those releases have aged past the
+guard. Only `lefthook` may run install scripts (`allowBuilds` in `pnpm-workspace.yaml`).
+
 **TypeScript 6.0.3 rather than 7.0.x**: TS 7 (the native compiler) is stable on npm, but
 typescript-eslint 8.74 declares support for `typescript <6.1.0`. Its TS 7 path needs 7.1
 pre-releases. Vite and Vitest strip types without `tsc`, so the only cost of TS 6 is a
