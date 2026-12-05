@@ -185,6 +185,17 @@ describe('unwrapLongitudes', () => {
     expect(out.map(([, lat]) => lat)).toEqual(path.map(([, lat]) => lat));
   });
 
+  it('keeps non-wrapping longitudes bit-for-bit and leaves exact ±180° steps as given', () => {
+    const path: LngLat[] = [
+      [0.1, 0],
+      [0.3, 0],
+      [10, 0],
+      [190, 0],
+      [10, 0],
+    ];
+    expect(unwrapLongitudes(path)).toEqual(path);
+  });
+
   it('does not mutate its input', () => {
     const path: LngLat[] = [
       [178, -18],

@@ -78,9 +78,10 @@ export function unwrapLongitudes(path: LngLat[]): LngLat[] {
       throw new RangeError(`unwrapLongitudes: non-finite longitude ${String(lon)}`);
     let unwrapped = lon;
     if (previous !== undefined) {
-      // Closed form: shortest signed step in (-180, 180], so huge inputs cannot loop.
-      const step = ((((lon - previous) % 360) + 540) % 360) - 180;
-      unwrapped = previous + (step === -180 ? 180 : step);
+      // Steps within ±180° are kept exactly as given; larger ones are shifted by whole turns in
+      // constant time, so huge inputs cannot loop.
+      const step = lon - previous;
+      if (Math.abs(step) > 180) unwrapped = lon - 360 * Math.round(step / 360);
     }
     out.push([unwrapped, lat]);
     previous = unwrapped;
