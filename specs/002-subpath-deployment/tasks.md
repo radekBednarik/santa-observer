@@ -102,10 +102,10 @@ request stays under `/santa/`.
 - [x] T024 [P] `--url` in scripts/loadtest.mjs accepts the app URL with a path
 - [x] T025 [P] Note in specs/001-santa-observer-mvp/contracts/http-api.md pointing at the 002 delta
 - [x] T039 [P] Extend the note in specs/001-santa-observer-mvp/contracts/http-api.md: server is Nginx since 002, HTTPS mode removed
-- [ ] T026 Run `pnpm format:check`, `pnpm verify`, `pnpm build`, `pnpm build:arm64`, `pnpm scan`, and a short load test; check idle memory with `docker stats` (SC-005)
+- [x] T026 Run `pnpm format:check`, `pnpm verify`, `pnpm build`, `pnpm build:arm64`, `pnpm scan`, and a short load test; check idle memory with `docker stats` (SC-005)
 - [x] T040 Replace the `nginxinc/nginx-unprivileged` runtime with `alpine:3.24` + Alpine `nginx` (critical CVEs pinned in the nginx.org image), own docker/nginx/nginx.conf and docker/nginx/entrypoint.sh (envsubst into /tmp/nginx, rejects `"`, `'`, `\`, `$` in values), single `/tmp` tmpfs in compose.yaml
 - [x] T041 Review follow-ups: IPv4-only listen, server-level security headers, no `always` on immutable Cache-Control, `BASE_PATH` build arg in `build:arm64` and CI, loadtest rejects a bare origin, App.test config stub under the base URL, README nits
-- [ ] T027 Independent review of each task's diff (constitution loop, max 3 rounds per task); fix confirmed issues
+- [x] T027 Independent review of each task's diff (constitution loop, max 3 rounds per task); fix confirmed issues
 
 ---
 

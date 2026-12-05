@@ -5,17 +5,24 @@ set -eu
 
 VARS='${BASE_PATH} ${TILES_URL} ${GLYPHS_URL} ${MAP_ATTRIBUTION} ${MAP_CONNECT_SRC}'
 
-# Values are inserted verbatim into the configuration (inside quotes): refuse ones that would
-# break it or be read as Nginx variables.
+# Values are inserted verbatim into the configuration (inside quotes) and into config.json:
+# refuse ones that would break either or be read as Nginx variables.
 for name in BASE_PATH TILES_URL GLYPHS_URL MAP_ATTRIBUTION MAP_CONNECT_SRC; do
   eval "value=\${$name:-}"
   case "$value" in
-    *\"* | *\'* | *\\* | *\$*)
-      echo "santa-observer: $name must not contain \", ', \\ or \$: $value" >&2
+    *\"* | *\'* | *\\* | *\$* | *[[:cntrl:]]*)
+      echo "santa-observer: $name must not contain \", ', \\, \$ or control characters: $value" >&2
       exit 1
       ;;
   esac
 done
+
+# BASE_PATH is fixed when the image is built (the files live in /srv$BASE_PATH); changing it at run
+# time would serve nothing while the health check still passed.
+if [ ! -f "/srv$BASE_PATH/index.html" ]; then
+  echo "santa-observer: no build for BASE_PATH=$BASE_PATH; set it at build time (docker compose up -d --build)" >&2
+  exit 1
+fi
 
 mkdir -p /tmp/nginx
 for template in /etc/nginx/templates/*.template; do

@@ -42,6 +42,8 @@ COPY docker/nginx/entrypoint.sh /usr/local/bin/santa-entrypoint
 COPY --from=build /app/apps/web/dist /srv${BASE_PATH}
 USER 10001
 EXPOSE 8080
+# Graceful shutdown: finish in-flight requests (SIGTERM is Nginx's fast shutdown).
+STOPSIGNAL SIGQUIT
 ENTRYPOINT ["/usr/local/bin/santa-entrypoint"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:8080${BASE_PATH}/healthz" >/dev/null || exit 1
