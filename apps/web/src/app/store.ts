@@ -49,6 +49,11 @@ export interface AppState {
   setWebgl2Supported(supported: boolean): void;
   /** The globe projection could not be enabled: fall back to 2D for good and explain why. */
   markGlobeUnsupported(): void;
+  /** Start a preview; refused (false) while the live journey is underway (FR-025). */
+  startPreview(): boolean;
+  exitPreview(): void;
+  /** Live departure arrived during a preview: back to live, with a notice. */
+  endPreviewForLiveDeparture(): void;
   setSnapshot(snapshot: JourneyState, nowUtc: number): void;
   pushNotice(notice: Notice): void;
   dismissNotice(id: string): void;
@@ -129,6 +134,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({ areaStopIndex });
     persist(get());
   },
+  startPreview: () => false,
+  exitPreview: () => undefined,
+  endPreviewForLiveDeparture: () => undefined,
   markGlobeUnsupported: () => {
     // Not persisted: a one-off globe failure should not overwrite the visitor's saved choice.
     set({ globeSupported: false, view: '2d' });

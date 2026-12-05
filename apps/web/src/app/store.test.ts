@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseRoute } from '@santa/core';
+import { arrivalUtc, departureUtc, getJourneyState, parseRoute, returnUtc } from '@santa/core';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { initialAppState, useAppStore } from './store.ts';
 
@@ -145,6 +145,44 @@ describe('app store', () => {
       expect(saved()).toEqual({ view: '2d', follow: false, areaStopId: route.stops[7]!.id });
       useAppStore.getState().setArea(null);
       expect(saved()).toEqual({ view: '2d', follow: false });
+    });
+  });
+
+  describe('preview mode (US5)', () => {
+    const at = (t: number) => getJourneyState(route, 2026, t);
+    const dep = () => departureUtc(route, 2026);
+
+    it.each([
+      ['in-flight', () => dep() + 3_600_000],
+      ['at-stop', () => arrivalUtc(route, 2026, 10)],
+    ])('refuses to start a preview while the live journey is %s (FR-025)', (_phase, time) => {
+      useAppStore.setState({ route, snapshot: at(time()) });
+      expect(useAppStore.getState().startPreview()).toBe(false);
+      expect(useAppStore.getState().mode).toBe('live');
+    });
+
+    it.each([
+      ['before departure', () => dep() - 86_400_000],
+      ['after return', () => returnUtc(route, 2026) + 1000],
+    ])('starts a preview %s, keeping view and follow', (_label, time) => {
+      useAppStore.setState({ route, snapshot: at(time()), view: '3d', follow: false });
+      expect(useAppStore.getState().startPreview()).toBe(true);
+      expect(useAppStore.getState()).toMatchObject({ mode: 'preview', view: '3d', follow: false });
+    });
+
+    it('returns to live mode when the preview is exited or ends', () => {
+      useAppStore.setState({ route, snapshot: at(dep() - 1000), view: '3d', follow: true });
+      useAppStore.getState().startPreview();
+      useAppStore.getState().exitPreview();
+      expect(useAppStore.getState()).toMatchObject({ mode: 'live', view: '3d', follow: true });
+    });
+
+    it('ends the preview with a notice when live departure arrives', () => {
+      useAppStore.setState({ route, snapshot: at(dep() - 1000) });
+      useAppStore.getState().startPreview();
+      useAppStore.getState().endPreviewForLiveDeparture();
+      expect(useAppStore.getState().mode).toBe('live');
+      expect(useAppStore.getState().notices.map((n) => n.id)).toContain('preview-ended');
     });
   });
 });
