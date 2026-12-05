@@ -12,9 +12,42 @@ export interface SantaFixtures {
   setJourneyTime: (iso: string) => Promise<void>;
   /** Wait for the app to publish its state and return it. */
   santaState: () => Promise<SantaDebugState>;
+  /**
+   * Automatic: answer every OpenFreeMap request (TileJSON, vector tiles, glyphs) locally with an
+   * empty basemap, so the gating suite never depends on the network (Constitution III). Routes a
+   * test registers on the page take precedence (e.g. to simulate a tile outage). Set
+   * E2E_REAL_TILES=1 to use the real tile service instead.
+   */
+  stubTiles: undefined;
 }
 
+const TILES_ORIGIN = 'https://tiles.openfreemap.org';
+const TILEJSON = {
+  tilejson: '3.0.0',
+  tiles: [`${TILES_ORIGIN}/stub/{z}/{x}/{y}.pbf`],
+  minzoom: 0,
+  maxzoom: 14,
+  attribution: 'Test tiles',
+  vector_layers: ['water', 'park', 'boundary', 'place'].map((id) => ({ id, fields: {} })),
+};
+
 export const test = base.extend<SantaFixtures>({
+  stubTiles: [
+    async ({ context }, use) => {
+      if (process.env.E2E_REAL_TILES !== '1') {
+        await context.route(`${TILES_ORIGIN}/**`, (route) => {
+          const url = new URL(route.request().url());
+          if (url.pathname === '/planet') {
+            return route.fulfill({ contentType: 'application/json', json: TILEJSON });
+          }
+          // An empty body is a valid empty vector tile and an empty glyph range.
+          return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) });
+        });
+      }
+      await use(undefined);
+    },
+    { auto: true },
+  ],
   setJourneyTime: async ({ page }, use) => {
     await use(async (iso) => {
       const start = Date.parse(iso);
@@ -38,6 +71,23 @@ export const test = base.extend<SantaFixtures>({
 export async function readSantaState(page: Page): Promise<SantaDebugState> {
   await page.waitForFunction(() => window.__SANTA_STATE__ !== undefined);
   return page.evaluate(() => window.__SANTA_STATE__ as SantaDebugState);
+}
+
+/** Wait until the page has rendered `count` animation frames (no wall-clock sleeps). */
+export async function animationFrames(page: Page, count = 1): Promise<void> {
+  await page.evaluate(
+    (n) =>
+      new Promise<void>((resolve) => {
+        let left = n;
+        const tick = () => {
+          left -= 1;
+          if (left <= 0) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    count,
+  );
 }
 
 export { expect };

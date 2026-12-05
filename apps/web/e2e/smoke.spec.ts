@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts';
+import { animationFrames, expect, test } from './fixtures.ts';
 
 // Smoke: the composed stack serves the app, the map renderer starts (worker loads), and the
 // journey engine runs on the mocked trusted clock.
@@ -34,7 +34,7 @@ test('loads the app, starts the map and computes Santa from the trusted time', a
   expect(['in-flight', 'at-stop']).toContain(state.phase);
   expect(Math.abs(state.nowUtc - Date.parse('2026-12-24T22:30:00.000Z'))).toBeLessThan(60_000);
 
-  // Let several frames run through the map updater, then require a clean console.
-  await page.waitForTimeout(1500);
+  // Let many frames run through the map updater, then require a clean console.
+  await animationFrames(page, 60);
   expect(consoleErrors).toEqual([]);
 });

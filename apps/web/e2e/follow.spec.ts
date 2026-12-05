@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts';
+import { animationFrames, expect, test } from './fixtures.ts';
 
 // FR-012: Follow Santa is on by default, a user drag turns it off, the button turns it back on.
 test('a user drag stops following Santa and the button resumes it', async ({
@@ -25,7 +25,7 @@ test('a user drag stops following Santa and the button resumes it', async ({
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) {
     await page.mouse.move(cx + i * 20, cy + i * 8);
-    await page.waitForTimeout(30);
+    await animationFrames(page); // each move in its own frame
   }
   await page.mouse.up();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -77,7 +77,7 @@ test('on the 3D globe, dragging and zooming stop following', async ({ page, setJ
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) {
     await page.mouse.move(cx + i * 15, cy + i * 5);
-    await page.waitForTimeout(30);
+    await animationFrames(page); // each move in its own frame
   }
   await page.mouse.up();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
