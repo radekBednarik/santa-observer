@@ -68,6 +68,7 @@ const colors = {
   next: '#ffffff',
   // Warm, unlike the cyan My location ring, so the two stay apart when they mark the same stop.
   nextRing: '#ff8a5c',
+  area: '#7ee0ff',
   visited: '#ffd166',
   path: '#ffd166',
 };
@@ -163,7 +164,7 @@ export async function addJourneyLayers(
         // Always outside the next-stop marker (radius 5 to 9 plus its 2 px ring).
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 9, 6, 14],
         'circle-color': 'rgba(0,0,0,0)',
-        'circle-stroke-color': '#7ee0ff',
+        'circle-stroke-color': colors.area,
         'circle-stroke-width': 2.5,
       },
     });

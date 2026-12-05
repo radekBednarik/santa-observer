@@ -109,6 +109,7 @@ function fakeMap() {
   const sources = new Set<string>();
   const layers = new Set<string>();
   const images = new Set<string>();
+  const specs = new Map<string, { id: string; paint?: Record<string, unknown> }>();
   const map = {
     getSource: (id: string) => (sources.has(id) ? {} : undefined),
     addSource: (id: string) => {
@@ -119,13 +120,14 @@ function fakeMap() {
     addLayer: (layer: { id: string }) => {
       if (layers.has(layer.id)) throw new Error(`Layer "${layer.id}" already exists`);
       layers.add(layer.id);
+      specs.set(layer.id, layer);
     },
     hasImage: (id: string) => images.has(id),
     addImage: (id: string) => {
       images.add(id);
     },
   } as unknown as JourneyLayerMap;
-  return { map, sources, layers, images };
+  return { map, sources, layers, images, specs };
 }
 
 const icon = () => Promise.resolve({} as HTMLImageElement);
@@ -160,6 +162,28 @@ describe('addJourneyLayers', () => {
     await expect(pending).resolves.toBeUndefined();
     expect(env.images.size).toBe(0);
     error.mockRestore();
+  });
+});
+
+describe('next stop and My location rings', () => {
+  // ['interpolate', ['linear'], ['zoom'], 1, a, 6, b] or a ['case', ...] at each stop.
+  const at = (expr: unknown, zoom: 1 | 6): unknown => {
+    const parts = expr as unknown[];
+    return parts[parts.indexOf(zoom) + 1];
+  };
+  const nextValue = (caseExpr: unknown) => (caseExpr as unknown[])[2];
+
+  it('keeps the area ring outside the next-stop marker at every zoom, in another colour', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const stops = env.specs.get('stops')?.paint ?? {};
+    const area = env.specs.get('area')?.paint ?? {};
+    const nextStroke = nextValue(stops['circle-stroke-width']) as number;
+    for (const zoom of [1, 6] as const) {
+      const nextOuter = (nextValue(at(stops['circle-radius'], zoom)) as number) + nextStroke;
+      expect(at(area['circle-radius'], zoom) as number).toBeGreaterThan(nextOuter);
+    }
+    expect(nextValue(stops['circle-stroke-color'])).not.toBe(area['circle-stroke-color']);
   });
 });
 

@@ -141,9 +141,10 @@ describe('next-stop mark across phases (T082)', () => {
     const before = departFromStopUtc(route, Y, 0) - 86_400_000;
     env.frame(before);
     expect(env.calls.next).toEqual([[0, true]]);
+    const sentBefore = env.calls.next.length;
     env.updater.invalidate();
     env.frame(before + 1000);
-    expect(env.calls.next.at(-1)).toEqual([0, true]);
+    expect(env.calls.next.slice(sentBefore)).toEqual([[0, true]]);
     env.frame(mid); // forward jump
     expect(env.calls.next.slice(-2)).toEqual([
       [0, false],
