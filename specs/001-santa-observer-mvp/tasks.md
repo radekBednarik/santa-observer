@@ -184,8 +184,8 @@ production container. Every user story depends on these.
   - `apps/web/src/services/config.test.ts`: a missing, non-JSON or partial `/config.json` falls back to defaults field by field.
   - `apps/web/src/services/routeLoader.test.ts`: an invalid route yields an error result, not a throw.
 - [X] T033 Implement `apps/web/src/services/config.ts`, `apps/web/src/services/routeLoader.ts` and `apps/web/src/services/timeSync.ts`. `timeSync` wraps `createTrustedClock` with `fetch('/api/time')`, resyncs every 10 min and on `visibilitychange`, `pageshow`, `focus` and `online`, plus a wake detector (on each tick, if device-clock elapsed exceeds monotonic elapsed by more than 2 s since the last check, call `sync()`; the device clock is only a trigger, never a time source), and exposes `isTrusted`.
-- [ ] T034 Implement the Zustand store in `apps/web/src/app/store.ts` (`mode: 'live' | 'preview'`, `view: '2d' | '3d'`, `follow`, `selectedStopIndex`, `areaStopIndex`, `notices[]`, `webgl2Supported`, `snapshot` = 1 Hz `JourneyState`). Implement the app shell in `apps/web/src/app/App.tsx` with loading and friendly error screens (invalid route, config failure).
-- [ ] T035 Implement the frame ticker in `apps/web/src/app/ticker.ts`:
+- [X] T034 Implement the Zustand store in `apps/web/src/app/store.ts` (`mode: 'live' | 'preview'`, `view: '2d' | '3d'`, `follow`, `selectedStopIndex`, `areaStopIndex`, `notices[]`, `webgl2Supported`, `snapshot` = 1 Hz `JourneyState`). Implement the app shell in `apps/web/src/app/App.tsx` with loading and friendly error screens (invalid route, config failure).
+- [X] T035 Implement the frame ticker in `apps/web/src/app/ticker.ts`:
   - A `requestAnimationFrame` loop reads the active `Clock` and computes `getJourneyState`, calling registered per-frame listeners.
   - It publishes a store snapshot at most once per second.
   - It recomputes immediately on `visibilitychange`, with no replay of missed movement.
@@ -194,7 +194,7 @@ production container. Every user story depends on these.
   - `apps/web/src/map/useMaplibre.ts` (create one map instance, lazy-load `maplibre-gl` via dynamic import so the panel renders first).
   - `apps/web/src/map/style.ts` (night-themed style spec v25 using the config `tilesUrl`, `glyphsUrl` and `attribution`).
   - WebGL2 detection; without WebGL2, render the non-blank status view (journey state, info panel, My location) with a visible notice in `apps/web/src/panels/StatusView.tsx` (FR-015, constitution v1.1.0 Principle II).
-- [ ] T037 Configure Playwright in `apps/web/playwright.config.ts` (baseURL from `E2E_BASE_URL`, default `http://localhost:8080`; Chromium project gating, Firefox and WebKit projects optional). Add fixtures in `apps/web/e2e/fixtures.ts`: a `setJourneyTime(iso)` helper mocking `/api/time` via `page.route` and calling `page.clock.install`, plus a helper reading `window.__SANTA_STATE__`.
+- [X] T037 Configure Playwright in `apps/web/playwright.config.ts` (baseURL from `E2E_BASE_URL`, default `http://localhost:8080`; Chromium project gating, Firefox and WebKit projects optional). Add fixtures in `apps/web/e2e/fixtures.ts`: a `setJourneyTime(iso)` helper mocking `/api/time` via `page.route` and calling `page.clock.install`, plus a helper reading `window.__SANTA_STATE__`.
 
 **Checkpoint**: `docker compose up` serves an app shell with the map. The core engine is
 fully tested. User stories can start.
