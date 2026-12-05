@@ -5,7 +5,7 @@ import { expect, test } from './fixtures.ts';
 test('reduced motion switches the map to low quality', async ({ page, setJourneyTime }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   const map = page.getByTestId('map');
   await expect(map).toHaveAttribute('data-journey-ready', 'true');
   await expect(map).toHaveAttribute('data-quality', 'low');
@@ -22,7 +22,7 @@ test.describe('on a 3x screen', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await setJourneyTime('2026-12-24T22:27:30.000Z');
-    await page.goto('/');
+    await page.goto('./');
     const map = page.getByTestId('map');
     await expect(map).toHaveAttribute('data-quality', 'low');
     const ratio = () =>

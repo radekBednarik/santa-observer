@@ -8,7 +8,7 @@ test('plays the whole journey at 600x in under 3 minutes and returns to the coun
   setJourneyTime,
 }) => {
   await setJourneyTime('2026-12-01T12:00:00.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('countdown')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Watch preview' })).toBeVisible(); // scenario A
   await page.getByTestId('preview-start').click();
@@ -39,7 +39,7 @@ test('offers no preview while the live journey is underway (FR-025)', async ({
   setJourneyTime,
 }) => {
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('info-panel')).toBeVisible();
   await expect(page.getByTestId('preview-start')).toHaveCount(0);
 });

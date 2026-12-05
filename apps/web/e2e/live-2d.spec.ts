@@ -15,7 +15,7 @@ test('shows the live journey in the info panel and advances at the next arrival'
   });
 
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   const panel = page.getByTestId('info-panel');
   await expect(panel).toBeVisible();
 

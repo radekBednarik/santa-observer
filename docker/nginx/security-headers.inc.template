@@ -1,0 +1,8 @@
+# Security headers for every response (contracts/http-api.md). Included in every location:
+# Nginx drops inherited add_header directives in a location that sets its own.
+# MAP_CONNECT_SRC: space-separated tile and glyph origins (rendered at container start).
+# MapLibre needs blob: workers and data:/blob: images.
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' ${MAP_CONNECT_SRC}; font-src 'self'; frame-ancestors 'none'; base-uri 'self'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "geolocation=(self)" always;

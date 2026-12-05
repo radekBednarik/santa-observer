@@ -4,7 +4,7 @@ import { expect, test } from './fixtures.ts';
 test('shows a map notice when tiles cannot be loaded', async ({ page, setJourneyTime }) => {
   await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('notice-map')).toBeVisible();
   await expect(page.getByTestId('info-panel')).toBeVisible();
 });
@@ -13,7 +13,7 @@ test('shows a map notice when tiles cannot be loaded', async ({ page, setJourney
 test('shows a "time not verified" notice when /api/time fails', async ({ page }) => {
   await page.route('**/api/time', (route) => route.fulfill({ status: 503, body: '' }));
   await page.clock.install({ time: Date.parse('2026-12-24T22:27:30.000Z') });
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('notice-time')).toBeVisible();
   await expect(page.getByTestId('info-panel')).toBeVisible();
   expect(await page.evaluate(() => window.__SANTA_STATE__?.trusted)).toBe(false);
@@ -25,7 +25,7 @@ test('notices leave the follow button clickable at 768 px', async ({ page }) => 
   await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
   await page.route('**/api/time', (route) => route.fulfill({ status: 503, body: '' }));
   await page.clock.install({ time: Date.parse('2026-12-24T22:27:30.000Z') });
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('notice-map')).toBeVisible();
   await expect(page.getByTestId('notice-time')).toBeVisible();
   const button = await page.getByTestId('follow-button').boundingBox();
@@ -45,7 +45,7 @@ test('shows Santa even when the tile server never answers', async ({ page, setJo
     // Never fulfil: the request hangs.
   });
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('[data-journey-ready="true"]')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('map')).toHaveAttribute('data-view', '2d');
   await expect(page.getByTestId('info-panel')).toBeVisible();

@@ -187,7 +187,7 @@ export async function addJourneyLayers(
 
   if (map.hasImage(SLEIGH_ICON)) return;
   try {
-    const image = await loadIcon('/icons/sleigh.svg');
+    const image = await loadIcon(`${import.meta.env.BASE_URL}icons/sleigh.svg`);
     if (!map.hasImage(SLEIGH_ICON)) map.addImage(SLEIGH_ICON, image, { pixelRatio: 2 });
   } catch (error) {
     console.error('Sleigh icon could not be loaded:', error);

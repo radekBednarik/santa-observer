@@ -1,0 +1,105 @@
+# Santa Observer web server (specs/002-subpath-deployment/contracts/http-api.md).
+#
+# Like the other apps on the Pi, the app has its own Nginx on its own port and lives under its own
+# URL prefix: http://<pi-address>:<WEB_PORT>${BASE_PATH}/. Plain HTTP, no access logs (no visitor
+# data is collected or stored).
+#
+# Rendered into /tmp/nginx at container start by docker/nginx/entrypoint.sh (only BASE_PATH and
+# the map settings are substituted). The build lives in
+# /srv${BASE_PATH}/, so URLs map to files without rewrites.
+
+# Server time in whole epoch milliseconds: $msec is "<seconds>.<3 digits>", so drop the dot.
+map $msec $santa_time_ms {
+    "~^(?<s>\d+)\.(?<ms>\d{3})$" "$s$ms";
+}
+
+server {
+    # IPv4 only: works on hosts with IPv6 disabled; Docker publishes the port on both.
+    listen 8080;
+    server_name _;
+
+    root /srv;
+    server_tokens off;
+    # Host-relative Location headers: right whatever host and port visitors used.
+    absolute_redirect off;
+    access_log off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_types text/css text/plain application/javascript application/json image/svg+xml;
+
+    error_page 404 @notfound;
+
+    # For responses produced before a location applies (e.g. 400 for a malformed request); every
+    # location below includes the headers itself, as it sets headers of its own.
+    include /tmp/nginx/security-headers.inc;
+
+    # The prefix without its trailing slash.
+    location = ${BASE_PATH} {
+        include /tmp/nginx/security-headers.inc;
+        return 308 ${BASE_PATH}/$is_args$args;
+    }
+
+    # The port's root leads to the app.
+    location = / {
+        include /tmp/nginx/security-headers.inc;
+        return 308 ${BASE_PATH}/;
+    }
+
+    # Trusted time reference (001 FR-006).
+    location = ${BASE_PATH}/api/time {
+        include /tmp/nginx/security-headers.inc;
+        add_header Cache-Control "no-store" always;
+        default_type application/json;
+        return 200 '{"serverTimeMs": $santa_time_ms}';
+    }
+
+    # Runtime configuration from environment variables (Principle V).
+    location = ${BASE_PATH}/config.json {
+        include /tmp/nginx/security-headers.inc;
+        add_header Cache-Control "no-cache" always;
+        default_type application/json;
+        return 200 '{"tilesUrl": "${TILES_URL}", "glyphsUrl": "${GLYPHS_URL}", "attribution": "${MAP_ATTRIBUTION}"}';
+    }
+
+    location = ${BASE_PATH}/healthz {
+        include /tmp/nginx/security-headers.inc;
+        default_type "text/plain; charset=utf-8";
+        return 200 "ok";
+    }
+
+    # Content-hashed files: cache forever, real 404 when missing.
+    location ^~ ${BASE_PATH}/assets/ {
+        include /tmp/nginx/security-headers.inc;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location ^~ ${BASE_PATH}/data/ {
+        include /tmp/nginx/security-headers.inc;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # Single-page app with index.html fallback.
+    location ${BASE_PATH}/ {
+        include /tmp/nginx/security-headers.inc;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri ${BASE_PATH}/index.html;
+    }
+
+    # Paths outside the prefix: not this app's.
+    location / {
+        return 404;
+    }
+
+    # Errors get the security headers but are never cached.
+    location @notfound {
+        include /tmp/nginx/security-headers.inc;
+        add_header Cache-Control "no-store" always;
+        # No extension-based type (e.g. a missing .js): always plain text.
+        types { }
+        default_type "text/plain; charset=utf-8";
+        return 404 "404 Not Found";
+    }
+}

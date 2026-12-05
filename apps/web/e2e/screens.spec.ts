@@ -3,7 +3,7 @@ import { expect, test } from './fixtures.ts';
 // The error screen (route data unavailable) is centred and padded, with a way to retry.
 test('the error screen is centred with a retry button', async ({ page }) => {
   await page.route(/\/data\/route\.[\w-]+\.json/, (route) => route.abort());
-  await page.goto('/');
+  await page.goto('./');
   const alert = page.getByRole('alert');
   await expect(alert).toBeVisible();
   const screen = page.locator('main.screen');

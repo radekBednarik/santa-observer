@@ -3,14 +3,15 @@
 //
 // It models what visitors actually ask this server for (map tiles come from the tile provider):
 //   1. Arrival: 200 visitors open the app at once. Each fetches every file of a first visit (the
-//      page, its scripts, styles and icons, /config.json, the content-hashed route data and
-//      /api/time), discovered from the running service, so it works against any deployment.
+//      page, its scripts, styles and icons, config.json, the content-hashed route data and
+//      api/time, all under the app's prefix), discovered from the running service, so it works
+//      against any deployment.
 //      Budget: p99 <= 1.5 s for a visitor to receive all of its first-visit files, half of
 //      SC-001's 3 s to see Santa (the rest is for parsing, map start-up and tiles). Each visitor
 //      fetches its files one after another: the timing is pessimistic next to a browser fetching
 //      in parallel, while the burst (at most one request in flight per visitor) is gentler than
 //      real browsers with several connections each. Each file's p99 is reported too.
-//   2. Watching: 200 open connections keep asking for /api/time at 1 request per second each,
+//   2. Watching: 200 open connections keep asking for api/time at 1 request per second each,
 //      about 600x what the app really does (once per 10 min, on focus and on wake). The clients
 //      start their timers together, so this arrives as a burst of 200 each second: harsher than
 //      real visitors.
@@ -20,19 +21,21 @@
 //
 // Run it from another machine on the same network, not on the Raspberry Pi itself (the load
 // generator would compete with the server for CPU), and watch `docker stats` on the Pi:
-//   pnpm loadtest -- --url http://pi.local:8080
-// Needs Node 26 and `pnpm install` in this repository. --url is an origin (no path).
+//   pnpm loadtest -- --url http://pi.local:8080/santa/
+// Needs Node 26 and `pnpm install` in this repository. --url is the app's URL, its prefix included
+// (specs/002-subpath-deployment), e.g. http://pi.local:8080/santa/.
 // Exit codes: 0 pass, 1 a budget or error check failed, 2 bad arguments or target unreachable.
 import { parseArgs } from 'node:util';
 import autocannon from 'autocannon';
 
-const USAGE = `Usage: pnpm loadtest -- [--url http://host:8080] [--visitors 200] [--duration 60]
+const USAGE = `Usage: pnpm loadtest -- [--url http://host:8080/santa/] [--visitors 200] [--duration 60]
                      [--arrival-p99 1500] [--watch-p99 250] [--stress]
-  --url          origin of the deployment (default: $LOADTEST_URL or http://localhost:8080)
+  --url          URL of the app, prefix included (default: $LOADTEST_URL or
+                 http://localhost:8080/santa/)
   --visitors     simultaneous visitors (default 200, SC-006)
   --duration     length of the watching phase in seconds (default 60)
   --arrival-p99  budget in ms for one visitor's whole first visit (default 1500)
-  --watch-p99    budget in ms for /api/time while watching (default 250)
+  --watch-p99    budget in ms for api/time while watching (default 250)
   --stress       also run a saturation test and report capacity (no pass/fail)`;
 
 function fail(message, code, { usage = false } = {}) {
@@ -47,7 +50,10 @@ try {
     // `pnpm loadtest -- --url ...` passes the `--` separator through.
     args: process.argv.slice(2).filter((arg) => arg !== '--'),
     options: {
-      url: { type: 'string', default: process.env.LOADTEST_URL ?? 'http://localhost:8080' },
+      url: {
+        type: 'string',
+        default: process.env.LOADTEST_URL ?? 'http://localhost:8080/santa/',
+      },
       visitors: { type: 'string', default: '200' },
       duration: { type: 'string', default: '60' },
       'arrival-p99': { type: 'string', default: '1500' },
@@ -74,12 +80,19 @@ function positiveInt(name) {
 }
 
 let origin;
+/** The app's path prefix with a trailing slash, e.g. /santa/. */
+let base;
 try {
   const url = new URL(values.url);
-  if (url.pathname !== '/' || url.search !== '') throw new Error('has a path');
+  if (!/^https?:$/.test(url.protocol) || url.search !== '' || url.hash !== '') {
+    throw new Error('not a plain http(s) URL');
+  }
+  // The app lives under its prefix: a bare origin would load-test redirects and 404s.
+  if (url.pathname === '/') throw new Error('no prefix');
   origin = url.origin;
+  base = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
 } catch {
-  fail(`--url must be an origin such as http://pi.local:8080, got "${values.url}"`, 2, {
+  fail(`--url must be the app's URL such as http://pi.local:8080/santa/, got "${values.url}"`, 2, {
     usage: true,
   });
 }
@@ -96,7 +109,7 @@ async function get(path) {
 
 /** Every file a first visit loads from this server, read from the running service. */
 async function discoverFirstVisit() {
-  const html = await get('/');
+  const html = await get(base);
   const local = (ref) => {
     const url = new URL(ref, `${origin}/`);
     return url.origin === origin ? url.pathname : undefined;
@@ -109,10 +122,11 @@ async function discoverFirstVisit() {
     .filter((path) => path !== undefined);
   let routePath;
   for (const path of refs.filter((p) => p.endsWith('.js'))) {
-    routePath ??= /\/data\/route\.[\w-]+\.json/.exec(await get(path))?.[0];
+    // The full path, prefix included (e.g. /santa/data/route.<hash>.json).
+    routePath ??= /(?:\/[\w-]+)*\/data\/route\.[\w-]+\.json/.exec(await get(path))?.[0];
   }
   if (!routePath) throw new Error('route data URL not found in the page scripts');
-  return [...new Set(['/', ...refs, '/config.json', routePath, '/api/time'])];
+  return [...new Set([base, ...refs, `${base}config.json`, routePath, `${base}api/time`])];
 }
 
 let firstVisit;
@@ -157,7 +171,7 @@ function summarise(name, result, budget) {
   for (const problem of problems) failures.push(`${name}: ${problem}`);
 }
 
-console.log(`Load test against ${origin} with ${String(visitors)} visitors (SC-006)`);
+console.log(`Load test against ${origin}${base} with ${String(visitors)} visitors (SC-006)`);
 console.log(`First visit: ${firstVisit.join(', ')}`);
 
 // Unloaded reference, for comparison in the report.
@@ -226,7 +240,7 @@ const watching = await autocannon({
   // The rate is fixed, so record real response times (autocannon's correction would add
   // synthetic samples with a wrong 1 ms interval at this rate).
   ignoreCoordinatedOmission: true,
-  requests: toRequests(['/api/time']),
+  requests: toRequests([`${base}api/time`]),
   timeout: 10,
 });
 summarise('Watching', watching, watchBudget);

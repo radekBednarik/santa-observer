@@ -41,7 +41,7 @@ describe('createTimeSync', () => {
     const env = setup();
     env.sync.start();
     await flush();
-    expect(env.fetchImpl).toHaveBeenCalledWith('/api/time', { cache: 'no-store' });
+    expect(env.fetchImpl).toHaveBeenCalledWith('/test-base/api/time', { cache: 'no-store' });
     expect(env.sync.clock.isTrusted).toBe(true);
     expect(env.sync.clock.now()).toBe(SERVER);
     env.sync.stop();

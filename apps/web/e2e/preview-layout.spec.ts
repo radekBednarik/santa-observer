@@ -18,7 +18,7 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport);
     await setJourneyTime('2026-12-01T12:00:00.000Z');
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
     await page.getByTestId('preview-start').click();
     // One simulated hour into the journey, then pause so Santa (and the camera) stand still.

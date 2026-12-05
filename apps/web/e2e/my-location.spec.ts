@@ -7,7 +7,7 @@ test.describe('My location', () => {
 
   test.beforeEach(async ({ page, setJourneyTime }) => {
     await setJourneyTime('2026-12-24T22:27:30.000Z');
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByTestId('info-panel')).toBeVisible();
     await page.getByTestId('my-location-open').click();
   });

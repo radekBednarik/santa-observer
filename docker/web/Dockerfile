@@ -14,22 +14,36 @@ RUN pnpm install --frozen-lockfile --filter "@santa/web..."
 COPY tsconfig.base.json ./
 COPY apps/web apps/web
 COPY packages packages
-RUN pnpm --filter @santa/web build
+# URL prefix the app is served under (specs/002-subpath-deployment). The build validates it and
+# stops on an invalid value; the runtime stage reuses the same value, so they cannot disagree.
+ARG BASE_PATH=/santa
+RUN BASE_PATH="$BASE_PATH" pnpm --filter @santa/web build
 
-# ---- runtime: Caddy serves the static build ----
-FROM caddy:2.11-alpine
-RUN addgroup -S -g 10001 app \
- && adduser -S -D -H -u 10001 -G app app \
- && mkdir -p /data /config \
- && chown -R 10001:10001 /data /config
+# ---- runtime: Nginx serves the static build (specs/002-subpath-deployment) ----
+# Alpine's own nginx package: maintained by Alpine with prompt security fixes, and without the
+# extra modules of the nginx.org image.
+FROM alpine:3.24
+ARG BASE_PATH=/santa
+RUN apk add --no-cache nginx gettext-envsubst \
+ # MapLibre's worker is an ES module (.mjs): without a JavaScript type, nosniff blocks it.
+ && sed -i -E 's/^([[:space:]]*application\/javascript[[:space:]]+js);/\1 mjs;/' /etc/nginx/mime.types \
+ && grep -Eq 'application/javascript[[:space:]]+js mjs;' /etc/nginx/mime.types \
+ && adduser -S -D -H -u 10001 -G nginx santa
+# Map settings for config.json and the CSP; values must not contain ", ', \ or $ (checked at start).
 ENV TILES_URL="https://tiles.openfreemap.org/planet" \
     GLYPHS_URL="https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf" \
     MAP_ATTRIBUTION="OpenFreeMap © OpenMapTiles Data from OpenStreetMap" \
     MAP_CONNECT_SRC="https://tiles.openfreemap.org" \
-    SITE_ADDRESS=":8080"
-COPY docker/web/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /app/apps/web/dist /srv
+    BASE_PATH="$BASE_PATH"
+COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx/default.conf.template docker/nginx/security-headers.inc.template /etc/nginx/templates/
+COPY docker/nginx/entrypoint.sh /usr/local/bin/santa-entrypoint
+# The build lives under its URL prefix, so URLs map to files one to one.
+COPY --from=build /app/apps/web/dist /srv${BASE_PATH}
 USER 10001
-EXPOSE 8080 8443
+EXPOSE 8080
+# Graceful shutdown: finish in-flight requests (SIGTERM is Nginx's fast shutdown).
+STOPSIGNAL SIGQUIT
+ENTRYPOINT ["/usr/local/bin/santa-entrypoint"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+  CMD wget -qO- "http://127.0.0.1:8080${BASE_PATH}/healthz" >/dev/null || exit 1
