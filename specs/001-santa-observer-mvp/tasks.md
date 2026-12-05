@@ -263,7 +263,7 @@ follow mode stay identical, and each switch takes under 2 s (quickstart.md scena
   - `'2d'` maps to `setProjection({ type: 'mercator' })` and `'3d'` maps to `setProjection({ type: 'globe' })`, with sky and atmosphere only in globe.
   - Latitude clamping applies only in mercator.
   - On failure, revert to mercator, mark globe unsupported and push a notice (FR-015).
-- [ ] T053 [US2] Implement `apps/web/src/panels/ViewToggle.tsx` and store actions in `apps/web/src/app/store.ts`: one-click 2D/3D switch without reload, restoring the saved view on load (FR-011, FR-016)
+- [X] T053 [US2] Implement `apps/web/src/panels/ViewToggle.tsx` and store actions in `apps/web/src/app/store.ts`: one-click 2D/3D switch without reload, restoring the saved view on load (FR-011, FR-016)
 - [X] T054 [US2] Make Follow Santa work in globe in `apps/web/src/map/follow.ts`: the globe camera centres on Santa; drag-rotate and zoom on the globe switch follow off (US2 scenario 3)
 
 **Checkpoint**: US1 and US2 both work independently.
@@ -289,8 +289,8 @@ summary with all stops visited (quickstart.md scenarios A and D).
 ### Implementation for User Story 3
 
 - [X] T057 [US3] Extend `formatCountdown` in `apps/web/src/panels/format.ts` to pass T056
-- [ ] T058 [US3] Implement `apps/web/src/panels/Countdown.tsx` and the pre-departure map state (Santa marker at home, no travelled path) in `apps/web/src/map/updateMap.ts` (FR-017); the ticker phase change to `'in-flight'` switches the UI to live tracking automatically
-- [ ] T059 [US3] Implement `apps/web/src/panels/Summary.tsx` and the returned map state (all stops visited, full path) in `apps/web/src/map/updateMap.ts` (FR-018)
+- [X] T058 [US3] Implement `apps/web/src/panels/Countdown.tsx` and the pre-departure map state (Santa marker at home, no travelled path) in `apps/web/src/map/updateMap.ts` (FR-017); the ticker phase change to `'in-flight'` switches the UI to live tracking automatically
+- [X] T059 [US3] Implement `apps/web/src/panels/Summary.tsx` and the returned map state (all stops visited, full path) in `apps/web/src/map/updateMap.ts` (FR-018)
 
 **Checkpoint**: The app is meaningful on any day of the year.
 
@@ -318,7 +318,7 @@ scenario F).
   - Denied, timeout and unsupported cases map to typed errors.
   - The result is the nearest stop index plus the visitor-to-stop distance; coordinates are not retained.
   - Only the resulting stop id is persisted; raw coordinates are never written to `localStorage` (FR-030).
-- [ ] T062 [P] [US4] Write failing e2e scenario F in `apps/web/e2e/my-location.spec.ts`:
+- [X] T062 [P] [US4] Write failing e2e scenario F in `apps/web/e2e/my-location.spec.ts`:
   - Searching "Prag" and selecting Prague shows the ETA in local time and a live distance.
   - With geolocation granted near Prague, Prague is selected.
   - With geolocation denied, a friendly message appears and search still works.
