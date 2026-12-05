@@ -326,7 +326,7 @@ scenario F).
 ### Implementation for User Story 4
 
 - [X] T063 [US4] Implement `searchStops`, `nearestStop` and `areaStatus` in `packages/santa-core/src/location/location.ts`
-- [ ] T064 [US4] Implement `apps/web/src/services/geolocation.ts` (on request only; coordinates are passed straight to `nearestStop` and discarded)
+- [X] T064 [US4] Implement `apps/web/src/services/geolocation.ts` (on request only; coordinates are passed straight to `nearestStop` and discarded)
 - [ ] T065 [US4] Implement `apps/web/src/panels/MyLocation.tsx` (also mounted inside `StatusView.tsx`) (FR-026 to FR-029): a search box with suggestions, a "Use my location" button, a denial/timeout message, a one-time "Nearest stop: <name>, <N> km from you" after "Use my location" (component state only, never persisted), and the ETA in local time with live distance or "already visited at …". Persist only `areaStopId` via `apps/web/src/services/preferences.ts` and highlight the chosen stop in `apps/web/src/map/layers.ts`.
 
 **Checkpoint**: Personal ETA works with no personal data leaving the device.
