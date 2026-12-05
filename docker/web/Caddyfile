@@ -1,0 +1,93 @@
+# Santa Observer web server (contracts/http-api.md). No admin API, no access logs (no personal
+# data is collected or stored).
+#
+# SITE_ADDRESS (default ":8080") selects the mode:
+# - ":8080": plain HTTP on port 8080.
+# - a hostname, e.g. "santa.example.com", "santa.home.arpa" or "raspberrypi.local": automatic
+#   HTTPS on port 8443 (Let's Encrypt for public names, Caddy's internal CA for local names), with
+#   HTTP on 8080 redirecting to it.
+# /data (a volume) holds Caddy's certificates and keys, including its local CA, which Caddy sets
+# up even in plain mode; no visitor data is stored.
+# The container runs as non-root without capabilities, so it listens on 8080/8443 and Compose
+# maps them to the host ports.
+{
+	admin off
+	persist_config off
+	http_port 8080
+	https_port 8443
+	# Local names use Caddy's internal CA; installing it into this container's trust store is
+	# pointless (and impossible read-only). Visitors' devices trust its root certificate instead.
+	skip_install_trust
+	# TCP only: Compose publishes no UDP port, so do not advertise HTTP/3.
+	servers {
+		protocols h1 h2
+	}
+}
+
+(security_headers) {
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' {env.MAP_CONNECT_SRC}; font-src 'self'; frame-ancestors 'none'; base-uri 'self'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self)"
+		-Server
+	}
+}
+
+(app) {
+	encode zstd gzip
+
+	import security_headers
+
+	# Trusted time reference (FR-006).
+	handle /api/time {
+		header Cache-Control "no-store"
+		header Content-Type "application/json"
+		respond `{"serverTimeMs": {time.now.unix_ms}}` 200
+	}
+
+	# Runtime configuration from environment variables (Principle V).
+	handle /config.json {
+		header Cache-Control "no-cache"
+		header Content-Type "application/json"
+		respond `{"tilesUrl": "{env.TILES_URL}", "glyphsUrl": "{env.GLYPHS_URL}", "attribution": "{env.MAP_ATTRIBUTION}"}` 200
+	}
+
+	handle /healthz {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "ok" 200
+	}
+
+	# Content-hashed files: cache forever, real 404 when missing.
+	@hashed path /assets/* /data/*
+	handle @hashed {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Single-page app with index.html fallback.
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Errors (e.g. missing hashed assets) get the security headers but are never cached.
+	handle_errors {
+		import security_headers
+		header Cache-Control "no-store"
+		header Content-Type "text/plain; charset=utf-8"
+		respond "{err.status_code} {err.status_text}"
+	}
+}
+
+# The container health check, always plain HTTP whatever the mode.
+http://127.0.0.1:8080 {
+	import app
+}
+
+{$SITE_ADDRESS::8080} {
+	import app
+}

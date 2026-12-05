@@ -18,7 +18,7 @@ arrivalUtc(route: Route, year: number, stopIndex: number): number
 
 ```ts
 getJourneyState(route: Route, year: number, nowUtc: number): JourneyState
-travelledPath(route: Route, year: number, nowUtc: number): LngLat[]   // unwrapped longitudes
+travelledPath(route: Route, year: number, nowUtc: number, options?: { stepKm?: number }): LngLat[]   // unwrapped longitudes; stepKm default 100 (DEFAULT_PATH_STEP_KM)
 remainingStopIndices(state: JourneyState, route: Route): number[]
 ```
 

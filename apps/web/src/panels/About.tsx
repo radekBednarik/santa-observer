@@ -1,0 +1,105 @@
+// About and attributions (FR-021): route data source and licence, map data credit, route version.
+import { useRef } from 'react';
+import { useAppStore } from '../app/store.ts';
+
+/** Links for the map sources the configuration actually uses (FR-021: correct attribution). */
+export function mapSourceLinks(tilesUrl: string, attribution: string) {
+  const links: { href: string; label: string }[] = [];
+  if (/openfreemap\.org/i.test(tilesUrl)) {
+    links.push({ href: 'https://openfreemap.org/', label: 'OpenFreeMap' });
+  }
+  if (/openmaptiles/i.test(attribution)) {
+    links.push({ href: 'https://openmaptiles.org/', label: 'OpenMapTiles' });
+  }
+  if (/openstreetmap|\bosm\b/i.test(attribution)) {
+    links.push({
+      href: 'https://www.openstreetmap.org/copyright',
+      label: 'OpenStreetMap contributors',
+    });
+  }
+  return links;
+}
+
+function ExternalLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+export function About() {
+  const route = useAppStore((s) => s.route);
+  const config = useAppStore((s) => s.config);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  if (!route || !config) return null;
+  const mapLinks = mapSourceLinks(config.tilesUrl, config.attribution);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="pill-button about-button"
+        data-testid="about-open"
+        onClick={() => {
+          dialog.current?.showModal();
+          // Start at the top: the Close button (the first focusable element) is at the bottom.
+          heading.current?.focus();
+        }}
+      >
+        About
+      </button>
+      <dialog
+        ref={dialog}
+        className="about-dialog"
+        data-testid="about"
+        aria-labelledby="about-title"
+      >
+        <h2 id="about-title" ref={heading} tabIndex={-1}>
+          About Santa Observer
+        </h2>
+        <p>
+          Follow Santa&apos;s Christmas Eve journey around the world, live on a 2D map or a 3D
+          globe. Santa visits every place around its local midnight.
+        </p>
+        <h3>Data and credits</h3>
+        <ul>
+          <li data-testid="about-route">
+            {route.attribution} Licence:{' '}
+            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">
+              CC BY 4.0
+            </ExternalLink>
+            . The stops were selected and transformed from the original data.
+          </li>
+          <li data-testid="about-map">
+            Map: {config.attribution.replace(/\.\s*$/, '')}.
+            {mapLinks.length > 0 && (
+              <>
+                {' '}
+                Sources:{' '}
+                {mapLinks.map((link, i) => (
+                  <span key={link.href}>
+                    {i > 0 && ', '}
+                    <ExternalLink href={link.href}>{link.label}</ExternalLink>
+                  </span>
+                ))}
+                .
+              </>
+            )}
+          </li>
+          <li>Route version {route.routeVersion}</li>
+        </ul>
+        <p className="about-privacy">
+          No sign-up and no tracking. If you share your location, it never leaves your device.
+        </p>
+        <form method="dialog">
+          <button type="submit" className="pill-button">
+            Close
+          </button>
+        </form>
+      </dialog>
+    </>
+  );
+}

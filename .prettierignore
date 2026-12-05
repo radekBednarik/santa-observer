@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+test-results/
+playwright-report/
+pnpm-lock.yaml
+packages/route-data/.cache/
+packages/route-data/data/route.json
+.specify/
+specs/
+.claude/
+packages/route-data/data/route-meta.json

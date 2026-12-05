@@ -1,0 +1,220 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { arrivalUtc, departureUtc, getJourneyState, parseRoute, returnUtc } from '@santa/core';
+import { DEFAULT_CONFIG } from '../services/config.ts';
+import { initialAppState, useAppStore } from './store.ts';
+
+const route = parseRoute(
+  JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '../../../../packages/route-data/data/route.json'),
+      'utf8',
+    ),
+  ),
+);
+const KEY = 'santa-observer:prefs:v1';
+const saved = () => JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
+
+afterEach(() => {
+  useAppStore.setState(initialAppState);
+});
+
+describe('app store', () => {
+  it('replaces a notice with the same id instead of stacking it', () => {
+    const store = useAppStore.getState();
+    store.pushNotice({ id: 'tiles', message: 'Map tiles could not be loaded.' });
+    store.pushNotice({ id: 'time', message: 'Time not verified.' });
+    store.pushNotice({ id: 'tiles', message: 'Still no map tiles.' });
+    expect(useAppStore.getState().notices).toEqual([
+      { id: 'time', message: 'Time not verified.' },
+      { id: 'tiles', message: 'Still no map tiles.' },
+    ]);
+    useAppStore.getState().dismissNotice('time');
+    expect(useAppStore.getState().notices.map((n) => n.id)).toEqual(['tiles']);
+  });
+
+  it('forces the 2D view when WebGL2 is unsupported', () => {
+    useAppStore.getState().setView('3d');
+    useAppStore.getState().setWebgl2Supported(false);
+    expect(useAppStore.getState()).toMatchObject({ view: '2d', webgl2Supported: false });
+  });
+
+  it('refuses to select 3D once WebGL2 is known to be unsupported', () => {
+    useAppStore.getState().setWebgl2Supported(false);
+    useAppStore.getState().setView('3d');
+    expect(useAppStore.getState().view).toBe('2d');
+  });
+
+  it('keeps the chosen view when WebGL2 is supported', () => {
+    useAppStore.getState().setView('3d');
+    useAppStore.getState().setWebgl2Supported(true);
+    expect(useAppStore.getState().view).toBe('3d');
+  });
+
+  it('shows one card at a time: My location and stop details close each other', () => {
+    useAppStore.getState().selectStop(4);
+    useAppStore.getState().setLocationPanelOpen(true);
+    expect(useAppStore.getState()).toMatchObject({
+      locationPanelOpen: true,
+      selectedStopIndex: null,
+    });
+    useAppStore.getState().selectStop(7);
+    expect(useAppStore.getState()).toMatchObject({
+      locationPanelOpen: false,
+      selectedStopIndex: 7,
+    });
+  });
+
+  describe('view switching (US2)', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('keeps follow mode and the selected stop when switching views', () => {
+      useAppStore.setState({ follow: false, selectedStopIndex: 12, webgl2Supported: true });
+      useAppStore.getState().setView('3d');
+      expect(useAppStore.getState()).toMatchObject({
+        view: '3d',
+        follow: false,
+        selectedStopIndex: 12,
+      });
+      useAppStore.getState().setView('2d');
+      expect(useAppStore.getState()).toMatchObject({
+        view: '2d',
+        follow: false,
+        selectedStopIndex: 12,
+      });
+    });
+
+    it('stays in 2D and explains why when 3D is requested but unsupported', () => {
+      useAppStore.getState().setWebgl2Supported(false);
+      useAppStore.getState().setView('3d');
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(useAppStore.getState().notices.map((n) => n.id)).toContain('globe-unsupported');
+    });
+
+    it('persists the view choice to localStorage (santa-observer:prefs:v1)', () => {
+      useAppStore.setState({ webgl2Supported: true });
+      useAppStore.getState().setView('3d');
+      const stored = JSON.parse(localStorage.getItem('santa-observer:prefs:v1') ?? '{}') as {
+        view?: string;
+      };
+      expect(stored.view).toBe('3d');
+    });
+  });
+
+  describe('preferences (FR-016)', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('restores the saved view, follow mode and area when the route is ready', () => {
+      const area = route.stops[42]!;
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: false, areaStopId: area.id }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState()).toMatchObject({
+        view: '3d',
+        follow: false,
+        areaStopIndex: 42,
+      });
+    });
+
+    it('falls back to 2D when a saved 3D view meets a device without WebGL2 (and keeps the saved choice)', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setWebgl2Supported(false);
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(saved().view).toBe('3d');
+    });
+
+    it('marks the globe unsupported: 2D, a notice, and the saved choice untouched', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().markGlobeUnsupported();
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(useAppStore.getState().notices.map((n) => n.id)).toContain('globe-unsupported');
+      expect(saved().view).toBe('3d');
+      useAppStore.getState().setView('3d');
+      expect(useAppStore.getState().view).toBe('2d');
+      // Later preference writes (e.g. a drag turning follow off) keep the saved 3D choice.
+      useAppStore.getState().setFollow(false);
+      useAppStore.getState().setArea(3);
+      expect(saved().view).toBe('3d');
+    });
+
+    it('keeps the saved 3D choice on a device without WebGL2 after other changes', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setWebgl2Supported(false);
+      useAppStore.getState().setFollow(false);
+      expect(useAppStore.getState().view).toBe('2d');
+      expect(saved().view).toBe('3d');
+    });
+
+    it('persists follow mode and the area as a stop id', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setFollow(false);
+      useAppStore.getState().setArea(7);
+      expect(saved()).toEqual({ view: '2d', follow: false, areaStopId: route.stops[7]!.id });
+      useAppStore.getState().setArea(null);
+      expect(saved()).toEqual({ view: '2d', follow: false });
+    });
+  });
+
+  describe('preview mode (US5)', () => {
+    const at = (t: number) => getJourneyState(route, 2026, t);
+    const dep = () => departureUtc(route, 2026);
+
+    it('does not start before the first trusted time is known (no device-clock fallback)', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().startPreview()).toBe(false);
+      expect(useAppStore.getState().mode).toBe('live');
+    });
+
+    it.each([
+      ['in-flight', () => dep() + 3_600_000],
+      ['at-stop', () => arrivalUtc(route, 2026, 10)],
+    ])('refuses to start a preview while the live journey is %s (FR-025)', (_phase, time) => {
+      useAppStore.setState({ route, snapshot: at(time()), snapshotNowUtc: time() });
+      expect(useAppStore.getState().startPreview()).toBe(false);
+      expect(useAppStore.getState().mode).toBe('live');
+    });
+
+    it.each([
+      ['before departure', () => dep() - 86_400_000],
+      ['after return', () => returnUtc(route, 2026) + 1000],
+    ])('starts a preview %s, keeping view and follow', (_label, time) => {
+      useAppStore.setState({
+        route,
+        snapshot: at(time()),
+        snapshotNowUtc: time(),
+        view: '3d',
+        follow: false,
+      });
+      expect(useAppStore.getState().startPreview()).toBe(true);
+      expect(useAppStore.getState()).toMatchObject({ mode: 'preview', view: '3d', follow: false });
+    });
+
+    it('returns to live mode when the preview is exited or ends', () => {
+      useAppStore.setState({
+        route,
+        snapshot: at(dep() - 1000),
+        snapshotNowUtc: dep() - 1000,
+        view: '3d',
+        follow: true,
+      });
+      useAppStore.getState().startPreview();
+      useAppStore.getState().exitPreview();
+      expect(useAppStore.getState()).toMatchObject({ mode: 'live', view: '3d', follow: true });
+    });
+
+    it('ends the preview with a notice when live departure arrives', () => {
+      useAppStore.setState({ route, snapshot: at(dep() - 1000), snapshotNowUtc: dep() - 1000 });
+      useAppStore.getState().startPreview();
+      useAppStore.getState().endPreviewForLiveDeparture();
+      expect(useAppStore.getState().mode).toBe('live');
+      expect(useAppStore.getState().notices.map((n) => n.id)).toContain('preview-ended');
+    });
+  });
+});

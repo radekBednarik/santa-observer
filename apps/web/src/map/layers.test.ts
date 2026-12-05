@@ -1,0 +1,272 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
+import {
+  addJourneyLayers,
+  bindStopClicks,
+  SANTA_MARKER_MAX_LAT,
+  santaFeature,
+  stopsCollection,
+  travelledFeature,
+  type JourneyLayerMap,
+} from './layers.ts';
+
+const route = parseRoute(
+  JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '../../../../packages/route-data/data/route.json'),
+      'utf8',
+    ),
+  ),
+);
+
+const atPole = {
+  ...getJourneyState(route, 2026, 0),
+  position: { lat: 90, lon: 0 },
+  headingDeg: 180,
+};
+
+describe('santaFeature', () => {
+  it('places Santa with his heading', () => {
+    const state: JourneyState = {
+      ...atPole,
+      position: { lat: 50.08, lon: 14.44 },
+      headingDeg: 271,
+    };
+    expect(santaFeature(state, 'globe')).toEqual({
+      type: 'Feature',
+      properties: { heading: 271 },
+      geometry: { type: 'Point', coordinates: [14.44, 50.08] },
+    });
+  });
+
+  it('keeps the 2D marker just inside the map near the pole, and unclamped on the globe', () => {
+    expect(santaFeature(atPole, 'mercator').geometry.coordinates).toEqual([
+      0,
+      SANTA_MARKER_MAX_LAT,
+    ]);
+    expect(santaFeature(atPole, 'globe').geometry.coordinates).toEqual([0, 90]);
+  });
+});
+
+describe('travelledFeature', () => {
+  it('starts the 2D path under the sleigh near the pole (same display limit as the marker)', () => {
+    const tip = travelledFeature(
+      [
+        [10, 90],
+        [10, 84],
+      ],
+      'mercator',
+    ).geometry.coordinates.at(-1);
+    const marker = santaFeature({ ...atPole, position: { lat: 84, lon: 10 } }, 'mercator');
+    expect(tip).toEqual(marker.geometry.coordinates);
+  });
+
+  it('keeps true latitudes on the globe', () => {
+    const line = travelledFeature(
+      [
+        [10, 90],
+        [10, 84],
+      ],
+      'globe',
+    );
+    expect(line.geometry.coordinates).toEqual([
+      [10, 90],
+      [10, 84],
+    ]);
+  });
+
+  it('keeps unwrapped longitudes and clamps polar latitudes in mercator', () => {
+    const line = travelledFeature(
+      [
+        [-150, 90],
+        [-150, 80],
+        [188, -14],
+      ],
+      'mercator',
+    );
+    expect(line.geometry.coordinates).toEqual([
+      [-150, SANTA_MARKER_MAX_LAT],
+      [-150, 80],
+      [188, -14],
+    ]);
+  });
+});
+
+describe('stopsCollection', () => {
+  it('has one point per stop with its index as feature id', () => {
+    const collection = stopsCollection(route);
+    expect(collection.features).toHaveLength(route.stops.length);
+    const third = collection.features[2]!;
+    expect(third.id).toBe(2);
+    expect(third.properties).toEqual({ index: 2, name: route.stops[2]!.name });
+    expect(third.geometry.coordinates).toEqual([route.stops[2]!.lon, route.stops[2]!.lat]);
+  });
+});
+
+function fakeMap() {
+  const sources = new Set<string>();
+  const layers = new Set<string>();
+  const images = new Set<string>();
+  const specs = new Map<string, { id: string; paint?: Record<string, unknown> }>();
+  const map = {
+    getSource: (id: string) => (sources.has(id) ? {} : undefined),
+    addSource: (id: string) => {
+      if (sources.has(id)) throw new Error(`Source "${id}" already exists`);
+      sources.add(id);
+    },
+    getLayer: (id: string) => (layers.has(id) ? {} : undefined),
+    addLayer: (layer: { id: string }) => {
+      if (layers.has(layer.id)) throw new Error(`Layer "${layer.id}" already exists`);
+      layers.add(layer.id);
+      specs.set(layer.id, layer);
+    },
+    hasImage: (id: string) => images.has(id),
+    addImage: (id: string) => {
+      images.add(id);
+    },
+  } as unknown as JourneyLayerMap;
+  return { map, sources, layers, images, specs };
+}
+
+const icon = () => Promise.resolve({} as HTMLImageElement);
+
+describe('addJourneyLayers', () => {
+  it('can run twice (StrictMode, style reload) without throwing', async () => {
+    const env = fakeMap();
+    await Promise.all([
+      addJourneyLayers(env.map, route, icon),
+      addJourneyLayers(env.map, route, icon),
+    ]);
+    await addJourneyLayers(env.map, route, icon);
+    expect([...env.sources].sort()).toEqual(['area', 'santa', 'stops', 'travelled']);
+    expect([...env.layers]).toEqual(['travelled', 'stops', 'area', 'santa']);
+    expect([...env.images]).toEqual(['sleigh']);
+  });
+
+  it('adds sources and layers before the icon loads, and survives an icon failure', async () => {
+    const env = fakeMap();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let reject: (e: Error) => void = () => undefined;
+    const pending = addJourneyLayers(
+      env.map,
+      route,
+      () =>
+        new Promise<HTMLImageElement>((_, r) => {
+          reject = r;
+        }),
+    );
+    expect(env.layers.size).toBe(4);
+    reject(new Error('decode failed'));
+    await expect(pending).resolves.toBeUndefined();
+    expect(env.images.size).toBe(0);
+    error.mockRestore();
+  });
+});
+
+describe('next stop and My location rings', () => {
+  // ['interpolate', ['linear'], ['zoom'], 1, a, 6, b] or a ['case', ...] at each stop.
+  const at = (expr: unknown, zoom: 1 | 6): unknown => {
+    const parts = expr as unknown[];
+    return parts[parts.indexOf(zoom) + 1];
+  };
+  const nextValue = (caseExpr: unknown) => (caseExpr as unknown[])[2];
+
+  it('keeps the area ring outside the next-stop marker at every zoom, in another colour', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const stops = env.specs.get('stops')?.paint ?? {};
+    const area = env.specs.get('area')?.paint ?? {};
+    const nextStroke = nextValue(stops['circle-stroke-width']) as number;
+    for (const zoom of [1, 6] as const) {
+      const nextOuter = (nextValue(at(stops['circle-radius'], zoom)) as number) + nextStroke;
+      expect(at(area['circle-radius'], zoom) as number).toBeGreaterThan(nextOuter);
+    }
+    expect(nextValue(stops['circle-stroke-color'])).not.toBe(area['circle-stroke-color']);
+  });
+});
+
+describe('bindStopClicks', () => {
+  type Handler = (e: { point: { x: number; y: number } }) => void;
+  // Two stops rendered at known pixels: #7 at (100,100) and #8 at (108,100).
+  const rendered = [
+    { index: 7, at: { x: 100, y: 100 } },
+    { index: 8, at: { x: 108, y: 100 } },
+  ];
+  function clickMap() {
+    const handlers = new Map<string, Handler>();
+    const canvas = { style: { cursor: '' } };
+    return {
+      canvas,
+      handlers,
+      map: {
+        on: (type: string, h: Handler) => handlers.set(type, h),
+        off: (type: string) => handlers.delete(type),
+        queryRenderedFeatures: (box: [[number, number], [number, number]]) =>
+          rendered
+            .filter(
+              ({ at }) =>
+                at.x >= box[0][0] && at.x <= box[1][0] && at.y >= box[0][1] && at.y <= box[1][1],
+            )
+            .map(({ index, at }) => ({
+              properties: { index },
+              geometry: { type: 'Point', coordinates: [at.x, at.y] },
+            })),
+        project: ([x, y]: [number, number]) => ({ x, y }),
+        getCenter: () => ({ lng: 100 }),
+        getCanvas: () => canvas,
+      },
+    };
+  }
+
+  it('selects the nearest stop within the touch hit radius', () => {
+    const env = clickMap();
+    const onSelect = vi.fn();
+    bindStopClicks(env.map, onSelect);
+    env.handlers.get('click')?.({ point: { x: 106, y: 109 } }); // 2.8 px from #8, 10.8 from #7
+    expect(onSelect).toHaveBeenLastCalledWith(8);
+    env.handlers.get('click')?.({ point: { x: 92, y: 100 } }); // 8 px left of #7
+    expect(onSelect).toHaveBeenLastCalledWith(7);
+  });
+
+  it('deselects when clicking away from any stop', () => {
+    const env = clickMap();
+    const onSelect = vi.fn();
+    bindStopClicks(env.map, onSelect);
+    env.handlers.get('click')?.({ point: { x: 300, y: 300 } });
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
+  it('shows a pointer near a stop and unbinds cleanly', () => {
+    const env = clickMap();
+    const unbind = bindStopClicks(env.map, vi.fn());
+    env.handlers.get('mousemove')?.({ point: { x: 101, y: 103 } });
+    expect(env.canvas.style.cursor).toBe('pointer');
+    env.handlers.get('mousemove')?.({ point: { x: 400, y: 400 } });
+    expect(env.canvas.style.cursor).toBe('');
+    unbind();
+    expect(env.handlers.size).toBe(0);
+  });
+
+  it('selects stops drawn in a neighbouring world copy (across the antimeridian)', () => {
+    // Map centred at 175°E, 10 px per degree, no wrapping in project() (like MapLibre).
+    const handlers = new Map<string, Handler>();
+    const toPx = (lon: number) => 400 + (lon - 175) * 10;
+    const stopLon = -176.6; // drawn at 183.4°E in the copy east of the centre: x = 484
+    const map = {
+      on: (type: string, h: Handler) => handlers.set(type, h),
+      off: (type: string) => handlers.delete(type),
+      queryRenderedFeatures: () => [
+        { properties: { index: 3 }, geometry: { type: 'Point', coordinates: [stopLon, 0] } },
+      ],
+      project: ([lon]: [number, number]) => ({ x: toPx(lon), y: 300 }),
+      getCenter: () => ({ lng: 175 }),
+      getCanvas: () => ({ style: { cursor: '' } }),
+    };
+    const onSelect = vi.fn();
+    bindStopClicks(map, onSelect);
+    handlers.get('click')?.({ point: { x: 484, y: 300 } });
+    expect(onSelect).toHaveBeenLastCalledWith(3);
+  });
+});

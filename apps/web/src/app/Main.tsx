@@ -1,0 +1,118 @@
+import { useEffect, useMemo } from 'react';
+import { MapView } from '../map/MapView.tsx';
+import { detectWebGL2 } from '../map/webgl.ts';
+import { FollowButton } from '../panels/FollowButton.tsx';
+import { Countdown } from '../panels/Countdown.tsx';
+import { InfoPanel } from '../panels/InfoPanel.tsx';
+import { MyLocation } from '../panels/MyLocation.tsx';
+import { PreviewControls } from '../panels/PreviewControls.tsx';
+import { Summary } from '../panels/Summary.tsx';
+import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
+import { StopDetails } from '../panels/StopDetails.tsx';
+import { ViewToggle } from '../panels/ViewToggle.tsx';
+import { StatusView } from '../panels/StatusView.tsx';
+import { createTimeSync } from '../services/timeSync.ts';
+import { previewAction } from './previewGuard.ts';
+import { createTicker } from './ticker.ts';
+import { TickerContext } from './tickerContext.ts';
+import { useAppStore } from './store.ts';
+
+// Ready state: trusted clock, frame ticker, and either the map or the text status view.
+export function Main() {
+  const route = useAppStore((s) => s.route);
+  const config = useAppStore((s) => s.config);
+  const webgl2Supported = useAppStore((s) => s.webgl2Supported);
+
+  // Creating these has no side effects; the effect below starts and stops them.
+  const runtime = useMemo(() => {
+    if (!route) return null;
+    const timeSync = createTimeSync();
+    const ticker = createTicker({
+      route,
+      clock: timeSync.clock,
+      isTrusted: () => timeSync.clock.isTrusted,
+      onTick: () => {
+        timeSync.tick();
+        const store = useAppStore.getState();
+        if (store.mode !== 'preview' || !store.route) return;
+        const action = previewAction({
+          mode: store.mode,
+          previewStatus: store.previewClock?.status ?? null,
+          route: store.route,
+          liveNowUtc: timeSync.clock.now(),
+        });
+        if (action === 'live-departure') store.endPreviewForLiveDeparture();
+        else if (action === 'exit') store.exitPreview();
+      },
+      onSnapshot: (state, nowUtc) => {
+        useAppStore.getState().setSnapshot(state, nowUtc);
+      },
+    });
+    return { timeSync, ticker };
+  }, [route]);
+
+  useEffect(() => {
+    useAppStore.getState().setWebgl2Supported(detectWebGL2());
+  }, []);
+
+  useEffect(() => {
+    if (!runtime) return;
+    const { timeSync, ticker } = runtime;
+    let disposed = false;
+    // Show Santa only once server time is known (FR-006); a total failure falls back to the
+    // device clock after the sync attempt completes.
+    // Show the "time not verified" notice once per untrusted period, so a dismissed notice does
+    // not come back on every resync (focus, visibility, interval).
+    let timeNoticeShown = false;
+    const unsubscribe = timeSync.onSync(() => {
+      const store = useAppStore.getState();
+      if (timeSync.clock.isTrusted) {
+        store.dismissNotice(TIME_NOTICE.id);
+        timeNoticeShown = false;
+      } else if (!timeNoticeShown) {
+        store.pushNotice(TIME_NOTICE);
+        timeNoticeShown = true;
+      }
+      ticker.refresh();
+    });
+    timeSync.start();
+    void timeSync.firstSync.then(() => {
+      if (!disposed) ticker.start();
+    });
+    return () => {
+      disposed = true;
+      unsubscribe();
+      ticker.stop();
+      timeSync.stop();
+    };
+  }, [runtime]);
+
+  // Live vs preview: everything downstream reads the active clock (FR-024).
+  const previewClock = useAppStore((st) => st.previewClock);
+  useEffect(() => {
+    if (!runtime) return;
+    runtime.ticker.setClock(previewClock ?? runtime.timeSync.clock);
+  }, [runtime, previewClock]);
+
+  return (
+    <TickerContext value={runtime?.ticker ?? null}>
+      <main className="app" data-testid="app-ready">
+        <Notices />
+        <PreviewControls />
+        {webgl2Supported === false && <StatusView />}
+        {webgl2Supported === true && config && route && (
+          <>
+            <MapView config={config} route={route} />
+            <Countdown />
+            <InfoPanel />
+            <Summary />
+            <StopDetails />
+            <ViewToggle />
+            <MyLocation />
+            <FollowButton />
+          </>
+        )}
+      </main>
+    </TickerContext>
+  );
+}

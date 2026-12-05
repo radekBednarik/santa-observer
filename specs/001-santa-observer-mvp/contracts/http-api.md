@@ -37,8 +37,10 @@ Runtime configuration rendered from environment variables (Constitution Principl
 | `GLYPHS_URL` | OpenFreeMap fonts | Font glyph endpoint |
 | `MAP_ATTRIBUTION` | OpenFreeMap / OSM credit | Shown in the map attribution control (FR-021) |
 | `MAP_CONNECT_SRC` | `https://tiles.openfreemap.org` | Space-separated tile and glyph origins allowed by the CSP `connect-src` |
+| `SITE_ADDRESS` | `:8080` | `:8080` serves plain HTTP. A hostname serves HTTPS on container port 8443, and HTTP on 8080 answers with a `308` redirect to `https://<host><path>` (path and query kept) |
 
-Missing or invalid config: the client uses the built-in defaults above.
+Missing or invalid config (including empty strings): the client uses the built-in defaults above,
+field by field. Env values are substituted verbatim, so they must not contain `"` or `\`.
 
 ## `GET /data/route.json`
 
@@ -59,4 +61,5 @@ with long-lived cache headers. Security headers on every response:
 connect-src 'self' <MAP_CONNECT_SRC>; font-src 'self'; frame-ancestors 'none';
 base-uri 'self'` (MapLibre needs `blob:` workers and `data:`/`blob:` images),
 `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
-`Permissions-Policy: geolocation=(self)`.
+`Permissions-Policy: geolocation=(self)`. The one exception is Caddy's automatic HTTP-to-HTTPS
+redirect in HTTPS mode, an empty `308` response without these headers.

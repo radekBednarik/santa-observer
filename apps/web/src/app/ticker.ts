@@ -1,0 +1,183 @@
+// Frame loop (research.md R9): Santa's state is recomputed every animation frame from the active
+// clock; React only receives a snapshot once per clock second (at most twice per real second
+// when a preview runs fast).
+import {
+  getJourneyState,
+  seasonYear,
+  type Clock,
+  type JourneyState,
+  type Route,
+} from '@santa/core';
+
+export type FrameListener = (state: JourneyState, nowUtc: number) => void;
+
+/** Read-only state exposed for e2e assertions (quickstart.md). */
+export type SantaDebugState = Readonly<
+  Omit<JourneyState, 'position'> & {
+    position: Readonly<JourneyState['position']>;
+    nowUtc: number;
+    year: number;
+    /** Whether the active clock is synced with the server (false = device time). */
+    trusted: boolean;
+  }
+>;
+
+declare global {
+  interface Window {
+    __SANTA_STATE__?: SantaDebugState;
+    /** Santa's marker as last drawn on the map, [lon, lat] (for tests and debugging). */
+    __SANTA_RENDERED__?: readonly [number, number];
+  }
+}
+
+export interface TickerOptions {
+  route: Route;
+  clock: Clock;
+  /**
+   * Receives a snapshot (and its instant) whenever the clock enters a new `snapshotIntervalMs`
+   * period (each second, so a countdown never skips one), but no more often than twice per
+   * interval of real time (fast preview clocks). Forced refreshes (time sync, clock swap,
+   * visibility) publish at once and are not limited.
+   */
+  onSnapshot: (state: JourneyState, nowUtc: number) => void;
+  /** Called on every frame before listeners (e.g. TimeSync.tick for the wake detector). */
+  onTick?: () => void;
+  /** Reports whether the active clock is trusted (exposed in the debug state). */
+  isTrusted?: () => boolean;
+  snapshotIntervalMs?: number;
+  requestFrame?: (callback: () => void) => number;
+  cancelFrame?: (handle: number) => void;
+  monotonicNow?: () => number;
+  documentTarget?: EventTarget & { visibilityState?: string };
+  debugTarget?: { __SANTA_STATE__?: SantaDebugState };
+}
+
+export interface Ticker {
+  start(): void;
+  stop(): void;
+  /** Swap the time source (live vs preview); takes effect immediately. */
+  setClock(clock: Clock): void;
+  subscribe(listener: FrameListener): () => void;
+  /**
+   * Compute and publish right now. A no-op until start(): nothing may be shown before the
+   * owner starts the ticker (e.g. before the first time sync, FR-006).
+   */
+  refresh(): void;
+}
+
+export function createTicker(options: TickerOptions): Ticker {
+  const requestFrame = options.requestFrame ?? ((cb) => requestAnimationFrame(cb));
+  const cancelFrame =
+    options.cancelFrame ??
+    ((h) => {
+      cancelAnimationFrame(h);
+    });
+  const monotonicNow = options.monotonicNow ?? (() => performance.now());
+  const documentTarget = options.documentTarget ?? document;
+  const debugTarget = options.debugTarget ?? window;
+  const snapshotIntervalMs = options.snapshotIntervalMs ?? 1000;
+
+  const listeners = new Set<FrameListener>();
+  let clock = options.clock;
+  let handle: number | undefined;
+  let running = false;
+  let lastSnapshotAt = Number.NEGATIVE_INFINITY;
+  let lastSnapshotPeriod = Number.NaN;
+  // Each distinct failure is logged once while it keeps happening; a clean frame resets this so
+  // a failure that returns later is reported again.
+  const reported = new Set<string>();
+  let failures = 0;
+
+  function report(error: unknown): void {
+    failures++;
+    const message = error instanceof Error ? error.message : String(error);
+    if (reported.has(message)) return;
+    reported.add(message);
+    console.error('Frame update failed:', error);
+  }
+
+  function compute(forceSnapshot: boolean): void {
+    options.onTick?.();
+    const nowUtc = clock.now();
+    const year = seasonYear(nowUtc);
+    const state = getJourneyState(options.route, year, nowUtc);
+    // One failing listener (e.g. a map update) must not starve the others or the loop.
+    for (const listener of listeners) {
+      try {
+        listener(state, nowUtc);
+      } catch (error) {
+        report(error);
+      }
+    }
+    debugTarget.__SANTA_STATE__ = Object.freeze({
+      ...state,
+      position: Object.freeze({ ...state.position }),
+      nowUtc,
+      year,
+      trusted: options.isTrusted?.() ?? true,
+    });
+    const mono = monotonicNow();
+    const period = Math.floor(nowUtc / snapshotIntervalMs);
+    if (
+      forceSnapshot ||
+      (period !== lastSnapshotPeriod && mono - lastSnapshotAt >= snapshotIntervalMs / 2)
+    ) {
+      // Forced snapshots (sync, clock swap, visibility) do not count towards the rate limit, so
+      // the next second still appears on time.
+      if (!forceSnapshot) lastSnapshotAt = mono;
+      lastSnapshotPeriod = period;
+      options.onSnapshot(state, nowUtc);
+    }
+  }
+
+  function safeCompute(forceSnapshot: boolean): void {
+    const before = failures;
+    try {
+      compute(forceSnapshot);
+    } catch (error) {
+      report(error);
+    }
+    if (failures === before) reported.clear();
+  }
+
+  function loop(): void {
+    if (!running) return;
+    // Schedule first: an exception in this frame must not stop the animation for good.
+    handle = requestFrame(loop);
+    safeCompute(false);
+  }
+
+  const onVisibility = () => {
+    // Frames pause while hidden; on return jump straight to the current position.
+    if (running && documentTarget.visibilityState !== 'hidden') safeCompute(true);
+  };
+
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      documentTarget.addEventListener('visibilitychange', onVisibility);
+      handle = requestFrame(loop);
+      safeCompute(true);
+    },
+    stop() {
+      running = false;
+      if (handle !== undefined) cancelFrame(handle);
+      handle = undefined;
+      documentTarget.removeEventListener('visibilitychange', onVisibility);
+    },
+    setClock(next) {
+      clock = next;
+      if (running) safeCompute(true);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    refresh() {
+      if (running) safeCompute(true);
+    },
+  };
+}

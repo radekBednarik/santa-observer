@@ -1,0 +1,43 @@
+// Public API of @santa/core. See specs/001-santa-observer-mvp/contracts/santa-core-api.md.
+export type { GeoPoint, Route, Stop } from './route/schema.ts';
+export { MIN_FIRST_FLIGHT_SECONDS } from './route/schema.ts';
+export { parseRoute, RouteValidationError } from './route/parse.ts';
+export {
+  arrivalUtc,
+  departFromStopUtc,
+  departureUtc,
+  returnUtc,
+  seasonYear,
+} from './route/times.ts';
+export {
+  densifyLeg,
+  greatCircleDistanceKm,
+  initialBearingDeg,
+  interpolateGreatCircle,
+  unwrapLongitudes,
+  type LngLat,
+} from './geo/geo.ts';
+export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
+export { DEFAULT_PATH_STEP_KM, remainingStopIndices, travelledPath } from './journey/path.ts';
+export type { Clock } from './clock/types.ts';
+export { createFixedClock } from './clock/fixed.ts';
+export {
+  createTrustedClock,
+  type TrustedClock,
+  type TrustedClockOptions,
+} from './clock/trusted.ts';
+export {
+  DEFAULT_PREFERENCES,
+  parsePreferences,
+  serializePreferences,
+  type View,
+  type ViewPreferences,
+} from './prefs/prefs.ts';
+export { areaStatus, nearestStop, searchStops, type AreaStatus } from './location/location.ts';
+export {
+  createPreviewClock,
+  PREVIEW_SPEEDS,
+  type PreviewClock,
+  type PreviewSpeed,
+  type PreviewStatus,
+} from './clock/preview.ts';

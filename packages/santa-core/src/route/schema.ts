@@ -1,0 +1,42 @@
+import * as v from 'valibot';
+
+/** Minimum seconds between departure from home and the first arrival (data-model.md). */
+export const MIN_FIRST_FLIGHT_SECONDS = 600;
+
+const int = (min: number, max: number) =>
+  v.pipe(v.number(), v.integer(), v.minValue(min), v.maxValue(max));
+const nonEmpty = v.pipe(v.string(), v.nonEmpty());
+const latitude = v.pipe(v.number(), v.minValue(-90), v.maxValue(90));
+const longitude = v.pipe(v.number(), v.minValue(-180), v.maxValue(180));
+
+export const GeoPointSchema = v.strictObject({ lat: latitude, lon: longitude });
+
+/** Mirrors `$defs.stop` in contracts/route.schema.json. */
+export const StopSchema = v.strictObject({
+  id: v.pipe(v.string(), v.regex(/^[a-z]{2}-[a-z0-9-]+$/, 'must match ^[a-z]{2}-[a-z0-9-]+$')),
+  name: nonEmpty,
+  country: nonEmpty,
+  countryCode: v.pipe(v.string(), v.regex(/^[A-Z]{2}$/, 'must be ISO 3166-1 alpha-2')),
+  lat: latitude,
+  lon: longitude,
+  timeZone: nonEmpty,
+  utcOffsetMinutes: int(-720, 840),
+  arrivalOffsetSeconds: int(0, 3540),
+  gifts: v.pipe(v.number(), v.integer(), v.minValue(0)),
+});
+
+/** Mirrors contracts/route.schema.json (cross-field rules live in parse.ts). */
+export const RouteSchema = v.strictObject({
+  schemaVersion: v.literal(1),
+  routeVersion: v.pipe(v.string(), v.regex(/^\d{4}\.\d+$/, 'must match YYYY.N')),
+  home: GeoPointSchema,
+  departureLocalMidnightOffsetMinutes: int(-720, 840),
+  dwellSeconds: int(1, 120),
+  returnFlightSeconds: int(600, 7200),
+  stops: v.pipe(v.array(StopSchema), v.minLength(200), v.maxLength(400)),
+  attribution: nonEmpty,
+});
+
+export type GeoPoint = v.InferOutput<typeof GeoPointSchema>;
+export type Stop = v.InferOutput<typeof StopSchema>;
+export type Route = v.InferOutput<typeof RouteSchema>;

@@ -1,0 +1,56 @@
+// Live journey summary (FR-013), rendered from the store's once-per-second snapshot.
+import { useRef } from 'react';
+import { useSheetHeight } from './useSheetHeight.ts';
+import { useAppStore } from '../app/store.ts';
+import { formatCountdown, formatGifts } from './format.ts';
+
+export function InfoPanel() {
+  const ref = useRef<HTMLElement>(null);
+  const snapshot = useAppStore((s) => s.snapshot);
+  const nowUtc = useAppStore((s) => s.snapshotNowUtc);
+  const route = useAppStore((s) => s.route);
+  const live = snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop';
+  useSheetHeight(ref, live && route !== null && nowUtc !== null);
+  // Live journey only; Countdown and Summary cover before departure and after return.
+  if (!snapshot || !route || nowUtc === null) return null;
+  if (snapshot.phase === 'pre-departure' || snapshot.phase === 'returned') return null;
+
+  const next = snapshot.nextStopIndex === null ? null : route.stops[snapshot.nextStopIndex];
+  const last = snapshot.lastStopIndex < 0 ? null : route.stops[snapshot.lastStopIndex];
+  const headline =
+    snapshot.phase === 'at-stop'
+      ? `Delivering gifts in ${last?.name ?? 'a town'}`
+      : next
+        ? `In flight to ${next.name}`
+        : 'Flying home to the North Pole';
+
+  return (
+    <section ref={ref} className="info-panel" data-testid="info-panel" aria-label="Journey summary">
+      <h2 className="info-headline">{headline}</h2>
+      <dl className="info-facts">
+        <div>
+          <dt>Next stop</dt>
+          <dd data-testid="info-next-stop">
+            {next ? `${next.name}, ${next.country}` : 'North Pole'}
+          </dd>
+        </div>
+        <div>
+          <dt>Arrives in</dt>
+          <dd data-testid="info-countdown">
+            {formatCountdown((snapshot.nextArrivalUtc ?? nowUtc) - nowUtc)}
+          </dd>
+        </div>
+        <div>
+          <dt>Stops visited</dt>
+          <dd data-testid="info-stops">
+            {snapshot.stopsVisited} / {route.stops.length}
+          </dd>
+        </div>
+        <div>
+          <dt>Gifts delivered</dt>
+          <dd data-testid="info-gifts">{formatGifts(snapshot.giftsDelivered)}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}

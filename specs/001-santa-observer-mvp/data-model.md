@@ -96,7 +96,10 @@ home.
 - Longitudes are **unwrapped** (continuous, may go beyond ±180) so lines cross the
   antimeridian the short way instead of across the whole map.
 - Each leg is densified along the great circle (one point per ~100 km) for drawing.
-- In the 2D view, latitudes beyond ±85.05° are clamped for display only (Web Mercator limit).
+- In the 2D view, latitudes beyond ±82° are clamped for display only, for Santa's marker and the
+  travelled path alike: Web Mercator ends at ±85.05°, and a symbol at that edge is cut off, so the
+  sleigh is shown just inside the map and the path starts under it. The globe shows true
+  latitudes.
 
 ## Clock (injectable time source)
 
@@ -106,7 +109,7 @@ interface Clock { now(): number }   // UTC epoch ms
 
 | Implementation | Behaviour |
 |----------------|-----------|
-| `TrustedClock` | Device clock plus offset measured against `GET /api/time` (best of 3 samples by lowest round-trip; resync every 10 min). Falls back to the device clock and sets `isTrusted = false` if the server cannot be reached. |
+| `TrustedClock` | Anchored on the monotonic clock: `now = anchorUtc + (monotonicNow - anchorMono)`, where the anchor is `server + rtt/2` from the best of 3 samples by lowest round-trip against `GET /api/time` (each sample times out after 5 s; answers outside 2020 to 2100 are ignored). Device clock errors and jumps therefore never move Santa. Before the first successful sync it uses the device clock with `isTrusted = false`. A later failed sync keeps the last anchor and stays trusted. The web layer resyncs every 10 min and on `visibilitychange`, `pageshow`, `focus` and `online`, because monotonic time may stall during device sleep. |
 | `FixedClock` | Always returns a given instant (tests). |
 | `PreviewClock` | `journeyTime = anchorJourneyTime + (realNow - anchorRealTime) * speed` while playing; frozen while paused. |
 

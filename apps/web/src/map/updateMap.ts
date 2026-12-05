@@ -1,0 +1,87 @@
+// Drives the journey layers from the frame ticker (research.md R9): Santa every frame, the
+// travelled path on leg changes and at most 4x per second, visited flags only when they change.
+import { seasonYear, travelledPath, type JourneyState, type Route } from '@santa/core';
+import { santaFeature, travelledFeature, type Projection } from './layers.ts';
+
+/** The map operations the updater needs; MapView backs this with MapLibre sources. */
+export interface MapSink {
+  setSanta(feature: ReturnType<typeof santaFeature>): void;
+  setTravelled(feature: ReturnType<typeof travelledFeature>): void;
+  setVisited(stopIndex: number, visited: boolean): void;
+  /** Mark (or unmark) the stop Santa is heading to next (FR-007). */
+  setNext(stopIndex: number, next: boolean): void;
+}
+
+export interface MapUpdater {
+  /** Frame listener for the ticker. */
+  update(state: JourneyState, nowUtc: number): void;
+  /** Force the next frame to redraw everything (e.g. after a projection change). */
+  invalidate(): void;
+}
+
+export interface MapUpdaterOptions {
+  route: Route;
+  sink: MapSink;
+  projection: () => Projection;
+  pathIntervalMs?: number;
+  /** Spacing of path points (larger is cheaper to draw); read on every path redraw. */
+  pathStepKm?: () => number;
+  monotonicNow?: () => number;
+}
+
+export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
+  const { route, sink } = options;
+  const pathIntervalMs = options.pathIntervalMs ?? 250;
+  const monotonicNow = options.monotonicNow ?? (() => performance.now());
+
+  let visitedCount = 0;
+  let lastLeg: number | undefined;
+  let lastPhase: JourneyState['phase'] | undefined;
+  let lastPathAt = Number.NEGATIVE_INFINITY;
+  let markedNext: number | null = null;
+  let dirty = true;
+
+  return {
+    update(state, nowUtc) {
+      const projection = options.projection();
+      sink.setSanta(santaFeature(state, projection));
+
+      const mono = monotonicNow();
+      const legChanged = state.lastStopIndex !== lastLeg || state.phase !== lastPhase;
+      if (dirty || legChanged || mono - lastPathAt >= pathIntervalMs) {
+        const stepKm = options.pathStepKm?.();
+        const path = travelledPath(
+          route,
+          seasonYear(nowUtc),
+          nowUtc,
+          stepKm === undefined ? {} : { stepKm },
+        );
+        sink.setTravelled(travelledFeature(path, projection));
+        lastPathAt = mono;
+        lastLeg = state.lastStopIndex;
+        lastPhase = state.phase;
+      }
+
+      if (dirty) {
+        for (let i = 0; i < route.stops.length; i++) sink.setVisited(i, i < state.stopsVisited);
+      } else if (state.stopsVisited > visitedCount) {
+        for (let i = visitedCount; i < state.stopsVisited; i++) sink.setVisited(i, true);
+      } else if (state.stopsVisited < visitedCount) {
+        // Time moved backwards (e.g. preview restart).
+        for (let i = state.stopsVisited; i < visitedCount; i++) sink.setVisited(i, false);
+      }
+      visitedCount = state.stopsVisited;
+
+      const next = state.nextStopIndex;
+      if (dirty || next !== markedNext) {
+        if (markedNext !== null && markedNext !== next) sink.setNext(markedNext, false);
+        if (next !== null) sink.setNext(next, true);
+        markedNext = next;
+      }
+      dirty = false;
+    },
+    invalidate() {
+      dirty = true;
+    },
+  };
+}

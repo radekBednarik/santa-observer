@@ -1,0 +1,201 @@
+// Application UI state (plan.md, data-model.md). Journey state itself is derived each frame by
+// the ticker; the store only holds a once-per-second snapshot for panels.
+import { create } from 'zustand';
+import {
+  createPreviewClock,
+  departureUtc,
+  returnUtc,
+  seasonYear,
+  type JourneyState,
+  type PreviewClock,
+  type Route,
+} from '@santa/core';
+import type { AppConfig } from '../services/config.ts';
+import { loadPreferences, savePreferences } from '../services/preferences.ts';
+import { GLOBE_NOTICE, PREVIEW_ENDED_NOTICE } from './notices.ts';
+
+export type Mode = 'live' | 'preview';
+export type View = '2d' | '3d';
+export type LoadStatus = 'loading' | 'ready' | 'error';
+export type LoadError = 'invalid' | 'unavailable';
+
+export interface Notice {
+  /** Stable id: pushing the same id again replaces the notice instead of stacking it. */
+  id: string;
+  message: string;
+}
+
+export interface AppState {
+  status: LoadStatus;
+  loadError: LoadError | null;
+  route: Route | null;
+  config: AppConfig | null;
+  mode: Mode;
+  /** The running preview clock while mode is 'preview' (FR-023). */
+  previewClock: PreviewClock | null;
+  /** The view on screen (forced to '2d' when 3D cannot be shown). */
+  view: View;
+  /** The visitor's own choice, persisted (FR-016); a forced 2D fallback never overwrites it. */
+  preferredView: View;
+  follow: boolean;
+  selectedStopIndex: number | null;
+  areaStopIndex: number | null;
+  /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
+  locationPanelOpen: boolean;
+  notices: Notice[];
+  /** null until detected. */
+  webgl2Supported: boolean | null;
+  /** false once enabling the globe projection has failed (FR-015). */
+  globeSupported: boolean;
+  /** Journey state, refreshed each clock second for panels (at most twice per real second). */
+  snapshot: JourneyState | null;
+  /** The instant `snapshot` was computed for (UTC ms), e.g. for countdowns. */
+  snapshotNowUtc: number | null;
+
+  ready(route: Route, config: AppConfig): void;
+  fail(reason: LoadError): void;
+  setView(view: View): void;
+  setFollow(follow: boolean): void;
+  selectStop(index: number | null): void;
+  setLocationPanelOpen(open: boolean): void;
+  setArea(index: number | null): void;
+  setWebgl2Supported(supported: boolean): void;
+  /** The globe projection could not be enabled: fall back to 2D for good and explain why. */
+  markGlobeUnsupported(): void;
+  /** Start a preview; refused (false) while the live journey is underway (FR-025). */
+  startPreview(): boolean;
+  exitPreview(): void;
+  /** Live departure arrived during a preview: back to live, with a notice. */
+  endPreviewForLiveDeparture(): void;
+  setSnapshot(snapshot: JourneyState, nowUtc: number): void;
+  pushNotice(notice: Notice): void;
+  dismissNotice(id: string): void;
+}
+
+export const initialAppState = {
+  status: 'loading',
+  loadError: null,
+  route: null,
+  config: null,
+  mode: 'live',
+  previewClock: null,
+  view: '2d',
+  preferredView: '2d',
+  follow: true,
+  selectedStopIndex: null,
+  areaStopIndex: null,
+  locationPanelOpen: false,
+  notices: [],
+  webgl2Supported: null,
+  globeSupported: true,
+  snapshot: null,
+  snapshotNowUtc: null,
+} satisfies Partial<AppState>;
+
+/** Persist the device-local preferences (FR-016); the area is stored as a stop id. */
+function persist(state: AppState): void {
+  const areaStopId =
+    state.areaStopIndex === null ? undefined : state.route?.stops[state.areaStopIndex]?.id;
+  savePreferences({
+    view: state.preferredView,
+    follow: state.follow,
+    ...(areaStopId === undefined ? {} : { areaStopId }),
+  });
+}
+
+const canShowGlobe = (state: AppState) => state.webgl2Supported !== false && state.globeSupported;
+
+export const useAppStore = create<AppState>()((set, get) => ({
+  ...initialAppState,
+  ready: (route, config) => {
+    // Restore the saved view, follow mode and area on load (FR-016).
+    const prefs = loadPreferences(route);
+    const areaIndex = prefs.areaStopId
+      ? route.stops.findIndex((stop) => stop.id === prefs.areaStopId)
+      : -1;
+    set((state) => ({
+      status: 'ready',
+      loadError: null,
+      route,
+      config,
+      view: prefs.view === '3d' && canShowGlobe(state) ? '3d' : '2d',
+      preferredView: prefs.view,
+      follow: prefs.follow,
+      areaStopIndex: areaIndex >= 0 ? areaIndex : null,
+    }));
+  },
+  fail: (reason) => {
+    set({ status: 'error', loadError: reason });
+  },
+  setView: (view) => {
+    // data-model.md: 3D is never selected when the device cannot show it.
+    if (view === '3d' && !canShowGlobe(get())) {
+      // Shown in 2D, and the visitor's saved choice is left as it was.
+      set({ view: '2d' });
+      get().pushNotice(GLOBE_NOTICE);
+      return;
+    }
+    set({ view, preferredView: view });
+    persist(get());
+  },
+  setFollow: (follow) => {
+    set({ follow });
+    persist(get());
+  },
+  selectStop: (selectedStopIndex) => {
+    set(
+      selectedStopIndex === null
+        ? { selectedStopIndex }
+        : { selectedStopIndex, locationPanelOpen: false },
+    );
+  },
+  setLocationPanelOpen: (locationPanelOpen) => {
+    set(locationPanelOpen ? { locationPanelOpen, selectedStopIndex: null } : { locationPanelOpen });
+  },
+  setArea: (areaStopIndex) => {
+    set({ areaStopIndex });
+    persist(get());
+  },
+  startPreview: () => {
+    const { mode, snapshot, snapshotNowUtc, route } = get();
+    if (mode === 'preview') return true;
+    // The season comes from the injected clock's time (Principle I): no snapshot yet, no preview.
+    if (!route || snapshotNowUtc === null) return false;
+    // FR-025: no preview while the live journey is underway.
+    if (snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop') return false;
+    const year = seasonYear(snapshotNowUtc);
+    set({
+      mode: 'preview',
+      previewClock: createPreviewClock({
+        startUtc: departureUtc(route, year),
+        endUtc: returnUtc(route, year),
+      }),
+    });
+    return true;
+  },
+  exitPreview: () => {
+    set({ mode: 'live', previewClock: null });
+  },
+  endPreviewForLiveDeparture: () => {
+    set({ mode: 'live', previewClock: null });
+    get().pushNotice(PREVIEW_ENDED_NOTICE);
+  },
+  markGlobeUnsupported: () => {
+    // Not persisted: a one-off globe failure should not overwrite the visitor's saved choice.
+    set({ globeSupported: false, view: '2d' });
+    get().pushNotice(GLOBE_NOTICE);
+  },
+  setWebgl2Supported: (webgl2Supported) => {
+    // data-model.md: the view is forced to 2D when 3D cannot be shown.
+    set(webgl2Supported ? { webgl2Supported } : { webgl2Supported, view: '2d' });
+  },
+  setSnapshot: (snapshot, snapshotNowUtc) => {
+    set({ snapshot, snapshotNowUtc });
+  },
+  pushNotice: (notice) => {
+    set((state) => ({ notices: [...state.notices.filter((n) => n.id !== notice.id), notice] }));
+  },
+  dismissNotice: (id) => {
+    set((state) => ({ notices: state.notices.filter((n) => n.id !== id) }));
+  },
+}));

@@ -1,0 +1,595 @@
+/* Base layout. Full responsive layout comes with the panels (T047). */
+:root {
+  color-scheme: dark;
+  --sky: #06122b;
+  --text: #e8f0ff;
+  --accent: #ffd166;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--text);
+  background: var(--sky);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* More specific than maplibre-gl.css's `.maplibregl-map { position: relative }`, which loads later
+   and would otherwise collapse the container to zero height. */
+.app > .map {
+  position: absolute;
+  inset: 0;
+}
+
+/* The status view scrolls when its content is taller than the screen (landscape phones); `safe`
+   keeps the top reachable instead of centring it off screen. */
+.app:has(> .status-view) {
+  overflow-y: auto;
+  /* Focused content scrolled into view stays clear of a fixed preview banner. */
+  scroll-padding-top: calc(2rem + var(--banner-height, 0px));
+}
+
+/* Loading and error screens, and the no-WebGL status view. */
+.screen,
+.status-view {
+  display: grid;
+  place-content: safe center;
+  gap: 0.75rem;
+  min-height: 100%;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.info-panel {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  max-width: 22rem;
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  background: rgb(6 18 43 / 85%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+}
+
+.status-view .info-panel {
+  position: static;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.info-headline {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.info-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.info-facts dt {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.info-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.follow-button {
+  position: absolute;
+  right: 1rem;
+  bottom: 2.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font: inherit;
+  color: var(--text);
+  background: rgb(6 18 43 / 85%);
+  cursor: pointer;
+}
+
+.follow-button[aria-pressed='true'] {
+  color: var(--sky);
+  background: var(--accent);
+}
+
+.stop-details {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: min(20rem, calc(100% - 2rem));
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  background: rgb(6 18 43 / 92%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+}
+
+.stop-details h2 {
+  margin: 0 2rem 0.75rem 0;
+  font-size: 1.05rem;
+}
+
+.stop-details .close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  font-size: 1.25rem;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.stop-details .hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.notices {
+  position: absolute;
+  /* Above the follow button and view toggle (bottom right) so notices never cover them. */
+  bottom: 9.5rem;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  gap: 0.5rem;
+  width: min(32rem, calc(100% - 2rem));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateX(-50%);
+}
+
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0.5rem;
+  background: rgb(6 18 43 / 92%);
+}
+
+.notice button {
+  border: 0;
+  font-size: 1.1rem;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Phones (FR-019): from 360 px portrait (and landscape phones), no horizontal scrolling. The
+   info panel becomes a bottom sheet; the follow button sits top right; stop details start below
+   it and scroll rather than run under the sheet. */
+@media (max-width: 600px), (max-height: 500px) {
+  .info-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+
+  .info-headline {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .info-facts {
+    gap: 0.35rem 0.75rem;
+  }
+
+  /* Top right: the bottom edge above the sheet belongs to the (expandable) attribution. */
+  .follow-button {
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: auto;
+    padding: 0.5rem 0.85rem;
+  }
+
+  .notices {
+    bottom: calc(var(--sheet-height, 9.5rem) + 3.75rem);
+  }
+
+  .stop-details {
+    top: 6.5rem;
+    right: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    /* Above notices; leaves room for the button row above and the attribution below. */
+    z-index: 3;
+    max-height: calc(100% - var(--sheet-height, 9.5rem) - 6.5rem - 2.5rem);
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+
+  /* .app prefix: maplibre-gl.css loads later and would win a specificity tie. */
+  .app .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-height, 9.5rem);
+  }
+}
+
+.view-toggle {
+  position: absolute;
+  right: 1rem;
+  bottom: 5.75rem;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: rgb(6 18 43 / 85%);
+}
+
+.view-toggle button {
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.view-toggle button[aria-pressed='true'] {
+  color: var(--sky);
+  background: var(--accent);
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .view-toggle {
+    top: 0.75rem;
+    right: auto;
+    bottom: auto;
+    left: 0.75rem;
+  }
+
+  .view-toggle button {
+    padding: 0.45rem 0.7rem;
+  }
+}
+
+.countdown-label {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.countdown-time {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.info-panel .hint {
+  margin: 0;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.my-location {
+  position: absolute;
+  /* Above notices (z-index 2) so they never cover the suggestion list. */
+  z-index: 3;
+  bottom: 2.5rem;
+  left: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  max-width: min(22rem, calc(100% - 2rem));
+}
+
+.pill-button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font: inherit;
+  color: var(--text);
+  background: rgb(6 18 43 / 85%);
+  cursor: pointer;
+}
+
+.my-location-panel {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  box-sizing: border-box;
+  background: rgb(6 18 43 / 92%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+}
+
+.my-location-panel input {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgb(232 240 255 / 30%);
+  border-radius: 0.4rem;
+  font: inherit;
+  color: var(--text);
+  background: rgb(232 240 255 / 8%);
+}
+
+.area-options {
+  max-height: 12rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.area-options li {
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+
+.area-options li:hover,
+.area-options li.active {
+  background: rgb(232 240 255 / 12%);
+  outline: none;
+}
+
+.link-button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.area-status h3 {
+  margin: 0.25rem 0;
+  font-size: 1rem;
+}
+
+.area-status p,
+.area-message {
+  margin: 0.2rem 0;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  /* Second row under the view toggle; the panel opens below it at full width. */
+  .my-location {
+    top: 3.5rem;
+    bottom: auto;
+    left: 0.75rem;
+    max-width: calc(100% - 1.5rem);
+    z-index: 4;
+  }
+
+  .my-location-panel {
+    width: calc(100vw - 1.5rem);
+  }
+}
+
+/* Desktop: the banner heads the left column and the info panel moves below it (--banner-height is
+   published by PreviewControls), so it never covers the info panel or the stop details. */
+.preview-banner {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  width: min(22rem, calc(100% - 2rem));
+  padding: 0.5rem 0.9rem;
+  border: 2px solid #7ee0ff;
+  border-radius: 0.75rem;
+  box-sizing: border-box;
+  background: rgb(6 18 43 / 92%);
+}
+
+.app:has(.preview-banner) .info-panel {
+  top: calc(1.5rem + var(--banner-height, 0px));
+}
+
+/* Without a map the banner stays at the top and the status view starts below it. */
+.app:has(.status-view) .preview-banner {
+  /* Fixed: the status view scrolls on small screens and the label must stay in view. */
+  position: fixed;
+  top: 1rem;
+  bottom: auto;
+}
+
+/* Narrow desktop: the banner (16 px + 22rem) and the stop details (20rem + padding, 360 px, plus
+   16 px) meet below 744 px, so there the stop details also start below the banner. */
+@media (min-width: 601px) and (max-width: 46.5rem) and (min-height: 501px) {
+  .app:has(.preview-banner) .stop-details {
+    top: calc(1.5rem + var(--banner-height, 0px));
+  }
+}
+
+.app:has(.preview-banner) .status-view {
+  padding-top: calc(2.5rem + var(--banner-height, 0px));
+}
+
+.preview-label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.preview-label strong {
+  color: #7ee0ff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.preview-buttons {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.preview-buttons button {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgb(232 240 255 / 35%);
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.preview-buttons button[aria-pressed='true'] {
+  color: var(--sky);
+  background: #7ee0ff;
+}
+
+/* Phones: the top holds the buttons, stop details and the My location panel, so the banner docks
+   just above the bottom sheet, under those cards, and the notices, attribution and stop details
+   make room for it. */
+@media (max-width: 600px), (max-height: 500px) {
+  .preview-banner {
+    top: auto;
+    bottom: calc(var(--sheet-height, 9.5rem) + 0.5rem);
+    left: 0.75rem;
+    z-index: 2;
+    width: calc(100% - 1.5rem);
+  }
+
+  .app:has(.preview-banner) .info-panel {
+    top: auto;
+  }
+
+  .app:has(.preview-banner) .notices {
+    bottom: calc(var(--sheet-height, 9.5rem) + 5rem + var(--banner-height, 0px));
+  }
+
+  .app:has(.preview-banner) .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--sheet-height, 9.5rem) + 1rem + var(--banner-height, 0px));
+  }
+
+  .app:has(.preview-banner) .stop-details {
+    max-height: calc(
+      100% - var(--sheet-height, 9.5rem) - 6.5rem - 1.5rem - var(--banner-height, 0px)
+    );
+  }
+}
+
+.pill-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.about-dialog {
+  box-sizing: border-box;
+  max-width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgb(232 240 255 / 20%);
+  border-radius: 0.75rem;
+  color: var(--text);
+  background: #0b1b3a;
+}
+
+.about-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.about-dialog h2 {
+  margin-top: 0;
+  color: var(--accent);
+}
+
+.about-dialog ul {
+  padding-left: 1.1rem;
+}
+
+.about-dialog a {
+  color: var(--accent);
+}
+
+.about-privacy {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* In the no-WebGL status view the panel flows with the text instead of floating over it. */
+.status-view .my-location {
+  position: static;
+  z-index: auto;
+  justify-self: center;
+  width: min(22rem, 100%);
+  max-width: none;
+  text-align: left;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  /* Portrait: the panel starts below the second button row (about 6.3rem down). */
+  .my-location-panel {
+    max-height: calc(100dvh - 7.25rem);
+    overflow-y: auto;
+  }
+
+  .status-view .my-location-panel {
+    width: 100%;
+    max-height: none;
+  }
+}
+
+/* Landscape phones: the pill shares the first row with the view toggle, so stop details can start
+   right below it. */
+@media (max-height: 500px) and (min-width: 601px) {
+  .my-location {
+    top: 0.75rem;
+    left: 13rem;
+  }
+
+  /* The pill starts 13rem in, so the panel must not use the full viewport width. */
+  .my-location-panel {
+    width: min(22rem, calc(100vw - 13rem - 0.75rem));
+    max-height: calc(100dvh - 4rem);
+  }
+
+  .stop-details {
+    top: 3.75rem;
+    max-height: calc(100% - var(--sheet-height, 9.5rem) - 3.75rem - 2.5rem);
+  }
+
+  .app:has(.preview-banner) .stop-details {
+    max-height: calc(
+      100% - var(--sheet-height, 9.5rem) - 3.75rem - 1.5rem - var(--banner-height, 0px)
+    );
+  }
+}

@@ -1,0 +1,90 @@
+// Deterministic time for e2e tests (quickstart.md "Validation scenarios").
+import { test as base, expect, type Page } from '@playwright/test';
+import type { SantaDebugState } from '../src/app/ticker.ts';
+
+export interface SantaFixtures {
+  /**
+   * Start the journey clock at `iso`: installs Playwright's fake clock in the page (Date,
+   * timers, performance; time keeps flowing) and answers /api/time with the page's own fake
+   * time, so server time and page time stay identical, also after `page.clock.fastForward`.
+   * Call before `page.goto`.
+   */
+  setJourneyTime: (iso: string) => Promise<void>;
+  /** Wait for the app to publish its state and return it. */
+  santaState: () => Promise<SantaDebugState>;
+  /**
+   * Automatic: serve /config.json pointing at OpenFreeMap and answer every OpenFreeMap request
+   * (TileJSON, vector tiles, glyphs) locally with an empty basemap, so the gating suite never depends on the network (Constitution III). Routes a
+   * test registers on the page take precedence (e.g. to simulate a tile outage). Set
+   * E2E_REAL_TILES=1 to use the real tile service instead.
+   */
+  stubTiles: undefined;
+}
+
+const TILES_ORIGIN = 'https://tiles.openfreemap.org';
+const TILEJSON = {
+  tilejson: '3.0.0',
+  tiles: [`${TILES_ORIGIN}/stub/{z}/{x}/{y}.pbf`],
+  minzoom: 0,
+  maxzoom: 14,
+  attribution: 'Test tiles',
+  vector_layers: ['water', 'park', 'boundary', 'place'].map((id) => ({ id, fields: {} })),
+};
+
+export const test = base.extend<SantaFixtures>({
+  stubTiles: [
+    async ({ context }, use) => {
+      if (process.env.E2E_REAL_TILES !== '1') {
+        await context.route(`${TILES_ORIGIN}/**`, (route) => {
+          const url = new URL(route.request().url());
+          if (url.pathname === '/planet') {
+            return route.fulfill({ contentType: 'application/json', json: TILEJSON });
+          }
+          // An empty body is a valid empty vector tile (and would be an empty glyph range; with no
+          // label features, glyphs are not requested).
+          return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) });
+        });
+        // The app's tile settings, fixed to the stubbed host. The served CSP must still allow that
+        // host (the default MAP_CONNECT_SRC does): the browser checks CSP before routing.
+        await context.route('**/config.json', (route) =>
+          route.fulfill({
+            contentType: 'application/json',
+            headers: { 'cache-control': 'no-cache' },
+            json: {
+              tilesUrl: `${TILES_ORIGIN}/planet`,
+              glyphsUrl: `${TILES_ORIGIN}/fonts/{fontstack}/{range}.pbf`,
+              attribution: 'Test tiles',
+            },
+          }),
+        );
+      }
+      await use(undefined);
+    },
+    { auto: true },
+  ],
+  setJourneyTime: async ({ page }, use) => {
+    await use(async (iso) => {
+      const start = Date.parse(iso);
+      if (Number.isNaN(start)) throw new Error(`Invalid ISO time: ${iso}`);
+      await page.route('**/api/time', async (route) => {
+        const serverTimeMs = await page.evaluate(() => Date.now());
+        await route.fulfill({
+          contentType: 'application/json',
+          headers: { 'cache-control': 'no-store' },
+          body: JSON.stringify({ serverTimeMs }),
+        });
+      });
+      await page.clock.install({ time: start });
+    });
+  },
+  santaState: async ({ page }, use) => {
+    await use(() => readSantaState(page));
+  },
+});
+
+export async function readSantaState(page: Page): Promise<SantaDebugState> {
+  await page.waitForFunction(() => window.__SANTA_STATE__ !== undefined);
+  return page.evaluate(() => window.__SANTA_STATE__ as SantaDebugState);
+}
+
+export { expect };
