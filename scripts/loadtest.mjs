@@ -23,7 +23,7 @@
 // generator would compete with the server for CPU), and watch `docker stats` on the Pi:
 //   pnpm loadtest -- --url http://pi.local:8080/santa/
 // Needs Node 26 and `pnpm install` in this repository. --url is the app's URL, its prefix included
-// (specs/002-subpath-deployment), e.g. http://pi.local/santa/ through the shared reverse proxy.
+// (specs/002-subpath-deployment), e.g. http://pi.local:8080/santa/.
 // Exit codes: 0 pass, 1 a budget or error check failed, 2 bad arguments or target unreachable.
 import { parseArgs } from 'node:util';
 import autocannon from 'autocannon';

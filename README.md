@@ -22,7 +22,7 @@ CPU or memory.
 | `apps/web`                     | React + MapLibre GL JS app (one map that switches between 2D and the globe)          |
 | `packages/santa-core`          | Pure, clock-injected journey logic: position, next stop, gifts, time sync            |
 | `packages/route-data`          | The route (340 stops) and the generator that builds it from GeoNames                 |
-| `docker/web`                   | Caddy image: static files, `/api/time`, `/config.json`, `/healthz`, security headers |
+| `docker/web`, `docker/nginx`   | Nginx image: static files, `/api/time`, `/config.json`, `/healthz`, security headers |
 | `specs/001-santa-observer-mvp` | Spec, plan, data model, contracts and the validation guide                           |
 
 The route is stored relative to each stop's local midnight on 25 December, so the same file works
@@ -54,7 +54,9 @@ Useful commands:
 Before the first E2E run, install the browsers with
 `pnpm --filter @santa/web exec playwright install --with-deps chromium` (add `firefox webkit`
 for all browsers) and start the stack from the current code with `docker compose up -d --build`. Set
-`E2E_BASE_URL` to test another deployment, for example the Pi behind HTTPS (over plain HTTP from another machine, the browser-location test fails because geolocation needs a secure context; add `E2E_IGNORE_HTTPS_ERRORS=1` for a local name, whose CA the test browsers do not trust).
+`E2E_BASE_URL` (the app URL with its prefix and a trailing slash) to test another deployment, for
+example `http://<pi-address>:8080/santa/` (from another machine, the browser-location test fails
+because geolocation needs a secure context).
 
 A pre-commit hook (lefthook) runs Prettier and ESLint on staged files, and a pre-push hook runs
 `pnpm verify` and `pnpm build` on the working tree (the audit in `verify` needs network access).
@@ -74,40 +76,33 @@ docker compose up -d --build
 docker compose ps         # web should become "healthy"
 ```
 
-Open `http://<pi-address>:8080/santa/` (or, behind the Pi's shared reverse proxy,
-`http://<pi-address>/santa/`, see below). The container restarts automatically, runs read-only as a
-non-root user with all capabilities dropped, and keeps no visitor data (only Caddy's certificates
-and keys, in the `caddy-data` volume). To update a running deployment:
-`git pull && docker compose up -d --build`.
+Open `http://<pi-address>:8080/santa/`. The container restarts automatically, runs read-only as
+a non-root user with all capabilities dropped, and keeps no visitor data (no access logs). To
+update a running deployment: `git pull && docker compose up -d --build`.
 
-"My location" can use the device's position only on a secure page: browsers offer geolocation
-over HTTPS (or on localhost) only. Over plain HTTP from another device, visitors can still search
-for their city. To offer "Use my location", switch the container to HTTPS mode in `.env`:
+### Next to other apps on the Pi
+
+Like the other apps on the Pi, Santa Observer has its own Compose project with its own Nginx, its
+own port and its own URL prefix, so nothing overlaps: visitors open
+`http://<pi-address>:<WEB_PORT><BASE_PATH>/`. In `.env`:
 
 ```bash
-SITE_ADDRESS=santa.home.arpa   # the hostname visitors use
-WEB_PORT=80                    # HTTP, redirects to HTTPS
-HTTPS_PORT=443
+WEB_PORT=8080      # a port no other app uses (80 gives http://<pi-address>/santa/ if it is free)
+BASE_PATH=/santa   # the URL prefix; build time, so rebuild after a change
 ```
 
-- With a **public name** (DNS pointing at your network, ports 80 and 443 forwarded to the Pi),
-  Caddy gets a Let's Encrypt certificate automatically.
-- With a **local name**, Caddy issues its own certificate. The Pi's mDNS name
-  (`raspberrypi.local`, or whatever its hostname is) needs no DNS setup on most devices (they resolve mDNS names); `*.home.arpa` and
-  `*.internal` names need router DNS or hosts entries. (`*.localhost` does not work for other
-  devices: browsers resolve it to themselves.) Copy Caddy's root certificate with
-  `docker compose cp web:/data/caddy/pki/authorities/local/root.crt santa-root.crt` and trust it
-  on visitors' devices.
+Then `docker compose up -d --build`. The port's root (`http://<pi-address>:<WEB_PORT>/`)
+redirects to the prefix and other paths answer 404. Nginx's configuration is
+[`docker/nginx/default.conf.template`](docker/nginx/default.conf.template), rendered from `.env`
+when the container starts.
 
-In HTTPS mode, visitors open `https://<SITE_ADDRESS>/santa/`; plain HTTP redirects there (port 443, so
-keep `WEB_PORT=80` and `HTTPS_PORT=443`), and links by IP address no longer work. With another
-`HTTPS_PORT`, visitors must open `https://<SITE_ADDRESS>:<port>/santa/` directly.
+"My location" can use the device's position only on a secure page: browsers offer geolocation
+over HTTPS (or on localhost) only. The app is served over plain HTTP, so from other devices
+visitors search for their city instead; on the Pi itself the device position works.
 
-Caddy keeps its certificates and keys (including its local CA) in the `caddy-data` volume; no
-visitor data is stored. Keep the volume across upgrades (`git pull && docker compose up -d
---build` does) and do not run `docker compose down -v`: a new volume means a new local CA, so
-every device would have to trust the new root certificate again, and repeated Let's Encrypt
-requests can hit rate limits. Leave `SITE_ADDRESS` at `:8080` for plain HTTP.
+Upgrading from a version with the HTTPS mode (Caddy): remove `SITE_ADDRESS` and `HTTPS_PORT` from
+`.env`, and after `docker compose up -d --build` delete the unused certificate volume with
+`docker volume rm santa-observer_caddy-data`.
 
 To build on a faster machine instead and copy the image across:
 
@@ -125,72 +120,17 @@ To check the deployment, run `pnpm loadtest -- --url http://<pi-address>:8080/sa
 development machine (not on the Pi, where it would compete for CPU) and watch `docker stats` on
 the Pi.
 
-### Behind a shared reverse proxy
-
-On a Pi that already serves other apps through one Nginx at `http://<pi-address>/<name>/` (for
-example `/wizard/`), Santa Observer gets its own prefix, `/santa` by default. The app serves every
-path under that prefix, so the proxy forwards it unchanged:
-
-1. In `.env`, keep or change `BASE_PATH` (default `/santa`) and set `WEB_PORT` to a port no
-   other app uses. Run `docker compose up -d --build`.
-2. Copy the two `location` blocks from
-   [`docker/nginx/santa-observer.locations.template`](docker/nginx/santa-observer.locations.template)
-   into the shared Nginx's `server { }` block, replacing `${BASE_PATH}` with your `BASE_PATH` and
-   `${SANTA_UPSTREAM}` with the app's address, without a path:
-   - Nginx installed on the Pi itself: `http://127.0.0.1:<WEB_PORT>`.
-   - Nginx in another Compose project: `http://<pi-lan-ip>:<WEB_PORT>`, or
-     `http://host.docker.internal:<WEB_PORT>` after adding
-     `extra_hosts: ['host.docker.internal:host-gateway']` to that proxy service.
-
-   With the defaults the result is:
-
-   ```nginx
-   location = /santa {
-       proxy_pass http://127.0.0.1:8080;
-       proxy_redirect off;
-       proxy_set_header Host $host;
-   }
-
-   location /santa/ {
-       proxy_pass http://127.0.0.1:8080;
-       proxy_redirect off;
-       proxy_http_version 1.1;
-       proxy_set_header Host $host;
-       proxy_set_header X-Real-IP $remote_addr;
-       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-       proxy_set_header X-Forwarded-Proto $scheme;
-       proxy_set_header X-Forwarded-Host $host;
-   }
-   ```
-
-   Keep `proxy_pass` without a trailing slash or path: a URI there makes Nginx strip the prefix
-   and the app answers 404.
-
-3. Check and reload the proxy (`nginx -t && nginx -s reload`, or the same through
-   `docker compose exec` in its project), then open `http://<pi-address>/santa/`. The other apps
-   are untouched: the blocks match only `/santa` and `/santa/...`.
-
-To try this locally, `docker compose -f compose.yaml -f compose.proxy.yaml up -d --build` adds
-a stand-in proxy on port 8081 (`http://localhost:8081/santa/`) built from the same template; CI
-runs the end-to-end tests through it. Opened directly, the container's root
-(`http://<pi-address>:8080/`) redirects to the prefix and other paths answer 404.
-
-"Use my location" needs HTTPS when visitors are not on the Pi itself (see above); behind a shared
-proxy, terminate TLS there.
-
 ### Configuration (`.env`)
 
 All values are optional. The map settings are served to the browser as `<BASE_PATH>/config.json` and
 `MAP_CONNECT_SRC` goes into the Content-Security-Policy header, so after a change run
-`docker compose up -d` to recreate the container with the new environment. Don't use double
-quotes or backslashes.
+`docker compose up -d` to recreate the container with the new environment. Values are inserted
+into the Nginx configuration verbatim: don't use double or single quotes, backslashes or `$`.
 
 | Variable          | Default                                                       | Purpose                                                                                 |
 | ----------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `BASE_PATH`       | `/santa`                                                      | URL prefix of the app (build time: change with `docker compose up -d --build`)          |
-| `WEB_PORT`        | `8080`                                                        | Host port for the app                                                                   |
-| `SITE_ADDRESS`    | `:8080`                                                       | `:8080` for plain HTTP, or a hostname for HTTPS mode (see above)                        |
-| `HTTPS_PORT`      | `8443`                                                        | Host port for HTTPS mode                                                                |
+| `WEB_PORT`        | `8080`                                                        | Host port for the app (plain HTTP); one no other app uses                               |
 | `TILES_URL`       | `https://tiles.openfreemap.org/planet`                        | TileJSON URL of OpenMapTiles-schema vector tiles                                        |
 | `GLYPHS_URL`      | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf` | Font glyphs for map labels                                                              |
 | `MAP_ATTRIBUTION` | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`          | Attribution shown on the map                                                            |
@@ -213,8 +153,6 @@ Every host in `TILES_URL`, `GLYPHS_URL` and the tile URLs inside the TileJSON mu
 `MAP_CONNECT_SRC`, or the browser's content security policy will block it. Keep the attribution
 your tile data requires. The map style uses the `water`, `park`, `boundary` and `place` source
 layers and the `Noto Sans Regular` font stack, so your tiles and glyph server must provide them.
-If the app is served over HTTPS, the tile and glyph servers must be too, or browsers block them
-as mixed content.
 
 If the tiles can't be loaded, Santa, the route and the panels still work on a plain background,
 and the app shows a notice.
