@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
 import { StatusView } from '../panels/StatusView.tsx';
 import { createTimeSync } from '../services/timeSync.ts';
 import { createTicker } from './ticker.ts';
+import { TickerContext } from './tickerContext.ts';
 import { useAppStore } from './store.ts';
 
 // Ready state: trusted clock, frame ticker, and either the map or the text status view.
@@ -12,12 +13,9 @@ export function Main() {
   const config = useAppStore((s) => s.config);
   const webgl2Supported = useAppStore((s) => s.webgl2Supported);
 
-  useEffect(() => {
-    useAppStore.getState().setWebgl2Supported(detectWebGL2());
-  }, []);
-
-  useEffect(() => {
-    if (!route) return;
+  // Creating these has no side effects; the effect below starts and stops them.
+  const runtime = useMemo(() => {
+    if (!route) return null;
     const timeSync = createTimeSync();
     const ticker = createTicker({
       route,
@@ -30,6 +28,16 @@ export function Main() {
         useAppStore.getState().setSnapshot(state);
       },
     });
+    return { timeSync, ticker };
+  }, [route]);
+
+  useEffect(() => {
+    useAppStore.getState().setWebgl2Supported(detectWebGL2());
+  }, []);
+
+  useEffect(() => {
+    if (!runtime) return;
+    const { timeSync, ticker } = runtime;
     let disposed = false;
     // Show Santa only once server time is known (FR-006); a total failure falls back to the
     // device clock after the sync attempt completes.
@@ -46,12 +54,14 @@ export function Main() {
       ticker.stop();
       timeSync.stop();
     };
-  }, [route]);
+  }, [runtime]);
 
   return (
-    <main className="app" data-testid="app-ready">
-      {webgl2Supported === false && <StatusView />}
-      {webgl2Supported === true && config && <MapView config={config} />}
-    </main>
+    <TickerContext value={runtime?.ticker ?? null}>
+      <main className="app" data-testid="app-ready">
+        {webgl2Supported === false && <StatusView />}
+        {webgl2Supported === true && config && route && <MapView config={config} route={route} />}
+      </main>
+    </TickerContext>
   );
 }

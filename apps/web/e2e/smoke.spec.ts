@@ -8,6 +8,13 @@ test('loads the app, starts the map and computes Santa from the trusted time', a
   santaState,
 }) => {
   // The real module worker (.mjs), not a helper chunk with a similar name.
+  // Any console error (e.g. a failing frame listener) means a broken map even if it renders.
+  const consoleErrors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('pageerror', (error) => consoleErrors.push(error.message));
+
   const worker = page.waitForResponse((r) => /maplibre-gl-worker-[^/]*\.mjs$/.test(r.url()));
   await setJourneyTime('2026-12-24T22:30:00.000Z');
   await page.goto('/');
@@ -26,4 +33,8 @@ test('loads the app, starts the map and computes Santa from the trusted time', a
   expect(state.year).toBe(2026);
   expect(['in-flight', 'at-stop']).toContain(state.phase);
   expect(Math.abs(state.nowUtc - Date.parse('2026-12-24T22:30:00.000Z'))).toBeLessThan(60_000);
+
+  // Let several frames run through the map updater, then require a clean console.
+  await page.waitForTimeout(1500);
+  expect(consoleErrors).toEqual([]);
 });
