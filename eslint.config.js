@@ -30,6 +30,19 @@ export default defineConfig(
     },
   },
   {
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    // Fixture indexing in tests is clearer with non-null assertions; production code stays strict.
+    files: ['**/*.test.{ts,tsx}', '**/e2e/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+  {
     // Plain JS files (configs, scripts) are not part of any tsconfig: lint them without types.
     files: ['**/*.js', '**/*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
