@@ -212,7 +212,9 @@ body,
     right: 0.5rem;
     left: 0.5rem;
     width: auto;
-    max-height: calc(100% - var(--sheet-height, 9.5rem) - 4.5rem);
+    /* Above notices; leaves room for the button row above and the attribution below. */
+    z-index: 3;
+    max-height: calc(100% - var(--sheet-height, 9.5rem) - 3.75rem - 2.5rem);
     overflow-y: auto;
     box-sizing: border-box;
   }
