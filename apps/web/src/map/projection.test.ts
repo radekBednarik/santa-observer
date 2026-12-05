@@ -28,6 +28,20 @@ describe('applyView', () => {
     expect(env.calls).toEqual(['projection:mercator', 'sky:off']);
   });
 
+  it('turns the atmosphere halo off in low quality (T074)', () => {
+    const skies: Record<string, unknown>[] = [];
+    const map: ProjectionMap = {
+      setProjection: vi.fn(),
+      setSky: (sky) => {
+        if (sky) skies.push(sky);
+      },
+    };
+    applyView(map, '3d', vi.fn(), { atmosphere: false });
+    applyView(map, '3d', vi.fn());
+    expect(skies[0]?.['atmosphere-blend']).toBe(0);
+    expect(skies[1]?.['atmosphere-blend']).not.toBe(0);
+  });
+
   it('falls back to mercator and reports when the globe cannot be enabled (FR-015)', () => {
     const env = fakeMap(true);
     const onFailure = vi.fn();

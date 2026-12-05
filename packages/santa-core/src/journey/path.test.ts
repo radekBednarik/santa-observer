@@ -134,3 +134,23 @@ describe('remainingStopIndices', () => {
     expect(remainingStopIndices(getJourneyState(route, Y, finish), route)).toEqual([]);
   });
 });
+
+describe('travelledPath detail (performance, T074)', () => {
+  it('draws coarser steps on request, still through every visited stop and Santa', () => {
+    const now = arrivalUtc(route, Y, 120) + 30_000;
+    const fine = travelledPath(route, Y, now);
+    const coarse = travelledPath(route, Y, now, { stepKm: 300 });
+    expect(coarse.length).toBeLessThan(fine.length / 2);
+    expectStopsInOrder(coarse, 120);
+    expect(coarse.at(-1)).toEqual(fine.at(-1));
+    for (let i = 1; i < coarse.length; i++) {
+      const km = greatCircleDistanceKm(toPoint(coarse[i - 1]!), toPoint(coarse[i]!));
+      expect(km).toBeLessThanOrEqual(300 + 1e-6);
+    }
+  });
+
+  it('defaults to 100 km steps', () => {
+    const now = returnUtc(route, Y);
+    expect(travelledPath(route, Y, now, { stepKm: 100 })).toEqual(travelledPath(route, Y, now));
+  });
+});

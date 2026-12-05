@@ -22,6 +22,8 @@ export interface MapUpdaterOptions {
   sink: MapSink;
   projection: () => Projection;
   pathIntervalMs?: number;
+  /** Spacing of path points (larger is cheaper to draw); read on every path redraw. */
+  pathStepKm?: () => number;
   monotonicNow?: () => number;
 }
 
@@ -44,7 +46,13 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
       const mono = monotonicNow();
       const legChanged = state.lastStopIndex !== lastLeg || state.phase !== lastPhase;
       if (dirty || legChanged || mono - lastPathAt >= pathIntervalMs) {
-        const path = travelledPath(route, seasonYear(nowUtc), nowUtc);
+        const stepKm = options.pathStepKm?.();
+        const path = travelledPath(
+          route,
+          seasonYear(nowUtc),
+          nowUtc,
+          stepKm === undefined ? {} : { stepKm },
+        );
         sink.setTravelled(travelledFeature(path, projection));
         lastPathAt = mono;
         lastLeg = state.lastStopIndex;

@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createQualityMonitor } from './quality.ts';
+
+/** Feed frames at `fps` for `seconds`, starting at `from` ms; returns the end time. */
+function run(monitor: { frame(now: number): void }, from: number, fps: number, seconds: number) {
+  const step = 1000 / fps;
+  let t = from;
+  for (; t < from + seconds * 1000; t += step) monitor.frame(t);
+  return t;
+}
+
+describe('createQualityMonitor (T074)', () => {
+  it('stays high at a steady 60 fps', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    run(monitor, 0, 60, 20);
+    expect(monitor.quality).toBe('high');
+  });
+
+  it('drops to low after a sustained low frame rate, and stays low', () => {
+    const onChange = vi.fn();
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    monitor.subscribe(onChange);
+    const t = run(monitor, 0, 15, 6);
+    expect(monitor.quality).toBe('low');
+    expect(onChange).toHaveBeenCalledWith('low');
+    run(monitor, t, 60, 20); // recovered frame rate: no flapping back
+    expect(monitor.quality).toBe('low');
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a short stutter', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    let t = run(monitor, 0, 60, 3);
+    t = run(monitor, t, 10, 1);
+    run(monitor, t, 60, 10);
+    expect(monitor.quality).toBe('high');
+  });
+
+  it('does not count a hidden tab (no frames) as slow', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    const t = run(monitor, 0, 60, 2);
+    run(monitor, t + 30_000, 60, 10);
+    expect(monitor.quality).toBe('high');
+  });
+
+  it('is low while reduced motion is preferred, and follows changes to the preference', () => {
+    const monitor = createQualityMonitor({ reducedMotion: true });
+    expect(monitor.quality).toBe('low');
+    monitor.setReducedMotion(false);
+    expect(monitor.quality).toBe('high');
+    monitor.setReducedMotion(true);
+    expect(monitor.quality).toBe('low');
+  });
+});

@@ -1,7 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import { applyView } from './projection.ts';
-import type { Route } from '@santa/core';
+import { DEFAULT_PATH_STEP_KM, type Route } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { useTicker } from '../app/tickerContext.ts';
 import type { AppConfig } from '../services/config.ts';
@@ -17,8 +17,18 @@ import {
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { createFollowController } from './follow.ts';
 import { bindMapErrorNotice } from './mapErrors.ts';
+import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import { useMaplibre } from './useMaplibre.ts';
+
+/** Path point spacing in low quality: about a third of the points of the default 100 km. */
+const LOW_QUALITY_STEP_KM = 300;
+
+function reducedMotionQuery(): MediaQueryList | undefined {
+  return typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : undefined;
+}
 
 export function MapView({ config, route }: { config: AppConfig; route: Route }) {
   const container = useRef<HTMLDivElement>(null);
@@ -28,6 +38,24 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const areaIndex = useAppStore((s) => s.areaStopIndex);
   const [layersReady, setLayersReady] = useState(false);
   const updaterRef = useRef<MapUpdater | null>(null);
+  // Rendering quality (T074): low under prefers-reduced-motion or a sustained low frame rate.
+  const [monitor] = useState(() =>
+    createQualityMonitor({ reducedMotion: reducedMotionQuery()?.matches ?? false }),
+  );
+  const [quality, setQuality] = useState<Quality>(monitor.quality);
+
+  useEffect(() => {
+    const unsubscribe = monitor.subscribe(setQuality);
+    const query = reducedMotionQuery();
+    const onChange = (event: MediaQueryListEvent) => {
+      monitor.setReducedMotion(event.matches);
+    };
+    query?.addEventListener('change', onChange);
+    return () => {
+      unsubscribe();
+      query?.removeEventListener('change', onChange);
+    };
+  }, [monitor]);
 
   useEffect(() => {
     if (failed) useAppStore.getState().setWebgl2Supported(false);
@@ -59,6 +87,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       const updater = createMapUpdater({
         route,
         projection,
+        pathStepKm: () => (monitor.quality === 'low' ? LOW_QUALITY_STEP_KM : DEFAULT_PATH_STEP_KM),
         sink: {
           // setData resolves when the worker has applied the data; nothing waits for it.
           setSanta: (feature) => {
@@ -83,6 +112,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         },
       });
       const unsubscribeFrames = ticker.subscribe((state, nowUtc) => {
+        monitor.frame(performance.now());
         updater.update(state, nowUtc);
         follow.update(state);
       });
@@ -109,19 +139,27 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       cancelled = true;
       unsubscribe?.();
     };
-  }, [map, styleReady, ticker, route]);
+  }, [map, styleReady, ticker, route, monitor]);
 
   // 2D/3D: switch the projection once the style is ready; re-draw the path for the new
   // projection (latitude clamping applies to mercator only).
   useEffect(() => {
     if (!map || !styleReady) return;
-    const shown = applyView(map, view, (error) => {
-      console.error('Globe projection unavailable:', error);
-      useAppStore.getState().markGlobeUnsupported();
-    });
-    if (container.current) container.current.dataset.view = shown;
+    const shown = applyView(
+      map,
+      view,
+      (error) => {
+        console.error('Globe projection unavailable:', error);
+        useAppStore.getState().markGlobeUnsupported();
+      },
+      { atmosphere: quality === 'high' },
+    );
+    if (container.current) {
+      container.current.dataset.view = shown;
+      container.current.dataset.quality = quality;
+    }
     updaterRef.current?.invalidate();
-  }, [map, styleReady, view]);
+  }, [map, styleReady, view, quality]);
 
   // Highlight the visitor's chosen stop (My location).
   useEffect(() => {

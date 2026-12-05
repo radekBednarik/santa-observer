@@ -15,6 +15,9 @@ const GLOBE_SKY = {
   'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0],
 };
 
+/** Low quality (T074): the same night sky without the atmosphere halo. */
+const GLOBE_SKY_FLAT = { ...GLOBE_SKY, 'atmosphere-blend': 0 };
+
 /**
  * Apply a view. Returns the view actually shown: if the globe cannot be enabled the map stays in
  * (or returns to) mercator and `onGlobeFailure` is called.
@@ -23,11 +26,12 @@ export function applyView(
   map: ProjectionMap,
   view: View,
   onGlobeFailure: (error: unknown) => void,
+  options: { atmosphere?: boolean } = {},
 ): View {
   if (view === '3d') {
     try {
       map.setProjection({ type: 'globe' });
-      map.setSky(GLOBE_SKY);
+      map.setSky(options.atmosphere === false ? GLOBE_SKY_FLAT : GLOBE_SKY);
       return '3d';
     } catch (error) {
       onGlobeFailure(error);

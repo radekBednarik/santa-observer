@@ -18,7 +18,7 @@ export {
   type LngLat,
 } from './geo/geo.ts';
 export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
-export { remainingStopIndices, travelledPath } from './journey/path.ts';
+export { DEFAULT_PATH_STEP_KM, remainingStopIndices, travelledPath } from './journey/path.ts';
 export type { Clock } from './clock/types.ts';
 export { createFixedClock } from './clock/fixed.ts';
 export {

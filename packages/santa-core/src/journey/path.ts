@@ -3,18 +3,26 @@ import type { GeoPoint, Route } from '../route/schema.ts';
 import { densifyLeg, unwrapLongitudes, type LngLat } from '../geo/geo.ts';
 import { getJourneyState, type JourneyState } from './state.ts';
 
+/** Default spacing of path points along great circles. */
+export const DEFAULT_PATH_STEP_KM = 100;
+
 /**
  * Densified completed legs, year-independent: legs[i] goes from home (i = 0) or stop i-1 to
- * stop i; legs[stops.length] is the flight home. Cached per immutable parsed route.
+ * stop i; legs[stops.length] is the flight home. Cached per immutable parsed route and step.
  */
-const legCache = new WeakMap<Route, LngLat[][]>();
+const legCache = new WeakMap<Route, Map<number, LngLat[][]>>();
 
-function legsFor(route: Route): LngLat[][] {
-  let legs = legCache.get(route);
+function legsFor(route: Route, stepKm: number): LngLat[][] {
+  let byStep = legCache.get(route);
+  if (!byStep) {
+    byStep = new Map();
+    legCache.set(route, byStep);
+  }
+  let legs = byStep.get(stepKm);
   if (!legs) {
     const points: GeoPoint[] = [route.home, ...route.stops, route.home];
-    legs = points.slice(1).map((to, i) => densifyLeg(points[i] as GeoPoint, to));
-    legCache.set(route, legs);
+    legs = points.slice(1).map((to, i) => densifyLeg(points[i] as GeoPoint, to, stepKm));
+    byStep.set(stepKm, legs);
   }
   return legs;
 }
@@ -43,14 +51,21 @@ function alignPolarEndpoints(path: LngLat[]): void {
 
 /**
  * Line from home through every visited stop to Santa's current position, densified along great
- * circles, with unwrapped longitudes so antimeridian crossings draw the short way.
+ * circles (points at most `stepKm` apart; larger steps are cheaper to draw), with unwrapped
+ * longitudes so antimeridian crossings draw the short way.
  */
-export function travelledPath(route: Route, year: number, nowUtc: number): LngLat[] {
+export function travelledPath(
+  route: Route,
+  year: number,
+  nowUtc: number,
+  options: { stepKm?: number } = {},
+): LngLat[] {
+  const stepKm = options.stepKm ?? DEFAULT_PATH_STEP_KM;
   const state = getJourneyState(route, year, nowUtc);
   const path: LngLat[] = [[route.home.lon, route.home.lat]];
   if (state.phase === 'pre-departure') return path;
 
-  const legs = legsFor(route);
+  const legs = legsFor(route, stepKm);
   const completedLegs = state.phase === 'returned' ? legs.length : state.stopsVisited;
   for (let i = 0; i < completedLegs; i++) appendLeg(path, legs[i] as LngLat[]);
 
@@ -58,7 +73,7 @@ export function travelledPath(route: Route, year: number, nowUtc: number): LngLa
     const lastStop = route.stops[state.lastStopIndex];
     const legStart: GeoPoint = lastStop ?? route.home;
     const moved = legStart.lat !== state.position.lat || legStart.lon !== state.position.lon;
-    if (moved) appendLeg(path, densifyLeg(legStart, state.position));
+    if (moved) appendLeg(path, densifyLeg(legStart, state.position, stepKm));
   }
   if (isPole(route.home)) alignPolarEndpoints(path);
   return unwrapLongitudes(path);

@@ -41,6 +41,26 @@ const legEnd = arrivalUtc(route, Y, 101);
 const mid = (legStart + legEnd) / 2;
 
 describe('createMapUpdater', () => {
+  it('draws the path with the current step size (T074 low quality)', () => {
+    let stepKm = 100;
+    const points: number[] = [];
+    const updater = createMapUpdater({
+      route,
+      projection: () => 'mercator',
+      pathStepKm: () => stepKm,
+      sink: {
+        setSanta: () => undefined,
+        setTravelled: (feature) => points.push(feature.geometry.coordinates.length),
+        setVisited: () => undefined,
+      },
+    });
+    updater.update(getJourneyState(route, Y, mid), mid);
+    stepKm = 300;
+    updater.invalidate();
+    updater.update(getJourneyState(route, Y, mid), mid);
+    expect(points[1]).toBeLessThan((points[0] ?? 0) / 2);
+  });
+
   it('initialises every stop flag on the first frame', () => {
     const env = setup();
     env.frame(mid);
