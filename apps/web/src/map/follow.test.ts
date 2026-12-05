@@ -15,7 +15,7 @@ const route = parseRoute(
 );
 const state = getJourneyState(route, 2026, departureUtc(route, 2026) + 5 * 3_600_000);
 
-function setup(initiallyFollowing = true) {
+function setup(initiallyFollowing = true, projection: 'mercator' | 'globe' = 'mercator') {
   let following = initiallyFollowing;
   const jumps: [number, number][] = [];
   const listeners = new Map<string, Set<(e: { originalEvent?: unknown }) => void>>();
@@ -38,7 +38,7 @@ function setup(initiallyFollowing = true) {
     stopFollowing: () => {
       following = false;
     },
-    projection: () => 'mercator',
+    projection: () => projection,
   });
   return {
     controller,
@@ -73,6 +73,12 @@ describe('createFollowController', () => {
     const env = setup();
     env.controller.update({ ...state, position: { lat: 90, lon: 0 } });
     expect(env.jumps).toEqual([[0, MERCATOR_MAX_LAT]]);
+  });
+
+  it('centres on the true latitude near the pole on the globe (no Mercator clamp)', () => {
+    const env = setup(true, 'globe');
+    env.controller.update({ ...state, position: { lat: 89.5, lon: 10 } });
+    expect(env.jumps).toEqual([[10, 89.5]]);
   });
 
   it.each(['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'])(

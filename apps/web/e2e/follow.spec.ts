@@ -61,3 +61,30 @@ test('keyboard panning stops following', async ({ page, setJourneyTime }) => {
   await page.keyboard.press('ArrowRight');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 });
+
+// US2 scenario 3: on the globe, Follow Santa keeps working and globe drag/zoom turn it off.
+test('on the 3D globe, dragging and zooming stop following', async ({ page, setJourneyTime }) => {
+  const button = await readyWithFollowOn(page, setJourneyTime);
+  await page.getByTestId('view-3d').click();
+  await expect(page.getByTestId('map')).toHaveAttribute('data-view', '3d');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+
+  const box = await page.getByTestId('map').boundingBox();
+  if (!box) throw new Error('map not laid out');
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(cx + i * 15, cy + i * 5);
+    await page.waitForTimeout(30);
+  }
+  await page.mouse.up();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.move(cx, cy);
+  await page.mouse.wheel(0, -120);
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+});
