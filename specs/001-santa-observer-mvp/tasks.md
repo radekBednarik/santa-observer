@@ -327,7 +327,7 @@ scenario F).
 
 - [X] T063 [US4] Implement `searchStops`, `nearestStop` and `areaStatus` in `packages/santa-core/src/location/location.ts`
 - [X] T064 [US4] Implement `apps/web/src/services/geolocation.ts` (on request only; coordinates are passed straight to `nearestStop` and discarded)
-- [ ] T065 [US4] Implement `apps/web/src/panels/MyLocation.tsx` (also mounted inside `StatusView.tsx`) (FR-026 to FR-029): a search box with suggestions, a "Use my location" button, a denial/timeout message, a one-time "Nearest stop: <name>, <N> km from you" after "Use my location" (component state only, never persisted), and the ETA in local time with live distance or "already visited at …". Persist only `areaStopId` via `apps/web/src/services/preferences.ts` and highlight the chosen stop in `apps/web/src/map/layers.ts`.
+- [X] T065 [US4] Implement `apps/web/src/panels/MyLocation.tsx` (also mounted inside `StatusView.tsx`) (FR-026 to FR-029): a search box with suggestions, a "Use my location" button, a denial/timeout message, a one-time "Nearest stop: <name>, <N> km from you" after "Use my location" (component state only, never persisted), and the ETA in local time with live distance or "already visited at …". Persist only `areaStopId` via `apps/web/src/services/preferences.ts` and highlight the chosen stop in `apps/web/src/map/layers.ts`.
 
 **Checkpoint**: Personal ETA works with no personal data leaving the device.
 
@@ -343,18 +343,18 @@ state equals the live state at the same journey moment (quickstart.md scenario E
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T066 [P] [US5] Write failing tests in `packages/santa-core/src/clock/preview.test.ts`:
+- [X] T066 [P] [US5] Write failing tests in `packages/santa-core/src/clock/preview.test.ts`:
   - It starts at `startUtc` with speed default `60` and allowed speeds `1 | 60 | 600`.
   - `setSpeed` re-anchors at the current journey time, with no jump.
   - `pause` freezes, `play` resumes and `restart` returns to `startUtc`.
   - Time is clamped to `endUtc`, with status `'ended'`.
   - `getJourneyState` with the preview clock equals `getJourneyState` with a fixed clock at the same journey time (FR-024).
-- [ ] T067 [P] [US5] Write failing store tests in `apps/web/src/app/store.test.ts`:
+- [X] T067 [P] [US5] Write failing store tests in `apps/web/src/app/store.test.ts`:
   - Starting the preview is rejected while the live phase is `'in-flight'` or `'at-stop'` (FR-025).
   - Live departure arriving during a preview ends it and pushes a notice.
   - An ended or exited preview returns to `mode: 'live'`.
   - The view and follow state are kept throughout.
-- [ ] T068 [P] [US5] Write failing e2e scenario E in `apps/web/e2e/preview.spec.ts`:
+- [X] T068 [P] [US5] Write failing e2e scenario E in `apps/web/e2e/preview.spec.ts`:
   - At `2026-12-01T12:00:00Z`, "Watch preview" is visible.
   - At 600x the journey reaches `'returned'` within 3 min of simulated playback (use `page.clock` fast-forward).
   - The "Preview" label and simulated time are visible throughout.
@@ -362,9 +362,9 @@ state equals the live state at the same journey moment (quickstart.md scenario E
 
 ### Implementation for User Story 5
 
-- [ ] T069 [US5] Implement `createPreviewClock` in `packages/santa-core/src/clock/preview.ts` per contracts/santa-core-api.md
-- [ ] T070 [US5] Implement preview mode in `apps/web/src/app/store.ts` and `apps/web/src/app/ticker.ts`, swapping the active clock between `TrustedClock` and `PreviewClock` with the guards from T067
-- [ ] T071 [US5] Implement `apps/web/src/panels/PreviewControls.tsx` (speed 1x/60x/600x, pause/resume, restart, exit, "Preview" banner with the simulated journey time), and add the "Watch preview" button to `apps/web/src/panels/Countdown.tsx` and `apps/web/src/panels/Summary.tsx`
+- [X] T069 [US5] Implement `createPreviewClock` in `packages/santa-core/src/clock/preview.ts` per contracts/santa-core-api.md
+- [X] T070 [US5] Implement preview mode in `apps/web/src/app/store.ts` and `apps/web/src/app/ticker.ts`, swapping the active clock between `TrustedClock` and `PreviewClock` with the guards from T067
+- [X] T071 [US5] Implement `apps/web/src/panels/PreviewControls.tsx` (speed 1x/60x/600x, pause/resume, restart, exit, "Preview" banner with the simulated journey time), and add the "Watch preview" button to `apps/web/src/panels/Countdown.tsx` and `apps/web/src/panels/Summary.tsx`
 
 **Checkpoint**: All five user stories work independently.
 
@@ -374,10 +374,10 @@ state equals the live state at the same journey moment (quickstart.md scenario E
 
 **Purpose**: Release hardening, Pi validation and documentation.
 
-- [ ] T072 [P] Implement `apps/web/src/panels/About.tsx` with attributions: GeoNames (CC BY 4.0), "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" (or the configured `MAP_ATTRIBUTION`), and `routeVersion` (FR-021)
+- [X] T072 [P] Implement `apps/web/src/panels/About.tsx` with attributions: GeoNames (CC BY 4.0), "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" (or the configured `MAP_ATTRIBUTION`), and `routeVersion` (FR-021)
 - [ ] T073 [P] Add the load test `scripts/loadtest.mjs` (verify `autocannon` against Principle IV before adding; 200 connections for 60 s against `/`, the hashed route URL read from the built `index.html` or Vite manifest, and `/api/time`) wired to `pnpm loadtest` (SC-006)
 - [ ] T074 Performance pass in `apps/web/src/map/`: confirm 60 fps on a laptop and at least 30 fps on a phone in both views; reduce densification and disable atmosphere under `prefers-reduced-motion` or sustained low FPS; confirm Santa is visible under 3 s on broadband (SC-001, SC-004)
-- [ ] T075 [P] Write `README.md`: project overview, dev setup (`corepack enable`, `pnpm install`, `pnpm dev`), `pnpm verify`, Raspberry Pi 5 deployment with `docker compose up -d`, `.env` options, switching `TILES_URL` to self-hosted tiles, and yearly route regeneration
+- [X] T075 [P] Write `README.md`: project overview, dev setup (`corepack enable`, `pnpm install`, `pnpm dev`), `pnpm verify`, Raspberry Pi 5 deployment with `docker compose up -d`, `.env` options, switching `TILES_URL` to self-hosted tiles, and yearly route regeneration
 - [ ] T076 Run the full quickstart validation on the Raspberry Pi 5: `docker compose up -d --build`; scenarios A to F via `pnpm e2e` (Chromium, then Firefox and WebKit); the manual checks (antimeridian, no WebGL, wrong device clock, 360 px phone); `docker stats` under `pnpm loadtest`, staying under 1 GB; `pnpm scan` and `pnpm audit --audit-level=critical` clean; `pnpm licenses list` shows only licences compatible with self-hosted use (Principle IV). Record the results in `specs/001-santa-observer-mvp/quickstart.md`.
 
 ---
