@@ -10,9 +10,9 @@
     "dev": "turbo run dev --filter=@santa/web",
     "build": "turbo run build",
     "build:arm64": "docker buildx build --platform linux/arm64 -f docker/web/Dockerfile -t santa-observer-web:arm64 .",
-    "verify": "turbo run lint typecheck test",
+    "verify": "turbo run lint typecheck test && pnpm lint:root",
     "test": "turbo run test",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint && pnpm lint:root",
     "typecheck": "turbo run typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -20,7 +20,8 @@
     "audit": "pnpm audit --audit-level=critical",
     "scan": "sh scripts/scan.sh",
     "loadtest": "node scripts/loadtest.mjs",
-    "prepare": "lefthook install || true"
+    "prepare": "lefthook install || true",
+    "lint:root": "eslint --no-error-on-unmatched-pattern eslint.config.js scripts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
