@@ -38,7 +38,8 @@ Runtime configuration rendered from environment variables (Constitution Principl
 | `MAP_ATTRIBUTION` | OpenFreeMap / OSM credit | Shown in the map attribution control (FR-021) |
 | `MAP_CONNECT_SRC` | `https://tiles.openfreemap.org` | Space-separated tile and glyph origins allowed by the CSP `connect-src` |
 
-Missing or invalid config: the client uses the built-in defaults above.
+Missing or invalid config (including empty strings): the client uses the built-in defaults above,
+field by field. Env values are substituted verbatim, so they must not contain `"` or `\`.
 
 ## `GET /data/route.json`
 
