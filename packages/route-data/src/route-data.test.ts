@@ -15,7 +15,10 @@ const readJson = (name: string): unknown =>
 
 describe('committed route.json', () => {
   const route = parseRoute(readJson('route.json'));
-  const meta = readJson('route-meta.json') as { sourceCapitalIds: string[] };
+  const meta = readJson('route-meta.json') as { sourceCapitalIds?: unknown };
+  const sourceCapitalIds = Array.isArray(meta.sourceCapitalIds)
+    ? meta.sourceCapitalIds.filter((id): id is string => typeof id === 'string')
+    : [];
 
   it('has 200 to 400 stops', () => {
     expect(route.stops.length).toBeGreaterThanOrEqual(200);
@@ -38,10 +41,14 @@ describe('committed route.json', () => {
     expect(route.stops.some((s) => s.utcOffsetMinutes === -660)).toBe(true);
   });
 
+  // route-meta.json is written by the generator, so this guards against capitals being dropped
+  // after selection; the floor is the independent check (GeoNames has ~240 PPLC capitals).
   it('includes every country capital selected from the source data', () => {
-    expect(meta.sourceCapitalIds.length).toBeGreaterThan(150);
+    expect(Array.isArray(meta.sourceCapitalIds)).toBe(true);
+    expect(sourceCapitalIds).toHaveLength((meta.sourceCapitalIds as unknown[]).length);
+    expect(sourceCapitalIds.length).toBeGreaterThanOrEqual(190);
     const ids = new Set(route.stops.map((s) => s.id));
-    const missing = meta.sourceCapitalIds.filter((id) => !ids.has(id));
+    const missing = sourceCapitalIds.filter((id) => !ids.has(id));
     expect(missing).toEqual([]);
   });
 
