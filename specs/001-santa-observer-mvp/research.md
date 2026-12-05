@@ -201,8 +201,9 @@ residual risk because the DB is data and the scanner binary is pinned.
   saturating the server:
   - *Arrival*: 200 visitors load every first-visit file at once (page, scripts, styles,
     `/config.json`, route data, `/api/time`). Budget: p99 <= 1.5 s for a visitor to receive
-    all of them one after another (half of SC-001's 3 s; conservative, since browsers fetch
-    some in parallel). Each file's p99 is reported too.
+    all of them one after another (half of SC-001's 3 s). The timing is pessimistic next to a
+    browser fetching in parallel; the burst is gentler (one request in flight per visitor).
+    Every visitor must receive every file. Each file's p99 is reported too.
   - *Watching*: 200 open connections request `/api/time` at 1/s each (about 600 times the
     app's real rate). Budget: p99 <= 250 ms, so the trusted clock (server time + rtt/2) stays
     within 125 ms.

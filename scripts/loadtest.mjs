@@ -5,10 +5,11 @@
 //   1. Arrival: 200 visitors open the app at once. Each fetches every file of a first visit (the
 //      page, its scripts, styles and icons, /config.json, the content-hashed route data and
 //      /api/time), discovered from the running service, so it works against any deployment.
-//      Budget: p99 of every request <= 1.5 s, half of SC-001's 3 s to see Santa (the rest is for
-//      parsing, map start-up and tiles). Each visitor fetches its files one after another, so the
-//      checked figure is the time for a visitor to receive all of them (a browser would fetch some
-//      in parallel, so this is conservative); each file's p99 is reported too.
+//      Budget: p99 <= 1.5 s for a visitor to receive all of its first-visit files, half of
+//      SC-001's 3 s to see Santa (the rest is for parsing, map start-up and tiles). Each visitor
+//      fetches its files one after another: the timing is pessimistic next to a browser fetching
+//      in parallel, while the burst (at most one request in flight per visitor) is gentler than
+//      real browsers with several connections each. Each file's p99 is reported too.
 //   2. Watching: 200 open connections keep asking for /api/time at 1 request per second each,
 //      about 600x what the app really does (once per 10 min, on focus and on wake). The clients
 //      start their timers together, so this arrives as a burst of 200 each second: harsher than
@@ -30,7 +31,7 @@ const USAGE = `Usage: pnpm loadtest -- [--url http://host:8080] [--visitors 200]
   --url          origin of the deployment (default: $LOADTEST_URL or http://localhost:8080)
   --visitors     simultaneous visitors (default 200, SC-006)
   --duration     length of the watching phase in seconds (default 60)
-  --arrival-p99  budget in ms for every first-visit request (default 1500)
+  --arrival-p99  budget in ms for one visitor's whole first visit (default 1500)
   --watch-p99    budget in ms for /api/time while watching (default 250)
   --stress       also run a saturation test and report capacity (no pass/fail)`;
 
@@ -181,8 +182,13 @@ const arrivalRun = autocannon({
 });
 arrivalRun.on('response', (client, _status, _bytes, responseTime) => {
   const path = client.requestIterator?.currentRequest?.path ?? '?';
-  byPath.set(path, [...(byPath.get(path) ?? []), responseTime]);
-  byVisitor.set(client, (byVisitor.get(client) ?? 0) + responseTime);
+  const times = byPath.get(path) ?? [];
+  times.push(responseTime);
+  byPath.set(path, times);
+  const visit = byVisitor.get(client) ?? { total: 0, files: 0 };
+  visit.total += responseTime;
+  visit.files += 1;
+  byVisitor.set(client, visit);
 });
 const arrival = await arrivalRun;
 // Errors, timeouts and non-2xx fail here; the budget applies to whole visits (below).
@@ -192,14 +198,17 @@ for (const [path, times] of byPath) {
     `  ${path}: p50 ${String(Math.round(percentile(times, 50)))} ms, p99 ${String(Math.round(percentile(times, 99)))} ms`,
   );
 }
-const visitorTimes = [...byVisitor.values()];
+const visitorTimes = [...byVisitor.values()].map((visit) => visit.total);
 const visitorP99 = Math.round(percentile(visitorTimes, 99));
 console.log(
   `  whole first visit per visitor: p50 ${String(Math.round(percentile(visitorTimes, 50)))} ms, p99 ${String(visitorP99)} ms`,
 );
-if (byVisitor.size < visitors) {
+// A request dropped without an error (the server closing a keep-alive connection) leaves a
+// visitor short of files, so every visitor must have received every file.
+const complete = [...byVisitor.values()].filter((visit) => visit.files === firstVisit.length);
+if (complete.length < visitors) {
   failures.push(
-    `Arrival: only ${String(byVisitor.size)} of ${String(visitors)} visitors got responses`,
+    `Arrival: only ${String(complete.length)} of ${String(visitors)} visitors received every file`,
   );
 }
 if (visitorP99 > arrivalBudget) {
@@ -238,7 +247,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 const custom =
-  visitors < 200 || arrivalBudget > 1500 || watchBudget > 250
+  visitors < 200 || duration < 60 || arrivalBudget > 1500 || watchBudget > 250
     ? ' (custom settings, not SC-006)'
     : '';
 console.log(`PASS${custom || ' (SC-006)'}: every check within budget`);
