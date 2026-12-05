@@ -31,7 +31,7 @@ export function InfoPanel() {
   }
 
   return (
-    <section className="info-panel" data-testid="info-panel" aria-label="Santa's journey">
+    <section className="info-panel" data-testid="info-panel" aria-label="Journey summary">
       <h2 className="info-headline">{headline}</h2>
       <dl className="info-facts">
         {snapshot.phase !== 'returned' && (
@@ -43,9 +43,13 @@ export function InfoPanel() {
               </dd>
             </div>
             <div>
-              <dt>Arrives in</dt>
+              <dt>{snapshot.phase === 'pre-departure' ? 'Departs in' : 'Arrives in'}</dt>
               <dd data-testid="info-countdown">
-                {formatCountdown((snapshot.nextArrivalUtc ?? nowUtc) - nowUtc)}
+                {formatCountdown(
+                  (snapshot.phase === 'pre-departure'
+                    ? snapshot.departureUtc
+                    : (snapshot.nextArrivalUtc ?? nowUtc)) - nowUtc,
+                )}
               </dd>
             </div>
           </>

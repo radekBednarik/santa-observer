@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { arrivalUtc, departFromStopUtc, getJourneyState, parseRoute, returnUtc } from '@santa/core';
+import {
+  arrivalUtc,
+  departFromStopUtc,
+  departureUtc,
+  getJourneyState,
+  parseRoute,
+  returnUtc,
+} from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { InfoPanel } from './InfoPanel.tsx';
 
@@ -62,6 +69,24 @@ describe('InfoPanel', () => {
     expect(screen.getByTestId('info-stops').textContent).toBe(
       `${String(route.stops.length)} / ${String(route.stops.length)}`,
     );
+  });
+
+  it('counts down to departure (not the first arrival) before Santa leaves', () => {
+    const t = departureUtc(route, Y) - 3_661_000; // 1 h 1 min 1 s before departure
+    show(t);
+    expect(screen.getByRole('heading').textContent).toBe(
+      'Santa is getting ready at the North Pole',
+    );
+    expect(screen.getByText('Departs in')).toBeTruthy();
+    expect(screen.getByTestId('info-countdown').textContent).toBe('01:01:01');
+  });
+
+  it('shows the flight home as next while delivering at the last stop', () => {
+    show(arrivalUtc(route, Y, route.stops.length - 1));
+    expect(screen.getByRole('heading').textContent).toBe(
+      `Delivering gifts in ${route.stops.at(-1)!.name}`,
+    );
+    expect(screen.getByTestId('info-next-stop').textContent).toBe('North Pole');
   });
 
   it('renders nothing before the first snapshot', () => {
