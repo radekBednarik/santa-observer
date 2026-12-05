@@ -3,6 +3,7 @@ import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
 import { FollowButton } from '../panels/FollowButton.tsx';
 import { InfoPanel } from '../panels/InfoPanel.tsx';
+import { StopDetails } from '../panels/StopDetails.tsx';
 import { StatusView } from '../panels/StatusView.tsx';
 import { createTimeSync } from '../services/timeSync.ts';
 import { createTicker } from './ticker.ts';
@@ -66,6 +67,7 @@ export function Main() {
           <>
             <MapView config={config} route={route} />
             <InfoPanel />
+            <StopDetails />
             <FollowButton />
           </>
         )}

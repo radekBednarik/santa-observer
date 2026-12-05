@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
 import {
   addJourneyLayers,
+  bindStopClicks,
   MERCATOR_MAX_LAT,
   santaFeature,
   stopsCollection,
@@ -130,5 +131,44 @@ describe('addJourneyLayers', () => {
     await expect(pending).resolves.toBeUndefined();
     expect(env.images.size).toBe(0);
     error.mockRestore();
+  });
+});
+
+describe('bindStopClicks', () => {
+  type Handler = (e: { features?: { properties: Record<string, unknown> }[] }) => void;
+  function clickMap() {
+    const handlers = new Map<string, Handler>();
+    const canvas = { style: { cursor: '' } };
+    return {
+      canvas,
+      handlers,
+      map: {
+        on: (type: string, _layer: string, h: Handler) => handlers.set(type, h),
+        off: (type: string) => handlers.delete(type),
+        getCanvas: () => canvas,
+      },
+    };
+  }
+
+  it('selects the clicked stop by its index and shows a pointer on hover', () => {
+    const env = clickMap();
+    const onSelect = vi.fn();
+    const unbind = bindStopClicks(env.map, onSelect);
+    env.handlers.get('click')?.({ features: [{ properties: { index: 7, name: 'Prague' } }] });
+    expect(onSelect).toHaveBeenCalledWith(7);
+    env.handlers.get('mouseenter')?.({});
+    expect(env.canvas.style.cursor).toBe('pointer');
+    env.handlers.get('mouseleave')?.({});
+    expect(env.canvas.style.cursor).toBe('');
+    unbind();
+    expect(env.handlers.size).toBe(0);
+  });
+
+  it('ignores clicks without a stop feature', () => {
+    const env = clickMap();
+    const onSelect = vi.fn();
+    bindStopClicks(env.map, onSelect);
+    env.handlers.get('click')?.({ features: [] });
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

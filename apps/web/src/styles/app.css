@@ -102,3 +102,38 @@ body,
   color: var(--sky);
   background: var(--accent);
 }
+
+.stop-details {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: min(20rem, calc(100% - 2rem));
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  background: rgb(6 18 43 / 92%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+}
+
+.stop-details h2 {
+  margin: 0 2rem 0.75rem 0;
+  font-size: 1.05rem;
+}
+
+.stop-details .close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  font-size: 1.25rem;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.stop-details .hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}

@@ -6,6 +6,7 @@ import { useTicker } from '../app/tickerContext.ts';
 import type { AppConfig } from '../services/config.ts';
 import {
   addJourneyLayers,
+  bindStopClicks,
   geojsonSource,
   SANTA_SOURCE,
   STOPS_SOURCE,
@@ -69,9 +70,13 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         updater.update(state, nowUtc);
         follow.update(state);
       });
+      const unbindStops = bindStopClicks(map, (index) => {
+        useAppStore.getState().selectStop(index);
+      });
       unsubscribe = () => {
         unsubscribeFrames();
         follow.dispose();
+        unbindStops();
         delete container.current?.dataset.journeyReady;
       };
       ticker.refresh();

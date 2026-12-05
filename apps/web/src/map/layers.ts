@@ -166,3 +166,35 @@ export async function addJourneyLayers(
 }
 
 export const geojsonSource = (map: MaplibreMap, id: string) => map.getSource<GeoJSONSource>(id);
+
+export interface StopClickMap {
+  on(type: string, layer: string, listener: (event: StopClickEvent) => void): unknown;
+  off(type: string, layer: string, listener: (event: StopClickEvent) => void): unknown;
+  getCanvas(): { style: { cursor: string } };
+}
+
+interface StopClickEvent {
+  features?: { properties: Record<string, unknown> }[];
+}
+
+/** Select a stop when its circle is clicked (FR-014); pointer cursor on hover. */
+export function bindStopClicks(map: StopClickMap, onSelect: (index: number) => void): () => void {
+  const onClick = (event: StopClickEvent) => {
+    const index = event.features?.[0]?.properties.index;
+    if (typeof index === 'number') onSelect(index);
+  };
+  const onEnter = () => {
+    map.getCanvas().style.cursor = 'pointer';
+  };
+  const onLeave = () => {
+    map.getCanvas().style.cursor = '';
+  };
+  map.on('click', STOPS_LAYER, onClick);
+  map.on('mouseenter', STOPS_LAYER, onEnter);
+  map.on('mouseleave', STOPS_LAYER, onLeave);
+  return () => {
+    map.off('click', STOPS_LAYER, onClick);
+    map.off('mouseenter', STOPS_LAYER, onEnter);
+    map.off('mouseleave', STOPS_LAYER, onLeave);
+  };
+}
