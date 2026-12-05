@@ -35,5 +35,6 @@ describe('StatusView', () => {
     // The phase panels (here the countdown) carry the journey status; no duplicate summary.
     expect(screen.getByTestId('countdown')).toBeTruthy();
     expect(screen.queryByTestId('status-summary')).toBeNull();
+    expect(screen.getByTestId('my-location-open')).toBeTruthy();
   });
 });

@@ -283,6 +283,8 @@ body,
 
 .my-location {
   position: absolute;
+  /* Above notices (z-index 2) so they never cover the suggestion list. */
+  z-index: 3;
   bottom: 2.5rem;
   left: 1rem;
   display: grid;
@@ -336,7 +338,7 @@ body,
 }
 
 .area-options li:hover,
-.area-options li:focus {
+.area-options li.active {
   background: rgb(232 240 255 / 12%);
   outline: none;
 }
@@ -460,4 +462,56 @@ body,
 
 .about-dialog ul {
   padding-left: 1.1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* In the no-WebGL status view the panel flows with the text instead of floating over it. */
+.status-view .my-location {
+  position: static;
+  z-index: auto;
+  justify-self: center;
+  width: min(22rem, 100%);
+  max-width: none;
+  text-align: left;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .my-location-panel {
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+  }
+
+  .status-view .my-location {
+    position: static;
+    top: auto;
+  }
+
+  .status-view .my-location-panel {
+    width: 100%;
+  }
+}
+
+/* Landscape phones: the pill shares the first row with the view toggle, so stop details can start
+   right below it. */
+@media (max-height: 500px) and (min-width: 601px) {
+  .my-location {
+    top: 0.75rem;
+    left: 13rem;
+  }
+
+  .stop-details {
+    top: 3.75rem;
+    max-height: calc(100% - var(--sheet-height, 9.5rem) - 3.75rem - 2.5rem);
+  }
 }

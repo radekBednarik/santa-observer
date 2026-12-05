@@ -40,6 +40,8 @@ export interface AppState {
   follow: boolean;
   selectedStopIndex: number | null;
   areaStopIndex: number | null;
+  /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
+  locationPanelOpen: boolean;
   notices: Notice[];
   /** null until detected. */
   webgl2Supported: boolean | null;
@@ -55,6 +57,7 @@ export interface AppState {
   setView(view: View): void;
   setFollow(follow: boolean): void;
   selectStop(index: number | null): void;
+  setLocationPanelOpen(open: boolean): void;
   setArea(index: number | null): void;
   setWebgl2Supported(supported: boolean): void;
   /** The globe projection could not be enabled: fall back to 2D for good and explain why. */
@@ -81,6 +84,7 @@ export const initialAppState = {
   follow: true,
   selectedStopIndex: null,
   areaStopIndex: null,
+  locationPanelOpen: false,
   notices: [],
   webgl2Supported: null,
   globeSupported: true,
@@ -139,7 +143,14 @@ export const useAppStore = create<AppState>()((set, get) => ({
     persist(get());
   },
   selectStop: (selectedStopIndex) => {
-    set({ selectedStopIndex });
+    set(
+      selectedStopIndex === null
+        ? { selectedStopIndex }
+        : { selectedStopIndex, locationPanelOpen: false },
+    );
+  },
+  setLocationPanelOpen: (locationPanelOpen) => {
+    set(locationPanelOpen ? { locationPanelOpen, selectedStopIndex: null } : { locationPanelOpen });
   },
   setArea: (areaStopIndex) => {
     set({ areaStopIndex });

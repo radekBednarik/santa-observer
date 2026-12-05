@@ -2,6 +2,9 @@ import { expect, test } from './fixtures.ts';
 
 // Quickstart scenario F (US4, FR-026 to FR-029). 22:27:30 UTC: Prague (UTC+1) is still to come.
 test.describe('My location', () => {
+  // Pin the viewer's zone and locale so the ETA text is exact (Prague arrives 23:34:37 UTC).
+  test.use({ timezoneId: 'Europe/Prague', locale: 'en-US' });
+
   test.beforeEach(async ({ page, setJourneyTime }) => {
     await setJourneyTime('2026-12-24T22:27:30.000Z');
     await page.goto('/');
@@ -15,7 +18,7 @@ test.describe('My location', () => {
     await page.getByTestId('area-search').fill('Prag');
     await page.getByRole('option', { name: /Prague, Czechia/ }).click();
     await expect(page.getByTestId('area-eta')).toBeVisible();
-    await expect(page.getByTestId('area-eta')).toContainText(/Dec/);
+    await expect(page.getByTestId('area-eta')).toHaveText('Santa arrives Dec 25, 12:34 AM');
     const distance = page.getByTestId('area-distance');
     await expect(distance).toContainText(/\d[\d,.\s]* km/);
     const first = await distance.textContent();

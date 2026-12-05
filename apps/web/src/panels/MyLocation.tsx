@@ -1,7 +1,7 @@
 // "My location" (FR-026 to FR-030): pick a city or use the browser location (nearest stop), then
 // see when Santa arrives there. Only the chosen stop id is stored; coordinates never leave the
 // device and the "N km from you" note lives in component state only.
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { areaStatus, searchStops, seasonYear } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { browserGeolocation, createGeolocation, type AreaResult } from '../services/geolocation.ts';
@@ -23,20 +23,37 @@ export function MyLocation() {
   const areaIndex = useAppStore((s) => s.areaStopIndex);
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
-  const [open, setOpen] = useState(false);
+  const open = useAppStore((s) => s.locationPanelOpen);
   const [query, setQuery] = useState('');
+  const [active, setActive] = useState(-1);
   const [message, setMessage] = useState<string | null>(null);
   const [nearest, setNearest] = useState<{ index: number; distanceKm: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   const results = useMemo(() => (route ? searchStops(route, query) : []), [route, query]);
+
   if (!route) return null;
 
-  const choose = (index: number) => {
+  const close = () => {
+    useAppStore.getState().setLocationPanelOpen(false);
+    setQuery('');
+    setActive(-1);
+    setNearest(null);
+    toggleRef.current?.focus();
+  };
+
+  const choose = (index: number, fromSearch: boolean) => {
     useAppStore.getState().setArea(index);
     setQuery('');
+    setActive(-1);
     setMessage(null);
+    if (fromSearch) {
+      setNearest(null);
+      inputRef.current?.focus();
+    }
   };
 
   const locateMe = async () => {
@@ -48,11 +65,35 @@ export function MyLocation() {
     }).requestArea();
     setLocating(false);
     if (result.ok) {
+      choose(result.stopIndex, false);
       setNearest({ index: result.stopIndex, distanceKm: result.distanceKm });
-      choose(result.stopIndex);
     } else {
       setNearest(null);
       setMessage(MESSAGES[result.reason]);
+    }
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' && results.length > 0) {
+      event.preventDefault();
+      setActive((i) => (i + 1) % results.length);
+    } else if (event.key === 'ArrowUp' && results.length > 0) {
+      event.preventDefault();
+      setActive((i) => (i <= 0 ? results.length - 1 : i - 1));
+    } else if (event.key === 'Enter') {
+      const index = results[active] ?? (results.length === 1 ? results[0] : undefined);
+      if (index !== undefined) {
+        event.preventDefault();
+        choose(index, true);
+      }
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (query !== '') {
+        setQuery('');
+        setActive(-1);
+      } else {
+        close();
+      }
     }
   };
 
@@ -61,19 +102,25 @@ export function MyLocation() {
     areaIndex !== null && nowUtc !== null && snapshot
       ? areaStatus(route, seasonYear(nowUtc), nowUtc, areaIndex)
       : null;
+  const optionId = (i: number) => `${listId}-option-${String(i)}`;
 
   return (
     <div className="my-location">
       <div className="pill-row">
         <button
+          ref={toggleRef}
           type="button"
           className="pill-button"
           aria-expanded={open}
           data-testid="my-location-open"
           onClick={() => {
-            // One card at a time on small screens: opening My location closes stop details.
-            if (!open) useAppStore.getState().selectStop(null);
-            setOpen(!open);
+            if (open) {
+              close();
+              return;
+            }
+            // One card at a time (the store closes stop details); start without an old note.
+            setNearest(null);
+            useAppStore.getState().setLocationPanelOpen(true);
           }}
         >
           My location
@@ -84,39 +131,42 @@ export function MyLocation() {
         <section className="my-location-panel" data-testid="my-location" aria-label="My location">
           <label htmlFor={`${listId}-input`}>Find your city</label>
           <input
+            ref={inputRef}
             id={`${listId}-input`}
             type="search"
             role="combobox"
             aria-expanded={results.length > 0}
             aria-controls={listId}
             aria-autocomplete="list"
+            aria-activedescendant={active >= 0 ? optionId(active) : undefined}
             autoComplete="off"
             placeholder="e.g. Prague"
             value={query}
             data-testid="area-search"
             onChange={(event) => {
               setQuery(event.target.value);
+              setActive(-1);
             }}
+            onKeyDown={onKeyDown}
           />
           {results.length > 0 && (
-            <ul id={listId} role="listbox" className="area-options">
-              {results.map((index) => {
+            <ul id={listId} role="listbox" className="area-options" aria-label="Matching cities">
+              {results.map((index, i) => {
                 const stop = route.stops[index];
                 if (!stop) return null;
                 return (
                   <li
                     key={stop.id}
+                    id={optionId(i)}
                     role="option"
-                    aria-selected={index === areaIndex}
-                    tabIndex={0}
-                    onClick={() => {
-                      choose(index);
+                    aria-selected={i === active}
+                    tabIndex={-1}
+                    className={i === active ? 'active' : undefined}
+                    onMouseDown={(event) => {
+                      event.preventDefault(); // keep focus in the input
                     }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        choose(index);
-                      }
+                    onClick={() => {
+                      choose(index, true);
                     }}
                   >
                     {stop.name}, {stop.country}
@@ -147,7 +197,7 @@ export function MyLocation() {
             </p>
           )}
           {area && status && (
-            <div className="area-status">
+            <div className="area-status" data-testid="area-status">
               <h3>
                 {area.name}, {area.country}
               </h3>
@@ -173,6 +223,12 @@ export function MyLocation() {
           )}
         </section>
       )}
+      {/* Announce the chosen area once (not the live distance, which changes every second). */}
+      <p className="sr-only" role="status">
+        {area && status
+          ? `${area.name}: Santa ${status.status === 'upcoming' ? 'arrives' : 'visited'} ${formatLocalTime(status.arrivalUtc)}`
+          : ''}
+      </p>
     </div>
   );
 }
