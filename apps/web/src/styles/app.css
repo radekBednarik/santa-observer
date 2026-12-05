@@ -170,3 +170,50 @@ body,
   background: transparent;
   cursor: pointer;
 }
+
+/* Phones (FR-019): from 360 px portrait, no horizontal scrolling. The info panel becomes a
+   bottom sheet; the follow button and notices sit above it; stop details span the top. */
+@media (max-width: 600px) {
+  .info-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+
+  .info-headline {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .info-facts {
+    gap: 0.35rem 0.75rem;
+  }
+
+  /* Top right: the bottom edge above the sheet belongs to the (expandable) attribution. */
+  .follow-button {
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: auto;
+    padding: 0.5rem 0.85rem;
+  }
+
+  .notices {
+    bottom: calc(var(--sheet-height, 9.5rem) + 3.75rem);
+  }
+
+  .stop-details {
+    top: 0.5rem;
+    right: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+  }
+
+  /* .app prefix: maplibre-gl.css loads later and would win a specificity tie. */
+  .app .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-height, 9.5rem);
+  }
+}
