@@ -7,7 +7,7 @@ test('a user drag stops following Santa and the button resumes it', async ({
   santaState,
 }) => {
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await santaState();
   // The follow controller exists once the journey layers are attached.
   await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
@@ -39,7 +39,7 @@ async function readyWithFollowOn(
   setJourneyTime: (iso: string) => Promise<void>,
 ) {
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
   const button = page.getByTestId('follow-button');
   await expect(button).toHaveAttribute('aria-pressed', 'true');

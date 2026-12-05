@@ -8,7 +8,7 @@ test('switching 2D -> 3D -> 2D keeps the journey, the panel and follow mode', as
   setJourneyTime,
 }) => {
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   const map = page.getByTestId('map');
   await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
   await expect(map).toHaveAttribute('data-view', '2d');

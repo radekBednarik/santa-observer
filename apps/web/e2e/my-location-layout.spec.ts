@@ -49,7 +49,7 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport);
     await setJourneyTime('2026-12-24T22:27:30.000Z');
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
     await chooseAndClear(page, viewport);
     await checkAbout(page, viewport);
@@ -77,7 +77,7 @@ test('My location works in the status view on a 740x360 phone', async ({
     });
   });
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('.status-view')).toBeVisible();
   await chooseAndClear(page, viewport);
   await checkAbout(page, viewport);

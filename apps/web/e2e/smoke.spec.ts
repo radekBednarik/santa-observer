@@ -28,7 +28,7 @@ test('loads the app, starts the map and computes Santa from the trusted time', a
 
   const worker = page.waitForResponse((r) => /maplibre-gl-worker-[^/]*\.mjs$/.test(r.url()));
   await setJourneyTime('2026-12-24T22:30:00.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('app-ready')).toBeVisible();
 
   expect((await worker).status()).toBe(200);
@@ -57,7 +57,7 @@ test('shows Santa at the expected position and gift count in 2D and in 3D', asyn
   setJourneyTime,
 }) => {
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   const map = page.getByTestId('map');
   await expect(map).toHaveAttribute('data-journey-ready', 'true');
 

@@ -14,16 +14,17 @@ function expectSecurityHeaders(headers: Record<string, string>) {
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(headers['permissions-policy']).toBe('geolocation=(self)');
-  expect(headers.server).toBeUndefined();
+  // The app sends no Server header; a reverse proxy in front may add its own (CI: Nginx).
+  expect(headers.server ?? '').not.toMatch(/caddy/i);
 }
 
 test.describe('HTTP contract', () => {
   // Plain HTTP requests: the same in every browser, so checked once.
   test.skip(({ browserName }) => browserName !== 'chromium', 'request-only spec');
 
-  test('GET /api/time returns the server time, never cached', async ({ request }) => {
+  test('GET api/time returns the server time, never cached', async ({ request }) => {
     const before = Date.now();
-    const response = await request.get('/api/time');
+    const response = await request.get('api/time');
     const after = Date.now();
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/json');
@@ -37,8 +38,8 @@ test.describe('HTTP contract', () => {
     expect(body.serverTimeMs as number).toBeLessThan(after + 5000);
   });
 
-  test('GET /config.json returns exactly the map settings, revalidated', async ({ request }) => {
-    const response = await request.get('/config.json');
+  test('GET config.json returns exactly the map settings, revalidated', async ({ request }) => {
+    const response = await request.get('config.json');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/json');
     expect(response.headers()['cache-control']).toBe('no-cache');
@@ -48,8 +49,26 @@ test.describe('HTTP contract', () => {
     for (const value of Object.values(body)) expect(typeof value).toBe('string');
   });
 
-  test('GET /healthz answers ok as plain text', async ({ request }) => {
-    const response = await request.get('/healthz');
+  test('the prefix without its slash redirects to the app, keeping the query', async ({
+    request,
+    baseURL,
+  }) => {
+    // e.g. /santa from http://host/santa/
+    const prefix = new URL(baseURL ?? '').pathname.replace(/\/$/, '');
+    for (const [path, location] of [
+      [prefix, `${prefix}/`],
+      [`${prefix}?t=1`, `${prefix}/?t=1`],
+    ] as const) {
+      const response = await request.get(new URL(path, baseURL).href, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(308);
+      // Host-relative, so it is right behind the proxy and on the direct port alike.
+      expect(response.headers().location).toBe(location);
+      expectSecurityHeaders(response.headers());
+    }
+  });
+
+  test('GET healthz answers ok as plain text', async ({ request }) => {
+    const response = await request.get('healthz');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('text/plain');
     expectSecurityHeaders(response.headers());
@@ -57,7 +76,7 @@ test.describe('HTTP contract', () => {
   });
 
   test('unknown paths fall back to the app, with security headers', async ({ request }) => {
-    const response = await request.get('/some/unknown/path');
+    const response = await request.get('some/unknown/path');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('text/html');
     expect(response.headers()['cache-control']).toBe('no-cache');
@@ -68,13 +87,16 @@ test.describe('HTTP contract', () => {
   test('hashed route data is immutable; a missing hashed file is a real, uncached 404', async ({
     request,
   }) => {
-    const page = await request.get('/');
+    const page = await request.get('./');
     expectSecurityHeaders(page.headers());
     const html = await page.text();
     const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1] ?? '');
     let routePath: string | undefined;
     for (const src of scripts) {
-      routePath ??= /\/data\/route\.[\w-]+\.json/.exec(await (await request.get(src)).text())?.[0];
+      // The full path, prefix included (e.g. /santa/data/route.<hash>.json).
+      routePath ??= /(?:\/[\w-]+)*\/data\/route\.[\w-]+\.json/.exec(
+        await (await request.get(src)).text(),
+      )?.[0];
     }
     // The route is fetched by the entry bundle; if it ever moves to a lazy chunk, update this.
     expect(routePath).toBeDefined();
@@ -90,7 +112,7 @@ test.describe('HTTP contract', () => {
     expect(script.headers()['content-type']).toContain('javascript'); // matters under nosniff
     expectSecurityHeaders(script.headers());
 
-    for (const path of ['/assets/missing-0000.js', '/data/route.missing.json']) {
+    for (const path of ['assets/missing-0000.js', 'data/route.missing.json']) {
       const missing = await request.get(path);
       expect(missing.status(), path).toBe(404);
       expect(missing.headers()['cache-control']).toBe('no-store');

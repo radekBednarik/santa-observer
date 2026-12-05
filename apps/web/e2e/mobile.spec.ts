@@ -10,7 +10,7 @@ test('fits a 360 px portrait phone with the panel as a bottom sheet', async ({
   santaState,
 }) => {
   await setJourneyTime('2026-12-24T22:27:30.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await santaState();
   const panel = page.getByTestId('info-panel');
   await expect(panel).toBeVisible();
@@ -55,7 +55,7 @@ for (const viewport of [
       setJourneyTime,
     }) => {
       await setJourneyTime('2026-12-24T22:27:30.000Z');
-      await page.goto('/');
+      await page.goto('./');
       await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
 
       // Following keeps Santa centred at the initial zoom (1.4): tap a visible stop.
@@ -100,7 +100,7 @@ test.describe('740x360 with notices', () => {
     await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
     await page.route('**/api/time', (route) => route.fulfill({ status: 503, body: '' }));
     await page.clock.install({ time: Date.parse('2026-12-24T22:27:30.000Z') });
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByTestId('notice-map')).toBeVisible();
     await expect(page.getByTestId('notice-time')).toBeVisible();
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();

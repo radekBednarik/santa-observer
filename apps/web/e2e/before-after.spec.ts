@@ -18,7 +18,7 @@ test('counts down at the North Pole and starts tracking at departure', async ({
   setJourneyTime,
 }) => {
   await setJourneyTime('2026-12-01T12:00:00.000Z');
-  await page.goto('/');
+  await page.goto('./');
   const countdown = page.getByTestId('countdown');
   await expect(countdown).toBeVisible();
   await expect(page.getByTestId('info-panel')).toHaveCount(0);
@@ -50,7 +50,7 @@ test('counts down at the North Pole and starts tracking at departure', async ({
 // every stop visited and the final gift total.
 test('shows the final summary after Santa has returned', async ({ page, setJourneyTime }) => {
   await setJourneyTime('2026-12-26T12:00:00.000Z');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('summary')).toBeVisible();
   await expect(page.getByTestId('info-panel')).toHaveCount(0);
 

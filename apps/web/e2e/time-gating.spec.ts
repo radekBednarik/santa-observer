@@ -23,7 +23,7 @@ test('publishes no journey state before the first trusted time sync', async ({ p
     });
   });
   await page.clock.install({ time: start });
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
 
   // The app is waiting for server time (not just slow to ask): nothing is published yet.
