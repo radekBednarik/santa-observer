@@ -7,6 +7,8 @@ for (const viewport of [
   { width: 1280, height: 800 },
   { width: 1024, height: 768 },
   { width: 640, height: 800 },
+  { width: 721, height: 800 },
+  { width: 743, height: 800 },
   { width: 360, height: 740 },
   { width: 740, height: 360 },
 ]) {
@@ -41,7 +43,8 @@ for (const viewport of [
     await expect(details).toBeVisible();
     const heading = await details.getByRole('heading').boundingBox();
     if (!heading) throw new Error('no stop heading');
-    expect(await topmostAt(page, { ...heading, width: 20 })).toBe('stop-details');
+    // Sample the start of the title: the banner would cover it from the left.
+    expect(await topmostAt(page, { ...heading, width: 4 })).toBe('stop-details');
     const close = details.getByRole('button', { name: /close stop details/i });
     const closeBox = await close.boundingBox();
     if (!closeBox) throw new Error('no close button');

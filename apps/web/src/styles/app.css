@@ -38,6 +38,8 @@ body,
    keeps the top reachable instead of centring it off screen. */
 .app:has(> .status-view) {
   overflow-y: auto;
+  /* Focused content scrolled into view stays clear of a fixed preview banner. */
+  scroll-padding-top: calc(2rem + var(--banner-height, 0px));
 }
 
 /* Loading and error screens, and the no-WebGL status view. */
@@ -417,9 +419,9 @@ body,
   bottom: auto;
 }
 
-/* Narrow desktop (601 to 720 px): the banner and the stop details would meet at the top, so the
-   stop details also start below the banner. */
-@media (min-width: 601px) and (max-width: 45rem) and (min-height: 501px) {
+/* Narrow desktop: the banner (16 px + 22rem) and the stop details (20rem + padding, 360 px, plus
+   16 px) meet below 744 px, so there the stop details also start below the banner. */
+@media (min-width: 601px) and (max-width: 46.5rem) and (min-height: 501px) {
   .app:has(.preview-banner) .stop-details {
     top: calc(1.5rem + var(--banner-height, 0px));
   }
