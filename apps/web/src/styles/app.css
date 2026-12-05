@@ -140,8 +140,8 @@ body,
 
 .notices {
   position: absolute;
-  /* Above the follow button (bottom right) so notices never cover it. */
-  bottom: 6rem;
+  /* Above the follow button and view toggle (bottom right) so notices never cover them. */
+  bottom: 9.5rem;
   left: 50%;
   z-index: 2;
   display: grid;
@@ -220,5 +220,43 @@ body,
   /* .app prefix: maplibre-gl.css loads later and would win a specificity tie. */
   .app .maplibregl-ctrl-bottom-right {
     bottom: var(--sheet-height, 9.5rem);
+  }
+}
+
+.view-toggle {
+  position: absolute;
+  right: 1rem;
+  bottom: 5.75rem;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: rgb(6 18 43 / 85%);
+}
+
+.view-toggle button {
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.view-toggle button[aria-pressed='true'] {
+  color: var(--sky);
+  background: var(--accent);
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .view-toggle {
+    top: 0.75rem;
+    right: auto;
+    bottom: auto;
+    left: 0.75rem;
+  }
+
+  .view-toggle button {
+    padding: 0.45rem 0.7rem;
   }
 }

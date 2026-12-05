@@ -3,6 +3,8 @@
 import { create } from 'zustand';
 import type { JourneyState, Route } from '@santa/core';
 import type { AppConfig } from '../services/config.ts';
+import { loadPreferences, savePreferences } from '../services/preferences.ts';
+import { GLOBE_NOTICE } from './notices.ts';
 
 export type Mode = 'live' | 'preview';
 export type View = '2d' | '3d';
@@ -28,6 +30,8 @@ export interface AppState {
   notices: Notice[];
   /** null until detected. */
   webgl2Supported: boolean | null;
+  /** false once enabling the globe projection has failed (FR-015). */
+  globeSupported: boolean;
   /** Journey state, refreshed at most once per second for panels. */
   snapshot: JourneyState | null;
   /** The instant `snapshot` was computed for (UTC ms), e.g. for countdowns. */
@@ -40,6 +44,8 @@ export interface AppState {
   selectStop(index: number | null): void;
   setArea(index: number | null): void;
   setWebgl2Supported(supported: boolean): void;
+  /** The globe projection could not be enabled: fall back to 2D for good and explain why. */
+  markGlobeUnsupported(): void;
   setSnapshot(snapshot: JourneyState, nowUtc: number): void;
   pushNotice(notice: Notice): void;
   dismissNotice(id: string): void;
@@ -57,30 +63,70 @@ export const initialAppState = {
   areaStopIndex: null,
   notices: [],
   webgl2Supported: null,
+  globeSupported: true,
   snapshot: null,
   snapshotNowUtc: null,
 } satisfies Partial<AppState>;
 
+/** Persist the device-local preferences (FR-016); the area is stored as a stop id. */
+function persist(state: AppState): void {
+  const areaStopId =
+    state.areaStopIndex === null ? undefined : state.route?.stops[state.areaStopIndex]?.id;
+  savePreferences({
+    view: state.view,
+    follow: state.follow,
+    ...(areaStopId === undefined ? {} : { areaStopId }),
+  });
+}
+
+const canShowGlobe = (state: AppState) => state.webgl2Supported !== false && state.globeSupported;
+
 export const useAppStore = create<AppState>()((set, get) => ({
   ...initialAppState,
   ready: (route, config) => {
-    set({ status: 'ready', loadError: null, route, config });
+    // Restore the saved view, follow mode and area on load (FR-016).
+    const prefs = loadPreferences(route);
+    const areaIndex = prefs.areaStopId
+      ? route.stops.findIndex((stop) => stop.id === prefs.areaStopId)
+      : -1;
+    set((state) => ({
+      status: 'ready',
+      loadError: null,
+      route,
+      config,
+      view: prefs.view === '3d' && canShowGlobe(state) ? '3d' : '2d',
+      follow: prefs.follow,
+      areaStopIndex: areaIndex >= 0 ? areaIndex : null,
+    }));
   },
   fail: (reason) => {
     set({ status: 'error', loadError: reason });
   },
   setView: (view) => {
     // data-model.md: 3D is never selected when the device cannot show it.
-    set({ view: get().webgl2Supported === false ? '2d' : view });
+    if (view === '3d' && !canShowGlobe(get())) {
+      set({ view: '2d' });
+      get().pushNotice(GLOBE_NOTICE);
+    } else {
+      set({ view });
+    }
+    persist(get());
   },
   setFollow: (follow) => {
     set({ follow });
+    persist(get());
   },
   selectStop: (selectedStopIndex) => {
     set({ selectedStopIndex });
   },
   setArea: (areaStopIndex) => {
     set({ areaStopIndex });
+    persist(get());
+  },
+  markGlobeUnsupported: () => {
+    set({ globeSupported: false, view: '2d' });
+    get().pushNotice(GLOBE_NOTICE);
+    persist(get());
   },
   setWebgl2Supported: (webgl2Supported) => {
     // data-model.md: the view is forced to 2D when 3D cannot be shown.

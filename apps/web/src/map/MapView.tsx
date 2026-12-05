@@ -1,5 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
+import { applyView } from './projection.ts';
 import type { Route } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { useTicker } from '../app/tickerContext.ts';
@@ -15,13 +16,15 @@ import {
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { createFollowController } from './follow.ts';
 import { bindMapErrorNotice } from './mapErrors.ts';
-import { createMapUpdater } from './updateMap.ts';
+import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import { useMaplibre } from './useMaplibre.ts';
 
 export function MapView({ config, route }: { config: AppConfig; route: Route }) {
   const container = useRef<HTMLDivElement>(null);
-  const { map, failed } = useMaplibre(container, config);
+  const { map, styleReady, failed } = useMaplibre(container, config);
   const ticker = useTicker();
+  const view = useAppStore((s) => s.view);
+  const updaterRef = useRef<MapUpdater | null>(null);
 
   useEffect(() => {
     if (failed) useAppStore.getState().setWebgl2Supported(false);
@@ -37,7 +40,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
 
   // Journey layers + per-frame updates once the style is ready and the ticker exists.
   useEffect(() => {
-    if (!map || !ticker) return;
+    if (!map || !styleReady || !ticker) return;
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
     // getProjection() is undefined until a projection is set explicitly (default: mercator),
@@ -66,6 +69,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           },
         },
       });
+      updaterRef.current = updater;
       const follow = createFollowController({
         map,
         projection,
@@ -93,32 +97,27 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       if (container.current) container.current.dataset.journeyReady = 'true';
     };
 
-    // Attach once, as soon as the style is usable; addJourneyLayers is idempotent, so a
-    // duplicate trigger is harmless and a failed attempt is retried on the next event. (The
-    // style is set once; a later setStyle would need to re-attach.) 'styledata' and 'idle' cover a style that loaded before this effect
-    // ran while sources were still loading (isStyleLoaded() false, 'load' already fired).
-    let attaching = false;
-    const run = () => {
-      if (attaching || cancelled || !map.isStyleLoaded()) return;
-      attaching = true;
-      attach().catch((error: unknown) => {
-        console.error('Journey layers could not be added:', error);
-        attaching = false;
-      });
-    };
-    map.on('load', run);
-    map.on('styledata', run);
-    map.on('idle', run);
-    run();
+    attach().catch((error: unknown) => {
+      console.error('Journey layers could not be added:', error);
+    });
 
     return () => {
       cancelled = true;
-      map.off('load', run);
-      map.off('styledata', run);
-      map.off('idle', run);
       unsubscribe?.();
     };
-  }, [map, ticker, route]);
+  }, [map, styleReady, ticker, route]);
+
+  // 2D/3D: switch the projection once the style is ready; re-draw the path for the new
+  // projection (latitude clamping applies to mercator only).
+  useEffect(() => {
+    if (!map || !styleReady) return;
+    const shown = applyView(map, view, (error) => {
+      console.error('Globe projection unavailable:', error);
+      useAppStore.getState().markGlobeUnsupported();
+    });
+    if (container.current) container.current.dataset.view = shown;
+    updaterRef.current?.invalidate();
+  }, [map, styleReady, view]);
 
   return (
     <div

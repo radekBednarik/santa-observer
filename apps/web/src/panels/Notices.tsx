@@ -24,12 +24,4 @@ export function Notices() {
   );
 }
 
-export const TIME_NOTICE = {
-  id: 'time',
-  message: "Couldn't check the time with the server, so Santa's position uses your device clock.",
-};
-
-export const MAP_NOTICE = {
-  id: 'map',
-  message: "Some map details couldn't be loaded. Santa's journey is still shown.",
-};
+export { MAP_NOTICE, TIME_NOTICE } from '../app/notices.ts';

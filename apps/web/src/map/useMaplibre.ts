@@ -9,6 +9,12 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 export interface MaplibreState {
   map: MaplibreMap | null;
+  /**
+   * True once the style has loaded. Observed via 'load' registered right after construction;
+   * map.isStyleLoaded() is not usable as a gate because it is false whenever any source
+   * (e.g. Santa's GeoJSON, updated every frame) is loading.
+   */
+  styleReady: boolean;
   /** Set when the renderer could not start (e.g. GPU initialisation failed). */
   failed: boolean;
 }
@@ -17,7 +23,11 @@ export function useMaplibre(
   container: RefObject<HTMLDivElement | null>,
   config: AppConfig,
 ): MaplibreState {
-  const [state, setState] = useState<MaplibreState>({ map: null, failed: false });
+  const [state, setState] = useState<MaplibreState>({
+    map: null,
+    styleReady: false,
+    failed: false,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -31,7 +41,7 @@ export function useMaplibre(
         const element = container.current;
         if (cancelled || !element) return;
         setWorkerUrl(workerUrl);
-        map = new Map({
+        const created = new Map({
           container: element,
           style: buildStyle(config),
           center: [0, 25],
@@ -39,11 +49,15 @@ export function useMaplibre(
           attributionControl: { compact: true },
           dragRotate: false,
         });
-        setState({ map, failed: false });
+        map = created;
+        created.once('load', () => {
+          if (!cancelled) setState({ map: created, styleReady: true, failed: false });
+        });
+        setState({ map: created, styleReady: false, failed: false });
       })
       .catch((error: unknown) => {
         console.error('Map could not be created:', error);
-        if (!cancelled) setState({ map: null, failed: true });
+        if (!cancelled) setState({ map: null, styleReady: false, failed: true });
       });
 
     return () => {
