@@ -161,6 +161,7 @@ describe('bindStopClicks', () => {
               geometry: { type: 'Point', coordinates: [at.x, at.y] },
             })),
         project: ([x, y]: [number, number]) => ({ x, y }),
+        getCenter: () => ({ lng: 100 }),
         getCanvas: () => canvas,
       },
     };
@@ -193,5 +194,26 @@ describe('bindStopClicks', () => {
     expect(env.canvas.style.cursor).toBe('');
     unbind();
     expect(env.handlers.size).toBe(0);
+  });
+
+  it('selects stops drawn in a neighbouring world copy (across the antimeridian)', () => {
+    // Map centred at 175°E, 10 px per degree, no wrapping in project() (like MapLibre).
+    const handlers = new Map<string, Handler>();
+    const toPx = (lon: number) => 400 + (lon - 175) * 10;
+    const stopLon = -176.6; // drawn at 183.4°E in the copy east of the centre: x = 484
+    const map = {
+      on: (type: string, h: Handler) => handlers.set(type, h),
+      off: (type: string) => handlers.delete(type),
+      queryRenderedFeatures: () => [
+        { properties: { index: 3 }, geometry: { type: 'Point', coordinates: [stopLon, 0] } },
+      ],
+      project: ([lon]: [number, number]) => ({ x: toPx(lon), y: 300 }),
+      getCenter: () => ({ lng: 175 }),
+      getCanvas: () => ({ style: { cursor: '' } }),
+    };
+    const onSelect = vi.fn();
+    bindStopClicks(map, onSelect);
+    handlers.get('click')?.({ point: { x: 484, y: 300 } });
+    expect(onSelect).toHaveBeenLastCalledWith(3);
   });
 });

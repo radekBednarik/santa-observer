@@ -175,6 +175,7 @@ export interface StopClickMap {
     options: { layers: string[] },
   ): { properties: Record<string, unknown>; geometry: unknown }[];
   project(lngLat: [number, number]): { x: number; y: number };
+  getCenter(): { lng: number };
   getCanvas(): { style: { cursor: string } };
 }
 
@@ -201,7 +202,12 @@ function nearestStop(map: StopClickMap, point: { x: number; y: number }): number
     const index = feature.properties.index;
     const geometry = feature.geometry as { type?: string; coordinates?: unknown };
     if (typeof index !== 'number' || geometry.type !== 'Point') continue;
-    const projected = map.project(geometry.coordinates as [number, number]);
+    // Features carry their canonical longitude even when drawn in a neighbouring world copy;
+    // map.project() does not wrap, so move the longitude to the copy nearest the centre.
+    const [lon, lat] = geometry.coordinates as [number, number];
+    const centerLng = map.getCenter().lng;
+    const wrapped = lon + 360 * Math.round((centerLng - lon) / 360);
+    const projected = map.project([wrapped, lat]);
     const distance = Math.hypot(projected.x - point.x, projected.y - point.y);
     if (distance <= r && distance < bestDistance) {
       best = index;
