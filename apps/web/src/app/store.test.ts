@@ -25,6 +25,12 @@ describe('app store', () => {
     expect(useAppStore.getState()).toMatchObject({ view: '2d', webgl2Supported: false });
   });
 
+  it('refuses to select 3D once WebGL2 is known to be unsupported', () => {
+    useAppStore.getState().setWebgl2Supported(false);
+    useAppStore.getState().setView('3d');
+    expect(useAppStore.getState().view).toBe('2d');
+  });
+
   it('keeps the chosen view when WebGL2 is supported', () => {
     useAppStore.getState().setView('3d');
     useAppStore.getState().setWebgl2Supported(true);

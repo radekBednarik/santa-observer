@@ -71,13 +71,16 @@ export function createTicker(options: TickerOptions): Ticker {
   let handle: number | undefined;
   let running = false;
   let lastSnapshotAt = Number.NEGATIVE_INFINITY;
-  let lastReported = '';
+  // Each distinct failure is logged once while it keeps happening; a clean frame resets this so
+  // a failure that returns later is reported again.
+  const reported = new Set<string>();
+  let failures = 0;
 
-  /** Log each distinct failure once instead of 60 times per second. */
   function report(error: unknown): void {
+    failures++;
     const message = error instanceof Error ? error.message : String(error);
-    if (message === lastReported) return;
-    lastReported = message;
+    if (reported.has(message)) return;
+    reported.add(message);
     console.error('Frame update failed:', error);
   }
 
@@ -109,11 +112,13 @@ export function createTicker(options: TickerOptions): Ticker {
   }
 
   function safeCompute(forceSnapshot: boolean): void {
+    const before = failures;
     try {
       compute(forceSnapshot);
     } catch (error) {
       report(error);
     }
+    if (failures === before) reported.clear();
   }
 
   function loop(): void {

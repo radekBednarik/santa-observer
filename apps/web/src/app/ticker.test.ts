@@ -21,7 +21,8 @@ const route = parseRoute(
 const T0 = departureUtc(route, 2026) + 3_600_000;
 
 function setup(clock: Clock = createFixedClock(T0)) {
-  const frames: (() => void)[] = [];
+  const frames: { id: number; cb: () => void }[] = [];
+  let nextId = 1;
   let mono = 0;
   const snapshots: JourneyState[] = [];
   const documentTarget = Object.assign(new EventTarget(), { visibilityState: 'visible' });
@@ -32,8 +33,15 @@ function setup(clock: Clock = createFixedClock(T0)) {
     clock,
     onSnapshot: (s) => snapshots.push(s),
     onTick,
-    requestFrame: (cb) => frames.push(cb),
-    cancelFrame: () => undefined,
+    requestFrame: (cb) => {
+      const id = nextId++;
+      frames.push({ id, cb });
+      return id;
+    },
+    cancelFrame: (id) => {
+      const index = frames.findIndex((f) => f.id === id);
+      if (index >= 0) frames.splice(index, 1);
+    },
     monotonicNow: () => mono,
     documentTarget,
     debugTarget,
@@ -41,7 +49,7 @@ function setup(clock: Clock = createFixedClock(T0)) {
   const step = (ms = 16) => {
     mono += ms;
     const next = frames.shift();
-    next?.();
+    next?.cb();
   };
   return { ticker, snapshots, step, documentTarget, debugTarget, onTick, frames };
 }
@@ -140,6 +148,7 @@ describe('createTicker', () => {
     env.ticker.start();
     stopNow = true;
     env.step();
+    expect(env.frames).toHaveLength(0);
     const listener = vi.fn();
     env.ticker.subscribe(listener);
     env.step();
@@ -153,5 +162,23 @@ describe('createTicker', () => {
     expect(debug?.trusted).toBe(true);
     expect(Object.isFrozen(debug?.position)).toBe(true);
     env.ticker.stop();
+  });
+
+  it('reports a failure again after it recovered and came back', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const env = setup();
+    let fail = true;
+    env.ticker.subscribe(() => {
+      if (fail) throw new Error('flaky');
+    });
+    env.ticker.start(); // fails, reported
+    env.step(); // fails again, not re-reported
+    fail = false;
+    env.step(); // clean frame resets
+    fail = true;
+    env.step(); // reported again
+    expect(error).toHaveBeenCalledTimes(2);
+    env.ticker.stop();
+    error.mockRestore();
   });
 });

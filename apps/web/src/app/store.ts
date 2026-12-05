@@ -58,7 +58,7 @@ export const initialAppState = {
   snapshot: null,
 } satisfies Partial<AppState>;
 
-export const useAppStore = create<AppState>()((set) => ({
+export const useAppStore = create<AppState>()((set, get) => ({
   ...initialAppState,
   ready: (route, config) => {
     set({ status: 'ready', loadError: null, route, config });
@@ -67,7 +67,8 @@ export const useAppStore = create<AppState>()((set) => ({
     set({ status: 'error', loadError: reason });
   },
   setView: (view) => {
-    set({ view });
+    // data-model.md: 3D is never selected when the device cannot show it.
+    set({ view: get().webgl2Supported === false ? '2d' : view });
   },
   setFollow: (follow) => {
     set({ follow });
