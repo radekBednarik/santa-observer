@@ -21,6 +21,24 @@ async function chooseAndClear(page: Page, viewport: { width: number; height: num
   await expect(page.getByTestId('area-status')).toHaveCount(0);
 }
 
+/** FR-021: the About dialog opens at the top, fits the screen and returns focus on Escape. */
+async function checkAbout(page: Page, viewport: { width: number; height: number }) {
+  await page.getByTestId('about-open').click();
+  const dialog = page.getByTestId('about');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('CC BY 4.0');
+  await expect(page.getByRole('heading', { name: 'About Santa Observer' })).toBeFocused();
+  const box = await dialog.boundingBox();
+  if (!box) throw new Error('no dialog');
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x).toBeGreaterThan(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  expect(box.x + box.width).toBeLessThan(viewport.width);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('about-open')).toBeFocused();
+}
+
 for (const viewport of [
   { width: 360, height: 740 },
   { width: 740, height: 360 },
@@ -34,6 +52,7 @@ for (const viewport of [
     await page.goto('/');
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
     await chooseAndClear(page, viewport);
+    await checkAbout(page, viewport);
   });
 }
 
@@ -61,4 +80,5 @@ test('My location works in the status view on a 740x360 phone', async ({
   await page.goto('/');
   await expect(page.locator('.status-view')).toBeVisible();
   await chooseAndClear(page, viewport);
+  await checkAbout(page, viewport);
 });

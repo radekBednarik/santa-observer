@@ -498,7 +498,10 @@ body,
 }
 
 .about-dialog {
-  max-width: min(32rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  max-width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   padding: 1.25rem 1.5rem;
   border: 1px solid rgb(232 240 255 / 20%);
   border-radius: 0.75rem;
@@ -517,6 +520,15 @@ body,
 
 .about-dialog ul {
   padding-left: 1.1rem;
+}
+
+.about-dialog a {
+  color: var(--accent);
+}
+
+.about-privacy {
+  font-size: 0.9rem;
+  opacity: 0.85;
 }
 
 .sr-only {
