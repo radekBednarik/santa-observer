@@ -131,14 +131,14 @@ production container. Every user story depends on these.
 
 ### Clocks (`@santa/core`)
 
-- [ ] T022 [P] Write failing tests in `packages/santa-core/src/clock/trusted.test.ts`:
+- [X] T022 [P] Write failing tests in `packages/santa-core/src/clock/trusted.test.ts`:
   - `createFixedClock` returns its instant.
   - `createTrustedClock` takes 3 samples and uses the one with the lowest round-trip time, with `offset = server + rtt/2 - deviceNow`.
   - A device clock 24 h wrong still yields server time within the RTT/2 error (SC-005).
   - Between syncs it advances using `monotonicNow`.
   - On fetch failure it falls back to the device clock with `isTrusted === false`.
   - A later successful sync sets `isTrusted === true`.
-- [ ] T023 Implement `createFixedClock` and `createTrustedClock` in `packages/santa-core/src/clock/fixed.ts` and `packages/santa-core/src/clock/trusted.ts` per contracts/santa-core-api.md
+- [X] T023 Implement `createFixedClock` and `createTrustedClock` in `packages/santa-core/src/clock/fixed.ts` and `packages/santa-core/src/clock/trusted.ts` per contracts/santa-core-api.md
 
 ### Route data (`@santa/route-data`)
 
@@ -183,7 +183,7 @@ production container. Every user story depends on these.
 - [ ] T032 [P] Write failing tests:
   - `apps/web/src/services/config.test.ts`: a missing, non-JSON or partial `/config.json` falls back to defaults field by field.
   - `apps/web/src/services/routeLoader.test.ts`: an invalid route yields an error result, not a throw.
-- [ ] T033 Implement `apps/web/src/services/config.ts`, `apps/web/src/services/routeLoader.ts` and `apps/web/src/services/timeSync.ts`. `timeSync` wraps `createTrustedClock` with `fetch('/api/time')`, resyncs every 10 min and on `visibilitychange`, and exposes `isTrusted`.
+- [ ] T033 Implement `apps/web/src/services/config.ts`, `apps/web/src/services/routeLoader.ts` and `apps/web/src/services/timeSync.ts`. `timeSync` wraps `createTrustedClock` with `fetch('/api/time')`, resyncs every 10 min and on `visibilitychange`, `pageshow`, `focus` and `online`, plus a wake detector (on each tick, if device-clock elapsed exceeds monotonic elapsed by more than 2 s since the last check, call `sync()`; the device clock is only a trigger, never a time source), and exposes `isTrusted`.
 - [ ] T034 Implement the Zustand store in `apps/web/src/app/store.ts` (`mode: 'live' | 'preview'`, `view: '2d' | '3d'`, `follow`, `selectedStopIndex`, `areaStopIndex`, `notices[]`, `webgl2Supported`, `snapshot` = 1 Hz `JourneyState`). Implement the app shell in `apps/web/src/app/App.tsx` with loading and friendly error screens (invalid route, config failure).
 - [ ] T035 Implement the frame ticker in `apps/web/src/app/ticker.ts`:
   - A `requestAnimationFrame` loop reads the active `Clock` and computes `getJourneyState`, calling registered per-frame listeners.
