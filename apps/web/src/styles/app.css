@@ -35,9 +35,15 @@ body,
 }
 
 .screen,
+/* The status view scrolls when its content is taller than the screen (landscape phones); `safe`
+   keeps the top reachable instead of centring it off screen. */
+.app:has(> .status-view) {
+  overflow-y: auto;
+}
+
 .status-view {
   display: grid;
-  place-content: center;
+  place-content: safe center;
   gap: 0.75rem;
   min-height: 100%;
   padding: 1.5rem;
@@ -525,18 +531,15 @@ body,
 }
 
 @media (max-width: 600px), (max-height: 500px) {
+  /* Portrait: the panel starts below the second button row (about 6.3rem down). */
   .my-location-panel {
-    max-height: calc(100dvh - 4.5rem);
+    max-height: calc(100dvh - 7.25rem);
     overflow-y: auto;
-  }
-
-  .status-view .my-location {
-    position: static;
-    top: auto;
   }
 
   .status-view .my-location-panel {
     width: 100%;
+    max-height: none;
   }
 }
 
@@ -546,6 +549,12 @@ body,
   .my-location {
     top: 0.75rem;
     left: 13rem;
+  }
+
+  /* The pill starts 13rem in, so the panel must not use the full viewport width. */
+  .my-location-panel {
+    width: min(22rem, calc(100vw - 13rem - 0.75rem));
+    max-height: calc(100dvh - 4rem);
   }
 
   .stop-details {

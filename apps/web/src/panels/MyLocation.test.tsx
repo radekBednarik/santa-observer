@@ -111,9 +111,62 @@ describe('MyLocation', () => {
     fireEvent.change(screen.getByTestId('area-search'), { target: { value: 'Prag' } });
     fireEvent.click(screen.getByRole('option', { name: /Prague/ }));
     expect(screen.getByTestId('area-eta').textContent).toMatch(/^Santa visited/);
+    expect(localStorage.getItem('santa-observer:prefs:v1')).toMatch(/cz-prague/);
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(useAppStore.getState().areaStopIndex).toBeNull();
+    expect(localStorage.getItem('santa-observer:prefs:v1') ?? '').not.toMatch(/cz-prague/);
     expect(screen.queryByTestId('area-status')).toBeNull();
+  });
+
+  it('starts fresh on every opening: no old message or query, however it was closed', async () => {
+    renderAt(beforePrague());
+    fireEvent.click(screen.getByTestId('area-geolocate'));
+    await screen.findByTestId('area-message');
+    fireEvent.click(screen.getByTestId('my-location-open')); // close
+    fireEvent.click(screen.getByTestId('my-location-open')); // reopen
+    expect(screen.queryByTestId('area-message')).toBeNull();
+
+    fireEvent.change(screen.getByTestId('area-search'), { target: { value: 'Prag' } });
+    act(() => {
+      useAppStore.getState().selectStop(5); // closed by the map, not by the panel
+    });
+    fireEvent.click(screen.getByTestId('my-location-open'));
+    expect(screen.getByTestId<HTMLInputElement>('area-search').value).toBe('');
+    expect(screen.queryByRole('option')).toBeNull();
+  });
+
+  it('keeps the highlighted option scrolled into view', () => {
+    const scrolled: string[] = [];
+    // jsdom has no scrollIntoView: install a recorder for this test only.
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: Element) {
+        scrolled.push(this.id);
+      },
+    });
+    try {
+      renderAt(beforePrague());
+      const input = screen.getByTestId('area-search');
+      fireEvent.change(input, { target: { value: 'a' } });
+      fireEvent.keyDown(input, { key: 'ArrowUp' }); // wraps to the last option
+      const options = screen.getAllByRole('option');
+      expect(scrolled.at(-1)).toBe(options.at(-1)?.id);
+    } finally {
+      if (descriptor) Object.defineProperty(Element.prototype, 'scrollIntoView', descriptor);
+      else Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
+  it('does not announce a saved area on load, only one chosen in this session', () => {
+    useAppStore.setState({ areaStopIndex: prague });
+    renderAt(beforePrague());
+    const announcer = () => document.querySelector('.sr-only[role="status"]')?.textContent;
+    expect(screen.getByTestId('area-eta')).toBeTruthy();
+    expect(announcer()).toBe('');
+    fireEvent.change(screen.getByTestId('area-search'), { target: { value: 'Prag' } });
+    fireEvent.click(screen.getByRole('option', { name: /Prague/ }));
+    expect(announcer()).toMatch(/^Prague: Santa arrives/);
   });
 
   it('closes when a stop is selected on the map (one card at a time)', async () => {

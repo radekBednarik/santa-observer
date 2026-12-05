@@ -52,6 +52,20 @@ describe('app store', () => {
     expect(useAppStore.getState().view).toBe('3d');
   });
 
+  it('shows one card at a time: My location and stop details close each other', () => {
+    useAppStore.getState().selectStop(4);
+    useAppStore.getState().setLocationPanelOpen(true);
+    expect(useAppStore.getState()).toMatchObject({
+      locationPanelOpen: true,
+      selectedStopIndex: null,
+    });
+    useAppStore.getState().selectStop(7);
+    expect(useAppStore.getState()).toMatchObject({
+      locationPanelOpen: false,
+      selectedStopIndex: 7,
+    });
+  });
+
   describe('view switching (US2)', () => {
     afterEach(() => {
       localStorage.clear();
