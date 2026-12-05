@@ -1,6 +1,6 @@
-// Interface stub for TDD (T022); implemented in T023.
 import type { Clock } from './types.ts';
 
-export function createFixedClock(_t: number): Clock {
-  throw new Error('createFixedClock: not implemented');
+/** A clock frozen at `t` (UTC ms); for tests and deterministic rendering. */
+export function createFixedClock(t: number): Clock {
+  return { now: () => t };
 }

@@ -19,3 +19,10 @@ export {
 } from './geo/geo.ts';
 export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
 export { remainingStopIndices, travelledPath } from './journey/path.ts';
+export type { Clock } from './clock/types.ts';
+export { createFixedClock } from './clock/fixed.ts';
+export {
+  createTrustedClock,
+  type TrustedClock,
+  type TrustedClockOptions,
+} from './clock/trusted.ts';

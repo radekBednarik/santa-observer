@@ -73,12 +73,14 @@ describe('createTrustedClock', () => {
       deviceNow: () => 0,
       fetchServerTime: async () => {
         await Promise.resolve();
-        mono += 100; // rtt 100 ms, server stamps the time at the end of the round trip
-        return SERVER_NOW;
+        mono += 100; // rtt 100 ms; the server stamps its time at the end of the round trip
+        return SERVER_NOW + mono;
       },
     });
     await clock.sync();
-    expect(clock.now()).toBe(SERVER_NOW + 50);
+    // Best sample (the first, all equal): server = SERVER_NOW + 100 at mono 100, so the anchor
+    // is server + rtt/2 = SERVER_NOW + 150. Two more samples advance mono to 300.
+    expect(clock.now()).toBe(SERVER_NOW + 150 + (300 - 100));
   });
 
   it.each([DAY, -DAY])(
