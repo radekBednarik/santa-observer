@@ -46,6 +46,14 @@ describe('parseRoute', () => {
     expect(route).toEqual(fixture);
   });
 
+  it('returns a deeply frozen route so cached derivations stay valid', () => {
+    const route = parseRoute(buildRouteFixture());
+    expect(Object.isFrozen(route)).toBe(true);
+    expect(Object.isFrozen(route.home)).toBe(true);
+    expect(Object.isFrozen(route.stops)).toBe(true);
+    expect(Object.isFrozen(route.stops[0])).toBe(true);
+  });
+
   describe('top-level fields', () => {
     it('rejects unknown properties on the route', () => {
       expectInvalid({ ...buildRouteFixture(), extra: true });

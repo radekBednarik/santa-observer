@@ -60,7 +60,19 @@ function checkCrossFieldRules(route: Route): void {
   }
 }
 
-/** Validate unknown input as a Route (schema + cross-field rules). Throws RouteValidationError. */
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object') {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/**
+ * Validate unknown input as a Route (schema + cross-field rules). Throws RouteValidationError.
+ * The result is deeply frozen: downstream caches (journey timelines, densified legs) rely on
+ * parsed routes never changing.
+ */
 export function parseRoute(input: unknown): Route {
   const result = v.safeParse(RouteSchema, input);
   if (!result.success) {
@@ -68,5 +80,5 @@ export function parseRoute(input: unknown): Route {
     throw new RouteValidationError(v.getDotPath(issue) ?? '', issue.message);
   }
   checkCrossFieldRules(result.output);
-  return result.output;
+  return deepFreeze(result.output);
 }

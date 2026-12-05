@@ -128,6 +128,20 @@ describe('getJourneyState phases and boundaries', () => {
   });
 });
 
+describe('getJourneyState input safety', () => {
+  it('rejects a NaN instant and a non-integer year', () => {
+    expect(() => state(Number.NaN)).toThrow(RangeError);
+    expect(() => getJourneyState(route, 2026.5, departure)).toThrow(RangeError);
+    expect(() => getJourneyState(route, Number.NaN, departure)).toThrow(RangeError);
+  });
+
+  it('never returns the route home object itself as a position', () => {
+    for (const t of [departure - 1, departure, finish]) {
+      expect(state(t).position).not.toBe(route.home);
+    }
+  });
+});
+
 describe('getJourneyState properties across the whole journey', () => {
   it('is deterministic: same inputs give deep-equal outputs', () => {
     for (const t of [departure - 5, departure + 123_456, finish - 7, finish + 9]) {

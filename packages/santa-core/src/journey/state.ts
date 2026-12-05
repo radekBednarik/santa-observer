@@ -29,7 +29,7 @@ interface Timeline {
   giftsPrefix: number[];
 }
 
-// Derived per (route, year) once; routes are immutable after parsing, so caching keeps
+// Derived per (route, year) once; parseRoute deep-freezes routes, so caching keeps
 // getJourneyState pure from the caller's point of view while making it O(log n) per frame.
 const timelines = new WeakMap<Route, Map<number, Timeline>>();
 
@@ -73,9 +73,13 @@ const pointOf = (route: Route, index: number): GeoPoint => {
 };
 
 export function getJourneyState(route: Route, year: number, nowUtc: number): JourneyState {
+  if (Number.isNaN(nowUtc)) throw new RangeError('getJourneyState: nowUtc is NaN');
+  if (!Number.isInteger(year)) {
+    throw new RangeError(`getJourneyState: year must be an integer, got ${String(year)}`);
+  }
   const { departure, finish, arrivals, giftsPrefix } = timelineFor(route, year);
   const lastIndex = route.stops.length - 1;
-  const home = route.home;
+  const home: GeoPoint = { lat: route.home.lat, lon: route.home.lon };
   const base = { departureUtc: departure, returnUtc: finish };
 
   if (nowUtc < departure) {
