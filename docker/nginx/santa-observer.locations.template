@@ -8,11 +8,12 @@
 # Then run `nginx -t` and reload Nginx. CI renders this same file with the official Nginx image's
 # envsubst templates (compose.proxy.yaml), so what you paste is what is tested.
 
-# The prefix without its trailing slash.
+# The prefix without its trailing slash: the app redirects it to the slash form itself (with its
+# security headers and a host-relative Location).
 location = ${BASE_PATH} {
-    # Host-relative Location, so it is right whatever port or name visitors used.
-    absolute_redirect off;
-    return 308 ${BASE_PATH}/$is_args$args;
+    proxy_pass ${SANTA_UPSTREAM};
+    proxy_redirect off;
+    proxy_set_header Host $host;
 }
 
 location ${BASE_PATH}/ {
