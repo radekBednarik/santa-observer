@@ -6,6 +6,8 @@ export interface E2EStop {
   id: string;
   name: string;
   gifts: number;
+  lat: number;
+  lon: number;
 }
 
 export const route = JSON.parse(
