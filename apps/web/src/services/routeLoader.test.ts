@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { routeUrl } from '@santa/route-data';
 import { loadAppRoute } from './routeLoader.ts';
 
 type FetchLike = Parameters<typeof loadAppRoute>[0];
@@ -11,7 +11,10 @@ const respond =
 
 describe('loadAppRoute', () => {
   it('returns the parsed route', async () => {
-    const raw: unknown = JSON.parse(readFileSync(new URL(routeUrl), 'utf8'));
+    // Vite rewrites `new URL(..., import.meta.url)` into asset URLs, so resolve from the
+    // package directory (Vitest's working directory) instead.
+    const file = join(process.cwd(), '../../packages/route-data/data/route.json');
+    const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const result = await loadAppRoute(respond(raw));
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.route.stops.length).toBeGreaterThanOrEqual(200);
