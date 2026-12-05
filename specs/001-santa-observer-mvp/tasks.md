@@ -307,12 +307,12 @@ scenario F).
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T060 [P] [US4] Write failing tests in `packages/santa-core/src/location/location.test.ts`:
+- [X] T060 [P] [US4] Write failing tests in `packages/santa-core/src/location/location.test.ts`:
   - `searchStops` is case- and diacritic-insensitive ("prag" finds Prague, "sao paulo" finds São Paulo).
   - It matches city and country name, ranks prefix matches first, returns at most 10 results, and returns an empty list for a blank query.
   - `nearestStop` returns the minimum great-circle distance stop, including across the antimeridian.
   - `areaStatus` returns `{ status: 'upcoming', arrivalUtc, distanceKm }` before arrival and `{ status: 'visited', arrivalUtc }` from the exact arrival instant.
-- [ ] T061 [P] [US4] Write failing tests in `apps/web/src/services/geolocation.test.ts`:
+- [X] T061 [P] [US4] Write failing tests in `apps/web/src/services/geolocation.test.ts`:
   - `getCurrentPosition` is only called by `requestArea()`.
   - Options are `{ enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 }`.
   - Denied, timeout and unsupported cases map to typed errors.
@@ -325,7 +325,7 @@ scenario F).
 
 ### Implementation for User Story 4
 
-- [ ] T063 [US4] Implement `searchStops`, `nearestStop` and `areaStatus` in `packages/santa-core/src/location/location.ts`
+- [X] T063 [US4] Implement `searchStops`, `nearestStop` and `areaStatus` in `packages/santa-core/src/location/location.ts`
 - [ ] T064 [US4] Implement `apps/web/src/services/geolocation.ts` (on request only; coordinates are passed straight to `nearestStop` and discarded)
 - [ ] T065 [US4] Implement `apps/web/src/panels/MyLocation.tsx` (also mounted inside `StatusView.tsx`) (FR-026 to FR-029): a search box with suggestions, a "Use my location" button, a denial/timeout message, a one-time "Nearest stop: <name>, <N> km from you" after "Use my location" (component state only, never persisted), and the ETA in local time with live distance or "already visited at …". Persist only `areaStopId` via `apps/web/src/services/preferences.ts` and highlight the chosen stop in `apps/web/src/map/layers.ts`.
 
