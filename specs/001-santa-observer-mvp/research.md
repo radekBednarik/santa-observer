@@ -28,8 +28,8 @@ are gated by `pnpm audit --audit-level=critical` and an image scan.
     if the globe projection fails, stay in mercator with a notice. If WebGL2 is unavailable
     altogether, render a non-blank status view (Santa's status, info panel, My location)
     with a notice, as required by constitution v1.1.0 Principle II.
-  - v6 is ESM-only and uses style spec v25, so the map style is authored against v25
-    expressions.
+  - v6 is ESM-only; maplibre-gl 6.20 uses style spec v26 (`@maplibre/maplibre-gl-style-spec`
+    26.11), so the map style is authored against v26 expressions.
 
 ## R2. React integration with MapLibre
 
@@ -94,7 +94,7 @@ are gated by `pnpm audit --audit-level=critical` and an image scan.
 | Tool | Version | Decision notes |
 |------|---------|----------------|
 | Node.js | 26.x (Active LTS since 2026-10-28) | Build and dev only; pinned in `.nvmrc` and the Docker build stage |
-| pnpm | 12.x via Corepack | Workspaces |
+| pnpm | 12.26.x, installed with `npm install -g pnpm@12.26.0` | Workspaces. Node 26 no longer bundles Corepack, so pnpm is installed with npm (Dockerfile, README, quickstart) and pinned by `packageManager` |
 | Turborepo (`turbo`) | 2.11.x | Task graph and cache; ships a linux-arm64 binary |
 | TypeScript | **6.0.3** | See below |
 | React / React DOM | 19.3.x | SPA only; React Server Components are not used (the 2025 RSC CVE does not apply) |
@@ -107,6 +107,14 @@ are gated by `pnpm audit --audit-level=critical` and an image scan.
 | @turf/distance, @turf/bearing, @turf/destination | 7.5.x | Great-circle math (see R8) |
 | ESLint / typescript-eslint / Prettier | 10.16.x / 8.74.x / 3.10.x | |
 | Trivy | 0.77.0, image pinned by digest | Image scan at the critical threshold |
+| autocannon | 9.0.x | SC-006 load test (`scripts/loadtest.mjs`); MIT, released 2026-11-06 |
+| @maplibre/maplibre-gl-style-spec | 26.11.x (exact) | Validates the map style in a unit test; the version maplibre-gl 6.20 itself depends on. ISC, last release 2026-12-03 |
+| @eslint/js / globals | 10.0.x / 17.15.x | ESLint flat-config presets. MIT; last releases 2026-07-10 and 2026-12-01 |
+| @types/node, @types/react, @types/react-dom | 26.6.x, 19.3.x, 19.3.x | Type definitions (DefinitelyTyped, MIT; last releases 2026-11-26, 2026-11-25, 2026-10-04) |
+
+All direct dependencies above were checked at adoption against Principle IV: maintained (a
+release within 12 months, not deprecated or archived), a licence compatible with self-hosted use,
+and no known critical CVE (`pnpm audit --audit-level=critical`, part of `pnpm verify`).
 
 **Pinned below the newest release (2026-12-05)**: `maplibre-gl ~6.20.0` and `lefthook ~2.2.4`.
 Their newest releases (6.21.0, 2.3.1) were less than 48 h old, and pnpm 12's minimum release
