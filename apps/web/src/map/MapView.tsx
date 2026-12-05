@@ -55,9 +55,15 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     query?.addEventListener('change', onChange);
     // The preference may have changed between the first render and this effect.
     if (query) monitor.setReducedMotion(query.matches);
+    // Time spent hidden is not rendering time.
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') monitor.pause();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       unsubscribe();
       query?.removeEventListener('change', onChange);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [monitor]);
 
@@ -166,11 +172,27 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   }, [map, styleReady, view, quality]);
 
   // Low quality also renders fewer pixels on high-density screens, the lever that most helps
-  // phone GPUs.
+  // phone GPUs. High quality leaves MapLibre on the live devicePixelRatio (no override), so page
+  // zoom and moving between screens keep working.
   useEffect(() => {
-    if (!map) return;
-    const ratio = window.devicePixelRatio;
-    map.setPixelRatio(quality === 'low' ? Math.min(ratio, LOW_QUALITY_MAX_PIXEL_RATIO) : ratio);
+    if (!map || quality !== 'low') return;
+    let query: MediaQueryList | undefined;
+    const apply = () => {
+      map.setPixelRatio(Math.min(window.devicePixelRatio, LOW_QUALITY_MAX_PIXEL_RATIO));
+      // Follow later changes of the device pixel ratio (zoom, another screen).
+      query?.removeEventListener('change', apply);
+      query =
+        typeof window.matchMedia === 'function'
+          ? window.matchMedia(`(resolution: ${String(window.devicePixelRatio)}dppx)`)
+          : undefined;
+      query?.addEventListener('change', apply);
+    };
+    apply();
+    return () => {
+      query?.removeEventListener('change', apply);
+      // MapLibre documents null as "no override".
+      map.setPixelRatio(null as unknown as number);
+    };
   }, [map, quality]);
 
   // Highlight the visitor's chosen stop (My location).

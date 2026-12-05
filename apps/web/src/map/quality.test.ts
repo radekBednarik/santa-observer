@@ -59,6 +59,25 @@ describe('createQualityMonitor (T074)', () => {
     expect(monitor.quality).toBe('low');
   });
 
+  it('stays high after a single stall at a healthy 30 fps', () => {
+    for (const stallMs of [1500, 3000, 4900]) {
+      const monitor = createQualityMonitor({ reducedMotion: false });
+      const t = run(monitor, 0, 30, 12);
+      run(monitor, t + stallMs, 30, 10);
+      expect(monitor.quality, `stall ${String(stallMs)} ms`).toBe('high');
+    }
+  });
+
+  it('does not count time while paused (page hidden)', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    let t = run(monitor, 0, 30, 12);
+    for (let i = 0; i < 10; i++) {
+      monitor.pause();
+      t = run(monitor, t + 3000, 30, 2); // back after 3 s hidden
+    }
+    expect(monitor.quality).toBe('high');
+  });
+
   it('does not count a hidden tab (no frames) as slow', () => {
     const monitor = createQualityMonitor({ reducedMotion: false });
     const t = run(monitor, 0, 60, 2);
