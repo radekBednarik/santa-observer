@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { departureUtc, returnUtc, seasonYear } from '@santa/core';
 import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
 import { FollowButton } from '../panels/FollowButton.tsx';
@@ -31,6 +32,15 @@ export function Main() {
       isTrusted: () => timeSync.clock.isTrusted,
       onTick: () => {
         timeSync.tick();
+        const { mode, previewClock, route: r } = useAppStore.getState();
+        if (mode !== 'preview' || !previewClock || !r) return;
+        // FR-025: the real journey takes precedence over a preview.
+        const live = timeSync.clock.now();
+        if (live >= departureUtc(r, seasonYear(live)) && live < returnUtc(r, seasonYear(live))) {
+          useAppStore.getState().endPreviewForLiveDeparture();
+        } else if (previewClock.status === 'ended') {
+          useAppStore.getState().exitPreview();
+        }
       },
       onSnapshot: (state, nowUtc) => {
         useAppStore.getState().setSnapshot(state, nowUtc);
@@ -74,6 +84,13 @@ export function Main() {
       timeSync.stop();
     };
   }, [runtime]);
+
+  // Live vs preview: everything downstream reads the active clock (FR-024).
+  const previewClock = useAppStore((st) => st.previewClock);
+  useEffect(() => {
+    if (!runtime) return;
+    runtime.ticker.setClock(previewClock ?? runtime.timeSync.clock);
+  }, [runtime, previewClock]);
 
   return (
     <TickerContext value={runtime?.ticker ?? null}>

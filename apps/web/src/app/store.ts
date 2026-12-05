@@ -1,10 +1,18 @@
 // Application UI state (plan.md, data-model.md). Journey state itself is derived each frame by
 // the ticker; the store only holds a 1 Hz snapshot for panels.
 import { create } from 'zustand';
-import type { JourneyState, Route } from '@santa/core';
+import {
+  createPreviewClock,
+  departureUtc,
+  returnUtc,
+  seasonYear,
+  type JourneyState,
+  type PreviewClock,
+  type Route,
+} from '@santa/core';
 import type { AppConfig } from '../services/config.ts';
 import { loadPreferences, savePreferences } from '../services/preferences.ts';
-import { GLOBE_NOTICE } from './notices.ts';
+import { GLOBE_NOTICE, PREVIEW_ENDED_NOTICE } from './notices.ts';
 
 export type Mode = 'live' | 'preview';
 export type View = '2d' | '3d';
@@ -23,6 +31,8 @@ export interface AppState {
   route: Route | null;
   config: AppConfig | null;
   mode: Mode;
+  /** The running preview clock while mode is 'preview' (FR-023). */
+  previewClock: PreviewClock | null;
   /** The view on screen (forced to '2d' when 3D cannot be shown). */
   view: View;
   /** The visitor's own choice, persisted (FR-016); a forced 2D fallback never overwrites it. */
@@ -65,6 +75,7 @@ export const initialAppState = {
   route: null,
   config: null,
   mode: 'live',
+  previewClock: null,
   view: '2d',
   preferredView: '2d',
   follow: true,
@@ -134,9 +145,28 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({ areaStopIndex });
     persist(get());
   },
-  startPreview: () => false,
-  exitPreview: () => undefined,
-  endPreviewForLiveDeparture: () => undefined,
+  startPreview: () => {
+    const { mode, snapshot, snapshotNowUtc, route } = get();
+    if (mode === 'preview') return true;
+    // FR-025: no preview while the live journey is underway.
+    if (!route || snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop') return false;
+    const year = seasonYear(snapshotNowUtc ?? Date.now());
+    set({
+      mode: 'preview',
+      previewClock: createPreviewClock({
+        startUtc: departureUtc(route, year),
+        endUtc: returnUtc(route, year),
+      }),
+    });
+    return true;
+  },
+  exitPreview: () => {
+    set({ mode: 'live', previewClock: null });
+  },
+  endPreviewForLiveDeparture: () => {
+    set({ mode: 'live', previewClock: null });
+    get().pushNotice(PREVIEW_ENDED_NOTICE);
+  },
   markGlobeUnsupported: () => {
     // Not persisted: a one-off globe failure should not overwrite the visitor's saved choice.
     set({ globeSupported: false, view: '2d' });

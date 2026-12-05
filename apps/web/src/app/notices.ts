@@ -11,6 +11,11 @@ export const MAP_NOTICE: Notice = {
   message: "Some map details couldn't be loaded. Santa's journey is still shown.",
 };
 
+export const PREVIEW_ENDED_NOTICE: Notice = {
+  id: 'preview-ended',
+  message: 'Santa has set off for real! The preview has ended so you can follow him live.',
+};
+
 export const GLOBE_NOTICE: Notice = {
   id: 'globe-unsupported',
   message: "Your device can't show the 3D globe, so the 2D map is shown instead.",
