@@ -142,7 +142,7 @@ production container. Every user story depends on these.
 
 ### Route data (`@santa/route-data`)
 
-- [ ] T024 [P] Write failing invariant tests in `packages/route-data/src/route-data.test.ts` for the committed `packages/route-data/data/route.json`:
+- [X] T024 [P] Write failing invariant tests in `packages/route-data/src/route-data.test.ts` for the committed `packages/route-data/data/route.json`:
   - `parseRoute` succeeds.
   - It has 200 to 400 stops.
   - Every `arrivalOffsetSeconds <= 3540` (SC-008).
@@ -151,7 +151,7 @@ production container. Every user story depends on these.
   - Every country capital in the source selection is present.
   - `attribution` mentions GeoNames and CC BY 4.0.
   - Departure-to-return span for 2026 is under 28 h, so the 600x preview stays under 3 min (SC-009).
-- [ ] T025 Implement the generator `packages/route-data/scripts/generate.ts` per research.md R7:
+- [X] T025 Implement the generator `packages/route-data/scripts/generate.ts` per research.md R7:
   - Download GeoNames `cities1000.zip` and `countryInfo.txt` into `packages/route-data/.cache/`.
   - Select all `PPLC` capitals plus the most populous cities up to about 300 stops, so every inhabited UTC offset is covered, with a manual override list for missing UTC+14 and UTC-11 settlements.
   - Compute `utcOffsetMinutes` at local midnight on 25 Dec of the generation year via `Intl.DateTimeFormat` `timeZoneName: 'longOffset'`.
@@ -159,7 +159,7 @@ production container. Every user story depends on these.
   - Spread arrivals across `min(57 min, next group's midnight - 1 min)`.
   - Set `gifts = round(population * 0.2)`, `dwellSeconds = 20`, `returnFlightSeconds = 3600` and slug `id`s.
   - Write `packages/route-data/data/route.json`, then run it and commit the output.
-- [ ] T026 Export the parsed route and its raw JSON URL from `packages/route-data/src/index.ts`, and configure `apps/web/vite.config.ts` to emit it as hashed `/data/route.<hash>.json` (contracts/http-api.md)
+- [X] T026 Export the parsed route and its raw JSON URL from `packages/route-data/src/index.ts`, and configure `apps/web/vite.config.ts` to emit it as hashed `/data/route.<hash>.json` (contracts/http-api.md)
 
 ### Serving & runtime config
 
@@ -175,7 +175,7 @@ production container. Every user story depends on these.
   - Build stage `node:26-alpine` with `corepack enable`, `pnpm install --frozen-lockfile` and `pnpm --filter @santa/web build`.
   - Runtime stage `caddy:2-alpine` at Caddy `>=2.11.8` (research.md R5), with `USER 10001`, writable `/data` and `/config`, `EXPOSE 8080`, and a `HEALTHCHECK` using `wget -qO- http://127.0.0.1:8080/healthz`.
 - [ ] T029 Create `compose.yaml` (single `web` service built from `docker/web/Dockerfile`, port `${WEB_PORT:-8080}:8080`, env `TILES_URL`, `GLYPHS_URL`, `MAP_ATTRIBUTION`, `MAP_CONNECT_SRC` with OpenFreeMap defaults, `restart: unless-stopped`, `read_only: true` with tmpfs where needed, healthcheck) and `.env.example`. Verify `docker compose up -d --build`, `curl localhost:8080/healthz`, `/api/time`, `/config.json` and a `docker buildx build --platform linux/arm64` succeed.
-- [ ] T030 Add `scripts/scan.sh` (Trivy 0.77.0 image pinned by `@sha256` digest, `--severity CRITICAL --exit-code 1` against the built `web` image) and wire root scripts `pnpm scan` and `pnpm build:arm64`; run both once on the image from T029 (research.md R6, Trivy note; constitution Principle IV)
+- [X] T030 Add `scripts/scan.sh` (Trivy 0.77.0 image pinned by `@sha256` digest, `--severity CRITICAL --exit-code 1` against the built `web` image) and wire root scripts `pnpm scan` and `pnpm build:arm64`; run both once on the image from T029 (research.md R6, Trivy note; constitution Principle IV)
 - [ ] T031 [P] Add a dev middleware plugin in `apps/web/vite.config.ts` serving `/api/time` and `/config.json` with exactly the same shapes as contracts/http-api.md
 
 ### Web app foundation
