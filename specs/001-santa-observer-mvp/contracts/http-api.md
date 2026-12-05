@@ -2,6 +2,8 @@
 
 > Since 002, every path below is served under the URL prefix `BASE_PATH` (default `/santa`), e.g.
 > `/santa/api/time`; see [002 HTTP contract delta](../../002-subpath-deployment/contracts/http-api.md).
+> Since 002 the server is Nginx (not Caddy) and the HTTPS mode (`SITE_ADDRESS`, `HTTPS_PORT`) is
+> removed; the delta lists every difference.
 
 Single origin, served by the `web` container (Caddy). No authentication, no cookies, no
 personal data (FR-020, FR-030). All JSON responses are UTF-8.
