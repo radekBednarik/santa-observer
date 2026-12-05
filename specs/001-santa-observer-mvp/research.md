@@ -107,6 +107,7 @@ are gated by `pnpm audit --audit-level=critical` and an image scan.
 | @turf/distance, @turf/bearing, @turf/destination, @turf/helpers | 7.5.x | Great-circle math (see R8); MIT, 7.5.1 released 2026-12-01 |
 | ESLint / typescript-eslint / Prettier | 10.16.x / 8.74.x / 3.10.x | |
 | Trivy | 0.77.0, image pinned by digest | Image scan at the critical threshold |
+| maplibre-gl | 6.20.x | Map and globe renderer (see R1). BSD-3-Clause; 6.20.0 released 2026-11-27 |
 | autocannon | 9.0.x | SC-006 load test (`scripts/loadtest.mjs`); MIT, released 2026-11-06 |
 | @maplibre/maplibre-gl-style-spec | 26.11.x (exact) | Validates the map style in a unit test; the version maplibre-gl 6.20 itself depends on. ISC; 26.11.0 released 2026-11-26 |
 | @eslint/js / globals | 10.0.x / 17.15.x | ESLint flat-config presets. MIT; 10.0.1 released 2026-02-06 (the 9.x line was last released 2026-07-10) and 17.15.0 released 2026-12-01 |
@@ -119,7 +120,8 @@ All direct dependencies above were checked at adoption against Principle IV: mai
 release within 12 months, not deprecated or archived), a licence compatible with self-hosted use,
 and no known critical CVE (`pnpm audit --audit-level=critical`, part of `pnpm verify`).
 
-**Pinned below the newest release (2026-12-05)**: `maplibre-gl ~6.20.0` and `lefthook ~2.2.4`.
+**Pinned below the newest release (2026-12-05)**: `maplibre-gl ~6.20.0` and `lefthook ~2.2.4`
+(and `@maplibre/maplibre-gl-style-spec` 26.11.0, the version maplibre-gl 6.20 depends on).
 Their newest releases (6.21.0, 2.3.1) were less than 48 h old, and pnpm 12's minimum release
 age guard is kept on rather than bypassed. Bump them once those releases have aged past the
 guard. Only `lefthook` may run install scripts (`allowBuilds` in `pnpm-workspace.yaml`).

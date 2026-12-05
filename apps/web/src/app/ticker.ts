@@ -36,7 +36,8 @@ export interface TickerOptions {
   /**
    * Receives a snapshot (and its instant) whenever the clock enters a new `snapshotIntervalMs`
    * period (each second, so a countdown never skips one), but no more often than twice per
-   * interval of real time (fast preview clocks).
+   * interval of real time (fast preview clocks). Forced refreshes (time sync, clock swap,
+   * visibility) publish at once and are not limited.
    */
   onSnapshot: (state: JourneyState, nowUtc: number) => void;
   /** Called on every frame before listeners (e.g. TimeSync.tick for the wake detector). */
