@@ -34,3 +34,10 @@ export {
   type ViewPreferences,
 } from './prefs/prefs.ts';
 export { areaStatus, nearestStop, searchStops, type AreaStatus } from './location/location.ts';
+export {
+  createPreviewClock,
+  PREVIEW_SPEEDS,
+  type PreviewClock,
+  type PreviewSpeed,
+  type PreviewStatus,
+} from './clock/preview.ts';
