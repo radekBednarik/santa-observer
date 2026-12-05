@@ -4,6 +4,8 @@ import { useEffect, useState, type RefObject } from 'react';
 import type { Map as MaplibreMap } from 'maplibre-gl';
 import type { AppConfig } from '../services/config.ts';
 import { buildStyle } from './style.ts';
+// Only the emitted asset URL (a string); the worker itself loads when MapLibre starts.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 export interface MaplibreState {
   map: MaplibreMap | null;
@@ -24,8 +26,8 @@ export function useMaplibre(
     // maplibre-gl resolves its worker relative to its own module URL, which breaks once bundled
     // (it would request /assets/maplibre-gl-worker.mjs, which is never emitted). Import the
     // self-contained worker as an emitted asset and point MapLibre at it explicitly.
-    void Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')])
-      .then(([{ Map, setWorkerUrl }, { default: workerUrl }]) => {
+    void import('maplibre-gl')
+      .then(({ Map, setWorkerUrl }) => {
         const element = container.current;
         if (cancelled || !element) return;
         setWorkerUrl(workerUrl);

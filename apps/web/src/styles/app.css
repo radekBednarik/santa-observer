@@ -27,7 +27,9 @@ body,
   overflow: hidden;
 }
 
-.map {
+/* More specific than maplibre-gl.css's `.maplibregl-map { position: relative }`, which loads later
+   and would otherwise collapse the container to zero height. */
+.app > .map {
   position: absolute;
   inset: 0;
 }

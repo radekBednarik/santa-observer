@@ -7,13 +7,19 @@ test('loads the app, starts the map and computes Santa from the trusted time', a
   setJourneyTime,
   santaState,
 }) => {
-  const worker = page.waitForResponse((r) => r.url().includes('maplibre-gl-worker'));
+  // The real module worker (.mjs), not a helper chunk with a similar name.
+  const worker = page.waitForResponse((r) => /maplibre-gl-worker-[^/]*\.mjs$/.test(r.url()));
   await setJourneyTime('2026-12-24T22:30:00.000Z');
   await page.goto('/');
   await expect(page.getByTestId('app-ready')).toBeVisible();
 
   expect((await worker).status()).toBe(200);
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  // The map must fill the viewport, not collapse to zero height.
+  const viewport = page.viewportSize();
+  const box = await page.getByTestId('map').boundingBox();
+  expect(box?.height).toBeGreaterThan((viewport?.height ?? 0) * 0.9);
+  expect(box?.width).toBeGreaterThan((viewport?.width ?? 0) * 0.9);
 
   const state = await santaState();
   expect(state.trusted).toBe(true);
