@@ -36,7 +36,7 @@ bundles Corepack, so install pnpm directly:
 ```bash
 npm install -g pnpm@12.26.0
 pnpm install --frozen-lockfile
-pnpm dev                 # Vite dev server for apps/web
+pnpm dev                 # Vite dev server: http://localhost:5173/santa/
 ```
 
 Useful commands:
@@ -44,7 +44,7 @@ Useful commands:
 | Command                       | What it does                                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `pnpm verify`                 | Lint, typecheck and unit tests for every package (run before committing)                                         |
-| `pnpm e2e`                    | Playwright tests against `http://localhost:8080` (start the stack first)                                         |
+| `pnpm e2e`                    | Playwright tests against `http://localhost:8080/santa/` (start the stack first; `E2E_BASE_URL` overrides)        |
 | `E2E_ALL_BROWSERS=1 pnpm e2e` | The same in Chromium, Firefox and WebKit                                                                         |
 | `pnpm run audit`              | Fails on any critical vulnerability in dependencies (`pnpm audit` alone is pnpm's built-in at its default level) |
 | `pnpm scan [image]`           | Trivy scan of the built image (`santa-observer-web:latest` by default); critical findings fail                   |
@@ -74,7 +74,8 @@ docker compose up -d --build
 docker compose ps         # web should become "healthy"
 ```
 
-Open `http://<pi-address>:8080`. The container restarts automatically, runs read-only as a
+Open `http://<pi-address>:8080/santa/` (or, behind the Pi's shared reverse proxy,
+`http://<pi-address>/santa/`, see below). The container restarts automatically, runs read-only as a
 non-root user with all capabilities dropped, and keeps no visitor data (only Caddy's certificates
 and keys, in the `caddy-data` volume). To update a running deployment:
 `git pull && docker compose up -d --build`.
@@ -98,9 +99,9 @@ HTTPS_PORT=443
   `docker compose cp web:/data/caddy/pki/authorities/local/root.crt santa-root.crt` and trust it
   on visitors' devices.
 
-In HTTPS mode, visitors open `https://<SITE_ADDRESS>`; plain HTTP redirects there (port 443, so
+In HTTPS mode, visitors open `https://<SITE_ADDRESS>/santa/`; plain HTTP redirects there (port 443, so
 keep `WEB_PORT=80` and `HTTPS_PORT=443`), and links by IP address no longer work. With another
-`HTTPS_PORT`, visitors must open `https://<SITE_ADDRESS>:<port>` directly.
+`HTTPS_PORT`, visitors must open `https://<SITE_ADDRESS>:<port>/santa/` directly.
 
 Caddy keeps its certificates and keys (including its local CA) in the `caddy-data` volume; no
 visitor data is stored. Keep the volume across upgrades (`git pull && docker compose up -d
@@ -120,19 +121,73 @@ ssh pi 'docker tag santa-observer-web:arm64 santa-observer-web:latest'
 Cross-building needs arm64 emulation (built into Docker Desktop; on Linux install QEMU binfmt).
 If your buildx builder does not use the default `docker` driver, add `--load` to the build.
 
-To check the deployment, run `pnpm loadtest -- --url http://<pi-address>:8080` from your
+To check the deployment, run `pnpm loadtest -- --url http://<pi-address>:8080/santa/` from your
 development machine (not on the Pi, where it would compete for CPU) and watch `docker stats` on
 the Pi.
 
+### Behind a shared reverse proxy
+
+On a Pi that already serves other apps through one Nginx at `http://<pi-address>/<name>/` (for
+example `/wizard/`), Santa Observer gets its own prefix, `/santa` by default. The app serves every
+path under that prefix, so the proxy forwards it unchanged:
+
+1. In `.env`, keep or change `BASE_PATH` (default `/santa`) and set `WEB_PORT` to a port no
+   other app uses. Run `docker compose up -d --build`.
+2. Copy the two `location` blocks from
+   [`docker/nginx/santa-observer.locations.template`](docker/nginx/santa-observer.locations.template)
+   into the shared Nginx's `server { }` block, replacing `${BASE_PATH}` with your `BASE_PATH` and
+   `${SANTA_UPSTREAM}` with the app's address, without a path:
+   - Nginx installed on the Pi itself: `http://127.0.0.1:<WEB_PORT>`.
+   - Nginx in another Compose project: `http://<pi-lan-ip>:<WEB_PORT>`, or
+     `http://host.docker.internal:<WEB_PORT>` after adding
+     `extra_hosts: ['host.docker.internal:host-gateway']` to that proxy service.
+
+   With the defaults the result is:
+
+   ```nginx
+   location = /santa {
+       proxy_pass http://127.0.0.1:8080;
+       proxy_redirect off;
+       proxy_set_header Host $host;
+   }
+
+   location /santa/ {
+       proxy_pass http://127.0.0.1:8080;
+       proxy_redirect off;
+       proxy_http_version 1.1;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_set_header X-Forwarded-Host $host;
+   }
+   ```
+
+   Keep `proxy_pass` without a trailing slash or path: a URI there makes Nginx strip the prefix
+   and the app answers 404.
+
+3. Check and reload the proxy (`nginx -t && nginx -s reload`, or the same through
+   `docker compose exec` in its project), then open `http://<pi-address>/santa/`. The other apps
+   are untouched: the blocks match only `/santa` and `/santa/...`.
+
+To try this locally, `docker compose -f compose.yaml -f compose.proxy.yaml up -d --build` adds
+a stand-in proxy on port 8081 (`http://localhost:8081/santa/`) built from the same template; CI
+runs the end-to-end tests through it. Opened directly, the container's root
+(`http://<pi-address>:8080/`) redirects to the prefix and other paths answer 404.
+
+"Use my location" needs HTTPS when visitors are not on the Pi itself (see above); behind a shared
+proxy, terminate TLS there.
+
 ### Configuration (`.env`)
 
-All values are optional. The map settings are served to the browser as `/config.json` and
+All values are optional. The map settings are served to the browser as `<BASE_PATH>/config.json` and
 `MAP_CONNECT_SRC` goes into the Content-Security-Policy header, so after a change run
 `docker compose up -d` to recreate the container with the new environment. Don't use double
 quotes or backslashes.
 
 | Variable          | Default                                                       | Purpose                                                                                 |
 | ----------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `BASE_PATH`       | `/santa`                                                      | URL prefix of the app (build time: change with `docker compose up -d --build`)          |
 | `WEB_PORT`        | `8080`                                                        | Host port for the app                                                                   |
 | `SITE_ADDRESS`    | `:8080`                                                       | `:8080` for plain HTTP, or a hostname for HTTPS mode (see above)                        |
 | `HTTPS_PORT`      | `8443`                                                        | Host port for HTTPS mode                                                                |
