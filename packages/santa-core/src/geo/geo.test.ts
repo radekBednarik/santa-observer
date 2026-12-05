@@ -194,3 +194,37 @@ describe('unwrapLongitudes', () => {
     expect(path[1]).toEqual([-172, -14]);
   });
 });
+
+describe('input validation', () => {
+  it('rejects a NaN fraction on both the normal and the pole branch', () => {
+    expect(() => interpolateGreatCircle(prague, london, Number.NaN)).toThrow(RangeError);
+    expect(() => interpolateGreatCircle(northPole, kiritimati, Number.NaN)).toThrow(RangeError);
+  });
+
+  it('returns copies, not the input objects, at the endpoints', () => {
+    expect(interpolateGreatCircle(prague, london, 0)).not.toBe(prague);
+    expect(interpolateGreatCircle(prague, london, 1)).not.toBe(london);
+  });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('rejects densify step %s', (step) => {
+    expect(() => densifyLeg(prague, london, step)).toThrow(RangeError);
+  });
+
+  it('rejects non-finite longitudes instead of looping forever', () => {
+    expect(() =>
+      unwrapLongitudes([
+        [0, 0],
+        [Number.POSITIVE_INFINITY, 0],
+      ]),
+    ).toThrow(RangeError);
+    expect(() => unwrapLongitudes([[Number.NaN, 0]])).toThrow(RangeError);
+  });
+
+  it('unwraps huge but finite longitudes in constant time', () => {
+    const [, second] = unwrapLongitudes([
+      [0, 0],
+      [1e20, 0],
+    ]);
+    expect(Math.abs(second![0])).toBeLessThanOrEqual(180);
+  });
+});

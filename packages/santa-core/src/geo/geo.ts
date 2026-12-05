@@ -32,8 +32,9 @@ export function initialBearingDeg(a: GeoPoint, b: GeoPoint): number {
  * Travelling distance·f along the initial bearing traces the great circle exactly.
  */
 export function interpolateGreatCircle(a: GeoPoint, b: GeoPoint, fraction: number): GeoPoint {
-  if (fraction <= 0) return a;
-  if (fraction >= 1) return b;
+  if (Number.isNaN(fraction)) throw new RangeError('interpolateGreatCircle: fraction is NaN');
+  if (fraction <= 0) return { lat: a.lat, lon: a.lon };
+  if (fraction >= 1) return { lat: b.lat, lon: b.lon };
   const travelledKm = greatCircleDistanceKm(a, b) * fraction;
 
   // From a pole the bearing-based formula degenerates (longitude becomes 0); the great circle
@@ -52,6 +53,11 @@ export function interpolateGreatCircle(a: GeoPoint, b: GeoPoint, fraction: numbe
 
 /** Points along the great circle from `a` to `b`, at most `stepKm` apart, endpoints included. */
 export function densifyLeg(a: GeoPoint, b: GeoPoint, stepKm = 100): LngLat[] {
+  if (!(Number.isFinite(stepKm) && stepKm > 0)) {
+    throw new RangeError(
+      `densifyLeg: stepKm must be a positive finite number, got ${String(stepKm)}`,
+    );
+  }
   const segments = Math.max(1, Math.ceil(greatCircleDistanceKm(a, b) / stepKm));
   const points: LngLat[] = [];
   for (let i = 0; i <= segments; i++) {
@@ -68,10 +74,13 @@ export function unwrapLongitudes(path: LngLat[]): LngLat[] {
   const out: LngLat[] = [];
   let previous: number | undefined;
   for (const [lon, lat] of path) {
+    if (!Number.isFinite(lon))
+      throw new RangeError(`unwrapLongitudes: non-finite longitude ${String(lon)}`);
     let unwrapped = lon;
     if (previous !== undefined) {
-      while (unwrapped - previous > 180) unwrapped -= 360;
-      while (unwrapped - previous < -180) unwrapped += 360;
+      // Closed form: shortest signed step in (-180, 180], so huge inputs cannot loop.
+      const step = ((((lon - previous) % 360) + 540) % 360) - 180;
+      unwrapped = previous + (step === -180 ? 180 : step);
     }
     out.push([unwrapped, lat]);
     previous = unwrapped;
