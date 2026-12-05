@@ -56,7 +56,8 @@ Before the first E2E run, install the browsers with
 for all browsers) and start the stack from the current code with `docker compose up -d --build`. Set
 `E2E_BASE_URL` to test another deployment, for example the Pi behind HTTPS (over plain HTTP from another machine, the browser-location test fails because geolocation needs a secure context; add `E2E_IGNORE_HTTPS_ERRORS=1` for a local name, whose CA the test browsers do not trust).
 
-A pre-commit hook (lefthook) runs Prettier and ESLint on staged files.
+A pre-commit hook (lefthook) runs Prettier and ESLint on staged files, and a pre-push hook runs
+`pnpm verify` and `pnpm build` on the working tree (the audit in `verify` needs network access).
 
 Development is test-driven for the critical paths: journey maths, time sync, route validation,
 preferences and the main user flows. See `specs/001-santa-observer-mvp/quickstart.md` for the

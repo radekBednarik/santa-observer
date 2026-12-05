@@ -14,7 +14,8 @@ export default defineConfig({
   fullyParallel: true,
   // WebGL runs in software (SwiftShader) in headless browsers: too many globes at once starve
   // each other and time out, so parallelism is capped.
-  workers: 4,
+  // GitHub-hosted runners for private repositories have 2 vCPUs.
+  workers: process.env.CI ? 2 : 4,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
