@@ -75,8 +75,8 @@ production container. Every user story depends on these.
 
 ### Route model (`@santa/core`)
 
-- [ ] T011 [P] Create a synthetic test route builder in `packages/santa-core/src/test-utils/route-fixture.ts` that produces a schema-valid route (200 stops spread across offsets from +840 to -660, including an antimeridian pair near Fiji/Samoa and a high-latitude stop) with override hooks for individual fields
-- [ ] T012 Write failing tests for `parseRoute` in `packages/santa-core/src/route/parse.test.ts`. Cases:
+- [X] T011 [P] Create a synthetic test route builder in `packages/santa-core/src/test-utils/route-fixture.ts` that produces a schema-valid route (200 stops spread across offsets from +840 to -660, including an antimeridian pair near Fiji/Samoa and a high-latitude stop) with override hooks for individual fields
+- [X] T012 Write failing tests for `parseRoute` in `packages/santa-core/src/route/parse.test.ts`. Cases:
   - Accepts the fixture.
   - Rejects unknown properties.
   - `schemaVersion` must be `1`.
@@ -91,13 +91,13 @@ production container. Every user story depends on these.
   - A gap between consecutive arrivals smaller than `dwellSeconds` plus 1 second is rejected.
   - A first arrival earlier than departure + 600 s (`MIN_FIRST_FLIGHT_SECONDS`) is rejected.
   - Thrown `RouteValidationError` includes the offending path and reason.
-- [ ] T013 Implement the Valibot route schema and `parseRoute` / `RouteValidationError` in `packages/santa-core/src/route/schema.ts` and `packages/santa-core/src/route/parse.ts`, mirroring `specs/001-santa-observer-mvp/contracts/route.schema.json` plus the cross-field rules; export types `Route`, `Stop`, `GeoPoint` from `packages/santa-core/src/index.ts`
-- [ ] T014 [P] Write failing tests for derived times in `packages/santa-core/src/route/times.test.ts`. Cases:
+- [X] T013 Implement the Valibot route schema and `parseRoute` / `RouteValidationError` in `packages/santa-core/src/route/schema.ts` and `packages/santa-core/src/route/parse.ts`, mirroring `specs/001-santa-observer-mvp/contracts/route.schema.json` plus the cross-field rules; export types `Route`, `Stop`, `GeoPoint` from `packages/santa-core/src/index.ts`
+- [X] T014 [P] Write failing tests for derived times in `packages/santa-core/src/route/times.test.ts`. Cases:
   - `departureUtc(route, 2026)` equals `2026-12-24T10:00:00Z` for `departureLocalMidnightOffsetMinutes = 840`.
   - `arrivalUtc` follows `Date.UTC(Y, 11, 25) - utcOffsetMinutes*60_000 + arrivalOffsetSeconds*1000` for offsets +840, +345 (+05:45), -570 (-09:30), -660.
   - `returnUtc` equals the last departure plus `returnFlightSeconds`.
   - `seasonYear` at `2027-01-01T00:00:00.000Z` is 2027, and at `2026-12-31T23:59:59.999Z` is 2026.
-- [ ] T015 Implement `seasonYear`, `departureUtc`, `arrivalUtc`, `departFromStopUtc`, `returnUtc` in `packages/santa-core/src/route/times.ts` per data-model.md "Derived times"
+- [X] T015 Implement `seasonYear`, `departureUtc`, `arrivalUtc`, `departFromStopUtc`, `returnUtc` in `packages/santa-core/src/route/times.ts` per data-model.md "Derived times"
 
 ### Geo (`@santa/core`)
 
