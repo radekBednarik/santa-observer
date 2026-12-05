@@ -68,6 +68,12 @@ describe('getJourneyState phases and boundaries', () => {
     expect(s.nextStopIndex).toBe(i + 1);
   });
 
+  it('is still at the stop 1 ms before the dwell ends', () => {
+    const s = state(departFromStopUtc(route, Y, 42) - 1);
+    expect(s.phase).toBe('at-stop');
+    expect(s.lastStopIndex).toBe(42);
+  });
+
   it('is halfway along the great circle halfway through a leg', () => {
     const i = 42;
     const start = departFromStopUtc(route, Y, i);
@@ -87,6 +93,20 @@ describe('getJourneyState phases and boundaries', () => {
     expect(s.nextStopIndex).toBeNull();
     expect(s.nextArrivalUtc).toBe(finish);
     expect(s.stopsVisited).toBe(route.stops.length);
+  });
+
+  it('leaves the last stop for home exactly at its departure time', () => {
+    const s = state(departFromStopUtc(route, Y, last));
+    expect(s.phase).toBe('in-flight');
+    expect(s.lastStopIndex).toBe(last);
+    expect(s.nextStopIndex).toBeNull();
+    expect(s.nextArrivalUtc).toBe(finish);
+  });
+
+  it('is still in flight 1 ms before returning home', () => {
+    const s = state(finish - 1);
+    expect(s.phase).toBe('in-flight');
+    expect(s.nextArrivalUtc).toBe(finish);
   });
 
   it('marks the last stop with no next stop while Santa is there', () => {
@@ -142,6 +162,10 @@ describe('getJourneyState properties across the whole journey', () => {
       expect(headingDeg).toBeGreaterThanOrEqual(0);
       expect(headingDeg).toBeLessThan(360);
     }
+  });
+
+  it('points toward the first stop (due south) before departure', () => {
+    expect(state(departure - 60_000).headingDeg).toBeCloseTo(180, 6);
   });
 
   it('heads due south when leaving the North Pole', () => {
