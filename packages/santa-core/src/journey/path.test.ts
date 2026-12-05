@@ -15,7 +15,9 @@ const finish = returnUtc(route, Y);
 const norm = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
 /** Same place, ignoring longitude wrapping (unwrapped paths may exceed ±180). */
 function samePlace([lon, lat]: LngLat, p: { lat: number; lon: number }): boolean {
-  return Math.abs(lat - p.lat) < 1e-9 && Math.abs(norm(lon) - norm(p.lon)) < 1e-9;
+  if (Math.abs(lat - p.lat) >= 1e-9) return false;
+  // Longitude is meaningless at a pole.
+  return Math.abs(p.lat) === 90 || Math.abs(norm(lon) - norm(p.lon)) < 1e-9;
 }
 
 describe('travelledPath', () => {
@@ -56,6 +58,18 @@ describe('travelledPath', () => {
   it('is densified for drawing (consecutive points at most ~100 km apart)', () => {
     const path = travelledPath(route, Y, finish);
     expect(path.length).toBeGreaterThan(n * 2);
+  });
+
+  it('has no duplicated point exactly at departure', () => {
+    expect(travelledPath(route, Y, departure)).toEqual([[route.home.lon, route.home.lat]]);
+  });
+
+  it('starts and ends at the pole on the meridian of the adjacent leg (no sideways spur)', () => {
+    const path = travelledPath(route, Y, finish);
+    expect(path[0]![1]).toBe(90);
+    expect(path[0]![0]).toBe(path[1]![0]);
+    expect(path.at(-1)![1]).toBe(90);
+    expect(path.at(-1)![0]).toBe(path.at(-2)![0]);
   });
 
   it('ends back at home once Santa has returned', () => {

@@ -24,6 +24,23 @@ function appendLeg(path: LngLat[], leg: LngLat[]): void {
   for (let i = 1; i < leg.length; i++) path.push(leg[i] as LngLat);
 }
 
+const isPole = (p: GeoPoint) => Math.abs(p.lat) === 90;
+
+/**
+ * A pole has no meaningful longitude. Give a polar endpoint the longitude of its neighbour so
+ * renderers do not draw a sideways spur along the top edge of a 2D map.
+ */
+function alignPolarEndpoints(path: LngLat[]): void {
+  const first = path[0];
+  const second = path[1];
+  if (first && second && Math.abs(first[1]) === 90) path[0] = [second[0], first[1]];
+  const last = path.at(-1);
+  const beforeLast = path.at(-2);
+  if (path.length > 1 && last && beforeLast && Math.abs(last[1]) === 90) {
+    path[path.length - 1] = [beforeLast[0], last[1]];
+  }
+}
+
 /**
  * Line from home through every visited stop to Santa's current position, densified along great
  * circles, with unwrapped longitudes so antimeridian crossings draw the short way.
@@ -40,8 +57,10 @@ export function travelledPath(route: Route, year: number, nowUtc: number): LngLa
   if (state.phase === 'in-flight') {
     const lastStop = route.stops[state.lastStopIndex];
     const legStart: GeoPoint = lastStop ?? route.home;
-    appendLeg(path, densifyLeg(legStart, state.position));
+    const moved = legStart.lat !== state.position.lat || legStart.lon !== state.position.lon;
+    if (moved) appendLeg(path, densifyLeg(legStart, state.position));
   }
+  if (isPole(route.home)) alignPolarEndpoints(path);
   return unwrapLongitudes(path);
 }
 
