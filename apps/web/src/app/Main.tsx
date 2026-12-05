@@ -3,6 +3,7 @@ import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
 import { FollowButton } from '../panels/FollowButton.tsx';
 import { InfoPanel } from '../panels/InfoPanel.tsx';
+import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
 import { StatusView } from '../panels/StatusView.tsx';
 import { createTimeSync } from '../services/timeSync.ts';
@@ -45,6 +46,9 @@ export function Main() {
     // Show Santa only once server time is known (FR-006); a total failure falls back to the
     // device clock after the sync attempt completes.
     const unsubscribe = timeSync.onSync(() => {
+      const store = useAppStore.getState();
+      if (timeSync.clock.isTrusted) store.dismissNotice(TIME_NOTICE.id);
+      else store.pushNotice(TIME_NOTICE);
       ticker.refresh();
     });
     timeSync.start();
@@ -62,6 +66,7 @@ export function Main() {
   return (
     <TickerContext value={runtime?.ticker ?? null}>
       <main className="app" data-testid="app-ready">
+        <Notices />
         {webgl2Supported === false && <StatusView />}
         {webgl2Supported === true && config && route && (
           <>

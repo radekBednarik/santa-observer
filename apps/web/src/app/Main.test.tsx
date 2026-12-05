@@ -102,4 +102,22 @@ describe('Main time gating', () => {
     });
     expect(window.__SANTA_STATE__?.nowUtc).toBe(T0 + 7_200_000);
   });
+
+  it('shows a "time not verified" notice after an untrusted sync and clears it when trusted', async () => {
+    render(<Main />);
+    control.trusted = false;
+    await act(async () => {
+      control.resolveFirst();
+      await Promise.resolve();
+    });
+    act(() => {
+      for (const listener of control.syncListeners) listener();
+    });
+    expect(useAppStore.getState().notices.map((n) => n.id)).toContain('time');
+    control.trusted = true;
+    act(() => {
+      for (const listener of control.syncListeners) listener();
+    });
+    expect(useAppStore.getState().notices.map((n) => n.id)).not.toContain('time');
+  });
 });

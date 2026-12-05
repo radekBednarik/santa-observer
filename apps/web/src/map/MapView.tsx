@@ -12,7 +12,9 @@ import {
   STOPS_SOURCE,
   TRAVELLED_SOURCE,
 } from './layers.ts';
+import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { createFollowController } from './follow.ts';
+import { bindMapErrorNotice } from './mapErrors.ts';
 import { createMapUpdater } from './updateMap.ts';
 import { useMaplibre } from './useMaplibre.ts';
 
@@ -24,6 +26,14 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   useEffect(() => {
     if (failed) useAppStore.getState().setWebgl2Supported(false);
   }, [failed]);
+
+  // Tile/style/glyph failures: non-blocking notice; Santa, path and panel stay visible.
+  useEffect(() => {
+    if (!map) return;
+    return bindMapErrorNotice(map, () => {
+      useAppStore.getState().pushNotice(MAP_NOTICE);
+    });
+  }, [map]);
 
   // Journey layers + per-frame updates once the style is ready and the ticker exists.
   useEffect(() => {
