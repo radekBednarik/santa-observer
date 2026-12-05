@@ -121,3 +121,7 @@ request stays under `/santa/`.
   its own and its diff gets an independent reviewer sub-agent given the task text, not the
   implementer's conclusions; fixes get a new review; at most 3 rounds per task, leftovers reported
   as follow-ups. Verification-only tasks (T021, T023, T026, T036) produce no diff to review.
+
+## Phase 7: Convergence
+
+- [x] T042 Update the title and notes of specs/002-subpath-deployment/checklists/requirements.md to the own-Nginx design (no shared proxy; Nginx replaces Caddy; HTTPS dropped) per spec Clarification/Decision (partial)

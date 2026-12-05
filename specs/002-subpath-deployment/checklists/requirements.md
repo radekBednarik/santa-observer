@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Sub-path Deployment Behind a Shared Reverse Proxy
+# Specification Quality Checklist: Sub-path Deployment With the App's Own Nginx
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-05
@@ -31,8 +31,11 @@
 
 ## Notes
 
-- This is an infrastructure feature: the shared reverse proxy (Nginx) and the deployment
-  configuration file are part of the user's stated environment, so naming them is scope, not
-  implementation detail. No languages, frameworks or code structure are named.
-- The user asked for a fully autonomous run, so no clarification round was held; all choices
-  (default prefix `/santa`, no prefix stripping, build-time prefix) are recorded as assumptions.
+- This is an infrastructure feature: the app's own Nginx and the deployment configuration file are
+  part of the user's stated environment (every app on the Pi has its own Nginx, port and prefix),
+  so naming them is scope, not implementation detail. No languages, frameworks or code structure
+  are named.
+- Re-validated after the user's clarifications (2026-12-05): no shared proxy on the Pi; Nginx
+  replaces the previous web server; the HTTPS mode is dropped. All items still pass.
+- Remaining choices (default prefix `/santa`, build-time prefix, no prefix stripping) are recorded
+  as assumptions.
