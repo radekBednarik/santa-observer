@@ -1,14 +1,38 @@
-// Interface stub for TDD (T014); implemented in T015.
-import type { Route } from './schema.ts';
+// Derived journey times per season year (data-model.md "Derived times"). All values are UTC ms.
+import type { Route, Stop } from './schema.ts';
 
-const notImplemented = (): never => {
-  throw new Error('times: not implemented');
-};
+const christmasMidnightUtc = (year: number): number => Date.UTC(year, 11, 25);
 
-export const seasonYear = (_nowUtc: number): number => notImplemented();
-export const departureUtc = (_route: Route, _year: number): number => notImplemented();
-export const arrivalUtc = (_route: Route, _year: number, _stopIndex: number): number =>
-  notImplemented();
-export const departFromStopUtc = (_route: Route, _year: number, _stopIndex: number): number =>
-  notImplemented();
-export const returnUtc = (_route: Route, _year: number): number => notImplemented();
+function stopAt(route: Route, stopIndex: number): Stop {
+  const stop = route.stops[stopIndex];
+  if (!stop) {
+    throw new RangeError(
+      `stop index ${String(stopIndex)} out of range 0..${String(route.stops.length - 1)}`,
+    );
+  }
+  return stop;
+}
+
+/** The season is the UTC calendar year of the instant (countdown from 1 Jan, summary until 31 Dec). */
+export function seasonYear(nowUtc: number): number {
+  return new Date(nowUtc).getUTCFullYear();
+}
+
+export function departureUtc(route: Route, year: number): number {
+  return christmasMidnightUtc(year) - route.departureLocalMidnightOffsetMinutes * 60_000;
+}
+
+export function arrivalUtc(route: Route, year: number, stopIndex: number): number {
+  const stop = stopAt(route, stopIndex);
+  return (
+    christmasMidnightUtc(year) - stop.utcOffsetMinutes * 60_000 + stop.arrivalOffsetSeconds * 1000
+  );
+}
+
+export function departFromStopUtc(route: Route, year: number, stopIndex: number): number {
+  return arrivalUtc(route, year, stopIndex) + route.dwellSeconds * 1000;
+}
+
+export function returnUtc(route: Route, year: number): number {
+  return departFromStopUtc(route, year, route.stops.length - 1) + route.returnFlightSeconds * 1000;
+}

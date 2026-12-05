@@ -2,3 +2,10 @@
 export type { GeoPoint, Route, Stop } from './route/schema.ts';
 export { MIN_FIRST_FLIGHT_SECONDS } from './route/schema.ts';
 export { parseRoute, RouteValidationError } from './route/parse.ts';
+export {
+  arrivalUtc,
+  departFromStopUtc,
+  departureUtc,
+  returnUtc,
+  seasonYear,
+} from './route/times.ts';
