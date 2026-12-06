@@ -19,6 +19,7 @@ function fakeMap() {
     dragPan: toggle('dragPan'),
     dragRotate: toggle('dragRotate'),
     touchPitch: toggle('touchPitch'),
+    doubleClickZoom: toggle('dblClickZoom'),
     scrollZoom: toggle('scrollZoom'),
     touchZoomRotate: {
       ...toggle('touchZoom'),
@@ -74,6 +75,7 @@ describe('applyCameraControls', () => {
       'touchPitch:off',
       'touchRotate:off',
       'keyboardRotate:off',
+      'dblClickZoom:on',
       'scrollZoom:on',
       'touchZoom:on',
     ]);
@@ -88,6 +90,7 @@ describe('applyCameraControls', () => {
       'touchPitch:on',
       'touchRotate:on',
       'keyboardRotate:on',
+      'dblClickZoom:off',
       'scrollZoom:on@center',
       'touchZoom:on@center',
     ]);

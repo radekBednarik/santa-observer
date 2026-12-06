@@ -1,0 +1,24 @@
+import { useAppStore } from '../app/store.ts';
+
+/**
+ * "Behind Santa" (specs/005 FR-009): the globe turns with Santa's direction of travel. Shown on
+ * the globe only; turning it on also turns following on.
+ */
+export function ChaseButton() {
+  const chase = useAppStore((s) => s.chase);
+  const view = useAppStore((s) => s.view);
+  if (view !== '3d') return null;
+  return (
+    <button
+      type="button"
+      className="chase-button"
+      aria-pressed={chase}
+      data-testid="chase-button"
+      onClick={() => {
+        useAppStore.getState().setChase(!chase);
+      }}
+    >
+      Behind Santa
+    </button>
+  );
+}

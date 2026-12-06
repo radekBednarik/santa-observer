@@ -93,18 +93,18 @@ pitch change, Santa stays centred, `follow-button` stays `aria-pressed="true"`, 
 **Independent test**: globe + follow off: right-drag turns, compass needle turns, compass resets
 to north-up flat; left drag pans.
 
-- [ ] T009 [US2] Write failing tests, then add `resetView()` to the follow controller in
+- [X] T009 [US2] Write failing tests, then add `resetView()` to the follow controller in
       `apps/web/src/map/follow.ts` (+ test): while following, sets a target (bearing 0, pitch
       `FOLLOW_PITCH_3D`) stepped per frame with `stepBearing`/`stepToward` until reached; any
       user camera gesture clears it; returns false when not following so the caller eases
-- [ ] T010 [US2] Create `apps/web/src/map/CompassButton.tsx` (native `button`,
+- [X] T010 [US2] Create `apps/web/src/map/CompassButton.tsx` (native `button`,
       `data-testid="compass-button"`, `aria-label="Reset view to north"`, needle rotated by
       `-bearing` from the map `rotate` event) rendered by `MapView` only while the shown view is
       3D; on activate: `setChase(false)` (US3 store; guard until T013 lands), then
       `follow.resetView()` or `map.easeTo({ bearing: 0, pitch: 0, duration: low quality ? 0 :
       default })`; style it in `apps/web/src/styles/app.css` (44 px target, near the view
       controls, not covered by notices)
-- [ ] T011 [US2] Extend `apps/web/e2e/free-camera.spec.ts`: follow off: right-drag changes
+- [X] T011 [US2] Extend `apps/web/e2e/free-camera.spec.ts`: follow off: right-drag changes
       bearing and pitch; Shift+ArrowLeft turns; plain left drag pans (center moves, bearing
       unchanged); compass resets bearing to 0 ±1 and pitch to 0 (SC-005); with follow on,
       compass returns to bearing 0 and pitch 50 ±1; compass and chase hidden in 2D
@@ -116,28 +116,28 @@ to north-up flat; left drag pans.
 **Independent test**: globe: Behind Santa on → follow on, bearing converges to Santa's heading;
 tilt keeps it; sideways drag past 3° ends it with follow still on.
 
-- [ ] T012 [P] [US3] Write failing tests, then add `chase: boolean` to `ViewPreferences` (default
+- [X] T012 [P] [US3] Write failing tests, then add `chase: boolean` to `ViewPreferences` (default
       `false`; "a missing or non-boolean `chase` falls back to `false`"; serialization always
       writes `chase`) in `packages/santa-core/src/prefs/prefs.ts` (+ `prefs.test.ts`)
-- [ ] T013 [US3] Write failing tests, then add `chase` + `setChase` to
+- [X] T013 [US3] Write failing tests, then add `chase` + `setChase` to
       `apps/web/src/app/store.ts` (+ `store.test.ts`): `setChase(true)` also sets
       `follow = true`; `setFollow(false)` also sets `chase = false`; both persist; `ready()`
       restores `chase` and normalises "`chase: true` with `follow: false` … to `chase: false`";
       view switches leave it untouched (depends on T012)
-- [ ] T014 [US3] Write failing tests, then add the chase view to the follow controller in
+- [X] T014 [US3] Write failing tests, then add the chase view to the follow controller in
       `apps/web/src/map/follow.ts` (+ test): option `isChasing()`; on globe frames while chasing
       pass `bearing: stepBearing(map.getBearing(), state.headingDeg, dt)` (dt from injected
       `now()`), except at home phases (`pre-departure`, `returned`) where bearing is kept; a
       user rotation (`rotate` events with `originalEvent` since `rotatestart`) is summed and calls
       `onHandTurn()` only at ≥ `CHASE_BREAK_DEG` (smaller wobble is overridden by the chase
       bearing, FR-011); mercator ignores chase
-- [ ] T015 [US3] Create `apps/web/src/panels/ChaseButton.tsx` (+ `ChaseButton.test.tsx`):
+- [X] T015 [US3] Create `apps/web/src/panels/ChaseButton.tsx` (+ `ChaseButton.test.tsx`):
       `button`, `aria-pressed={chase}`, label "Behind Santa", `data-testid="chase-button"`,
       toggles `setChase`; rendered only when `view === '3d'`; mount beside `FollowButton` in
       `apps/web/src/app/Main.tsx` and style in `apps/web/src/styles/app.css`; wire
       `isChasing`/`onHandTurn` (→ `setChase(false)`) into follow controller and orbit handler in
       `MapView.tsx`
-- [ ] T016 [US3] Extend `apps/web/e2e/free-camera.spec.ts`: chase on from follow off → follow
+- [X] T016 [US3] Extend `apps/web/e2e/free-camera.spec.ts`: chase on from follow off → follow
       pressed, bearing within 5° of Santa's heading within 2 s (`__SANTA_HEADING__`); tilt drag keeps chase;
       sideways drag ends chase with follow still pressed; Follow off ends chase; 3D → 2D → 3D resumes chase; reload
       keeps chase; chase button hidden in 2D

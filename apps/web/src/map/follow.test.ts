@@ -27,6 +27,8 @@ function setup(
   zoom = 1.4,
 ) {
   let following = initiallyFollowing;
+  let chasing = false;
+  let handTurns = 0;
   let nowMs = 0;
   const jumps: [number, number][] = [];
   const cameras: Record<string, unknown>[] = [];
@@ -65,6 +67,11 @@ function setup(
     },
     projection: () => projection,
     now: () => nowMs,
+    isChasing: () => chasing,
+    onHandTurn: () => {
+      handTurns += 1;
+      chasing = false;
+    },
   });
   return {
     controller,
@@ -74,6 +81,20 @@ function setup(
       controller.update(journey);
     },
     camera: () => ({ bearing: map.getBearing(), pitch: map.getPitch() }),
+    setChasing: (next: boolean) => {
+      chasing = next;
+    },
+    chasing: () => chasing,
+    handTurns: () => handTurns,
+    /** Start of a MapLibre rotate gesture. */
+    rotateStart: () => {
+      emit('rotatestart', { originalEvent: new Event('mousedown') });
+    },
+    /** One step of a MapLibre rotate gesture, with its user event. */
+    rotateBy: (deg: number) => {
+      map.jumpTo({ center: [0, 0], bearing: map.getBearing() + deg });
+      emit('rotate', { originalEvent: new Event('mousemove') });
+    },
     setMoving: (next: boolean) => {
       moving = next;
     },
@@ -405,5 +426,78 @@ describe('compass reset while following (specs/005 FR-008, research R7)', () => 
   it('declines when not following or in 2D, so the caller resets the camera itself', () => {
     expect(setup(false, 'globe').controller.resetView()).toBe(false);
     expect(setup(true, 'mercator').controller.resetView()).toBe(false);
+  });
+});
+
+describe('"Behind Santa" chase view (specs/005 FR-010, FR-011)', () => {
+  const flying = { ...state, headingDeg: 120 };
+
+  it('turns the view smoothly towards Santa’s direction of travel', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.frame(16, flying);
+    const early = env.camera().bearing;
+    expect(early).toBeGreaterThan(0);
+    expect(early).toBeLessThan(120);
+    for (let i = 0; i < 120; i += 1) env.frame(1000 / 60, flying);
+    expect(Math.abs(env.camera().bearing - 120)).toBeLessThan(5);
+  });
+
+  it('keeps the last direction while Santa is at the North Pole', () => {
+    for (const phase of ['pre-departure', 'returned'] as const) {
+      const env = setup(true, 'globe');
+      env.setChasing(true);
+      env.frame(16);
+      env.turnBy(30);
+      for (let i = 0; i < 30; i += 1) env.frame(16, { ...flying, phase });
+      expect(env.camera().bearing).toBe(30);
+    }
+  });
+
+  it('leaves the bearing alone when not chasing (FR-006)', () => {
+    const env = setup(true, 'globe');
+    env.frame(16, flying);
+    env.frame(16, flying);
+    expect(env.camera().bearing).toBe(0);
+  });
+
+  it('has no effect in 2D (north stays up)', () => {
+    const env = setup(true, 'mercator');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.frame(16, flying);
+    expect(env.cameras.every((c) => !('bearing' in c))).toBe(true);
+  });
+
+  it('ends on a deliberate hand turn, keeping following on', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.rotateStart();
+    env.rotateBy(10);
+    expect(env.handTurns()).toBe(1);
+    expect(env.chasing()).toBe(false);
+    expect(env.following()).toBe(true);
+  });
+
+  it('ignores a hand turn below the threshold (a wobbly tilt)', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.rotateStart();
+    env.rotateBy(1);
+    env.rotateBy(1);
+    expect(env.chasing()).toBe(true);
+    env.rotateBy(2);
+    expect(env.chasing()).toBe(false);
+  });
+
+  it('is not ended by its own turning (no originalEvent)', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    for (let i = 0; i < 30; i += 1) env.frame(16, flying);
+    env.emit('rotate', {});
+    expect(env.chasing()).toBe(true);
   });
 });

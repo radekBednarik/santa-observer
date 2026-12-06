@@ -39,6 +39,8 @@ export interface AppState {
   /** The visitor's own choice, persisted (FR-016); a forced 2D fallback never overwrites it. */
   preferredView: View;
   follow: boolean;
+  /** "Behind Santa" (specs/005): the globe turns with Santa; implies `follow`; persisted. */
+  chase: boolean;
   /** Night map or satellite imagery (specs/004), the same in both views; persisted. */
   basemap: Basemap;
   selectedStopIndex: number | null;
@@ -59,6 +61,8 @@ export interface AppState {
   fail(reason: LoadError): void;
   setView(view: View): void;
   setFollow(follow: boolean): void;
+  /** Turning it on also turns following on (FR-009). */
+  setChase(chase: boolean): void;
   setBasemap(basemap: Basemap): void;
   selectStop(index: number | null): void;
   setLocationPanelOpen(open: boolean): void;
@@ -86,6 +90,7 @@ export const initialAppState = {
   view: '2d',
   preferredView: '2d',
   follow: true,
+  chase: false,
   basemap: 'night',
   selectedStopIndex: null,
   areaStopIndex: null,
@@ -105,6 +110,7 @@ function persist(state: AppState): void {
     view: state.preferredView,
     follow: state.follow,
     basemap: state.basemap,
+    chase: state.chase,
     ...(areaStopId === undefined ? {} : { areaStopId }),
   });
 }
@@ -127,6 +133,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       view: prefs.view === '3d' && canShowGlobe(state) ? '3d' : '2d',
       preferredView: prefs.view,
       follow: prefs.follow,
+      // Chase implies following (data-model.md).
+      chase: prefs.chase && prefs.follow,
       basemap: prefs.basemap,
       areaStopIndex: areaIndex >= 0 ? areaIndex : null,
     }));
@@ -146,7 +154,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
     persist(get());
   },
   setFollow: (follow) => {
-    set({ follow });
+    // Turning following off ends the chase view too (FR-011).
+    set(follow ? { follow } : { follow, chase: false });
+    persist(get());
+  },
+  setChase: (chase) => {
+    set(chase ? { chase, follow: true } : { chase });
     persist(get());
   },
   setBasemap: (basemap) => {

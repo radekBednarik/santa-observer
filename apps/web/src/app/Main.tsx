@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
+import { ChaseButton } from '../panels/ChaseButton.tsx';
 import { FollowButton } from '../panels/FollowButton.tsx';
 import { Countdown } from '../panels/Countdown.tsx';
 import { InfoPanel } from '../panels/InfoPanel.tsx';
@@ -111,7 +112,11 @@ export function Main() {
             <ViewToggle />
             <BasemapToggle />
             <MyLocation />
-            <FollowButton />
+            {/* Follow Santa with "Behind Santa" beside it on the globe (specs/005). */}
+            <div className="follow-controls">
+              <FollowButton />
+              <ChaseButton />
+            </div>
           </>
         )}
       </main>

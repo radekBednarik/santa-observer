@@ -153,3 +153,149 @@ test.describe('while following Santa on the globe (US1)', () => {
     await expect(page.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'true');
   });
 });
+
+test.describe('turning and tilting freely, and the compass (US2)', () => {
+  test('Shift + arrows turn while following, without being cut short', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await openGlobe(page, setJourneyTime);
+    const before = await camera(page);
+    await page.locator('.maplibregl-canvas').focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    for (let i = 0; i < 10; i++) await page.clock.runFor(50);
+    const after = await camera(page);
+    expect(angleBetween(before.bearing, after.bearing)).toBeGreaterThan(10);
+    await expect(page.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('without following: right-drag turns and tilts, left drag pans, compass resets', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    const centre = await openGlobe(page, setJourneyTime);
+    const follow = page.getByTestId('follow-button');
+    await follow.click();
+    await expect(follow).toHaveAttribute('aria-pressed', 'false');
+    await page.clock.runFor(100);
+    const compass = page.getByTestId('compass-button');
+    await expect(compass).toBeVisible();
+    await expect(compass).toHaveAccessibleName('Reset view to north');
+
+    const flat = await camera(page);
+    await mouseDrag(page, centre, 80, -60, 'right');
+    const turned = await camera(page);
+    expect(angleBetween(flat.bearing, turned.bearing)).toBeGreaterThan(5);
+    expect(turned.pitch).toBeGreaterThan(flat.pitch + 5);
+    await expect(follow).toHaveAttribute('aria-pressed', 'false');
+
+    // A plain drag pans as before (FR-007).
+    await mouseDrag(page, centre, 100, 0);
+    const panned = await camera(page);
+    expect(angleBetween(turned.bearing, panned.bearing)).toBeLessThan(1);
+    expect(Math.abs(panned.center[0] - turned.center[0])).toBeGreaterThan(1);
+
+    // Reduced motion: low quality, the reset is instant (SC-005).
+    await compass.click();
+    await page.clock.runFor(100);
+    const reset = await camera(page);
+    expect(angleBetween(reset.bearing, 0)).toBeLessThan(1);
+    expect(reset.pitch).toBeLessThan(1);
+  });
+
+  test('while following, the compass returns to north-up and the follow tilt', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    const centre = await openGlobe(page, setJourneyTime);
+    await mouseDrag(page, centre, 120, 40);
+    expect(angleBetween((await camera(page)).bearing, 0)).toBeGreaterThan(20);
+    await page.getByTestId('compass-button').click();
+    for (let i = 0; i < 40; i++) await page.clock.runFor(100);
+    const reset = await camera(page);
+    expect(angleBetween(reset.bearing, 0)).toBeLessThan(1);
+    expect(Math.abs(reset.pitch - 50)).toBeLessThan(1);
+    await expect(page.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('the compass and Behind Santa are only on the globe', async ({ page, setJourneyTime }) => {
+    await openGlobe(page, setJourneyTime);
+    await expect(page.getByTestId('compass-button')).toBeVisible();
+    await expect(page.getByTestId('chase-button')).toBeVisible();
+    await page.getByTestId('view-2d').click();
+    await page.clock.runFor(200);
+    await expect(page.getByTestId('map')).toHaveAttribute('data-view', '2d');
+    await expect(page.getByTestId('compass-button')).toHaveCount(0);
+    await expect(page.getByTestId('chase-button')).toHaveCount(0);
+    expect(angleBetween((await camera(page)).bearing, 0)).toBeLessThan(0.5);
+  });
+});
+
+test.describe('"Behind Santa" chase view (US3)', () => {
+  async function settle(page: Page) {
+    for (let i = 0; i < 25; i++) await page.clock.runFor(100);
+  }
+
+  test('turns following on and turns the view with Santa', async ({ page, setJourneyTime }) => {
+    await openGlobe(page, setJourneyTime);
+    const follow = page.getByTestId('follow-button');
+    const chase = page.getByTestId('chase-button');
+    await follow.click();
+    await expect(follow).toHaveAttribute('aria-pressed', 'false');
+    await chase.click();
+    await expect(chase).toHaveAttribute('aria-pressed', 'true');
+    await expect(follow).toHaveAttribute('aria-pressed', 'true');
+    await settle(page);
+    const cam = await camera(page);
+    expect(angleBetween(cam.bearing, cam.heading)).toBeLessThan(5);
+    expectCentredOnSanta(cam);
+  });
+
+  test('tilting keeps it; a sideways drag ends it but not following', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    const centre = await openGlobe(page, setJourneyTime);
+    const follow = page.getByTestId('follow-button');
+    const chase = page.getByTestId('chase-button');
+    await chase.click();
+    await settle(page);
+    await mouseDrag(page, centre, 2, 40);
+    await expect(chase).toHaveAttribute('aria-pressed', 'true');
+    await mouseDrag(page, centre, 120, 0);
+    await expect(chase).toHaveAttribute('aria-pressed', 'false');
+    await expect(follow).toHaveAttribute('aria-pressed', 'true');
+    const chosen = await camera(page);
+    await settle(page);
+    expect(angleBetween((await camera(page)).bearing, chosen.bearing)).toBeLessThan(1);
+  });
+
+  test('ends with Follow Santa, resumes after 2D, and is remembered', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await openGlobe(page, setJourneyTime);
+    const follow = page.getByTestId('follow-button');
+    const chase = page.getByTestId('chase-button');
+    await chase.click();
+    await follow.click();
+    await expect(chase).toHaveAttribute('aria-pressed', 'false');
+
+    await chase.click();
+    await page.getByTestId('view-2d').click();
+    await page.clock.runFor(200);
+    await page.getByTestId('view-3d').click();
+    await page.clock.runFor(200);
+    await expect(chase).toHaveAttribute('aria-pressed', 'true');
+    await settle(page);
+    const cam = await camera(page);
+    expect(angleBetween(cam.bearing, cam.heading)).toBeLessThan(5);
+
+    // The paused page clock survives a reload: let time flow again first.
+    await page.clock.resume();
+    await page.reload();
+    await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
+    await expect(page.getByTestId('map')).toHaveAttribute('data-view', '3d');
+    await expect(page.getByTestId('chase-button')).toHaveAttribute('aria-pressed', 'true');
+  });
+});

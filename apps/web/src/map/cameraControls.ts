@@ -10,7 +10,10 @@ export interface CameraControlPlan {
   rotateAndPitch: boolean;
   /** Wheel and pinch zoom at the centre (keeps Santa centred) rather than at the pointer. */
   zoomAroundCenter: boolean;
-  /** Our own orbit handler (orbit.ts): left drag and arrows turn and tilt around Santa. */
+  /**
+   * Our own orbit handler (orbit.ts): left drag and arrows turn and tilt around Santa, and
+   * double-click zooms at the centre, so MapLibre's double-click zoom (at the pointer) is off.
+   */
   orbit: boolean;
 }
 
@@ -42,6 +45,7 @@ export interface CameraControlsMap {
   dragPan: Toggle;
   dragRotate: Toggle;
   touchPitch: Toggle;
+  doubleClickZoom: Toggle;
   scrollZoom: ZoomToggle;
   touchZoomRotate: ZoomToggle & { enableRotation(): unknown; disableRotation(): unknown };
   keyboard: { enableRotation(): unknown; disableRotation(): unknown };
@@ -62,6 +66,9 @@ export function applyCameraControls(map: CameraControlsMap, plan: CameraControlP
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
   }
+
+  if (plan.orbit) map.doubleClickZoom.disable();
+  else map.doubleClickZoom.enable();
 
   // enable() without options sets zooming back to the pointer.
   const around = plan.zoomAroundCenter ? ({ around: 'center' } as const) : undefined;

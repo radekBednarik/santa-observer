@@ -62,10 +62,16 @@ function setup(
   let bearing = options.bearing ?? 0;
   let pitch = options.pitch ?? 50;
   const jumps: { bearing?: number; pitch?: number }[] = [];
+  const eases: { zoom: number; duration: number }[] = [];
+  const zoom = 5;
   const map: OrbitMap = {
     getBearing: () => bearing,
     getPitch: () => pitch,
     getMaxPitch: () => 60,
+    getZoom: () => zoom,
+    easeTo: (o) => {
+      eases.push(o);
+    },
     jumpTo: (o) => {
       jumps.push(o);
       if (o.bearing !== undefined) bearing = o.bearing;
@@ -97,6 +103,7 @@ function setup(
     target,
     fire,
     jumps,
+    eases,
     captured,
     onHandTurn,
     camera: () => ({ bearing, pitch }),
@@ -185,10 +192,45 @@ describe('createOrbitHandler', () => {
     env.fire(pointer('pointermove', { ...touch, id: 4, x: 0, y: 60, timeStamp: 1300 }));
     env.fire(pointer('pointerup', { ...touch, id: 4, x: 0, y: 60, timeStamp: 1350 }));
     expect(env.jumps).toEqual([]);
+    // A tap far away, or a press after the window, orbits.
+    env.fire(pointer('pointerdown', { ...touch, id: 6, x: 0, y: 0, timeStamp: 2000 }));
+    env.fire(pointer('pointerup', { ...touch, id: 6, x: 0, y: 0, timeStamp: 2050 }));
+    env.fire(pointer('pointerdown', { ...touch, id: 7, x: 200, y: 0, timeStamp: 2150 }));
+    env.fire(pointer('pointermove', { ...touch, id: 7, x: 220, y: 0, timeStamp: 2200 }));
+    env.fire(pointer('pointerup', { ...touch, id: 7, x: 220, y: 0, timeStamp: 2250 }));
+    expect(env.camera().bearing).toBe(10);
     // A later drag orbits again.
     env.fire(pointer('pointerdown', { ...touch, id: 5, x: 0, y: 0, timeStamp: 3000 }));
     env.fire(pointer('pointermove', { ...touch, id: 5, x: 20, y: 0, timeStamp: 3050 }));
-    expect(env.camera().bearing).toBe(10);
+    expect(env.camera().bearing).toBe(20);
+  });
+
+  it('treats a second press 400 ms after a tap as MapLibre’s zoom too (its 500 ms window)', () => {
+    const env = setup();
+    const touch = { pointerType: 'touch' };
+    env.fire(pointer('pointerdown', { ...touch, id: 3, x: 0, y: 0, timeStamp: 1000 }));
+    env.fire(pointer('pointerup', { ...touch, id: 3, x: 0, y: 0, timeStamp: 1080 }));
+    env.fire(pointer('pointerdown', { ...touch, id: 4, x: 10, y: 10, timeStamp: 1480 }));
+    env.fire(pointer('pointermove', { ...touch, id: 4, x: 10, y: 70, timeStamp: 1500 }));
+    expect(env.jumps).toEqual([]);
+  });
+
+  it('zooms in at the centre on a double-click while active, out with Shift', () => {
+    const env = setup();
+    const dbl = new MouseEvent('dblclick', { bubbles: true, cancelable: true });
+    env.fire(dbl);
+    expect(dbl.defaultPrevented).toBe(true);
+    env.fire(new MouseEvent('dblclick', { bubbles: true, shiftKey: true }));
+    expect(env.eases).toEqual([
+      { zoom: 6, duration: 300 },
+      { zoom: 4, duration: 300 },
+    ]);
+  });
+
+  it('leaves double-click to MapLibre while inactive', () => {
+    const env = setup({ active: false });
+    env.fire(new MouseEvent('dblclick', { bubbles: true }));
+    expect(env.eases).toEqual([]);
   });
 
   it('hands over to MapLibre’s two-finger gestures when a second finger lands', () => {

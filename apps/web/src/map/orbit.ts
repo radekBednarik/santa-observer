@@ -13,8 +13,13 @@ const KEY_BEARING_STEP = 15;
 const KEY_PITCH_STEP = 10;
 /** Movement (px) before a press becomes a drag, so a tap still clicks a stop. */
 const CLICK_TOLERANCE_PX = 3;
-/** A press this soon after a tap is MapLibre's tap-then-drag zoom, not an orbit. */
-const DOUBLE_TAP_MS = 300;
+/** A press this soon and this close after a short tap is MapLibre's tap-then-drag zoom (its
+ * MAX_TAP_INTERVAL and MAX_DIST), not an orbit. */
+const DOUBLE_TAP_MS = 500;
+const DOUBLE_TAP_PX = 30;
+/** Double-click zoom step and duration (MapLibre's). */
+const DBLCLICK_ZOOM_STEP = 1;
+const DBLCLICK_ZOOM_MS = 300;
 
 export interface OrbitChange {
   bearing: number;
@@ -46,6 +51,9 @@ export interface OrbitMap {
   getBearing(): number;
   getPitch(): number;
   getMaxPitch(): number;
+  getZoom(): number;
+  /** Used for double-click zoom at the centre, so Santa stays put. */
+  easeTo(options: { zoom: number; duration: number }): unknown;
   /** `eventData.originalEvent` marks the move as the visitor's, like MapLibre's own gestures. */
   jumpTo(
     options: { bearing?: number; pitch?: number },
@@ -76,14 +84,18 @@ export function createOrbitHandler(options: {
   isActive: () => boolean;
   /** "Behind Santa" is on: small sideways movement is ignored (FR-011). */
   isChasing: () => boolean;
+  /** Low quality: no zoom animation. */
+  isLowQuality?: () => boolean;
   /** A deliberate hand turn while chasing: the caller turns "Behind Santa" off. */
   onHandTurn: () => void;
 }): OrbitHandler {
   const { target, map } = options;
   /** Pointers currently down on the map; more than one belongs to MapLibre's two-finger gestures. */
   const down = new Set<number>();
-  /** When the last touch tap (press without a drag) ended. */
-  let lastTapEnd = Number.NEGATIVE_INFINITY;
+  /** The last short touch tap (press without a drag): when and where it ended. */
+  let lastTap = { end: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
+  /** When and where the current touch press started. */
+  let pressStart = { time: 0, x: 0, y: 0 };
   let drag: {
     id: number;
     startX: number;
@@ -128,7 +140,12 @@ export function createOrbitHandler(options: {
     // Right/Ctrl-drag rotate and Shift-drag box zoom stay MapLibre's.
     if (e.pointerType === 'mouse' && (e.button !== 0 || e.ctrlKey)) return;
     if (e.shiftKey) return;
-    if (e.pointerType === 'touch' && e.timeStamp - lastTapEnd < DOUBLE_TAP_MS) return;
+    if (e.pointerType === 'touch') {
+      pressStart = { time: e.timeStamp, x: e.clientX, y: e.clientY };
+      const soon = e.timeStamp - lastTap.end < DOUBLE_TAP_MS;
+      const near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= DOUBLE_TAP_PX;
+      if (soon && near) return;
+    }
     drag = {
       id: e.pointerId,
       startX: e.clientX,
@@ -168,7 +185,13 @@ export function createOrbitHandler(options: {
     const e = event as PointerLike;
     down.delete(e.pointerId);
     if (drag?.id !== e.pointerId) return;
-    if (!drag.moving && e.pointerType === 'touch') lastTapEnd = e.timeStamp;
+    if (
+      !drag.moving &&
+      e.pointerType === 'touch' &&
+      e.timeStamp - pressStart.time < DOUBLE_TAP_MS
+    ) {
+      lastTap = { end: e.timeStamp, x: e.clientX, y: e.clientY };
+    }
     end();
   };
 
@@ -190,6 +213,18 @@ export function createOrbitHandler(options: {
   doc.addEventListener('pointerup', onUp, { capture: true });
   doc.addEventListener('pointercancel', onUp, { capture: true });
   target.addEventListener('keydown', onKey, { capture: true });
+  // MapLibre's double-click zoom (off while following, see cameraControls.ts) zooms at the
+  // pointer, which would slide Santa away and snap him back: zoom at the centre instead.
+  const onDblClick = (event: MouseEvent) => {
+    if (!options.isActive()) return;
+    event.preventDefault();
+    const step = event.shiftKey ? -DBLCLICK_ZOOM_STEP : DBLCLICK_ZOOM_STEP;
+    map.easeTo({
+      zoom: map.getZoom() + step,
+      duration: options.isLowQuality?.() ? 0 : DBLCLICK_ZOOM_MS,
+    });
+  };
+  target.addEventListener('dblclick', onDblClick);
 
   return {
     sync() {
@@ -205,6 +240,7 @@ export function createOrbitHandler(options: {
       doc.removeEventListener('pointerup', onUp, { capture: true });
       doc.removeEventListener('pointercancel', onUp, { capture: true });
       target.removeEventListener('keydown', onKey, { capture: true });
+      target.removeEventListener('dblclick', onDblClick);
       target.style.touchAction = '';
     },
   };

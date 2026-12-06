@@ -1,7 +1,7 @@
 // Follow Santa (FR-012): while on, keep Santa centred. In 2D any user-initiated camera change
 // turns it off; on the globe the visitor may turn, tilt and zoom while following (specs/005).
 import type { JourneyState } from '@santa/core';
-import { bearingDiff, stepBearing, stepToward } from './camera.ts';
+import { bearingDiff, CHASE_BREAK_DEG, stepBearing, stepToward } from './camera.ts';
 import { santaFeature, type Projection } from './layers.ts';
 
 /**
@@ -76,12 +76,19 @@ export function createFollowController(options: {
   interactionTarget: EventTarget;
   /** Clock for frame times (ms). */
   now?: () => number;
+  /** "Behind Santa" is on (specs/005 FR-010). */
+  isChasing?: () => boolean;
+  /** A deliberate hand turn while chasing: the caller turns "Behind Santa" off (FR-011). */
+  onHandTurn?: () => void;
 }): FollowController {
   const { map } = options;
   const now = options.now ?? (() => performance.now());
   let lastFrameMs: number | null = null;
   /** A compass reset in progress. */
   let resetting = false;
+  const isChasing = options.isChasing ?? (() => false);
+  /** Bearing when the current hand rotation started (MapLibre gestures and the orbit). */
+  let handTurnFrom: number | null = null;
   /** The zoom the 3D close-up replaced, given back when following continues in 2D (SC-006). */
   let zoomBeforeCloseUp: number | null = null;
   /** Following and projection of the last frame, to tell when following (re)starts on the globe. */
@@ -113,6 +120,21 @@ export function createFollowController(options: {
     onUserInput(true);
   };
   options.interactionTarget.addEventListener('wheel', onWheel);
+  // Hand turns end "Behind Santa" once they add up to a deliberate turn (FR-011). Our own jumpTo
+  // calls carry no originalEvent, so the chase turning never counts.
+  const onRotateStart = (event: { originalEvent?: unknown }) => {
+    if (event.originalEvent !== undefined) handTurnFrom = map.getBearing();
+  };
+  const onRotate = (event: { originalEvent?: unknown }) => {
+    if (event.originalEvent === undefined || !isChasing()) return;
+    handTurnFrom ??= map.getBearing();
+    if (Math.abs(bearingDiff(handTurnFrom, map.getBearing())) >= CHASE_BREAK_DEG) {
+      handTurnFrom = null;
+      options.onHandTurn?.();
+    }
+  };
+  map.on('rotatestart', onRotateStart);
+  map.on('rotate', onRotate);
 
   return {
     resetView() {
@@ -163,7 +185,14 @@ export function createFollowController(options: {
           map.jumpTo({ center: [lon, lat], bearing, pitch });
           return;
         }
-        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006).
+        if (isChasing() && !atHome) {
+          // Behind Santa: his direction of travel up the screen, turned a little each frame.
+          const bearing = stepBearing(map.getBearing(), state.headingDeg, dt);
+          map.jumpTo({ center: [lon, lat], bearing });
+          return;
+        }
+        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006); at the North Pole the
+        // chase view keeps its last direction (no heading to follow).
         map.jumpTo({ center: [lon, lat] });
         return;
       }
@@ -178,6 +207,8 @@ export function createFollowController(options: {
     dispose() {
       for (const [type, listener] of listeners) map.off(type, listener);
       options.interactionTarget.removeEventListener('wheel', onWheel);
+      map.off('rotatestart', onRotateStart);
+      map.off('rotate', onRotate);
     },
   };
 }
