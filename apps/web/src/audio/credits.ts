@@ -1,8 +1,8 @@
-// The sleigh-bell recording and its source (specs/008 FR-002). Shown in the About dialog; kept in
+// The jingle-bell recording and its source (specs/008 FR-002, change of 2026-12-06). Shown in the About dialog; kept in
 // sync with assets/CREDITS.md and the audio file by credits.test.ts.
-import sleighBellUrl from './assets/sleigh-bell.wav?url';
+import softJingleBellsUrl from './assets/soft-jingle-bells.mp3?url';
 
-export type AudioLicence = 'Public domain' | 'CC0 1.0';
+export type AudioLicence = 'Public domain' | 'CC0 1.0' | 'Pixabay Content License';
 
 export interface AudioCredit {
   /** File name in ./assets. */
@@ -21,11 +21,11 @@ export interface AudioCredit {
 export const AUDIO_BUDGET_BYTES = 1_048_576;
 
 export const BELL_CREDIT: AudioCredit = {
-  file: 'sleigh-bell.wav',
-  url: sleighBellUrl,
-  title: 'Sleigh bells',
-  author: 'The Midnite Wolf',
-  sourceUrl: 'https://commons.wikimedia.org/wiki/File:Sleigh_bells.wav',
-  licence: 'CC0 1.0',
-  changes: 'One shake cut out, faded and normalised.',
+  file: 'soft-jingle-bells.mp3',
+  url: softJingleBellsUrl,
+  title: 'Soft Jingle Bells 01',
+  author: 'Dragon Studio',
+  sourceUrl: 'https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-01-439600/',
+  licence: 'Pixabay Content License',
+  changes: 'Unchanged; looped in the app.',
 };

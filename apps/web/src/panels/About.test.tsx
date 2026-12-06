@@ -109,7 +109,7 @@ describe('About', () => {
     ).toEqual(['OpenStreetMap contributors']);
   });
 
-  it('credits the population source, Natural Earth and the sleigh bells (specs/007, 008)', () => {
+  it('credits the population source, Natural Earth and the jingle bells (specs/007, 008)', () => {
     useAppStore.setState({ route, config: DEFAULT_CONFIG });
     render(<About />);
     const gifts = screen.getByTestId('about-gifts');
@@ -123,7 +123,7 @@ describe('About', () => {
     });
     expect(link.getAttribute('href')).toBe(BELL_CREDIT.sourceUrl);
     expect(bells.textContent).toContain(BELL_CREDIT.author);
-    expect(bells.textContent).toContain('CC0 1.0');
+    expect(bells.textContent).toContain(BELL_CREDIT.licence);
     expect(screen.queryByTestId('about-carols')).toBeNull();
   });
 });

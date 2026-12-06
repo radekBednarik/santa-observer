@@ -44,7 +44,8 @@ test.describe('sleigh bells (specs/008)', () => {
     });
     const carols: string[] = [];
     page.on('request', (request) => {
-      if (/\.mp3|carol|tannenbaum|wenceslas/i.test(request.url())) carols.push(request.url());
+      if (/carol|\/jingle-bells-[\w-]*\.mp3$|tannenbaum|wenceslas/i.test(request.url()))
+        carols.push(request.url());
     });
     await setJourneyTime(OVER_LAND);
     await page.goto('./');
@@ -52,7 +53,7 @@ test.describe('sleigh bells (specs/008)', () => {
     await expect.poll(async () => (await audio(page))?.unlocked).toBe(false);
     expect((await audio(page))?.playing).toBe(false);
 
-    const bell = page.waitForResponse((r) => /sleigh-bell[^/]*\.wav/.test(r.url()));
+    const bell = page.waitForResponse((r) => /soft-jingle-bells[^/]*\.mp3/.test(r.url()));
     await page.keyboard.press('Shift');
     await expect.poll(async () => (await audio(page))?.playing).toBe(true);
     expect((await audio(page))?.unlocked).toBe(true);
@@ -63,17 +64,17 @@ test.describe('sleigh bells (specs/008)', () => {
     expect(carols).toEqual([]);
   });
 
-  test('trot on a steady beat in flight (FR-003)', async ({ page, setJourneyTime }) => {
+  test('loop at full level in flight (FR-003)', async ({ page, setJourneyTime }) => {
     await setJourneyTime(OVER_LAND);
     await page.goto('./');
     await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
     await page.keyboard.press('Shift');
-    await expect.poll(async () => (await audio(page))?.mode).toBe('trot');
+    await expect.poll(async () => (await audio(page))?.mode).toBe('flying');
     await expect.poll(async () => (await audio(page))?.loaded).toBe(true);
-    // The first shake is placed at the audio clock's "now", so it is scheduled whether or not
-    // that clock moves; the beat's spacing is checked in bellPlayer.test.ts (Constitution III).
+    // The first copy starts at the audio clock's "now", so it is scheduled whether or not that
+    // clock moves; the loop's spacing is checked in bellPlayer.test.ts (Constitution III).
     await page.clock.runFor(100);
-    await expect.poll(async () => (await audio(page))?.shakes ?? 0).toBeGreaterThanOrEqual(1);
+    await expect.poll(async () => (await audio(page))?.loops ?? 0).toBeGreaterThanOrEqual(1);
   });
 
   test('get louder when zooming in towards Santa (specs/007 FR-010)', async ({
@@ -131,16 +132,13 @@ test.describe('sleigh bells (specs/008)', () => {
     expect((await audio(page))?.mode).toBe('silent');
   });
 
-  test('jingle softly and occasionally while Santa is parked at a stop (FR-004)', async ({
-    page,
-    setJourneyTime,
-  }) => {
+  test('play softer while Santa is parked at a stop (FR-004)', async ({ page, setJourneyTime }) => {
     await setJourneyTime(AT_KHARTOUM);
     await page.goto('./');
     await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
     await page.keyboard.press('Shift');
     await expect.poll(async () => (await audio(page))?.playing).toBe(true);
-    expect((await audio(page))?.mode).toBe('idle');
+    expect((await audio(page))?.mode).toBe('parked');
   });
 });
 

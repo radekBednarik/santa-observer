@@ -47,6 +47,23 @@ the recommended option.
 - Q: Which icons are needed beyond the tab icon? → A: A scalable Santa hat icon for the tab plus a
   180 x 180 pixel version for home-screen shortcuts (iOS). No web app manifest.
 
+## Change 2026-12-06 (after merge of PR #8)
+
+The user found the repeated single shake annoying over time and asked for a specific sample
+instead: [Soft Jingle Bells 01](https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-01-439600/)
+by Dragon Studio (Pixabay Content License, downloaded by the user). Decision (user): **loop it
+seamlessly**. This supersedes the sound decisions above:
+
+- The 4.1 s clip (jingling on a 0.3 s pulse for about 2.5 s, then a tail) restarts every 2.4 s, so
+  the pulse continues and the previous tail fades under the next copy: no gap, no doubled beat.
+- In flight it plays at full level; parked at a stop the same loop plays at 40% (it is not
+  restarted). Before departure, after return, when off or hidden: silent, as before.
+- FR-002 now reads "public domain, CC0 or another licence allowing free use in the app", credited.
+  FR-003/FR-004's shake rate, idle gaps and seeded variation no longer apply: the recording
+  carries its own natural variation. SC-001 becomes "the loop plays without gaps in flight".
+- The cut script, the seeded generator and the old WAV are removed. The debug field `shakes` is
+  now `loops`; modes are `flying`, `parked`, `silent`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Hearing sleigh bells near Santa (Priority: P1)

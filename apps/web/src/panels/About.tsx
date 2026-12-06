@@ -140,7 +140,7 @@ export function About() {
             (public domain).
           </li>
           <li data-testid="about-bells">
-            Sleigh bells:{' '}
+            Jingle bells:{' '}
             <ExternalLink href={BELL_CREDIT.sourceUrl}>{BELL_CREDIT.title}</ExternalLink> by{' '}
             {BELL_CREDIT.author} ({BELL_CREDIT.licence}). {BELL_CREDIT.changes}
           </li>

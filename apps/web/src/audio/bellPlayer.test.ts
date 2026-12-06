@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBellPlayer, LOOKAHEAD_S, TICK_MS, type BellDeps } from './bellPlayer.ts';
-import { TROT_INTERVAL_S } from './rhythm.ts';
+import { LOOP_PERIOD_S, modeLevel } from './rhythm.ts';
 
 class FakeParam {
   value = 0;
@@ -31,7 +31,7 @@ class FakeSource {
   }
 }
 
-const BUFFER = { duration: 0.8 };
+const BUFFER = { duration: 4.1 };
 
 function fakes() {
   const sources: FakeSource[] = [];
@@ -70,7 +70,6 @@ function fakes() {
   const deps: BellDeps = {
     createContext,
     fetchAudio,
-    seed: 1,
     setTimeout: (fn, ms) => {
       const id = nextId++;
       timers.set(id, { due: context.currentTime + ms / 1000 - 1e-9, fn });
@@ -95,19 +94,22 @@ function fakes() {
   const failDecode = () => {
     decode = () => Promise.reject(new Error('EncodingError'));
   };
-  /** Sources that are real shakes (not the silent buffer played on unlock). */
-  const shakes = () => sources.filter((s) => s.buffer === BUFFER);
-  return { context, deps, createContext, fetchAudio, sources, shakes, gains, advance, failDecode };
+  /** Copies of the clip (not the silent buffer played on unlock). */
+  const copies = () => sources.filter((s) => s.buffer === BUFFER);
+  return { context, deps, createContext, fetchAudio, sources, copies, gains, advance, failDecode };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function ready(f: ReturnType<typeof fakes>) {
-  const player = createBellPlayer('bell.wav', f.deps);
+  const player = createBellPlayer('bells.mp3', f.deps);
   player.unlock();
   await flush();
   return player;
 }
+
+const starts = (f: ReturnType<typeof fakes>) => f.copies().map((s) => s.startedAt ?? Number.NaN);
+const masterTarget = (f: ReturnType<typeof fakes>) => f.gains[0]?.gain.targets.at(-1);
 
 describe('createBellPlayer', () => {
   let f: ReturnType<typeof fakes>;
@@ -116,8 +118,8 @@ describe('createBellPlayer', () => {
   });
 
   it('does nothing before unlock: no context, no fetch (FR-005)', () => {
-    const player = createBellPlayer('bell.wav', f.deps);
-    player.setMode('trot');
+    const player = createBellPlayer('bells.mp3', f.deps);
+    player.setMode('flying');
     f.advance(1);
     expect(f.createContext).not.toHaveBeenCalled();
     expect(f.fetchAudio).not.toHaveBeenCalled();
@@ -125,15 +127,15 @@ describe('createBellPlayer', () => {
     expect(player.state.playing).toBe(false);
   });
 
-  it('on unlock: creates the graph once, resumes, plays a silent buffer, loads the sample', async () => {
-    const player = createBellPlayer('bell.wav', f.deps);
+  it('on unlock: creates the graph once, resumes, plays a silent buffer, loads the clip', async () => {
+    const player = createBellPlayer('bells.mp3', f.deps);
     player.unlock();
     player.unlock();
     expect(f.createContext).toHaveBeenCalledTimes(1);
     expect(f.context.resume).toHaveBeenCalled();
     expect(f.sources[0]?.startedAt).toBe(0);
     expect(f.fetchAudio).toHaveBeenCalledTimes(1);
-    expect(f.fetchAudio).toHaveBeenCalledWith('bell.wav');
+    expect(f.fetchAudio).toHaveBeenCalledWith('bells.mp3');
     await flush();
     expect(player.state.loaded).toBe(true);
     expect(player.state.ready).toBe(true);
@@ -141,153 +143,149 @@ describe('createBellPlayer', () => {
 
   it('reports unsupported when there is no Web Audio', () => {
     f.deps.createContext = () => null;
-    const player = createBellPlayer('bell.wav', f.deps);
+    const player = createBellPlayer('bells.mp3', f.deps);
     player.unlock();
     expect(player.state.supported).toBe(false);
   });
 
-  it('trots: schedules shakes ahead on a steady beat through the master gain (FR-003)', async () => {
+  it('loops the clip seamlessly in flight: a new copy every loop period (FR-003)', async () => {
     const player = await ready(f);
     player.setGain(0.5);
-    player.setMode('trot');
+    player.setMode('flying');
     expect(player.state.playing).toBe(true);
-    expect(player.state.mode).toBe('trot');
-    f.advance(10);
-    const times = f.shakes().map((s) => s.startedAt ?? Number.NaN);
-    // 10 s at about 2.3 a second
-    expect(times.length).toBeGreaterThanOrEqual(20);
-    expect(times.length).toBeLessThanOrEqual(26);
+    f.advance(12);
+    const times = starts(f);
+    expect(times.length).toBeGreaterThanOrEqual(5);
+    expect(times.length).toBeLessThanOrEqual(6);
     for (let i = 1; i < times.length; i++) {
-      const gap = (times[i] ?? 0) - (times[i - 1] ?? 0);
-      expect(Math.abs(gap - TROT_INTERVAL_S)).toBeLessThanOrEqual(TROT_INTERVAL_S * 0.1);
+      expect((times[i] ?? 0) - (times[i - 1] ?? 0)).toBeCloseTo(LOOP_PERIOD_S, 6);
     }
-    // Every shake is scheduled at most the look-ahead into the future.
     for (const t of times) expect(t).toBeLessThanOrEqual(f.context.currentTime + LOOKAHEAD_S);
-    expect(player.state.shakes).toBe(times.length);
-    const master = f.gains[0];
-    expect(master?.gain.targets.at(-1)).toBe(0.5);
+    expect(player.state.loops).toBe(times.length);
+    expect(masterTarget(f)).toBe(0.5);
   });
 
-  it('waits for the sample before ringing, then starts', async () => {
-    const player = createBellPlayer('bell.wav', f.deps);
+  it('waits for the clip before playing, then starts', async () => {
+    const player = createBellPlayer('bells.mp3', f.deps);
     player.unlock();
-    player.setMode('trot');
+    player.setMode('flying');
     f.advance(0.1);
-    expect(f.shakes()).toHaveLength(0);
+    expect(f.copies()).toHaveLength(0);
     await flush();
-    f.advance(1);
-    expect(f.shakes().length).toBeGreaterThan(0);
+    f.advance(0.1);
+    expect(f.copies()).toHaveLength(1);
   });
 
-  it('switches trot -> idle -> trot within 0.3 s and never schedules in the past (SC-004)', async () => {
+  it('softens at a stop without restarting the loop, and comes back up on departure (FR-004)', async () => {
     const player = await ready(f);
-    player.setMode('trot');
+    player.setGain(0.5);
+    player.setMode('flying');
     f.advance(3);
-    const switchAt = f.context.currentTime;
-    const before = f.shakes().length;
-    player.setMode('idle');
-    f.advance(0.3);
-    const idleFirst = f.shakes()[before];
-    // A shake already queued may still sound; the idle jingle starts at once.
-    expect(idleFirst?.startedAt).toBeGreaterThanOrEqual(switchAt);
-    expect(idleFirst?.startedAt).toBeLessThanOrEqual(switchAt + 0.3);
-    f.advance(20);
-    const idle = f.shakes().slice(before);
-    expect(idle.length).toBeLessThanOrEqual(1 + 20 / 1.5);
-
-    const backAt = f.context.currentTime;
-    const count = f.shakes().length;
-    player.setMode('trot');
-    f.advance(0.3);
-    expect(f.shakes()[count]?.startedAt).toBeLessThanOrEqual(backAt + 0.3);
-    for (const s of f.shakes()) expect(s.startedAt).toBeGreaterThanOrEqual(0);
+    const before = starts(f);
+    player.setMode('parked');
+    expect(masterTarget(f)).toBeCloseTo(0.5 * modeLevel('parked'));
+    f.advance(6);
+    player.setMode('flying');
+    expect(masterTarget(f)).toBe(0.5);
+    f.advance(3);
+    const times = starts(f);
+    expect(times.slice(0, before.length)).toEqual(before);
+    for (let i = 1; i < times.length; i++) {
+      expect((times[i] ?? 0) - (times[i - 1] ?? 0)).toBeCloseTo(LOOP_PERIOD_S, 6);
+    }
   });
 
-  it('turning off fades out, stops scheduling and stops sources after the fade (FR-007)', async () => {
+  it('distance changes at a stop keep the softer level', async () => {
+    const player = await ready(f);
+    player.setMode('parked');
+    player.setGain(0.8);
+    expect(masterTarget(f)).toBeCloseTo(0.8 * modeLevel('parked'));
+  });
+
+  it('turning off fades out, stops scheduling and stops copies after the fade (FR-007)', async () => {
     const player = await ready(f);
     player.setGain(0.6);
-    player.setMode('trot');
-    f.advance(2);
+    player.setMode('flying');
+    f.advance(3);
     player.setMode('silent');
     expect(player.state.playing).toBe(false);
-    expect(f.gains[0]?.gain.targets.at(-1)).toBe(0);
-    const count = f.shakes().length;
-    f.advance(1);
-    expect(f.shakes()).toHaveLength(count);
-    expect(f.shakes().every((s) => s.stopped)).toBe(true);
+    expect(masterTarget(f)).toBe(0);
+    const count = f.copies().length;
+    f.advance(3);
+    expect(f.copies()).toHaveLength(count);
+    expect(f.copies().every((s) => s.stopped)).toBe(true);
   });
 
-  it('turning back on during the fade keeps going without a gap', async () => {
+  it('turning back on during the fade keeps the loop going on its pulse', async () => {
     const player = await ready(f);
     player.setGain(0.6);
-    player.setMode('trot');
+    player.setMode('flying');
     f.advance(1);
     player.setMode('silent');
     f.advance(0.1);
-    player.setMode('trot');
-    expect(f.gains[0]?.gain.targets.at(-1)).toBe(0.6);
-    f.advance(1);
-    expect(f.shakes().filter((s) => s.stopped)).toHaveLength(0);
+    player.setMode('flying');
+    expect(masterTarget(f)).toBe(0.6);
+    f.advance(4);
+    expect(f.copies().filter((s) => s.stopped)).toHaveLength(0);
+    const times = starts(f);
+    expect((times[1] ?? 0) - (times[0] ?? 0)).toBeCloseTo(LOOP_PERIOD_S, 6);
   });
 
-  it('pauseNow stops every source at once and resumes without a burst (FR-008)', async () => {
+  it('pauseNow stops every copy at once and resumes without a burst (FR-008)', async () => {
     const player = await ready(f);
-    player.setMode('trot');
-    f.advance(1);
+    player.setMode('flying');
+    f.advance(3);
     player.pauseNow();
-    expect(f.shakes().every((s) => s.stopped)).toBe(true);
+    expect(f.copies().every((s) => s.stopped)).toBe(true);
     expect(player.state.playing).toBe(false);
-    // Time passes while hidden: nothing is scheduled.
-    const count = f.shakes().length;
+    const count = f.copies().length;
     f.advance(30);
-    expect(f.shakes()).toHaveLength(count);
-    player.setMode('trot');
+    expect(f.copies()).toHaveLength(count);
+    player.setMode('flying');
     f.advance(0.05);
-    const resumed = f.shakes().slice(count);
-    expect(resumed.length).toBeLessThanOrEqual(2);
+    expect(f.copies().slice(count)).toHaveLength(1);
   });
 
-  it('forgets ended sources so long sessions do not grow', async () => {
+  it('forgets ended copies so long sessions do not grow', async () => {
     const player = await ready(f);
-    player.setMode('trot');
-    f.advance(5);
-    for (const s of f.shakes()) s.onended?.();
-    expect(f.shakes().every((s) => s.disconnected)).toBe(true);
+    player.setMode('flying');
+    f.advance(10);
+    for (const s of f.copies()) s.onended?.();
+    expect(f.copies().every((s) => s.disconnected)).toBe(true);
     player.pauseNow();
-    // Ended sources are not stopped again (they were released).
-    expect(f.shakes().filter((s) => s.stopped)).toHaveLength(0);
+    expect(f.copies().filter((s) => s.stopped)).toHaveLength(0);
   });
 
-  it('goes quiet without throwing if the sample fails to load or decode (FR-009)', async () => {
+  it('goes quiet without throwing if the clip fails to load or decode (FR-009)', async () => {
     f.failDecode();
     const player = await ready(f);
-    player.setMode('trot');
+    player.setMode('flying');
     f.advance(2);
     expect(player.state.failed).toBe(true);
     expect(player.state.playing).toBe(false);
-    expect(f.shakes()).toHaveLength(0);
+    expect(f.copies()).toHaveLength(0);
     expect(f.fetchAudio).toHaveBeenCalledTimes(1);
   });
 
-  it('dispose stops sources, timers and closes the context', async () => {
+  it('dispose stops copies, timers and closes the context', async () => {
     const player = await ready(f);
-    player.setMode('trot');
+    player.setMode('flying');
     f.advance(1);
     player.dispose();
     expect(f.context.close).toHaveBeenCalled();
-    expect(f.shakes().every((s) => s.stopped)).toBe(true);
-    const count = f.shakes().length;
-    f.advance(2);
-    player.setMode('trot');
-    expect(f.shakes()).toHaveLength(count);
+    expect(f.copies().every((s) => s.stopped)).toBe(true);
+    const count = f.copies().length;
+    f.advance(3);
+    player.setMode('flying');
+    expect(f.copies()).toHaveLength(count);
   });
 
   it('clamps the distance gain to 0..1', async () => {
     const player = await ready(f);
-    player.setMode('trot');
+    player.setMode('flying');
     player.setGain(3);
-    expect(f.gains[0]?.gain.targets.at(-1)).toBe(1);
+    expect(masterTarget(f)).toBe(1);
     player.setGain(Number.NaN);
-    expect(f.gains[0]?.gain.targets.at(-1)).toBe(0);
+    expect(masterTarget(f)).toBe(0);
   });
 });
