@@ -18,7 +18,9 @@ No open unknowns were left in Technical Context; the items below record the desi
 
 ## R2 - Arc size and exit point
 
-- **Decision**: `r = min(40 km, 0.05 × legKm)`. Centre `C = destination(P, r, h_in ± 90°)`; point
+- **Decision**: `r = min(0.05 × legKm, max(40 km, v / (0.9 × 30°/s)))` (v = leg speed): normally capped at
+  40 km, but very fast legs (several thousand km in a few minutes) get the radius that keeps the
+  turn at 30°/s, found during implementation (8 such legs on the real route). Centre `C = destination(P, r, h_in ± 90°)`; point
   at turn angle θ is `destination(C, r, bearing(C, P) ± θ)`; its tangent is
   `bearing(X, C) ∓ 90°`. The exit θ* is found by scanning θ in 5° steps for the first sign change
   of `wrap(tangent(θ) − bearing(X(θ), N))`, then bisecting to 1e-6 rad. Turns under 0.5° and
@@ -93,7 +95,7 @@ No open unknowns were left in Technical Context; the items below record the desi
 
 ## R8 - Travelled path
 
-- **Decision**: `legsFor` densifies each leg as arc points (spacing `min(stepKm, arcKm / 12)`,
+- **Decision**: `legsFor` densifies each leg as arc points (one segment per `7.5° × stepKm / 100` of turn, at most `stepKm` apart, so low quality stays light;
   at least 2 segments) followed by the great-circle part; the partial current leg is densified up
   to `s`. Unwrapping and polar alignment stay as today.
 
@@ -112,6 +114,6 @@ No open unknowns were left in Technical Context; the items below record the desi
 
 - **Decision**: The team's model axes are X = left, Y = up, Z = forward (`fromAxes`). A right-turn
   lean tilts up towards −X, which is a positive rotation about Z: `team.root.rotation.z =
-  bankDeg × π/180`. `__SANTA_MODEL__` gains `bankDeg` for tests.
+bankDeg × π/180`. `__SANTA_MODEL__` gains `bankDeg` for tests.
 - **Rationale**: Rolling inside the model's own frame works the same for the globe and mercator
   matrices without changing `placement.ts` signatures.

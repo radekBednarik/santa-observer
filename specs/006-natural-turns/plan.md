@@ -51,14 +51,14 @@ the first quarter of each leg's flight (SC-003); state stays a pure function of
 
 _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
-| Principle | Status | Notes |
-| --- | --- | --- |
-| I. Deterministic simulation | Pass | Arc geometry, heading and bank are pure functions of `(route, year, instant)`, computed in `@santa/core`. The time-jump easing (FR-010) is display-only state in the web view, explicitly outside the simulation, and converges to the pure value. |
-| II. 2D/3D parity | Pass (recorded exclusion) | Both views consume the same `JourneyState` (position, heading, path). Bank is 3D-only; spec FR-012 records why (flat top-down 2D marker). |
-| III. Test-first on critical paths | Pass | TDD for leg geometry (tangency, arrival, scaling, U-turn, zero turn, poles, antimeridian), journey continuity over the full real route, path, presenter. Model roll wiring is glue with one unit test of the sign. |
-| IV. Maintained, secure deps | Pass | No new dependency; reuses turf already in core. |
-| V. Pi, container-first | Pass | Browser/core-only change. |
-| VI. Simplicity, modern browsers | Pass | One geometry module; no physics engine; easing is a rate limiter like the existing chase camera. |
+| Principle                         | Status                    | Notes                                                                                                                                                                                                                                              |
+| --------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I. Deterministic simulation       | Pass                      | Arc geometry, heading and bank are pure functions of `(route, year, instant)`, computed in `@santa/core`. The time-jump easing (FR-010) is display-only state in the web view, explicitly outside the simulation, and converges to the pure value. |
+| II. 2D/3D parity                  | Pass (recorded exclusion) | Both views consume the same `JourneyState` (position, heading, path). Bank is 3D-only; spec FR-012 records why (flat top-down 2D marker).                                                                                                          |
+| III. Test-first on critical paths | Pass                      | TDD for leg geometry (tangency, arrival, scaling, U-turn, zero turn, poles, antimeridian), journey continuity over the full real route, path, presenter. Model roll wiring is glue with one unit test of the sign.                                 |
+| IV. Maintained, secure deps       | Pass                      | No new dependency; reuses turf already in core.                                                                                                                                                                                                    |
+| V. Pi, container-first            | Pass                      | Browser/core-only change.                                                                                                                                                                                                                          |
+| VI. Simplicity, modern browsers   | Pass                      | One geometry module; no physics engine; easing is a rate limiter like the existing chase camera.                                                                                                                                                   |
 
 Post-design re-check: Pass (no violations; Complexity Tracking empty).
 
@@ -66,11 +66,11 @@ Post-design re-check: Pass (no violations; Complexity Tracking empty).
 
 See [research.md](./research.md) for rationale and alternatives.
 
-1. **Leg shape** (R1, R2): arc of radius `r = min(R_MAX_KM, ARC_FRACTION × legKm)` with
+1. **Leg shape** (R1, R2): arc of radius `r = min(ARC_FRACTION × legKm, max(R_MAX_KM, v / (0.9 × 30°/s)))` with
    `ARC_FRACTION = 0.05`, `R_MAX_KM = 40`; arc centre on the inside of the turn; exit angle found
    by bisection where the arc tangent equals the great-circle bearing to the next stop. No arc for
    the first leg, for turns under 0.5°, or for zero-length legs.
-1a. **Short hops** (R2a): legs whose arc would turn faster than 30°/s (flights of a few seconds)
+   1a. **Short hops** (R2a): legs whose arc would turn faster than 30°/s (flights of a few seconds)
    get a smoothstep pivot in place during the end of the preceding stop instead of an arc.
 2. **Timing** (R4): constant speed along `arcKm + straightKm` over the unchanged flight window.
 3. **Heading** (R5): arc tangent on the arc, great-circle bearing to the next stop on the straight
@@ -79,7 +79,7 @@ See [research.md](./research.md) for rationale and alternatives.
    end, so "north" stays the same world direction across take-off and landing.
 5. **Bank** (R7): `bankDeg = sign × MAX_BANK_DEG × smoothstep ramp` over the first and last
    `BANK_RAMP_DEG` (15°) of turn angle, scaled down for turns smaller than two ramps.
-6. **Path** (R8): leg densification includes arc points every `min(stepKm, arcKm / 12)`.
+6. **Path** (R8): leg densification includes arc points every `7.5° × stepKm / 100` of turn (12 segments for 90° at the default step), at most `stepKm` apart.
 7. **Time-jump easing** (R9): web presenter rate-limits displayed heading to 720°/s and bank to
    60°/s; during normal playback the pure values are reached every frame.
 8. **3D roll** (R10): `team.root.rotation.z = bankDeg` (radians), forward axis of the model.

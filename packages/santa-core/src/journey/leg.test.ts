@@ -113,7 +113,7 @@ describe('legGeometries', () => {
       expect(leg.arc.radiusKm).toBeLessThanOrEqual(
         ARC_FRACTION * greatCircleDistanceKm(leg.from, leg.to) + 1e-9,
       );
-      expect(leg.arc.radiusKm).toBeLessThanOrEqual(ARC_MAX_RADIUS_KM);
+      expect(leg.arc.radiusKm).toBeLessThanOrEqual(ARC_MAX_RADIUS_KM); // slow legs only here
       expect(leg.arcKm / leg.totalKm).toBeLessThanOrEqual(0.25);
     }
   });
@@ -226,6 +226,28 @@ describe('legGeometries', () => {
     expect(leg.arc!.radiusKm).toBeCloseTo(0.05 * greatCircleDistanceKm(leg.from, leg.to), 9);
   });
 
+  it('widens the arc beyond the usual cap on very fast legs to keep the turn gentle', () => {
+    // 90° left after flying east, then ~5000 km north in 160 s (about 31 km/s).
+    const fast = routeOf(
+      [
+        [0, 0],
+        [0, 10],
+        [45, 10],
+      ],
+      180,
+    );
+    const leg = legGeometries(fast)[2]!;
+    expect(leg.arc).not.toBeNull();
+    expect(leg.arc!.radiusKm).toBeGreaterThan(ARC_MAX_RADIUS_KM);
+    expect(leg.arc!.radiusKm).toBeLessThanOrEqual(
+      ARC_FRACTION * greatCircleDistanceKm(leg.from, leg.to),
+    );
+    const arcSeconds = (160 * leg.arcKm) / leg.totalKm;
+    expect(leg.arc!.turnRad / (Math.PI / 180) / arcSeconds).toBeLessThanOrEqual(
+      MAX_TURN_DEG_PER_S + 1e-9,
+    );
+  });
+
   it('pivots in place instead of an arc when the flight is too short to turn gently', () => {
     // 5 s between take-off and arrival on the 120° turn.
     const quick = routeOf(
@@ -316,12 +338,52 @@ describe('legGeometries', () => {
     expect(p).toEqual({ lat: 90, lon: 40 });
   });
 
-  it('builds the 200-stop fixture with valid geometry', () => {
+  it('keeps every invariant on every leg of the 200-stop fixture', () => {
     const fixture = parseRoute(buildRouteFixture());
-    for (const leg of legGeometries(fixture)) {
+    const all = legGeometries(fixture);
+    all.forEach((leg, i) => {
       expect(Number.isFinite(leg.totalKm)).toBe(true);
       expect(leg.arc !== null && leg.pivot !== null).toBe(false);
-    }
+      if (i > 0) {
+        const start = leg.pivot ? leg.pivot.fromDeg : sampleLeg(leg, 0).headingDeg;
+        expect(Math.abs(diff(all[i - 1]!.arrivalHeadingDeg, start))).toBeLessThan(1e-6);
+      }
+      if (leg.arc) {
+        expect(leg.arcKm / leg.totalKm).toBeLessThanOrEqual(0.25);
+        const exit = sampleLeg(leg, leg.arcKm).headingDeg;
+        expect(Math.abs(diff(exit, initialBearingDeg(leg.straightFrom, leg.to)))).toBeLessThan(
+          1e-6,
+        );
+        expect(leg.arc.turnRad).toBeLessThan(1.1 * Math.PI);
+      }
+      // Heading at the very end matches the stored arrival heading.
+      const nearEnd = sampleLeg(leg, leg.totalKm - Math.min(0.01, leg.totalKm / 2)).headingDeg;
+      if (leg.totalKm > 1)
+        expect(Math.abs(diff(nearEnd, leg.arrivalHeadingDeg))).toBeLessThan(0.01);
+    });
+  });
+
+  it('is deterministic: the same route data gives the same geometry', () => {
+    const a = legGeometries(parseRoute(buildRouteFixture()));
+    const b = legGeometries(parseRoute(buildRouteFixture()));
+    expect(a).not.toBe(b);
+    expect(a).toEqual(b);
+  });
+
+  it('pivots on the same side an arc would for a near-U-turn', () => {
+    // South along the meridian, then a hop almost straight back, 5 s of flight.
+    const r = routeOf(
+      [
+        [10, 0],
+        [0, 0],
+        [0.03, -0.0001],
+      ],
+      25,
+    );
+    const { pivot } = legGeometries(r)[2]!;
+    expect(pivot).not.toBeNull();
+    expect(pivot!.turnDeg).toBeGreaterThan(0);
+    expect(Math.abs(diff(pivotHeadingDeg(pivot!, 1), pivot!.toDeg))).toBeLessThan(1e-9);
   });
 });
 
@@ -342,9 +404,10 @@ describe('densifyLegGeometry', () => {
     expect(partial.at(-1)).toEqual([p.lon, p.lat]);
   });
 
-  it('draws the arc with at least 12 segments and points off the straight line', () => {
+  it('draws a 90° arc with 12 segments at 100 km steps, fewer at coarse steps, off the straight line', () => {
     const pts = densifyLegGeometry(leg, leg.arcKm, 100);
     expect(pts.length).toBeGreaterThanOrEqual(13);
+    expect(densifyLegGeometry(leg, leg.arcKm, 300).length).toBeLessThanOrEqual(6);
     // Points on the arc lie east of the stop (the turn swings out before heading north).
     expect(pts.slice(1).every(([lon]) => lon > 10)).toBe(true);
   });

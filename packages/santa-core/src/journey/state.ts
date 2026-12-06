@@ -1,14 +1,19 @@
 // Santa's state as a pure function of (route, season year, instant). See data-model.md.
 import type { GeoPoint, Route } from '../route/schema.ts';
+import type { LegGeometry } from './leg.ts';
 import { arrivalUtc, departureUtc, returnUtc } from '../route/times.ts';
-import { initialBearingDeg, interpolateGreatCircle } from '../geo/geo.ts';
+import { legGeometries, pivotHeadingDeg, sampleLeg } from './leg.ts';
 
 export type JourneyPhase = 'pre-departure' | 'in-flight' | 'at-stop' | 'returned';
 
 export interface JourneyState {
   phase: JourneyPhase;
+  /** At a pole, the longitude is the meridian of the adjacent leg (specs/006 research R6). */
   position: GeoPoint;
+  /** Compass direction Santa faces: direction of travel in flight, held while parked. */
   headingDeg: number;
+  /** Sideways lean of the sleigh in degrees, positive = right; non-zero only on a turn. */
+  bankDeg: number;
   /** Index of the last visited stop, -1 before the first arrival. */
   lastStopIndex: number;
   /** Next stop, or null when heading home or returned. */
@@ -66,28 +71,24 @@ function countArrivedBy(arrivals: number[], now: number): number {
   return lo;
 }
 
-const pointOf = (route: Route, index: number): GeoPoint => {
-  const stop = route.stops[index];
-  if (!stop) throw new RangeError(`stop index ${String(index)} out of range`);
-  return { lat: stop.lat, lon: stop.lon };
-};
-
 export function getJourneyState(route: Route, year: number, nowUtc: number): JourneyState {
   if (Number.isNaN(nowUtc)) throw new RangeError('getJourneyState: nowUtc is NaN');
   if (!Number.isInteger(year)) {
     throw new RangeError(`getJourneyState: year must be an integer, got ${String(year)}`);
   }
   const { departure, finish, arrivals, giftsPrefix } = timelineFor(route, year);
+  const legs = legGeometries(route);
   const lastIndex = route.stops.length - 1;
-  const home: GeoPoint = { lat: route.home.lat, lon: route.home.lon };
   const base = { departureUtc: departure, returnUtc: finish };
 
   if (nowUtc < departure) {
+    const start = sampleLeg(legs[0] as LegGeometry, 0);
     return {
       ...base,
       phase: 'pre-departure',
-      position: home,
-      headingDeg: initialBearingDeg(home, pointOf(route, 0)),
+      position: start.position,
+      headingDeg: start.headingDeg,
+      bankDeg: 0,
       lastStopIndex: -1,
       nextStopIndex: 0,
       nextArrivalUtc: arrivals[0] ?? null,
@@ -97,11 +98,14 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
   }
 
   if (nowUtc >= finish) {
+    const home = legs[legs.length - 1] as LegGeometry;
+    const end = sampleLeg(home, home.totalKm);
     return {
       ...base,
       phase: 'returned',
-      position: home,
-      headingDeg: 0,
+      position: end.position,
+      headingDeg: end.headingDeg,
+      bankDeg: 0,
       lastStopIndex: lastIndex,
       nextStopIndex: null,
       nextArrivalUtc: null,
@@ -115,38 +119,45 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
   const lastStopIndex = visited - 1;
   const nextStopIndex = lastStopIndex < lastIndex ? lastStopIndex + 1 : null;
   const nextArrivalUtc = nextStopIndex === null ? finish : (arrivals[nextStopIndex] as number);
-  const legEnd = nextStopIndex === null ? home : pointOf(route, nextStopIndex);
-
-  // Leg start: home before the first arrival, otherwise the last stop after its dwell.
-  const legStartPoint = lastStopIndex < 0 ? home : pointOf(route, lastStopIndex);
+  // legs[visited] runs from the last visited stop (or home) to the next stop (or home).
+  const leg = legs[visited] as LegGeometry;
   const legStartTime =
     lastStopIndex < 0 ? departure : (arrivals[lastStopIndex] as number) + route.dwellSeconds * 1000;
-
-  if (nowUtc < legStartTime) {
-    return {
-      ...base,
-      phase: 'at-stop',
-      position: legStartPoint,
-      headingDeg: initialBearingDeg(legStartPoint, legEnd),
-      lastStopIndex,
-      nextStopIndex,
-      nextArrivalUtc,
-      stopsVisited: visited,
-      giftsDelivered,
-    };
-  }
-
-  const fraction = (nowUtc - legStartTime) / (nextArrivalUtc - legStartTime);
-  const position = interpolateGreatCircle(legStartPoint, legEnd, fraction);
-  return {
-    ...base,
-    phase: 'in-flight',
-    position,
-    headingDeg: initialBearingDeg(position, legEnd),
+  const progress = {
     lastStopIndex,
     nextStopIndex,
     nextArrivalUtc,
     stopsVisited: visited,
     giftsDelivered,
+  };
+
+  if (nowUtc < legStartTime) {
+    // Parked: face the way Santa arrived, or turn in place before a short hop (research R2a).
+    const arrived = sampleLeg(legs[visited - 1] as LegGeometry, Number.POSITIVE_INFINITY);
+    const { pivot } = leg;
+    const remainingS = (legStartTime - nowUtc) / 1000;
+    const headingDeg =
+      pivot && remainingS < pivot.seconds
+        ? pivotHeadingDeg(pivot, 1 - remainingS / pivot.seconds)
+        : arrived.headingDeg;
+    return {
+      ...base,
+      ...progress,
+      phase: 'at-stop',
+      position: sampleLeg(leg, 0).position,
+      headingDeg,
+      bankDeg: 0,
+    };
+  }
+
+  const fraction = (nowUtc - legStartTime) / (nextArrivalUtc - legStartTime);
+  const sample = sampleLeg(leg, fraction * leg.totalKm);
+  return {
+    ...base,
+    ...progress,
+    phase: 'in-flight',
+    position: sample.position,
+    headingDeg: sample.headingDeg,
+    bankDeg: sample.bankDeg,
   };
 }

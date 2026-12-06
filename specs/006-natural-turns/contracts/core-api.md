@@ -12,12 +12,17 @@ Unchanged signature. Changes:
 ## New exports
 
 ```ts
-export const MAX_BANK_DEG: number;        // 15
-export const ARC_FRACTION: number;        // 0.05
-export const ARC_MAX_RADIUS_KM: number;   // 40
-export interface LegGeometry { /* data-model.md */ }
+export const MAX_BANK_DEG: number; // 15
+export const ARC_FRACTION: number; // 0.05
+export const ARC_MAX_RADIUS_KM: number; // 40
+export interface LegGeometry {
+  /* data-model.md */
+}
 export function legGeometries(route: Route): readonly LegGeometry[];
-export function sampleLeg(leg: LegGeometry, km: number): { position: GeoPoint; headingDeg: number; bankDeg: number };
+export function sampleLeg(
+  leg: LegGeometry,
+  km: number,
+): { position: GeoPoint; headingDeg: number; bankDeg: number };
 ```
 
 ## `travelledPath(route, year, nowUtc, { stepKm })`

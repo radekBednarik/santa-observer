@@ -20,7 +20,7 @@ No setup: no new dependency or package (plan.md Technical Context).
 
 ## Phase 2: Foundational (blocking prerequisites)
 
-- [X] T001 Write failing tests, then add departure-arc leg geometry in new
+- [x] T001 Write failing tests, then add departure-arc leg geometry in new
       `packages/santa-core/src/journey/leg.ts` (+ `leg.test.ts`) per data-model.md "LegGeometry":
       constants `ARC_FRACTION = 0.05`, `ARC_MAX_RADIUS_KM = 40`, `MAX_BANK_DEG = 15`,
       `BANK_RAMP_DEG = 15`, `MIN_TURN_DEG = 0.5`; `legGeometries(route)` built sequentially and
@@ -36,13 +36,13 @@ No setup: no new dependency or package (plan.md Technical Context).
       (bank per research R7: `sign × 15 × min(1, θ*/30°) × smoothstep(min(θ, θ*−θ)/15°)`), with
       longitudes normalised to [-180, 180) and a pole position taking the other end's longitude
       (R6). Tests: "`arc.radiusKm ≤ 0.05 × greatCircle(from, to)` and `≤ 40`", "`arcKm / totalKm
-      ≤ 0.25`", tangent at the exit equals bearing to `to` within 1e-6°, `sampleLeg(totalKm)` is
+≤ 0.25`", tangent at the exit equals bearing to `to` within 1e-6°, `sampleLeg(totalKm)` is
       exactly `to`, `sampleLeg(0)` heading equals the previous arrival heading, 90° right and left
       turns curve to the correct side, U-turn, no-turn (collinear stops) has no arc, 5 km hop gets
       a 250 m radius, antimeridian-crossing turn, leg to and from the North Pole, bank 0 at arc
       ends and on the straight, |bank| ≤ 15, a 5 s flight with a 120° turn gets a pivot (no arc)
       and its pivot peak rate ≤ 30°/s
-- [X] T002 Export `legGeometries`, `sampleLeg`, `LegGeometry`, `ARC_FRACTION`,
+- [x] T002 Export `legGeometries`, `sampleLeg`, `LegGeometry`, `ARC_FRACTION`,
       `ARC_MAX_RADIUS_KM`, `MAX_BANK_DEG` from `packages/santa-core/src/index.ts` (contracts/core-api.md)
 
 **Checkpoint**: leg geometry available; journey state unchanged so far.
@@ -54,7 +54,7 @@ No setup: no new dependency or package (plan.md Technical Context).
 **Independent Test**: Sample the real route once per second across the whole night: heading
 changes ≤ 30° between samples; travelled path ends at Santa and contains the arc.
 
-- [ ] T003 [US1] Write failing tests, then switch `getJourneyState` in
+- [X] T003 [US1] Write failing tests, then switch `getJourneyState` in
       `packages/santa-core/src/journey/state.ts` (+ `state.test.ts`) to the leg geometry: in flight
       sample `legs[k]` at `fraction × totalKm` (research R4); heading at a stop = incoming leg's
       `arrivalHeadingDeg` (FR-002), except during the next leg's `pivot` window (last
@@ -62,7 +62,7 @@ changes ≤ 30° between samples; travelled path ends at Santa and contains the 
       indices, `nextArrivalUtc`, gifts identical. Update existing tests that assert the old
       at-stop heading. New tests: no jump across arrival (1 ms before vs at), at-stop heading
       equals the final approach heading, first instant of flight heading equals the at-stop heading
-- [ ] T004 [US1] Add a full-route continuity test in new
+- [X] T004 [US1] Add a full-route continuity test in new
       `packages/route-data/src/turns.test.ts` (route-data depends on core, not the reverse; load the
       route the way `packages/route-data/src/route-data.test.ts` does): sample once per second from departure to
       return and assert SC-001 (|Δheading| ≤ 30°), SC-003 (for every leg the arc ends within the
@@ -70,13 +70,13 @@ changes ≤ 30° between samples; travelled path ends at Santa and contains the 
       position 50 ms later while in flight, skipping samples within 1 km of a pole), SC-005
       (|bankDeg| ≤ 15, 0 at stops), and SC-002 (arrival instants of every stop unchanged:
       `phase` becomes `at-stop` at `arrivalUtc(route, year, i)`)
-- [ ] T005 [US1] Write failing tests, then make `travelledPath` in
+- [X] T005 [US1] Write failing tests, then make `travelledPath` in
       `packages/santa-core/src/journey/path.ts` (+ `path.test.ts`) densify legs from the leg
-      geometry: arc points spaced `min(stepKm, arcKm / 12)` (≥ 2 segments), then the great-circle
+      geometry: arc points every `7.5° × stepKm / 100` of turn (≥ 2 segments, ≤ `stepKm` apart), then the great-circle
       part; the current partial leg up to the sampled distance (FR-008). Tests: last point equals
       state position (unwrapped), path passes through every visited stop, a leg with a 90° turn
       contains points off the straight line from stop to stop within the arc radius
-- [ ] T006 [P] [US1] Check web consumers of `headingDeg` (`apps/web/src/map/layers.ts`,
+- [X] T006 [P] [US1] Check web consumers of `headingDeg` (`apps/web/src/map/layers.ts`,
       `apps/web/src/map/follow.ts`, `apps/web/src/map/model/sleighLayer.ts`) and web unit tests
       that build `JourneyState` literals (add `bankDeg: 0` where TypeScript requires it); run
       `pnpm --filter @santa/web test` and typecheck
@@ -127,8 +127,7 @@ displayed heading reaches the computed one within 0.5 s.
 - [ ] T011 [P] Add e2e `apps/web/e2e/natural-turns.spec.ts` (reuse helpers in
       `apps/web/e2e/fixtures.ts`, `route.ts`, and the preview-time approach of existing specs):
       pick a stop with a ≥ 60° course change, step the preview clock in 1 s increments from 3 s
-      before arrival to 30 s after departure and assert `__SANTA_STATE__.headingDeg` never jumps
-      > 30°; on the 3D globe mid-arc assert `__SANTA_MODEL__.bankDeg` non-zero and ≤ 15 and 0
+      before arrival to 30 s after departure and assert `__SANTA_STATE__.headingDeg` never jumps > 30°; on the 3D globe mid-arc assert `__SANTA_MODEL__.bankDeg` non-zero and ≤ 15 and 0
       while parked
 - [ ] T012 Update docs: `README.md` feature list if it describes Santa's motion; cross-reference
       in specs/003 or 005 only if they state the old at-stop heading rule

@@ -15,7 +15,7 @@ import {
 
 /** Arc radius as a fraction of the leg's length (research R2). */
 export const ARC_FRACTION = 0.05;
-/** Upper limit of the arc radius. */
+/** Upper limit of the arc radius, unless the leg is so fast that a gentle turn needs more. */
 export const ARC_MAX_RADIUS_KM = 40;
 /** Largest lean of the 3D sleigh in a turn (spec FR-011). */
 export const MAX_BANK_DEG = 15;
@@ -26,6 +26,9 @@ export const MIN_TURN_DEG = 0.5;
 /** Fastest natural turn: arcs turning faster become pivots; pivots peak at this rate (R2a). */
 export const MAX_TURN_DEG_PER_S = 30;
 
+/** Arc turn per drawn segment at the default path step (12 segments for a 90° turn). */
+const ARC_SEGMENT_DEG = 7.5;
+const DEFAULT_STEP_KM = 100;
 /** Turns at least this large count as U-turns and always go right. */
 const U_TURN_DEG = 179.5;
 /** Legs shorter than this are "at the same place". */
@@ -49,6 +52,8 @@ export interface DepartureArc {
 export interface Pivot {
   fromDeg: number;
   toDeg: number;
+  /** Signed turn from `fromDeg` to `toDeg` (positive = right), the same side an arc would use. */
+  turnDeg: number;
   seconds: number;
 }
 
@@ -210,11 +215,29 @@ function buildLeg(
   const arrival = finalCourseDeg(from, to);
   if (inHeading === null) return straightLeg(from, to, course, arrival, null);
   const startTurn = turnDeg(inHeading, course);
-  if (Math.abs(startTurn) < MIN_TURN_DEG) return straightLeg(from, to, course, arrival, null);
+  const pivotFor = (signedTurn: number): Pivot => ({
+    fromDeg: norm360(inHeading),
+    toDeg: course,
+    turnDeg: signedTurn,
+    // Smoothstep peaks at 1.5× the average rate, so this duration caps the peak at
+    // MAX_TURN_DEG_PER_S. A route with a dwell under 9 s would cap the pivot at the dwell and
+    // turn faster; route data uses 20 s.
+    seconds: Math.min(dwellSeconds, (1.5 * Math.abs(signedTurn)) / MAX_TURN_DEG_PER_S),
+  });
+  if (startTurn === 0) return straightLeg(from, to, course, arrival, null);
+  // A tiny course change needs no arc; a sub-second pivot keeps the heading exactly continuous.
+  if (Math.abs(startTurn) < MIN_TURN_DEG) {
+    return straightLeg(from, to, course, arrival, pivotFor(startTurn));
+  }
 
   // Near-U-turns always go right, so rounding noise cannot flip the side.
   const turnSign: 1 | -1 = startTurn > 0 || Math.abs(startTurn) >= U_TURN_DEG ? 1 : -1;
-  const radiusKm = Math.min(ARC_MAX_RADIUS_KM, ARC_FRACTION * legKm);
+  // Normally capped at ARC_MAX_RADIUS_KM; very fast legs get the radius that keeps the turn at
+  // MAX_TURN_DEG_PER_S (still at most ARC_FRACTION of the leg).
+  const speedKmPerS = legKm / seconds;
+  // 10% margin: the curved path is a little longer than the great circle the speed is based on.
+  const gentleRadiusKm = speedKmPerS / (0.9 * MAX_TURN_DEG_PER_S * RAD);
+  const radiusKm = Math.min(ARC_FRACTION * legKm, Math.max(ARC_MAX_RADIUS_KM, gentleRadiusKm));
   const center = move(from, radiusKm, inHeading + turnSign * 90);
   const partial = {
     center,
@@ -246,14 +269,8 @@ function buildLeg(
       };
     }
   }
-  // Too quick for a gentle arc: turn in place at the end of the stop (smoothstep peaks at 1.5×
-  // the average rate, so this duration caps the peak at MAX_TURN_DEG_PER_S).
-  const pivotSeconds = Math.min(dwellSeconds, (1.5 * Math.abs(startTurn)) / MAX_TURN_DEG_PER_S);
-  return straightLeg(from, to, course, arrival, {
-    fromDeg: norm360(inHeading),
-    toDeg: course,
-    seconds: pivotSeconds,
-  });
+  // Too quick for a gentle arc (or no tangent exit found): turn in place at the end of the stop.
+  return straightLeg(from, to, course, arrival, pivotFor(turnSign * Math.abs(startTurn)));
 }
 
 const cache = new WeakMap<Route, readonly LegGeometry[]>();
@@ -343,11 +360,12 @@ export function sampleLeg(leg: LegGeometry, km: number): LegSample {
 
 /** Heading during a pivot at `progress` (0 = start, 1 = take-off), eased with smoothstep. */
 export function pivotHeadingDeg(pivot: Pivot, progress: number): number {
-  return norm360(pivot.fromDeg + turnDeg(pivot.fromDeg, pivot.toDeg) * smoothstep(progress));
+  return norm360(pivot.fromDeg + pivot.turnDeg * smoothstep(progress));
 }
 
 /**
- * Points along the leg from its start up to `upToKm`: the arc with at least 12 segments, then the
+ * Points along the leg from its start up to `upToKm`: the arc in segments of at most
+ * `ARC_SEGMENT_DEG` of turn at the default 100 km step (proportionally coarser for larger steps), then the
  * great circle at most `stepKm` apart; the last point is the sample at `upToKm`.
  */
 export function densifyLegGeometry(leg: LegGeometry, upToKm: number, stepKm: number): LngLat[] {
@@ -362,7 +380,14 @@ export function densifyLegGeometry(leg: LegGeometry, upToKm: number, stepKm: num
   if (end <= 0) return points;
   const marks: number[] = [];
   if (leg.arcKm > 0) {
-    const segments = Math.max(12, Math.ceil(leg.arcKm / stepKm));
+    // Turn per arc segment scales with the step, so coarse (low-quality) paths stay light.
+    const turnDegrees = (leg.arc ? leg.arc.turnRad : 0) / RAD;
+    const degPerSegment = (ARC_SEGMENT_DEG * stepKm) / DEFAULT_STEP_KM;
+    const segments = Math.max(
+      2,
+      Math.ceil(leg.arcKm / stepKm),
+      Math.ceil(turnDegrees / degPerSegment),
+    );
     for (let k = 1; k <= segments; k++) marks.push((leg.arcKm * k) / segments);
   }
   const straightSegments = Math.max(1, Math.ceil(leg.straightKm / stepKm));
