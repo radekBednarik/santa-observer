@@ -33,6 +33,20 @@ No open unknowns were left in Technical Context; the items below record the desi
 - **Alternatives**: fixed radius (rejected by the user; awkward for 5 km hops); planar tangent
   formula (small error on the sphere, worse near poles).
 
+### R2a - Short hops (found in /speckit-analyze)
+
+- **Finding**: the real route has flights of 5, 6, 6, 10, 11 and 12 s. Arc turn rate is about
+  `v / r = 1 / (ARC_FRACTION × T)` rad/s, so a 5 s flight would turn at ~225°/s.
+- **Decision**: `MAX_TURN_DEG_PER_S = 30`. An arc turns at a constant rate `θ* / arcSeconds`; if
+  that exceeds 30°/s the leg has no arc and gets a **pivot** instead: during the last
+  `pivotSeconds = 1.5 × |Δ| / 30` seconds of the preceding stop (≤ 9 s of the 20 s dwell), the
+  heading eases with smoothstep from the arrival heading to the bearing to the next stop, finishing
+  at take-off. Smoothstep's peak rate is 1.5 × average, so the peak is exactly 30°/s. Bank stays 0
+  (Santa is parked).
+- **Rationale**: smooth, deterministic, keeps arrival times and the path exact; long hops keep the
+  user's chosen departure arc.
+- **Alternatives**: arcs on short hops (snap); slowing Santa (changes arrival times, FR-007).
+
 ## R3 - Where geometry lives and caching
 
 - **Decision**: New `packages/santa-core/src/journey/leg.ts` builds `LegGeometry[]` for a route

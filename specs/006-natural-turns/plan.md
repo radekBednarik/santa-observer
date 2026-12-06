@@ -44,7 +44,7 @@ the first quarter of each leg's flight (SC-003); state stays a pure function of
 `(route, year, instant)` (Constitution I)
 
 **Scale/Scope**: 1 new core module (`journey/leg.ts`), changes to `journey/state.ts`,
-`journey/path.ts`; 1 new web module (`map/model/turnPresenter.ts` or similar), small changes to
+`journey/path.ts`; 1 new web module (`map/turnPresenter.ts`), small changes to
 `MapView.tsx`, `placement.ts`/`sleighLayer.ts`, `ticker.ts` debug types
 
 ## Constitution Check
@@ -70,6 +70,8 @@ See [research.md](./research.md) for rationale and alternatives.
    `ARC_FRACTION = 0.05`, `R_MAX_KM = 40`; arc centre on the inside of the turn; exit angle found
    by bisection where the arc tangent equals the great-circle bearing to the next stop. No arc for
    the first leg, for turns under 0.5°, or for zero-length legs.
+1a. **Short hops** (R2a): legs whose arc would turn faster than 30°/s (flights of a few seconds)
+   get a smoothstep pivot in place during the end of the preceding stop instead of an arc.
 2. **Timing** (R4): constant speed along `arcKm + straightKm` over the unchanged flight window.
 3. **Heading** (R5): arc tangent on the arc, great-circle bearing to the next stop on the straight
    part, arrival heading of the incoming leg while parked and after returning.

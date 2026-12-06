@@ -33,6 +33,12 @@ preview, jumping to another time makes Santa's facing direction jump too. The ch
   direction rotates smoothly to the new direction over a short moment (display only).
 - Stops, arrival times, stop duration, gift counts and the time the night ends are **unchanged**.
 
+**Decision (2026-12-06, during analysis)**: some hops are only 5-12 s of flight between stops a
+few kilometres apart. An arc there would have to swing round in under a second, which is the snap
+this feature removes. For a hop too short to turn on the arc at a natural rate, Santa instead
+**pivots smoothly in place during the last seconds of the stop** (at a capped turn rate) and then
+flies straight. All other legs use the departure arc.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Santa turns smoothly after a stop (Priority: P1)
@@ -52,8 +58,8 @@ shows a curve after the stop.
 
 1. **Given** Santa is flying towards stop A, **When** he lands on A, **Then** his facing direction
    stays the same as it was on the final approach (no jump).
-2. **Given** Santa is parked at stop A, **When** time passes during the stop, **Then** his
-   position and facing direction stay the same.
+2. **Given** Santa is parked at stop A and the next hop is long enough for an arc, **When** time
+   passes during the stop, **Then** his position and facing direction stay the same.
 3. **Given** Santa takes off from A towards B in a different direction, **When** he starts flying,
    **Then** he first moves forward in his arrival direction and then curves smoothly until he
    faces B, after which he flies a straight course to B.
@@ -123,6 +129,8 @@ short moment.
 
 - **Very short legs** (stops a few kilometres apart): the arc shrinks with the leg; Santa still
   ends exactly on the next stop and never loops past it.
+- **Very short flight times** (hops of a few seconds): no arc; Santa pivots smoothly in place at
+  the end of the stop, at no more than the capped turn rate, and departs straight (FR-015).
 - **U-turns** (next stop behind him): the arc turns through about 180° the short way, choosing a
   consistent side, and still reaches the next stop.
 - **No turn** (next stop straight ahead): no arc; the path stays a straight line.
@@ -151,7 +159,7 @@ short moment.
   stop and departure; it MUST NOT change by a visible jump between neighbouring instants, except
   when the visitor jumps in time (FR-010).
 - **FR-002**: On arrival at a stop, Santa MUST keep the facing direction of his final approach,
-  and MUST keep it unchanged while parked.
+  and MUST keep it unchanged while parked, except for the short-hop pivot (FR-015).
 - **FR-003**: On departure, Santa's flight path MUST start in his arrival direction and curve
   smoothly onto a direct course to the next stop, then follow that course to the stop.
 - **FR-004**: Throughout each flight, Santa's facing direction MUST match his direction of travel
@@ -179,6 +187,9 @@ short moment.
 - **FR-013**: Santa's position, facing direction and bank MUST be the same for every visitor and
   every view at the same instant, apart from the display-only easing after time jumps (FR-010).
 - **FR-014**: The chase camera ("Behind Santa") MUST follow the new smooth facing direction.
+- **FR-015**: When a hop's flight is too short to make its turn on a departure arc at the capped
+  turn rate, Santa MUST instead pivot smoothly in place at the end of the stop, at no more than
+  the capped turn rate, finishing exactly at take-off, and then fly straight to the next stop.
 
 ### Key Entities
 

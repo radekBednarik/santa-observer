@@ -18,6 +18,7 @@ flight home.
 | `totalKm` | `number` | `arcKm + straightKm` |
 | `departureHeadingDeg` | `number` | Heading at take-off (arrival heading of the previous leg, or bearing to `to` without arc) |
 | `arrivalHeadingDeg` | `number` | Final course at `to`; carried over from the previous leg for zero-length legs |
+| `pivot` | `{ fromDeg, toDeg, seconds } \| null` | Short-hop pivot at the end of the preceding stop (research R2a); null when the leg has an arc or no turn |
 
 ### DepartureArc
 
@@ -33,6 +34,8 @@ flight home.
 
 - `arc.radiusKm ≤ 0.05 × greatCircle(from, to)` and `≤ 40`.
 - `arcKm / totalKm ≤ 0.25`.
+- `arc` and `pivot` are never both set; arc turn rate over the leg's flight ≤ 30°/s; pivot
+  `seconds = 1.5 × |toDeg − fromDeg| / 30` (short way), ≤ dwell.
 - Heading at `s = arcKm` from the arc equals the great-circle bearing `straightFrom → to` within
   1e-6°.
 - Sampling at `s = totalKm` returns `to` exactly.
@@ -45,7 +48,7 @@ flight home.
 | Field | Change |
 | --- | --- |
 | `position` | In flight follows the leg geometry (arc, then great circle). At a pole, longitude = the adjacent leg's other end. |
-| `headingDeg` | In flight: path tangent. At a stop: arrival heading of the incoming leg (was: bearing to the next stop). Returned: arrival heading of the flight home (was: 0). Pre-departure unchanged. |
+| `headingDeg` | In flight: path tangent. At a stop: arrival heading of the incoming leg (was: bearing to the next stop), easing to the next bearing during a short-hop pivot. Returned: arrival heading of the flight home (was: 0). Pre-departure unchanged. |
 | `bankDeg` | **New.** Signed lean in degrees, positive = right, |value| ≤ 15; non-zero only on a departure arc. |
 
 Phases, stop indices, arrival times, gifts: unchanged.
