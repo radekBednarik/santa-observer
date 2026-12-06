@@ -176,11 +176,11 @@ no new releases; 2D none.
       → `playing` false and survives reload, not playing before departure; 3D at a stop →
       `__SANTA_GIFTS__.active > 0`, 2D → 0. Take a screenshot of the 3D gifts for a visual
       check
-- [ ] T021 [P] Check that Nginx serves `.mp3` from `/assets/` with the right MIME type and
+- [x] T021 [P] Check that Nginx serves `.mp3` from `/assets/` with the right MIME type and
       immutable caching (`docker/nginx/*.conf*`), and the CSP allows same-origin media
-- [ ] T022 Update `README.md` (features: carols with sound toggle, world-sized gift count,
+- [x] T022 Update `README.md` (features: carols with sound toggle, world-sized gift count,
       falling gifts; data sources)
-- [ ] T023 Run `pnpm format:check && pnpm verify && pnpm build`, then e2e on the composed stack
+- [x] T023 Run `pnpm format:check && pnpm verify && pnpm build`, then e2e on the composed stack
       (`docker compose up -d --build --wait && pnpm e2e`); walk through quickstart.md checks where
       possible (visual check of the gift screenshot). The arm64 image build and the CVE scan run
       in CI (`.github/workflows/ci.yml`) and must be green before merge

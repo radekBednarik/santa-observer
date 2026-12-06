@@ -115,8 +115,10 @@ const AT_KHARTOUM = '2026-12-24T22:30:33.000Z';
 const gifts = (page: Page) =>
   page.evaluate(() => window.__SANTA_GIFTS__ ?? { active: 0, released: 0 });
 
-/** Over the Pacific on the leg to Mata-Utu: in flight, over sea for about 90 s. */
+/** Over the Pacific on the leg to Mata-Utu: in flight, over sea for about 3.5 minutes. */
 const OVER_SEA = '2026-12-24T12:00:50.000Z';
+/** The end of the Apia stop (11:57:00-11:57:20Z), whose next leg heads straight out to sea. */
+const LEAVING_APIA = '2026-12-24T11:57:15.000Z';
 
 /** Open the app at `iso` on the 3D globe with the sleigh team drawn. */
 async function globeAt(page: Page, setJourneyTime: (iso: string) => Promise<void>, iso: string) {
@@ -160,10 +162,26 @@ test.describe('falling gifts (US3)', () => {
     await expect.poll(async () => (await gifts(page)).released).toBeGreaterThan(0);
   });
 
-  test('do not start over the sea, and the last ones fade out (FR-016, FR-017)', async ({
+  test('fade out once Santa leaves a stop for the open sea (FR-016, FR-017)', async ({
     page,
     setJourneyTime,
   }) => {
+    await globeAt(page, setJourneyTime, LEAVING_APIA);
+    await page.clock.runFor(2000);
+    await expect.poll(async () => (await gifts(page)).active).toBeGreaterThan(0);
+    // Take off (11:57:20Z), clear the coast within a second, then outlast a gift's 3 s life.
+    await page.clock.runFor(5000);
+    const out = await readSantaState(page);
+    expect(out.phase).toBe('in-flight');
+    expect(out.overLand).toBe(false);
+    const released = (await gifts(page)).released;
+    await page.clock.runFor(3500);
+    await expect.poll(async () => (await gifts(page)).active).toBe(0);
+    expect((await gifts(page)).released).toBe(released);
+    await expect(page.getByTestId('map')).toHaveAttribute('data-santa-model-shown', 'true');
+  });
+
+  test('do not start over the sea (FR-016)', async ({ page, setJourneyTime }) => {
     await globeAt(page, setJourneyTime, OVER_SEA);
     const state = await readSantaState(page);
     expect(state.phase).toBe('in-flight');
