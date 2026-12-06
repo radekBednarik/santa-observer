@@ -15,6 +15,15 @@ const RAD = Math.PI / 180;
 /** Web Mercator's latitude limit; beyond it mercator y is infinite. */
 export const MAX_MERCATOR_LAT = 85.051129;
 
+/**
+ * Roll of the team about its forward axis (+Z) for a bank (specs/006 FR-011), in radians. A
+ * positive bank (right turn) tips the up axis towards -X, the team's right: rotating (0, 1, 0)
+ * about +Z by φ gives (-sin φ, cos φ, 0).
+ */
+export function bankRollRad(bankDeg: number): number {
+  return bankDeg * RAD;
+}
+
 export interface SurfaceFrame {
   /** Point on the unit sphere, which is also the local up vector. */
   up: Vec3;

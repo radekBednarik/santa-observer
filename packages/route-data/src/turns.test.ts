@@ -12,6 +12,7 @@ import {
   MAX_BANK_DEG,
   parseRoute,
   returnUtc,
+  travelledPath,
 } from '@santa/core';
 
 const route = parseRoute(
@@ -79,5 +80,40 @@ describe('natural turns on the committed route', () => {
       if (s.bankDeg !== 0) banked++;
     }
     expect(banked).toBeGreaterThan(0);
+  });
+
+  it('is continuous at 10 ms resolution around every pivot, landing and take-off', () => {
+    const legs = legGeometries(route);
+    let worst = 0;
+    const check = (t: number) => {
+      worst = Math.max(worst, Math.abs(turn(state(t - 10).headingDeg, state(t).headingDeg)));
+    };
+    legs.forEach((leg, k) => {
+      if (k === 0) return;
+      const takeOff = departFromStopUtc(route, Y, k - 1);
+      check(arrivalUtc(route, Y, k - 1));
+      check(takeOff);
+      if (leg.pivot) check(takeOff - leg.pivot.seconds * 1000);
+    });
+    check(finish);
+    check(departure);
+    // 30°/s peak → at most 0.3° per 10 ms (plus rounding).
+    expect(worst).toBeLessThanOrEqual(0.31);
+  });
+
+  it('ends the travelled path exactly at Santa at every boundary instant', () => {
+    const norm = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
+    const instants = [departure - 1, departure, departure + 1, finish - 1, finish];
+    for (let i = 0; i < route.stops.length; i += 17) {
+      const arrival = arrivalUtc(route, Y, i);
+      const takeOff = departFromStopUtc(route, Y, i);
+      instants.push(arrival - 1, arrival, takeOff - 1, takeOff, takeOff + 1, takeOff + 2000);
+    }
+    for (const t of instants) {
+      const [lon, lat] = travelledPath(route, Y, t).at(-1)!;
+      const p = state(t).position;
+      expect(lat).toBeCloseTo(p.lat, 9);
+      if (Math.abs(p.lat) !== 90) expect(norm(lon)).toBeCloseTo(norm(p.lon), 9);
+    }
   });
 });

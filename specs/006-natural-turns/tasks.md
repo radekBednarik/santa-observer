@@ -90,7 +90,7 @@ changes ≤ 30° between samples; travelled path ends at Santa and contains the 
 **Independent Test**: At a fixed instant mid-arc, `__SANTA_MODEL__.bankDeg` is non-zero with the
 turn's sign and ≤ 15; while parked it is 0.
 
-- [ ] T007 [US2] In `apps/web/src/map/model/sleighLayer.ts` set the team root's roll from the
+- [X] T007 [US2] In `apps/web/src/map/model/sleighLayer.ts` set the team root's roll from the
       drawn state's `bankDeg` (`rotation.z = bankDeg × π/180`, research R10: model axes X = left,
       Y = up, Z = forward, so positive = right-turn lean), reset to 0 when hidden; add `bankDeg` to
       the `placement` passed to `onFrame` and to `window.__SANTA_MODEL__` type in
@@ -105,20 +105,20 @@ turn's sign and ≤ 15; while parked it is 0.
 **Independent Test**: Heading unchanged across the return instant; after a preview jump the
 displayed heading reaches the computed one within 0.5 s.
 
-- [ ] T008 [US3] Write failing tests, then in `packages/santa-core/src/journey/state.ts`
+- [X] T008 [US3] Write failing tests, then in `packages/santa-core/src/journey/state.ts`
       (+ `state.test.ts`): `returned` heading = flight home's `arrivalHeadingDeg` (FR-009); a
       position exactly at a pole takes the adjacent leg's longitude in `pre-departure` (first
       stop's longitude), at the departure instant, and in `returned` (the flight home's
       `straightFrom` longitude) (research R6). Update tests asserting `position == route.home` to
       latitude 90 with the expected longitude; `travelledPath` first point stays home as today
-- [ ] T009 [P] [US3] Write failing tests, then add `createTurnPresenter()` in new
+- [X] T009 [P] [US3] Write failing tests, then add `createTurnPresenter()` in new
       `apps/web/src/map/turnPresenter.ts` (+ `turnPresenter.test.ts`): `present(state, frameMs)`
       returns the state with `headingDeg` stepped the short way towards the computed value at up
       to `HEADING_EASE_DEG_PER_S = 720` and `bankDeg` at up to `BANK_EASE_DEG_PER_S = 60`, first
       call and `reset()` return the computed values, dt ≤ 0 holds. Tests: a 180° jump settles
       within 0.5 s of 60 fps frames (SC-006), wraps across 0/360, normal playback (change of
       ≤ 5°/s) is passed through with no lag, other fields untouched
-- [ ] T010 [US3] Route ticker frames through the presenter in `apps/web/src/map/MapView.tsx`:
+- [X] T010 [US3] Route ticker frames through the presenter in `apps/web/src/map/MapView.tsx`:
       the presented state feeds `updater.update`, `follow.update`, `lastStateRef` (3D model) and
       `window.__SANTA_HEADING__`; reset the presenter when the map/journey is re-attached
 
