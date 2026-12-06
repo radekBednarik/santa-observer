@@ -4,8 +4,8 @@ import { expect, readSantaState, test } from './fixtures.ts';
 // specs/003-santa-3d-sleigh: the 3D sleigh team on the globe (contracts/ui-and-assets.md).
 // Mid-leg towards Khartoum (arrival 22:30:30Z), as in the other specs.
 const MID_LEG = '2026-12-24T22:27:30.000Z';
-/** A few seconds into the Khartoum stop: Santa is on the stop. */
-const AT_KHARTOUM = '2026-12-24T22:30:35.000Z';
+/** Just after arriving in Khartoum (20 s dwell from 22:30:30Z): Santa is on the stop. */
+const AT_KHARTOUM = '2026-12-24T22:30:31.000Z';
 
 type ModelInfo = NonNullable<Window['__SANTA_MODEL__']>;
 const modelInfo = (page: Page) => page.evaluate(() => window.__SANTA_MODEL__);
@@ -36,15 +36,21 @@ test.describe('3D sleigh team', () => {
     await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
     await expect(map).toHaveAttribute('data-santa-icon', 'hidden');
 
-    const model = (await modelInfo(page)) as ModelInfo;
-    const state = await readSantaState(page);
-    // The model is drawn from the shared state of the same (or the previous) frame.
-    expect(Math.abs(model.lat - state.position.lat)).toBeLessThan(0.5);
-    expect(Math.abs(model.lng - state.position.lon)).toBeLessThan(0.5);
+    // Freeze time and let a few frames draw, so the model and the shared state are read for the
+    // same instant (in one evaluate).
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+    await page.clock.runFor(500);
+    const [model, state] = (await page.evaluate(() => [
+      window.__SANTA_MODEL__,
+      window.__SANTA_STATE__,
+    ])) as [ModelInfo, NonNullable<Window['__SANTA_STATE__']>];
+    expect(Math.abs(model.lat - state.position.lat)).toBeLessThan(0.01);
+    expect(Math.abs(model.lng - state.position.lon)).toBeLessThan(0.01);
     expect(headingGap(model.headingDeg, state.headingDeg)).toBeLessThan(10);
     expect(model.sizePx).toBeGreaterThanOrEqual(48);
 
     // Back to 2D: the flat picture, no model (FR-005).
+    await page.clock.resume();
     await page.getByTestId('view-2d').click();
     await expect(map).toHaveAttribute('data-view', '2d');
     await expect(map).toHaveAttribute('data-santa-icon', 'visible');
@@ -58,12 +64,15 @@ test.describe('3D sleigh team', () => {
   }) => {
     const modelRequests: string[] = [];
     page.on('request', (request) => {
-      if (/\.glb(\?|$)|sleighLayer-/.test(request.url())) modelRequests.push(request.url());
+      if (/\.glb(\?|$)|\.js(\?|$)/.test(request.url())) modelRequests.push(request.url());
     });
     await setJourneyTime(MID_LEG);
     await page.goto('./');
     const map = page.getByTestId('map');
     await expect(map).toHaveAttribute('data-journey-ready', 'true');
+    // Everything the 2D page needs is loaded by now; nothing else may follow (no model files, no
+    // three.js chunk, whatever name the bundler gives it).
+    modelRequests.length = 0;
     await page.clock.runFor(2000);
     expect(modelRequests).toEqual([]);
     await expect(map).toHaveAttribute('data-santa-model', 'idle');
@@ -71,6 +80,7 @@ test.describe('3D sleigh team', () => {
     await page.getByTestId('view-3d').click();
     await expect(map).toHaveAttribute('data-santa-model', 'ready');
     expect(modelRequests.filter((url) => url.endsWith('.glb'))).toHaveLength(3);
+    expect(modelRequests.some((url) => url.endsWith('.js'))).toBe(true); // the lazy chunk
     for (const url of modelRequests) expect(url.startsWith(baseURL ?? '')).toBe(true);
   });
 
@@ -97,12 +107,20 @@ test.describe('3D sleigh team', () => {
   });
 
   test('does not catch clicks meant for a stop (FR-017)', async ({ page, setJourneyTime }) => {
-    const map = await open3d(page, setJourneyTime, AT_KHARTOUM);
-    await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
-    // Hold time still at the stop: following keeps Santa, and so the stop, at the map centre,
-    // right under the model.
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
-    await page.clock.runFor(600);
+    await setJourneyTime(AT_KHARTOUM);
+    await page.goto('./');
+    const map = page.getByTestId('map');
+    await expect(map).toHaveAttribute('data-journey-ready', 'true');
+    // Hold time at the start of the stop; frames run only when the test advances the clock.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+    await page.getByTestId('view-3d').click();
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(100);
+        return map.getAttribute('data-santa-model-shown');
+      })
+      .toBe('true');
+    // Following keeps Santa, and so the stop, at the map centre, right under the model.
     expect((await readSantaState(page)).phase).toBe('at-stop');
     const box = await map.boundingBox();
     if (!box) throw new Error('map not laid out');

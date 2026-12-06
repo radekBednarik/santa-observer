@@ -237,9 +237,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         updater.update(state, nowUtc);
         follow.update(state);
         window.__SANTA_MAP_PITCH__ = map.getPitch();
-        // The 3D model redraws (and animates) with every frame while it is shown.
-        if (modelRef.current.layer?.animating && shownViewRef.current === '3d')
+        // The 3D model draws Santa from this state: redraw every frame while it is shown, also
+        // still (low quality) and when nothing else on the map changes.
+        if (modelRef.current.presentation === 'ready' && shownViewRef.current === '3d') {
           map.triggerRepaint();
+        }
       });
       const unbindStops = bindStopClicks(map, (index) => {
         useAppStore.getState().selectStop(index);

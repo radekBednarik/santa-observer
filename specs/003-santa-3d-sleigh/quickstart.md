@@ -44,3 +44,15 @@ reduced motion, 50° follow pitch kept after a drag).
 du -cb apps/web/src/map/model/assets/*.glb | tail -1    # ≤ 1048576
 cat apps/web/src/map/model/assets/CREDITS.md            # every file listed, CC0 or project-made
 ```
+
+## 5. Frame rate (SC-003)
+
+```bash
+E2E_PERF=1 pnpm e2e -- sleigh-model.spec.ts   # opt-in: quality must stay high with the animated model
+```
+
+Recorded 2026-12-06: passes in headless Chromium with software WebGL (SwiftShader) on the
+development machine, so the quality monitor (which switches to low below 24 fps) kept full
+quality with the animated team. A check on a real mid-range phone and laptop GPU was not possible
+in this autonomous run and remains to be done by hand: open the 3D view with Follow Santa and
+confirm smooth motion (≥ 30 fps phone, 60 fps laptop).

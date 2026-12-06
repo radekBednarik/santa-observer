@@ -16,6 +16,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   Scene,
+  SkinnedMesh,
   SphereGeometry,
   Vector3,
   WebGLRenderer,
@@ -87,10 +88,7 @@ export interface SleighLayerOptions {
   onFrame?: (info: SleighFrameInfo) => void;
 }
 
-export interface SleighLayer extends CustomLayerInterface {
-  /** Whether the model is drawn and animated, so the map must keep repainting. */
-  readonly animating: boolean;
-}
+export type SleighLayer = CustomLayerInterface;
 
 interface Team {
   root: Group;
@@ -114,6 +112,25 @@ function recolour(object: Object3D, colours: Readonly<Record<string, number>>) {
       if (colour !== undefined) material.color.set(colour);
       material.emissive.copy(material.color).multiplyScalar(SELF_GLOW);
       if (material.map) material.emissiveMap = material.map;
+    }
+  });
+}
+
+/** Free a team's GPU resources (geometries, skeleton bone textures, materials, textures). */
+function disposeTeam(root: Object3D) {
+  root.traverse((child) => {
+    if (child instanceof SkinnedMesh) child.skeleton.dispose();
+    if (!(child instanceof Mesh)) return;
+    (child.geometry as BufferGeometry).dispose();
+    const materials: unknown[] = Array.isArray(child.material) ? child.material : [child.material];
+    for (const material of materials) {
+      if (material instanceof MeshStandardMaterial) {
+        material.map?.dispose();
+        material.emissiveMap?.dispose();
+      }
+      if (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) {
+        material.dispose();
+      }
     }
   });
 }
@@ -310,9 +327,6 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     id: SLEIGH_LAYER_ID,
     type: 'custom',
     renderingMode: '3d',
-    get animating() {
-      return animating;
-    },
     onAdd(added, gl) {
       map = added;
       added.getCanvas().addEventListener('webglcontextlost', onContextLost);
@@ -327,7 +341,11 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       }
       loadTeam()
         .then((loaded) => {
-          if (failed) return;
+          // Removed (or failed) while loading: nothing will ever draw this team.
+          if (failed || !map) {
+            disposeTeam(loaded.root);
+            return;
+          }
           team = loaded;
           scene.add(loaded.root);
           options.onLoaded();
@@ -348,22 +366,13 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       map = undefined;
       animating = false;
       // The context belongs to MapLibre: free our GPU resources only, never the context.
-      team?.root.traverse((child) => {
-        if (!(child instanceof Mesh)) return;
-        (child.geometry as BufferGeometry).dispose();
-        const materials: unknown[] = Array.isArray(child.material)
-          ? child.material
-          : [child.material];
-        for (const material of materials) {
-          if (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) {
-            material.map?.dispose();
-            material.dispose();
-          }
-        }
-      });
-      if (team) scene.remove(team.root);
+      // renderer.dispose() also removes three.js's context listeners from MapLibre's canvas.
+      if (team) {
+        scene.remove(team.root);
+        disposeTeam(team.root);
+      }
       team = undefined;
-      renderer?.renderLists.dispose();
+      renderer?.dispose();
       renderer = undefined;
     },
   };
