@@ -297,13 +297,17 @@ describe('getJourneyState turns (specs/006)', () => {
 });
 
 describe('getJourneyState cost (specs/006 SC-007)', () => {
-  it('samples 10 000 instants across the night in well under a frame budget each', () => {
+  // Deterministic (Constitution III): no timing. Per frame Santa must only sample the cached
+  // geometry, never rebuild it.
+  it('builds the leg geometry once per route and reuses it for every instant', () => {
     const big = parseRoute(buildRouteFixture({ countMultiplier: 2 }));
-    getJourneyState(big, Y, departureUtc(big, Y)); // builds and caches the geometry
     const from = departureUtc(big, Y);
+    getJourneyState(big, Y, from);
+    const built = legGeometries(big);
     const span = returnUtc(big, Y) - from;
-    const started = performance.now();
-    for (let i = 0; i < 10_000; i++) getJourneyState(big, Y, from + (span * i) / 10_000);
-    expect(performance.now() - started).toBeLessThan(200);
+    for (let i = 0; i < 1000; i++) getJourneyState(big, Y, from + (span * i) / 1000);
+    expect(legGeometries(big)).toBe(built);
+    expect(getJourneyState(big, Y + 1, from)).toBeDefined();
+    expect(legGeometries(big)).toBe(built); // year-independent: no rebuild for another season
   });
 });

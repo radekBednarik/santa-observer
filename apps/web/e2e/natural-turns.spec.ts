@@ -33,9 +33,14 @@ async function stepThrough(page: Page, untilMs: number, stepMs: number): Promise
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
   await page.clock.runFor(100);
   const samples = [await sample(page)];
-  while ((samples.at(-1)?.now ?? untilMs) < untilMs) {
+  expect(Number.isFinite(samples[0]!.now)).toBe(true);
+  const maxSteps = Math.ceil((untilMs - samples[0]!.now) / stepMs) + 5;
+  while (samples.at(-1)!.now < untilMs) {
+    expect(samples.length, 'journey time advances with the clock').toBeLessThanOrEqual(maxSteps);
     await page.clock.runFor(stepMs);
-    samples.push(await sample(page));
+    const next = await sample(page);
+    expect(Number.isFinite(next.now)).toBe(true);
+    samples.push(next);
   }
   return samples;
 }
