@@ -2,6 +2,7 @@
 // and a few paint values change: no setStyle, so the journey layers, the 3D sleigh layer and the
 // camera stay as they are (FR-004).
 import type { Basemap } from '@santa/core';
+import type { Quality } from './quality.ts';
 import { NIGHT_OVERLAY_PAINT, SATELLITE_LAYER } from './style.ts';
 
 export interface BasemapMap {
@@ -50,4 +51,12 @@ export function applyBasemap(map: BasemapMap, basemap: Basemap): void {
       map.setPaintProperty(id, name, value);
     }
   }
+}
+
+/** MapLibre's default raster fade-in (ms). */
+const DEFAULT_RASTER_FADE_MS = 300;
+
+/** Imagery tiles fade in only in high quality: low quality adds no animation (spec Edge Cases). */
+export function imageryFadeMs(quality: Quality): number {
+  return quality === 'low' ? 0 : DEFAULT_RASTER_FADE_MS;
 }

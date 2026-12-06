@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Basemap } from '@santa/core';
 import { DEFAULT_CONFIG } from '../services/config.ts';
-import { applyBasemap, basemapPlan, type BasemapMap } from './basemap.ts';
+import { applyBasemap, basemapPlan, imageryFadeMs, type BasemapMap } from './basemap.ts';
 import { buildStyle, SATELLITE_LAYER } from './style.ts';
 
 const style = buildStyle(DEFAULT_CONFIG);
@@ -80,5 +80,12 @@ describe('applyBasemap', () => {
     const fresh = fakeMap();
     applyBasemap(fresh, 'night');
     expect(map.state).toEqual(fresh.state);
+  });
+});
+
+describe('imageryFadeMs (low quality adds no animation)', () => {
+  it('fades new imagery tiles in only in high quality', () => {
+    expect(imageryFadeMs('high')).toBe(300);
+    expect(imageryFadeMs('low')).toBe(0);
   });
 });

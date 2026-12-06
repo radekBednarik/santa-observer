@@ -174,3 +174,22 @@ Each phase ends with lint, typecheck, unit tests and a commit.
   stay off the info panel during a preview (e2e check at 1024x600). Portrait stop details got a
   `max(8rem, …)` height floor for landscape phones under 601 px wide. The entrypoint origin check
   is case-insensitive and skipped for an empty `IMAGERY_URL`.
+
+## Phase 7: Convergence
+
+- [X] T018 Turn off the satellite tile fade-in (`raster-fade-duration: 0`) in low quality (reduced motion or slow device) and keep the default otherwise, applied from `apps/web/src/map/MapView.tsx` with a pure helper in `apps/web/src/map/basemap.ts` (+ test) per Spec Edge Cases "Low-quality mode" (partial)
+
+## Follow-ups (open after review round 3; constitution: max 3 rounds)
+
+- **FU-1 (should-fix, layout)**: on windows 601 px-60rem wide and about 501-650 px tall (e.g.
+  800x600) during a preview, the raised notices (`bottom: 12rem`) can cover the lower part of the
+  info panel. Suggested: in that range keep `bottom: 9.5rem` and anchor notices beside the
+  right-hand control stack (`left: 1rem; right: ~15rem; width: auto; transform: none`), with an
+  e2e overlap check at 800x600 with the preview banner.
+- **FU-2 (should-fix, layout)**: just above 60rem (about 961-970 px wide) the centred notice at
+  `bottom: 9.5rem` has little or no horizontal clearance from the content-sized basemap pill, so
+  with wide system fonts it can graze the left edge of "Night map". Suggested: the same
+  side-anchored layout, or a ~64rem breakpoint, plus an e2e overlap check at 961 px.
+- **FU-3 (nit, test)**: in `apps/web/e2e/basemap.spec.ts`, wait for `notice-imagery` to be
+  visible before measuring it in the 1024x600 check.
+

@@ -1,7 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Map as MaplibreMap } from 'maplibre-gl';
-import { applyBasemap } from './basemap.ts';
+import { applyBasemap, imageryFadeMs } from './basemap.ts';
 import { applyView } from './projection.ts';
 import { DEFAULT_PATH_STEP_KM, type JourneyState, type Route, type View } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
@@ -30,6 +30,7 @@ import {
   type PresentationEvent,
 } from './model/presentation.ts';
 import type { SleighFrameInfo, SleighLayer } from './model/sleighLayer.ts';
+import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
@@ -329,6 +330,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     applyBasemap(map, basemap);
     if (container.current) container.current.dataset.basemap = basemap;
   }, [map, styleReady, basemap]);
+
+  useEffect(() => {
+    if (!map || !styleReady) return;
+    map.setPaintProperty(SATELLITE_LAYER, 'raster-fade-duration', imageryFadeMs(quality));
+  }, [map, styleReady, quality]);
 
   // A new map (config change) starts without the model.
   useEffect(
