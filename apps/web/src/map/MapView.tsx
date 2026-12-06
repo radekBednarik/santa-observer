@@ -20,7 +20,9 @@ import {
 } from './layers.ts';
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { IMAGERY_NOTICE } from '../app/notices.ts';
+import { applyCameraControls, cameraControlPlan } from './cameraControls.ts';
 import { createFollowController } from './follow.ts';
+import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import {
@@ -133,6 +135,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const view = useAppStore((s) => s.view);
   const areaIndex = useAppStore((s) => s.areaStopIndex);
   const basemap = useAppStore((s) => s.basemap);
+  const follow = useAppStore((s) => s.follow);
   const [layersReady, setLayersReady] = useState(false);
   const updaterRef = useRef<MapUpdater | null>(null);
   // Rendering quality (T074): low under prefers-reduced-motion or a sustained low frame rate.
@@ -146,6 +149,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const appliedViewRef = useRef<View | null>(null);
   // The 3D sleigh team (specs/003): flat picture until it is ready, and for good if it fails.
   const modelRef = useRef<ModelState>({ presentation: 'idle', layer: null });
+  // Orbit around Santa while following on the globe (specs/005 FR-003, FR-005).
+  const orbitRef = useRef<OrbitHandler | null>(null);
   const lastStateRef = useRef<JourneyState | null>(null);
 
   useEffect(() => {
@@ -249,6 +254,10 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         updater.update(state, nowUtc);
         follow.update(state);
         window.__SANTA_MAP_PITCH__ = map.getPitch();
+        window.__SANTA_MAP_BEARING__ = map.getBearing();
+        const center = map.getCenter();
+        window.__SANTA_MAP_CENTER__ = [center.lng, center.lat];
+        window.__SANTA_HEADING__ = state.headingDeg;
         // The 3D model draws Santa from this state: redraw every frame while it is shown, also
         // still (low quality) and when nothing else on the map changes.
         if (modelRef.current.presentation === 'ready' && shownViewRef.current === '3d') {
@@ -306,6 +315,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     );
     appliedViewRef.current = view;
     window.__SANTA_MAP_PITCH__ = map.getPitch();
+    window.__SANTA_MAP_BEARING__ = map.getBearing();
     if (container.current) {
       container.current.dataset.view = shown;
       container.current.dataset.quality = quality;
@@ -323,6 +333,31 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     model.start();
     updaterRef.current?.invalidate();
   }, [map, styleReady, view, quality, monitor]);
+
+  // Free camera (specs/005): one orbit handler per map, on the element MapLibre listens on.
+  useEffect(() => {
+    if (!map) return;
+    const orbit = createOrbitHandler({
+      target: map.getCanvasContainer(),
+      map,
+      isActive: () => shownViewRef.current === '3d' && useAppStore.getState().follow,
+      isChasing: () => false,
+      onHandTurn: () => undefined,
+    });
+    orbitRef.current = orbit;
+    return () => {
+      orbit.dispose();
+      orbitRef.current = null;
+    };
+  }, [map]);
+
+  // Which camera inputs are on (research R5): after the view effect above, so the shown view is
+  // known. The 2D map keeps today's flat, north-up inputs (FR-014).
+  useEffect(() => {
+    if (!map || !styleReady) return;
+    applyCameraControls(map, cameraControlPlan(shownViewRef.current ?? '2d', follow));
+    orbitRef.current?.sync();
+  }, [map, styleReady, view, quality, follow]);
 
   // Night map / satellite (specs/004): layer visibility and paint only, the same in both views.
   useEffect(() => {

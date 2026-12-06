@@ -44,6 +44,7 @@ describe('stepBearing', () => {
   it('does nothing for a zero or negative frame time', () => {
     expect(stepBearing(10, 90, 0)).toBe(10);
     expect(stepBearing(10, 90, -5)).toBe(10);
+    expect(stepBearing(10, 90, Number.NaN)).toBe(10);
   });
 });
 
@@ -53,5 +54,6 @@ describe('stepToward', () => {
     expect(stepToward(48, 50, 100, 60)).toBe(50);
     expect(stepToward(50, 0, 100, 60)).toBeCloseTo(44);
     expect(stepToward(10, 50, 0, 60)).toBe(10);
+    expect(stepToward(10, 50, Number.NaN, 60)).toBe(10);
   });
 });

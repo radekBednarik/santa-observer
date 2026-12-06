@@ -22,7 +22,7 @@ export function bearingDiff(from: number, to: number): number {
 
 /** One frame of the chase turn towards `target`: the short way round, rate limited, no overshoot. */
 export function stepBearing(current: number, target: number, dtMs: number): number {
-  if (dtMs <= 0) return current;
+  if (!(dtMs > 0)) return current;
   const diff = bearingDiff(current, target);
   const rate = Math.min(
     CHASE_MAX_DEG_PER_S,
@@ -39,7 +39,7 @@ export function stepToward(
   dtMs: number,
   ratePerS: number,
 ): number {
-  if (dtMs <= 0) return current;
+  if (!(dtMs > 0)) return current;
   const diff = target - current;
   const step = Math.min(Math.abs(diff), (ratePerS * dtMs) / 1000);
   return current + Math.sign(diff) * step;

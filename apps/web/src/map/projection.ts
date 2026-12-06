@@ -45,6 +45,12 @@ export function applyView(
       return '3d';
     } catch (error) {
       onGlobeFailure(error);
+      // Falling back to 2D is a view switch too, even on a quality-only re-apply (FR-014).
+      map.setProjection({ type: 'mercator' });
+      map.setSky(undefined);
+      map.setPitch(0);
+      map.setBearing(0);
+      return '2d';
     }
   }
   map.setProjection({ type: 'mercator' });

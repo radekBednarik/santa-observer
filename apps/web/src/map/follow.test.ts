@@ -30,10 +30,16 @@ function setup(
   const jumps: [number, number][] = [];
   const cameras: Record<string, unknown>[] = [];
   const listeners = new Map<string, Set<(e: { originalEvent?: unknown }) => void>>();
+  let bearing = 0;
+  let pitch = 0;
   const map: FollowMap = {
     getZoom: () => zoom,
+    getBearing: () => bearing,
+    getPitch: () => pitch,
     jumpTo: (options) => {
       if (options.zoom !== undefined) zoom = options.zoom;
+      if (options.bearing !== undefined) bearing = options.bearing;
+      if (options.pitch !== undefined) pitch = options.pitch;
       jumps.push(options.center);
       cameras.push(options);
     },
@@ -198,13 +204,71 @@ describe('follow tilt (specs/003 FR-007, FR-008, research R8)', () => {
     expect(env.cameras[0]).not.toHaveProperty('zoom');
   });
 
-  it('leaves the tilt alone once a gesture has stopped following', () => {
+  it('leaves the tilt alone once following was switched off', () => {
     const env = setup(true, 'globe');
     env.controller.update(state);
-    env.emit('dragstart', { originalEvent: new Event('mousedown') });
+    env.setFollowing(false);
     env.controller.update(state);
-    expect(env.following()).toBe(false);
     expect(env.cameras).toHaveLength(1);
+  });
+});
+
+describe('free camera while following on the globe (specs/005)', () => {
+  it.each(['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'])(
+    'keeps following on a user %s (FR-004)',
+    (type) => {
+      const env = setup(true, 'globe');
+      env.controller.update(state);
+      env.emit(type, { originalEvent: new Event('pointerdown') });
+      env.controller.update(state);
+      expect(env.following()).toBe(true);
+      expect(env.jumps).toHaveLength(2);
+    },
+  );
+
+  it('keeps following on mouse-wheel input (FR-004)', () => {
+    const env = setup(true, 'globe');
+    env.domEvent('wheel');
+    expect(env.following()).toBe(true);
+  });
+
+  it('tilts only when following starts, then keeps the visitor’s angle (FR-006)', () => {
+    const env = setup(true, 'globe');
+    env.controller.update(state);
+    expect(env.cameras[0]?.pitch).toBe(FOLLOW_PITCH_3D);
+    env.controller.update(state);
+    env.controller.update(state);
+    expect(env.cameras[1]).toEqual({ center: [state.position.lon, state.position.lat] });
+    expect(env.cameras[2]).toEqual({ center: [state.position.lon, state.position.lat] });
+  });
+
+  it('applies the follow tilt and close-up again when following is turned back on', () => {
+    const env = setup(true, 'globe', 1.4);
+    env.controller.update(state);
+    env.setFollowing(false);
+    env.controller.update(state);
+    env.setFollowing(true);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).toMatchObject({ pitch: FOLLOW_PITCH_3D });
+  });
+
+  it('applies the follow tilt again when the globe is entered while following', () => {
+    const env = setup(true, 'mercator');
+    env.controller.update(state);
+    env.setProjection('globe');
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).toMatchObject({ pitch: FOLLOW_PITCH_3D });
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).not.toHaveProperty('pitch');
+  });
+
+  it('lets the visitor zoom out below the close-up while following (Clarification 1)', () => {
+    const env = setup(true, 'globe', 1.4);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)?.zoom).toBe(FOLLOW_MIN_ZOOM_3D);
+    env.emit('zoomstart', { originalEvent: new Event('touchstart') });
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
   });
 });
 
@@ -222,9 +286,9 @@ describe('2D after the 3D close-up (specs/003 SC-006)', () => {
 
   it.each([
     [
-      'a drag',
+      'a pinch',
       (env: ReturnType<typeof setup>) => {
-        env.emit('dragstart', { originalEvent: new Event('mousedown') });
+        env.emit('zoomstart', { originalEvent: new Event('touchstart') });
       },
     ],
     [

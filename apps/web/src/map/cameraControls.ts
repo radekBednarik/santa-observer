@@ -27,6 +27,12 @@ export function cameraControlPlan(view: View, following: boolean): CameraControl
 }
 
 interface Toggle {
+  enable(): unknown;
+  disable(): unknown;
+}
+
+/** Zoom handlers that can zoom at the centre instead of the pointer. */
+interface ZoomToggle {
   enable(options?: { around: 'center' }): unknown;
   disable(): unknown;
 }
@@ -36,8 +42,8 @@ export interface CameraControlsMap {
   dragPan: Toggle;
   dragRotate: Toggle;
   touchPitch: Toggle;
-  scrollZoom: Toggle;
-  touchZoomRotate: Toggle & { enableRotation(): unknown; disableRotation(): unknown };
+  scrollZoom: ZoomToggle;
+  touchZoomRotate: ZoomToggle & { enableRotation(): unknown; disableRotation(): unknown };
   keyboard: { enableRotation(): unknown; disableRotation(): unknown };
 }
 

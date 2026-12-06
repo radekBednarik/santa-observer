@@ -42,6 +42,12 @@ describe('applyView', () => {
     }
   });
 
+  it('flattens and turns north up when the globe fails, even without a view switch', () => {
+    const env = fakeMap(true);
+    expect(applyView(env.map, '3d', vi.fn(), { atmosphere: false })).toBe('2d');
+    expect(env.calls).toEqual(['projection:mercator', 'sky:off', 'pitch:0', 'bearing:0']);
+  });
+
   it('keeps the tilt when only the quality changes', () => {
     const env = fakeMap();
     applyView(env.map, '3d', vi.fn(), { atmosphere: false });
@@ -69,6 +75,6 @@ describe('applyView', () => {
     const onFailure = vi.fn();
     expect(applyView(env.map, '3d', onFailure)).toBe('2d');
     expect(onFailure).toHaveBeenCalledTimes(1);
-    expect(env.calls).toEqual(['projection:mercator', 'sky:off']);
+    expect(env.calls).toEqual(['projection:mercator', 'sky:off', 'pitch:0', 'bearing:0']);
   });
 });

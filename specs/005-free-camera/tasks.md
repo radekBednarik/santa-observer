@@ -50,14 +50,14 @@ following, and the chosen angle sticks.
 **Independent test**: globe + Follow on: drag sideways/up/down, wheel, arrows → bearing and
 pitch change, Santa stays centred, `follow-button` stays `aria-pressed="true"`, angle kept.
 
-- [ ] T004 [US1] Write failing tests, then rework `createFollowController` in
+- [X] T004 [US1] Write failing tests, then rework `createFollowController` in
       `apps/web/src/map/follow.ts` (+ `follow.test.ts`): user camera events and wheel stop
       following **only when the projection is mercator** (2D unchanged, FR-014); detect follow
       start (off→on, mercator→globe while on, first frame on) and only then apply
       `pitch: FOLLOW_PITCH_3D` and the close-up zoom; other globe frames `jumpTo({ center })`
       without pitch (FR-006); a user zoom on the globe (zoomstart with `originalEvent` or wheel)
       clears `zoomBeforeCloseUp`; keep the 2D home view and the 3D→2D zoom give-back
-- [ ] T005 [US1] Write failing tests, then create `apps/web/src/map/orbit.ts` (+ `orbit.test.ts`):
+- [X] T005 [US1] Write failing tests, then create `apps/web/src/map/orbit.ts` (+ `orbit.test.ts`):
       pure `orbitDelta(dx, dy)` (0.5°/px bearing, -0.5°/px pitch), `orbitKey(key)` (ArrowLeft
       -15°, ArrowRight +15° bearing, ArrowUp +10°, ArrowDown -10° pitch, others null), and
       `createOrbitHandler({ target, map, isActive, isChasing, onHandTurn })` binding
@@ -68,16 +68,16 @@ pitch change, Santa stays centred, `follow-button` stays `aria-pressed="true"`, 
       with pitch clamped to 0..`map.getMaxPitch()`; while `isChasing()` horizontal turn
       accumulates and is ignored until |sum| ≥ `CHASE_BREAK_DEG`, then `onHandTurn()` and the
       turn applies; `dispose()` removes listeners
-- [ ] T006 [US1] Wire in `apps/web/src/map/MapView.tsx`: create the orbit handler on
+- [X] T006 [US1] Wire in `apps/web/src/map/MapView.tsx`: create the orbit handler on
       `map.getCanvasContainer()` (`isActive` = globe shown and `follow`), apply
       `applyCameraControls(map, cameraControlPlan(shownView, follow))` whenever the shown view
       or `follow` changes, and expose `window.__SANTA_MAP_BEARING__` and
       `window.__SANTA_MAP_CENTER__` and `window.__SANTA_HEADING__` (Santa's `headingDeg`) each frame (contracts/camera-and-ui.md); declare them in the
       global window typings; set `touch-action: none` on the canvas container if not already
-- [ ] T007 [US1] Update `apps/web/e2e/follow.spec.ts`: replace "on the 3D globe, dragging and
+- [X] T007 [US1] Update `apps/web/e2e/follow.spec.ts`: replace "on the 3D globe, dragging and
       zooming stop following" with "on the 3D globe, dragging orbits and zooming keeps
       following"; keep the 2D cases unchanged (SC-006)
-- [ ] T008 [US1] New `apps/web/e2e/free-camera.spec.ts`: globe + follow; left-drag sideways
+- [X] T008 [US1] New `apps/web/e2e/free-camera.spec.ts`: globe + follow; left-drag sideways
       changes `__SANTA_MAP_BEARING__`, drag up raises `__SANTA_MAP_PITCH__` (≤ 60), Santa stays
       centred (`__SANTA_MAP_CENTER__` ≈ `__SANTA_RENDERED__`), follow still pressed, bearing and
       pitch kept 2 s later; arrow keys on the focused map turn by 15°; wheel keeps following;

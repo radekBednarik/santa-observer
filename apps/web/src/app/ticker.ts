@@ -37,6 +37,12 @@ declare global {
     };
     /** Map pitch in degrees after each follow update or view switch. */
     __SANTA_MAP_PITCH__?: number;
+    /** Map bearing in degrees after each frame or view switch (specs/005). */
+    __SANTA_MAP_BEARING__?: number;
+    /** Map centre `[lon, lat]` after each frame (specs/005). */
+    __SANTA_MAP_CENTER__?: [number, number];
+    /** Santa's direction of travel in degrees, each frame (specs/005). */
+    __SANTA_HEADING__?: number;
   }
 }
 

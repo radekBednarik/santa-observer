@@ -1,5 +1,5 @@
-// Follow Santa (FR-012): while on, keep Santa centred (on the globe with a tilt, specs/003); any
-// user-initiated camera change turns it off.
+// Follow Santa (FR-012): while on, keep Santa centred. In 2D any user-initiated camera change
+// turns it off; on the globe the visitor may turn, tilt and zoom while following (specs/005).
 import type { JourneyState } from '@santa/core';
 import { santaFeature, type Projection } from './layers.ts';
 
@@ -25,8 +25,14 @@ export const FOLLOW_MIN_ZOOM_3D = 4;
 
 export interface FollowMap {
   getZoom(): number;
-  /** Never given a bearing: north stays up (specs/003 Clarifications). */
-  jumpTo(options: { center: [number, number]; pitch: number; zoom?: number }): unknown;
+  getBearing(): number;
+  getPitch(): number;
+  jumpTo(options: {
+    center: [number, number];
+    pitch?: number;
+    bearing?: number;
+    zoom?: number;
+  }): unknown;
   on(type: string, listener: (event: { originalEvent?: unknown }) => void): unknown;
   off(type: string, listener: (event: { originalEvent?: unknown }) => void): unknown;
 }
@@ -59,52 +65,78 @@ export function createFollowController(options: {
   const { map } = options;
   /** The zoom the 3D close-up replaced, given back when following continues in 2D (SC-006). */
   let zoomBeforeCloseUp: number | null = null;
-  const stop = () => {
+  /** Following and projection of the last frame, to tell when following (re)starts on the globe. */
+  let wasFollowing = false;
+  let lastProjection: Projection | null = null;
+
+  // 2D: any user camera change hands the camera to the visitor (specs/001 FR-012). On the globe
+  // the visitor steers the camera while following (specs/005 FR-004); only a user zoom takes
+  // over the zoom, so the close-up is not given back afterwards.
+  const onUserInput = (zoomed: boolean) => {
+    if (options.projection() === 'globe') {
+      if (zoomed) zoomBeforeCloseUp = null;
+      return;
+    }
     if (options.isFollowing()) options.stopFollowing();
     // The visitor now owns the camera, zoom included.
     zoomBeforeCloseUp = null;
   };
-  const onUserCamera = (event: { originalEvent?: unknown }) => {
-    if (event.originalEvent !== undefined) stop();
+  const listeners = USER_CAMERA_EVENTS.map((type) => {
+    const listener = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent !== undefined) onUserInput(type === 'zoomstart');
+    };
+    map.on(type, listener);
+    return [type, listener] as const;
+  });
+  const onWheel = () => {
+    onUserInput(true);
   };
-  for (const type of USER_CAMERA_EVENTS) map.on(type, onUserCamera);
-  options.interactionTarget.addEventListener('wheel', stop);
+  options.interactionTarget.addEventListener('wheel', onWheel);
 
   return {
     update(state) {
-      if (!options.isFollowing()) {
+      const following = options.isFollowing();
+      const projection = options.projection();
+      const started = following && (!wasFollowing || lastProjection !== projection);
+      wasFollowing = following;
+      lastProjection = projection;
+      if (!following) {
         // Turned off (button or gesture): the visitor owns the zoom from here on.
         zoomBeforeCloseUp = null;
         return;
       }
-      const projection = options.projection();
       const atHome = state.phase === 'pre-departure' || state.phase === 'returned';
-      // Tilted on the globe (specs/003 FR-007); 2D stays flat.
-      const pitch = projection === 'globe' ? FOLLOW_PITCH_3D : 0;
-      if (projection === 'mercator' && zoomBeforeCloseUp !== null) {
-        const zoom = zoomBeforeCloseUp;
-        zoomBeforeCloseUp = null;
+      if (projection === 'mercator') {
+        // 2D stays flat (specs/003 FR-007).
         const center = atHome
           ? HOME_VIEW_CENTER
           : (santaFeature(state, projection).geometry.coordinates as [number, number]);
-        map.jumpTo({ center, pitch, zoom });
-        return;
-      }
-      if (atHome && projection === 'mercator') {
-        map.jumpTo({ center: HOME_VIEW_CENTER, pitch });
+        if (zoomBeforeCloseUp !== null) {
+          const zoom = zoomBeforeCloseUp;
+          zoomBeforeCloseUp = null;
+          map.jumpTo({ center, pitch: 0, zoom });
+          return;
+        }
+        map.jumpTo({ center, pitch: 0 });
         return;
       }
       const [lon, lat] = santaFeature(state, projection).geometry.coordinates as [number, number];
-      if (projection === 'globe' && map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
-        zoomBeforeCloseUp ??= map.getZoom();
-        map.jumpTo({ center: [lon, lat], pitch, zoom: FOLLOW_MIN_ZOOM_3D });
+      if (!started) {
+        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006).
+        map.jumpTo({ center: [lon, lat] });
         return;
       }
-      map.jumpTo({ center: [lon, lat], pitch });
+      // Following starts on the globe: tilt (specs/003 FR-007) and close-up (research R8).
+      if (map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
+        zoomBeforeCloseUp ??= map.getZoom();
+        map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D, zoom: FOLLOW_MIN_ZOOM_3D });
+        return;
+      }
+      map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D });
     },
     dispose() {
-      for (const type of USER_CAMERA_EVENTS) map.off(type, onUserCamera);
-      options.interactionTarget.removeEventListener('wheel', stop);
+      for (const [type, listener] of listeners) map.off(type, listener);
+      options.interactionTarget.removeEventListener('wheel', onWheel);
     },
   };
 }
