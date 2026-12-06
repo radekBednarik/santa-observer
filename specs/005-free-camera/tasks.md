@@ -61,8 +61,9 @@ pitch change, Santa stays centred, `follow-button` stays `aria-pressed="true"`, 
       pure `orbitDelta(dx, dy)` (0.5°/px bearing, -0.5°/px pitch), `orbitKey(key)` (ArrowLeft
       -15°, ArrowRight +15° bearing, ArrowUp +10°, ArrowDown -10° pitch, others null), and
       `createOrbitHandler({ target, map, isActive, isChasing, onHandTurn })` binding
-      `pointerdown/move/up/cancel` (primary button / single touch, `setPointerCapture`, a second
-      pointer cancels) and a capture-phase `keydown` (arrows without Shift/Ctrl/Alt/Meta →
+      `pointerdown/move/up/cancel` (primary button / single touch; the orbit and
+      `setPointerCapture` start only after > 3 px of movement so a tap still clicks a stop; a
+      second pointer cancels) and a capture-phase `keydown` (arrows without Shift/Ctrl/Alt/Meta →
       `preventDefault` + `stopImmediatePropagation`) that apply `jumpTo({ bearing, pitch })`
       with pitch clamped to 0..`map.getMaxPitch()`; while `isChasing()` horizontal turn
       accumulates and is ignored until |sum| ≥ `CHASE_BREAK_DEG`, then `onHandTurn()` and the
@@ -71,7 +72,7 @@ pitch change, Santa stays centred, `follow-button` stays `aria-pressed="true"`, 
       `map.getCanvasContainer()` (`isActive` = globe shown and `follow`), apply
       `applyCameraControls(map, cameraControlPlan(shownView, follow))` whenever the shown view
       or `follow` changes, and expose `window.__SANTA_MAP_BEARING__` and
-      `window.__SANTA_MAP_CENTER__` each frame (contracts/camera-and-ui.md); declare them in the
+      `window.__SANTA_MAP_CENTER__` and `window.__SANTA_HEADING__` (Santa's `headingDeg`) each frame (contracts/camera-and-ui.md); declare them in the
       global window typings; set `touch-action: none` on the canvas container if not already
 - [ ] T007 [US1] Update `apps/web/e2e/follow.spec.ts`: replace "on the 3D globe, dragging and
       zooming stop following" with "on the 3D globe, dragging orbits and zooming keeps
@@ -79,8 +80,9 @@ pitch change, Santa stays centred, `follow-button` stays `aria-pressed="true"`, 
 - [ ] T008 [US1] New `apps/web/e2e/free-camera.spec.ts`: globe + follow; left-drag sideways
       changes `__SANTA_MAP_BEARING__`, drag up raises `__SANTA_MAP_PITCH__` (≤ 60), Santa stays
       centred (`__SANTA_MAP_CENTER__` ≈ `__SANTA_RENDERED__`), follow still pressed, bearing and
-      pitch kept 2 s later; arrow keys on the focused map turn by 15°; wheel keeps following
-      (FR-003..FR-006, SC-001, SC-002)
+      pitch kept 2 s later; arrow keys on the focused map turn by 15°; wheel keeps following;
+      a one-finger orbit via synthetic `pointerType: 'touch'` events works (FR-003..FR-006,
+      SC-001, SC-002, SC-004)
 
 **Checkpoint**: MVP: free camera while following on the globe.
 
@@ -126,7 +128,9 @@ tilt keeps it; sideways drag past 3° ends it with follow still on.
       `apps/web/src/map/follow.ts` (+ test): option `isChasing()`; on globe frames while chasing
       pass `bearing: stepBearing(map.getBearing(), state.headingDeg, dt)` (dt from injected
       `now()`), except at home phases (`pre-departure`, `returned`) where bearing is kept; a
-      `rotatestart` with `originalEvent` calls `onHandTurn()`; mercator ignores chase
+      user rotation (`rotate` events with `originalEvent` since `rotatestart`) is summed and calls
+      `onHandTurn()` only at ≥ `CHASE_BREAK_DEG` (smaller wobble is overridden by the chase
+      bearing, FR-011); mercator ignores chase
 - [ ] T015 [US3] Create `apps/web/src/panels/ChaseButton.tsx` (+ `ChaseButton.test.tsx`):
       `button`, `aria-pressed={chase}`, label "Behind Santa", `data-testid="chase-button"`,
       toggles `setChase`; rendered only when `view === '3d'`; mount beside `FollowButton` in
@@ -134,10 +138,9 @@ tilt keeps it; sideways drag past 3° ends it with follow still on.
       `isChasing`/`onHandTurn` (→ `setChase(false)`) into follow controller and orbit handler in
       `MapView.tsx`
 - [ ] T016 [US3] Extend `apps/web/e2e/free-camera.spec.ts`: chase on from follow off → follow
-      pressed, bearing within 5° of Santa's heading within 2 s (heading exposed via
-      `__SANTA_HEADING__` or computed from the route at the injected time); tilt drag keeps chase;
-      sideways drag ends chase with follow still pressed; Follow off ends chase; reload keeps
-      chase; chase button hidden in 2D
+      pressed, bearing within 5° of Santa's heading within 2 s (`__SANTA_HEADING__`); tilt drag keeps chase;
+      sideways drag ends chase with follow still pressed; Follow off ends chase; 3D → 2D → 3D resumes chase; reload
+      keeps chase; chase button hidden in 2D
 
 ## Phase 6: Polish & Cross-Cutting
 
@@ -145,7 +148,9 @@ tilt keeps it; sideways drag past 3° ends it with follow still on.
       doc comments in `apps/web/src/map/follow.ts`, `apps/web/src/map/useMaplibre.ts` (rotation
       no longer globally off) and `apps/web/src/panels/FollowButton.tsx`
 - [ ] T018 Run `pnpm format:check && pnpm verify && pnpm build` and the full e2e suite; walk
-      through quickstart.md manual steps on a desktop and a mobile viewport
+      through quickstart.md manual steps on a desktop and a mobile viewport, including
+      two-finger twist/tilt; confirm `data-quality` stays `high` on a laptop while orbiting and
+      chasing (SC-007) and record the result
 
 ## Dependencies & Execution Order
 
