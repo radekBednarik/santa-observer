@@ -149,9 +149,8 @@ body,
 
 .notices {
   position: absolute;
-  /* Above the follow button, view toggle and basemap toggle (bottom right) so notices never
-     cover them, also on tablets where the centred notice reaches the right-hand stack. */
-  bottom: 12rem;
+  /* Above the follow button and view toggle (bottom right) so notices never cover them. */
+  bottom: 9.5rem;
   left: 50%;
   z-index: 2;
   display: grid;
@@ -225,7 +224,8 @@ body,
     width: auto;
     /* Above notices; leaves room for the button rows above and the attribution below. */
     z-index: 3;
-    max-height: calc(100% - var(--sheet-height, 9.5rem) - 9.25rem - 2.5rem);
+    /* Floor for small landscape phones under 601 px wide (e.g. 568x320). */
+    max-height: max(8rem, calc(100% - var(--sheet-height, 9.5rem) - 9.25rem - 2.5rem));
     overflow-y: auto;
     box-sizing: border-box;
   }
@@ -277,6 +277,15 @@ body,
 /* Basemap switch (specs/004): stacked right above the view toggle. */
 .basemap-toggle {
   bottom: 8.75rem;
+}
+
+/* Tablets: the centred notice (32rem wide) reaches the right-hand stack below about 60rem, so
+   notices move above the basemap switch. Wider screens keep them lower, clear of the info panel
+   on short windows. */
+@media (min-width: 601px) and (max-width: 60rem) and (min-height: 501px) {
+  .notices {
+    bottom: 12rem;
+  }
 }
 
 @media (max-width: 600px), (max-height: 500px) {

@@ -141,6 +141,22 @@ test.describe('basemap switch layout', () => {
     expect(await topmostAt(page, await boxOf(page, 'basemap-night'))).toBe('basemap-night');
   });
 
+  test('on a short desktop window a notice leaves the info panel readable during a preview', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    await page.route(`${IMAGERY_ORIGIN}/**`, (route) => route.abort());
+    await setJourneyTime('2026-12-01T12:00:00.000Z');
+    await openAt(page, '2d');
+    await page.getByTestId('preview-start').click();
+    await page.getByTestId('basemap-satellite').click();
+    const notice = await boxOf(page, 'notice-imagery');
+    const info = await boxOf(page, 'info-panel');
+    expect(overlaps(notice, info)).toBe(false);
+    expect(await topmostAt(page, await boxOf(page, 'basemap-night'))).toBe('basemap-night');
+  });
+
   test.describe('360x740 phone', () => {
     test.use({ viewport: { width: 360, height: 740 } });
     test('stop details open below the switch', async ({ page, setJourneyTime }) => {

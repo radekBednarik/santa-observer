@@ -169,3 +169,8 @@ Each phase ends with lint, typecheck, unit tests and a commit.
   (FR-002 "one tap"): on landscape phones (≤ 500 px tall) the open stop card, and on all phones
   the open My location popover, cover the switch until closed; moving them down would leave too
   little room on short screens.
+- Review round 2: the 12rem notice offset now applies only to tablets 601 px-60rem wide (where
+  the centred notice reaches the right-hand stack); wider short windows keep 9.5rem so notices
+  stay off the info panel during a preview (e2e check at 1024x600). Portrait stop details got a
+  `max(8rem, …)` height floor for landscape phones under 601 px wide. The entrypoint origin check
+  is case-insensitive and skipped for an empty `IMAGERY_URL`.
