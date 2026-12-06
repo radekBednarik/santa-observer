@@ -45,8 +45,8 @@ normalised to `chase: false` (chase implies following).
 
 `cameraControlPlan(view, following)`:
 
-| view / following | dragPan | dragRotate | touchPitch | touch rotate | keyboard rotate | zoom around | orbit |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 2d / any | on | off | off | off | off | pointer | off |
-| 3d / off | on | on | on | on | on | pointer | off |
-| 3d / on | off | on | on | on | on | center | on |
+| view / following | dragPan | dragRotate | touchPitch | touch rotate | keyboard rotate | zoom around | double-click zoom | orbit |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2d / any | on | off | off | off | off | pointer | on (MapLibre) | off |
+| 3d / off | on | on | on | on | on | pointer | on (MapLibre) | off |
+| 3d / on | off | on | on | on | on | center | at centre (orbit handler, research R9) | on |

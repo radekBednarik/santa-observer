@@ -184,3 +184,7 @@ T001 camera math   |  T002 camera control plan   |  T003 applyView resetCamera  
   physical touch screen (headless runs use software rendering and cannot produce real
   multi-touch). Both rely on MapLibre's built-in handlers plus one `jumpTo` per frame, as before
   this feature; to be checked by hand on devices.
+
+## Phase 7: Convergence
+
+- [X] T019 Update `specs/005-free-camera/data-model.md` (camera control plan: `doubleClickZoom` off while orbiting) and `specs/005-free-camera/contracts/camera-and-ui.md` (input rows for double-click / double-tap zoom at the centre while following; compass placement top right on large screens, row 3 right on phones) to match research R9 and `apps/web/src/styles/app.css` per plan: data-model camera control plan, T010 (unrequested, contradicts)

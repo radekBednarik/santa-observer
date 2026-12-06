@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Follow Santa | `follow-button` | as today | `button`, `aria-pressed` |
 | Behind Santa | `chase-button` | the globe is the shown view (`data-view="3d"`) | `button`, `aria-pressed`, label "Behind Santa" |
-| Compass | `compass-button` | the globe is the shown view | `button`, `aria-label="Reset view to north"`, needle rotated by `-bearing` |
+| Compass | `compass-button` | the globe is the shown view | `button`, `aria-label="Reset view to north"`, needle rotated by `-bearing`; top right on large screens (only the stop card, drawn above it, goes there), right of the third row on phones |
 
 Both new controls are keyboard operable (native buttons) and meet the app's 44 px touch target.
 
@@ -28,6 +28,7 @@ stays centred and the chosen angle is kept.
 | Right drag, Ctrl + left drag | turn + tilt | turn + tilt |
 | Two-finger twist / vertical drag | turn / tilt | turn / tilt |
 | Wheel, pinch | zoom at pointer | zoom at centre |
+| Double-click / double-tap | zoom in at pointer (MapLibre) | zoom in at centre (Shift: out) |
 | Arrow keys | pan | orbit (±15° turn, ±10° tilt) |
 | Shift + arrows | turn / tilt | turn / tilt |
 | `+` / `-` | zoom | zoom |
