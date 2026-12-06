@@ -25,6 +25,18 @@ chosen source answered without any key and allows use from any web page).
 - The night map stays the default for first-time visitors. The visitor's basemap choice is
   remembered on their device, like the view and follow choices.
 
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: When should the "satellite imagery unavailable" notice appear: on the first failed imagery
+  tile, or only when no imagery loads at all? → A: On the first imagery tile that fails to load
+  while satellite mode is on, at most once per visit (auto-resolved (user away), recommended
+  option).
+- Q: What colour is the plain background under the satellite imagery while it loads or where it
+  fails? → A: The night map's existing dark land colour, so loading or failed areas never flash
+  white (auto-resolved (user away), recommended option).
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Visitor switches the globe to satellite imagery (Priority: P1)
@@ -156,8 +168,12 @@ stops and labels still show and a notice explains the imagery could not load.
   attribution through configuration without rebuilding the app; a missing or invalid value MUST
   fall back to the default source.
 - **FR-012**: If satellite imagery cannot be loaded, the app MUST keep showing Santa, the route,
-  the stops, borders and labels over a plain background, and MUST show a dismissible notice once
-  per visit explaining that satellite imagery is unavailable and that the night map can be used.
+  the stops, borders and labels over a plain background, and MUST show a dismissible notice
+  explaining that satellite imagery is unavailable and that the night map can be used. The notice
+  appears when the first imagery tile fails to load while satellite mode is on, at most once per
+  visit.
+- **FR-016**: Where satellite imagery is not (yet) shown, the background MUST be the night map's
+  dark land colour, never white or transparent.
 - **FR-013**: Zooming in beyond the imagery's finest detail MUST show the finest available
   imagery enlarged rather than blank areas.
 - **FR-014**: When no map can be rendered (status view), the basemap choice MUST NOT be shown.
