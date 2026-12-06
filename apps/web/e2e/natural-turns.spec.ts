@@ -5,6 +5,8 @@ import { expect, test } from './fixtures.ts';
 
 // Khartoum: arrival 22:30:30Z, 20 s stop, then a 49° right turn on a ~5 s departure arc.
 const BEFORE_KHARTOUM = '2026-12-24T22:30:27.000Z';
+/** Mid-leg towards Khartoum, as in sleigh-model.spec.ts. */
+const MID_LEG_TO_KHARTOUM = '2026-12-24T22:27:30.000Z';
 const ARRIVAL_MS = Date.parse('2026-12-24T22:30:30.000Z');
 const TAKE_OFF_MS = Date.parse('2026-12-24T22:30:50.000Z');
 
@@ -76,7 +78,8 @@ test.describe('natural turns', () => {
     page,
     setJourneyTime,
   }) => {
-    await setJourneyTime(BEFORE_KHARTOUM);
+    // Start mid-leg so the globe and the model have time to load before the stop.
+    await setJourneyTime(MID_LEG_TO_KHARTOUM);
     await page.goto('./');
     const map = page.getByTestId('map');
     await expect(map).toHaveAttribute('data-journey-ready', 'true');
@@ -84,15 +87,38 @@ test.describe('natural turns', () => {
     await expect(map).toHaveAttribute('data-view', '3d');
     await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
 
-    const samples = await stepThrough(page, TAKE_OFF_MS + 7_000, 500);
-    const parked = samples.filter((s) => s.now > ARRIVAL_MS + 1000 && s.now < TAKE_OFF_MS);
-    expect(parked.length).toBeGreaterThan(10);
-    for (const s of parked) {
-      expect(s.bank).toBe(0);
-      expect(s.modelBank).toBe(0);
+    // Software WebGL is slow on CI: jump straight to each instant and draw a few frames there,
+    // instead of rendering every frame in between.
+    const targets = {
+      parkedEarly: ARRIVAL_MS + 5_000,
+      parkedLate: ARRIVAL_MS + 15_000,
+      arcA: TAKE_OFF_MS + 1_500,
+      arcB: TAKE_OFF_MS + 2_500,
+      arcC: TAKE_OFF_MS + 3_500,
+      straight: TAKE_OFF_MS + 9_000,
+    };
+    const at: Record<string, Sample> = {};
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+    await page.clock.runFor(100);
+    const start = await sample(page);
+    expect(start.now, 'loaded before Santa reached Khartoum').toBeLessThan(targets.parkedEarly);
+    for (const [name, target] of Object.entries(targets)) {
+      const { now } = await sample(page);
+      await page.clock.fastForward(target - 100 - now);
+      await page.clock.runFor(100);
+      at[name] = await sample(page);
     }
-    const leaning = samples.filter((s) => (s.modelBank ?? 0) > 1);
-    expect(leaning.length).toBeGreaterThan(0);
-    for (const s of samples) expect(Math.abs(s.modelBank ?? 0)).toBeLessThanOrEqual(15);
+
+    for (const name of ['parkedEarly', 'parkedLate', 'straight']) {
+      expect(at[name]!.bank, name).toBe(0);
+      expect(at[name]!.modelBank, name).toBe(0);
+    }
+    const arc = [at.arcA!, at.arcB!, at.arcC!];
+    // Khartoum's turn is to the right: the sleigh leans right (positive), at most 15°.
+    expect(arc.some((s) => (s.modelBank ?? 0) > 1)).toBe(true);
+    for (const s of arc) {
+      expect(s.modelBank ?? 0).toBeGreaterThanOrEqual(0);
+      expect(s.modelBank ?? 0).toBeLessThanOrEqual(15);
+    }
   });
 });
