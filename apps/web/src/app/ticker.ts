@@ -32,6 +32,8 @@ declare global {
       lng: number;
       lat: number;
       headingDeg: number;
+      /** Lean in degrees, positive = right (specs/006). */
+      bankDeg: number;
       sizePx: number;
       pose: number;
     };

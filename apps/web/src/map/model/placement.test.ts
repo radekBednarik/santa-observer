@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bankRollRad,
   blendMatrices,
   globeModelMatrix,
   isAboveHorizon,
@@ -202,5 +203,23 @@ describe('isAboveHorizon (MapLibre clipping plane: visible when dot(p, n) + d > 
   it('is visible in front of the plane and hidden behind it', () => {
     expect(isAboveHorizon([0, 0, 1], [0, 0, 1, -0.2])).toBe(true);
     expect(isAboveHorizon([0, 0, -1], [0, 0, 1, -0.2])).toBe(false);
+  });
+});
+
+describe('bankRollRad (specs/006: lean into the turn)', () => {
+  // Up axis after rolling about +Z (forward) by φ: (-sin φ, cos φ, 0); +X is the team's left.
+  const upAfter = (bankDeg: number) => {
+    const roll = bankRollRad(bankDeg);
+    return [-Math.sin(roll), Math.cos(roll), 0] as const;
+  };
+
+  it('leans right (towards -X) in a right turn and left in a left turn', () => {
+    expect(upAfter(15)[0]).toBeLessThan(0);
+    expect(upAfter(-15)[0]).toBeGreaterThan(0);
+  });
+
+  it('tilts by the bank angle and is level without bank', () => {
+    expect(Math.acos(upAfter(15)[1]) / (Math.PI / 180)).toBeCloseTo(15, 9);
+    expect(bankRollRad(0)).toBe(0);
   });
 });

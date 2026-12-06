@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { getJourneyState } from './state.ts';
 import { parseRoute } from '../route/parse.ts';
 import { arrivalUtc, departFromStopUtc, departureUtc, returnUtc } from '../route/times.ts';
-import { greatCircleDistanceKm } from '../geo/geo.ts';
+import { greatCircleDistanceKm, initialBearingDeg } from '../geo/geo.ts';
+import { legGeometries, MAX_BANK_DEG, sampleLeg } from './leg.ts';
 import { buildRouteFixture } from '../test-utils/route-fixture.ts';
 
 const Y = 2026;
@@ -14,12 +15,21 @@ const state = (t: number) => getJourneyState(route, Y, t);
 const giftsUpTo = (index: number) =>
   route.stops.slice(0, index + 1).reduce((sum, stop) => sum + stop.gifts, 0);
 const totalGifts = giftsUpTo(last);
+const legs = legGeometries(route);
+/** The North Pole on the first leg's meridian (research R6). */
+const poleAtStart = { lat: 90, lon: route.stops[0]!.lon };
+/** The North Pole on the flight home's meridian. */
+const poleAtEnd = { lat: 90, lon: legs.at(-1)!.straightFrom.lon };
+const turn = (from: number, to: number) => {
+  const d = ((((to - from + 180) % 360) + 360) % 360) - 180;
+  return d === -180 ? 180 : d;
+};
 
 describe('getJourneyState phases and boundaries', () => {
   it('is pre-departure at home before departure', () => {
     const s = state(departure - 1);
     expect(s.phase).toBe('pre-departure');
-    expect(s.position).toEqual(route.home);
+    expect(s.position).toEqual(poleAtStart);
     expect(s.lastStopIndex).toBe(-1);
     expect(s.nextStopIndex).toBe(0);
     expect(s.nextArrivalUtc).toBe(arrivalUtc(route, Y, 0));
@@ -32,7 +42,7 @@ describe('getJourneyState phases and boundaries', () => {
   it('is in-flight at home exactly at departure', () => {
     const s = state(departure);
     expect(s.phase).toBe('in-flight');
-    expect(s.position).toEqual(route.home);
+    expect(s.position).toEqual(poleAtStart);
     expect(s.lastStopIndex).toBe(-1);
     expect(s.nextStopIndex).toBe(0);
     expect(s.stopsVisited).toBe(0);
@@ -74,16 +84,15 @@ describe('getJourneyState phases and boundaries', () => {
     expect(s.lastStopIndex).toBe(42);
   });
 
-  it('is halfway along the great circle halfway through a leg', () => {
+  it('is halfway along the leg (arc and great circle) halfway through a flight', () => {
     const i = 42;
     const start = departFromStopUtc(route, Y, i);
     const end = arrivalUtc(route, Y, i + 1);
     const s = state((start + end) / 2);
-    const a = route.stops[i]!;
-    const b = route.stops[i + 1]!;
-    const total = greatCircleDistanceKm(a, b);
-    expect(greatCircleDistanceKm(a, s.position)).toBeCloseTo(total / 2, 1);
-    expect(greatCircleDistanceKm(s.position, b)).toBeCloseTo(total / 2, 1);
+    const leg = legs[i + 1]!;
+    const expected = sampleLeg(leg, leg.totalKm / 2);
+    expect(s.position).toEqual(expected.position);
+    expect(s.headingDeg).toBe(expected.headingDeg);
   });
 
   it('heads home on the last leg with no next stop and the return time as next arrival', () => {
@@ -119,7 +128,7 @@ describe('getJourneyState phases and boundaries', () => {
   it.each([0, 1, 86_400_000])('is returned at home %i ms after returnUtc', (delta) => {
     const s = state(finish + delta);
     expect(s.phase).toBe('returned');
-    expect(s.position).toEqual(route.home);
+    expect(s.position).toEqual(poleAtEnd);
     expect(s.lastStopIndex).toBe(last);
     expect(s.nextStopIndex).toBeNull();
     expect(s.nextArrivalUtc).toBeNull();
@@ -142,7 +151,7 @@ describe('getJourneyState input safety', () => {
   });
 });
 
-describe('getJourneyState properties across the whole journey', () => {
+describe('getJourneyState properties across the whole journey', { timeout: 60_000 }, () => {
   it('is deterministic: same inputs give deep-equal outputs', () => {
     for (const t of [departure - 5, departure + 123_456, finish - 7, finish + 9]) {
       expect(state(t)).toEqual(state(t));
@@ -184,5 +193,121 @@ describe('getJourneyState properties across the whole journey', () => {
 
   it('heads due south when leaving the North Pole', () => {
     expect(state(departure + 1000).headingDeg).toBeCloseTo(180, 6);
+  });
+});
+
+/** The fixture with stop 51 moved 3 km north of stop 50 and reached 5 s after take-off. */
+const hopRoute = parseRoute(
+  buildRouteFixture({
+    stops: (stops) =>
+      stops.map((s, i) =>
+        i === 51
+          ? {
+              ...s,
+              lat: stops[50]!.lat + 0.03,
+              lon: stops[50]!.lon,
+              utcOffsetMinutes: stops[50]!.utcOffsetMinutes,
+              arrivalOffsetSeconds: stops[50]!.arrivalOffsetSeconds + 25,
+            }
+          : s,
+      ),
+  }),
+);
+
+describe('getJourneyState turns (specs/006)', { timeout: 60_000 }, () => {
+  const withArc = legs.findIndex((leg, k) => k > 1 && k < legs.length - 1 && leg.arc !== null);
+  // Leg k starts at stop k-1.
+  const arrive = (k: number) => arrivalUtc(route, Y, k - 1);
+  const takeOff = (k: number) => departFromStopUtc(route, Y, k - 1);
+
+  it('has arcs in the fixture and a pivot in the short-hop variant', () => {
+    expect(withArc).toBeGreaterThan(1);
+    expect(legGeometries(hopRoute)[51]!.pivot).not.toBeNull();
+  });
+
+  it('keeps the approach heading on landing (no jump at the arrival instant)', () => {
+    const before = state(arrive(withArc) - 1).headingDeg;
+    const at = state(arrive(withArc)).headingDeg;
+    expect(Math.abs(turn(before, at))).toBeLessThan(0.01);
+    expect(at).toBeCloseTo(legs[withArc - 1]!.arrivalHeadingDeg, 9);
+  });
+
+  it('holds position and heading while parked before an arc leg', () => {
+    const a = state(arrive(withArc) + 1);
+    const b = state(takeOff(withArc) - 1);
+    expect(b.position).toEqual(a.position);
+    expect(b.headingDeg).toBe(a.headingDeg);
+    expect(a.bankDeg).toBe(0);
+  });
+
+  it('takes off in the arrival direction, banks on the arc and faces the next stop after it', () => {
+    const leg = legs[withArc]!;
+    const t0 = takeOff(withArc);
+    const flight = arrivalUtc(route, Y, withArc) - t0;
+    expect(state(t0).headingDeg).toBeCloseTo(leg.departureHeadingDeg, 9);
+    const midArc = t0 + (flight * (leg.arcKm / 2)) / leg.totalKm;
+    expect(Math.abs(state(midArc).bankDeg)).toBeGreaterThan(0);
+    expect(Math.abs(state(midArc).bankDeg)).toBeLessThanOrEqual(MAX_BANK_DEG);
+    const onStraight = state(t0 + flight * 0.6);
+    expect(onStraight.bankDeg).toBe(0);
+    expect(onStraight.headingDeg).toBeCloseTo(initialBearingDeg(onStraight.position, leg.to), 9);
+  });
+
+  it('pivots smoothly at the end of the stop before a short hop', () => {
+    const hop = (t: number) => getJourneyState(hopRoute, Y, t);
+    const { pivot } = legGeometries(hopRoute)[51]!;
+    const t0 = departFromStopUtc(hopRoute, Y, 50);
+    const pivotMs = pivot!.seconds * 1000;
+    expect(hop(t0 - pivotMs - 1).headingDeg).toBeCloseTo(pivot!.fromDeg, 9);
+    expect(hop(t0 - 1).phase).toBe('at-stop');
+    expect(Math.abs(turn(hop(t0 - 1).headingDeg, pivot!.toDeg))).toBeLessThan(0.01);
+    expect(hop(t0).headingDeg).toBeCloseTo(pivot!.toDeg, 9);
+    const mid = hop(t0 - pivotMs / 2).headingDeg;
+    expect(Math.abs(turn(pivot!.fromDeg, mid))).toBeGreaterThan(0);
+    expect(Math.abs(turn(mid, pivot!.toDeg))).toBeGreaterThan(0);
+    expect(hop(t0 - pivotMs / 2).bankDeg).toBe(0);
+  });
+
+  it('keeps the arrival heading after landing at the North Pole (no snap to north)', () => {
+    const before = state(finish - 1).headingDeg;
+    const after = state(finish).headingDeg;
+    expect(Math.abs(turn(before, after))).toBeLessThan(0.01);
+    expect(state(finish).position).toEqual(state(finish + 86_400_000).position);
+    expect(Math.abs(state(finish - 1).position.lon - poleAtEnd.lon)).toBeLessThan(1e-6);
+  });
+
+  it('never turns more than 30° in one second across the whole night', () => {
+    let previous = state(departure - 1000).headingDeg;
+    let worst = 0;
+    for (let t = departure; t <= finish + 1000; t += 1000) {
+      const h = state(t).headingDeg;
+      worst = Math.max(worst, Math.abs(turn(previous, h)));
+      previous = h;
+    }
+    expect(worst).toBeLessThanOrEqual(30);
+  });
+
+  it('banks within ±MAX_BANK_DEG and only in flight', () => {
+    for (let t = departure - 1000; t <= finish + 1000; t += 1000) {
+      const s = state(t);
+      expect(Math.abs(s.bankDeg)).toBeLessThanOrEqual(MAX_BANK_DEG);
+      if (s.phase !== 'in-flight') expect(s.bankDeg).toBe(0);
+    }
+  });
+});
+
+describe('getJourneyState cost (specs/006 SC-007)', () => {
+  // Deterministic (Constitution III): no timing. Per frame Santa must only sample the cached
+  // geometry, never rebuild it.
+  it('builds the leg geometry once per route and reuses it for every instant', () => {
+    const big = parseRoute(buildRouteFixture({ countMultiplier: 2 }));
+    const from = departureUtc(big, Y);
+    getJourneyState(big, Y, from);
+    const built = legGeometries(big);
+    const span = returnUtc(big, Y) - from;
+    for (let i = 0; i < 1000; i++) getJourneyState(big, Y, from + (span * i) / 1000);
+    expect(legGeometries(big)).toBe(built);
+    expect(getJourneyState(big, Y + 1, from)).toBeDefined();
+    expect(legGeometries(big)).toBe(built); // year-independent: no rebuild for another season
   });
 });

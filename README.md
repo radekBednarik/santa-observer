@@ -8,6 +8,9 @@ journey.
 - On the 3D globe Santa flies as an animated 3D sleigh team: eight reindeer in four pairs and
   Rudolph in front with his glowing red nose. Follow Santa tilts the globe to watch it in
   perspective. The 2D map keeps the flat sleigh picture.
+- Santa turns like a flyer: he lands facing the way he came, and after each stop takes off forward
+  and swings onto his new course in a smooth arc, the 3D sleigh leaning into the turn. On the
+  quickest hops he turns smoothly in place before take-off instead.
 - Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
   EOX: free, no key or account), in both the 2D map and the 3D globe. Borders and place names
   stay on top, and the choice is remembered in the browser.
@@ -37,6 +40,7 @@ CPU or memory.
 | `specs/003-santa-3d-sleigh`    | The 3D sleigh team on the globe: spec, design, CC0 asset sources                 |
 | `specs/004-satellite-imagery`  | The night map / satellite basemap switch: spec, design, imagery source           |
 | `specs/005-free-camera`        | Free camera on the globe: orbit while following, compass, Behind Santa           |
+| `specs/006-natural-turns`      | Natural turns between stops: departure arcs, short-hop pivots, banking           |
 
 The route is stored relative to each stop's local midnight on 25 December, so the same file works
 every year.

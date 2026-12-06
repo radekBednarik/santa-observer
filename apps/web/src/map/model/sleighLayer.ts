@@ -34,6 +34,7 @@ import type { Quality } from '../quality.ts';
 import { animationFrame } from './animation.ts';
 import { teamLayout, type Placement } from './layout.ts';
 import {
+  bankRollRad,
   blendMatrices,
   globeModelMatrix,
   isAboveHorizon,
@@ -74,7 +75,15 @@ export interface SleighFrameInfo {
   /** The model was drawn this frame. */
   shown: boolean;
   animated: boolean;
-  placement?: { lng: number; lat: number; headingDeg: number; sizePx: number; pose: number };
+  placement?: {
+    lng: number;
+    lat: number;
+    headingDeg: number;
+    /** Lean drawn this frame, degrees, positive = right (specs/006). */
+    bankDeg: number;
+    sizePx: number;
+    pose: number;
+  };
 }
 
 export interface SleighLayerOptions {
@@ -302,6 +311,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       mixer.setTime(quality === 'low' ? 0 : frame.clipTime + phase);
     }
     team.root.position.y = frame.bob * 0.5;
+    team.root.rotation.z = bankRollRad(state.bankDeg);
     team.noseHalo.opacity = 0.45 * frame.noseGlow;
 
     clip.fromArray(matrix);
@@ -319,7 +329,14 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     options.onFrame?.({
       shown: true,
       animated: animating,
-      placement: { lng, lat, headingDeg: heading, sizePx: length, pose: frame.clipTime },
+      placement: {
+        lng,
+        lat,
+        headingDeg: heading,
+        bankDeg: state.bankDeg,
+        sizePx: length,
+        pose: frame.clipTime,
+      },
     });
   };
 

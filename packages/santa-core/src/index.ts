@@ -18,6 +18,21 @@ export {
   type LngLat,
 } from './geo/geo.ts';
 export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
+export {
+  ARC_FRACTION,
+  ARC_HARD_MAX_RADIUS_KM,
+  ARC_MAX_RADIUS_KM,
+  densifyLegGeometry,
+  legGeometries,
+  MAX_BANK_DEG,
+  MAX_TURN_DEG_PER_S,
+  pivotHeadingDeg,
+  sampleLeg,
+  type DepartureArc,
+  type LegGeometry,
+  type LegSample,
+  type Pivot,
+} from './journey/leg.ts';
 export { DEFAULT_PATH_STEP_KM, remainingStopIndices, travelledPath } from './journey/path.ts';
 export type { Clock } from './clock/types.ts';
 export { createFixedClock } from './clock/fixed.ts';

@@ -1,14 +1,17 @@
 // Travelled path and remaining stops for drawing (data-model.md "Path geometry").
 import type { GeoPoint, Route } from '../route/schema.ts';
-import { densifyLeg, unwrapLongitudes, type LngLat } from '../geo/geo.ts';
+import { unwrapLongitudes, type LngLat } from '../geo/geo.ts';
+import { densifyLegGeometry, legGeometries, type LegGeometry } from './leg.ts';
 import { getJourneyState, type JourneyState } from './state.ts';
+import { departFromStopUtc } from '../route/times.ts';
 
 /** Default spacing of path points along great circles. */
 export const DEFAULT_PATH_STEP_KM = 100;
 
 /**
- * Densified completed legs, year-independent: legs[i] goes from home (i = 0) or stop i-1 to
- * stop i; legs[stops.length] is the flight home. Cached per immutable parsed route and step.
+ * Densified completed legs (departure arcs included, specs/006), year-independent: legs[i] goes
+ * from home (i = 0) or stop i-1 to stop i; legs[stops.length] is the flight home. Cached per
+ * immutable parsed route and step.
  */
 const legCache = new WeakMap<Route, Map<number, LngLat[][]>>();
 
@@ -20,8 +23,7 @@ function legsFor(route: Route, stepKm: number): LngLat[][] {
   }
   let legs = byStep.get(stepKm);
   if (!legs) {
-    const points: GeoPoint[] = [route.home, ...route.stops, route.home];
-    legs = points.slice(1).map((to, i) => densifyLeg(points[i] as GeoPoint, to, stepKm));
+    legs = legGeometries(route).map((leg) => densifyLegGeometry(leg, leg.totalKm, stepKm));
     byStep.set(stepKm, legs);
   }
   return legs;
@@ -33,6 +35,22 @@ function appendLeg(path: LngLat[], leg: LngLat[]): void {
 }
 
 const isPole = (p: GeoPoint) => Math.abs(p.lat) === 90;
+
+/** Distance flown along the current leg, from the same time fraction getJourneyState uses. */
+function flownDistanceKm(
+  route: Route,
+  year: number,
+  leg: LegGeometry,
+  state: JourneyState,
+  nowUtc: number,
+): number {
+  const arrival = state.nextArrivalUtc as number;
+  const legStart =
+    state.lastStopIndex < 0
+      ? state.departureUtc
+      : departFromStopUtc(route, year, state.lastStopIndex);
+  return ((nowUtc - legStart) / (arrival - legStart)) * leg.totalKm;
+}
 
 /**
  * A pole has no meaningful longitude. Give a polar endpoint the longitude of its neighbour so
@@ -70,10 +88,9 @@ export function travelledPath(
   for (let i = 0; i < completedLegs; i++) appendLeg(path, legs[i] as LngLat[]);
 
   if (state.phase === 'in-flight') {
-    const lastStop = route.stops[state.lastStopIndex];
-    const legStart: GeoPoint = lastStop ?? route.home;
-    const moved = legStart.lat !== state.position.lat || legStart.lon !== state.position.lon;
-    if (moved) appendLeg(path, densifyLeg(legStart, state.position, stepKm));
+    const leg = legGeometries(route)[state.stopsVisited] as LegGeometry;
+    const flownKm = flownDistanceKm(route, year, leg, state, nowUtc);
+    if (flownKm > 0) appendLeg(path, densifyLegGeometry(leg, flownKm, stepKm));
   }
   if (isPole(route.home)) alignPolarEndpoints(path);
   return unwrapLongitudes(path);

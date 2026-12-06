@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { remainingStopIndices, travelledPath } from './path.ts';
 import { getJourneyState } from './state.ts';
+import { legGeometries } from './leg.ts';
 import { parseRoute } from '../route/parse.ts';
 import { arrivalUtc, departFromStopUtc, departureUtc, returnUtc } from '../route/times.ts';
 import { greatCircleDistanceKm, interpolateGreatCircle, type LngLat } from '../geo/geo.ts';
@@ -152,5 +153,34 @@ describe('travelledPath detail (performance, T074)', () => {
   it('defaults to 100 km steps', () => {
     const now = returnUtc(route, Y);
     expect(travelledPath(route, Y, now, { stepKm: 100 })).toEqual(travelledPath(route, Y, now));
+  });
+});
+
+describe('travelledPath departure arcs (specs/006)', () => {
+  const legs = legGeometries(route);
+  const k = legs.findIndex((leg, i) => i > 1 && leg.arc !== null && leg.arc.turnRad > 0.5);
+  const from = route.stops[k - 1]!;
+  const takeOff = departFromStopUtc(route, Y, k - 1);
+  const flight = arrivalUtc(route, Y, k) - takeOff;
+
+  it('follows the arc Santa flies and ends exactly at Santa mid-arc', () => {
+    const t = takeOff + (flight * legs[k]!.arcKm) / legs[k]!.totalKm / 2;
+    const path = travelledPath(route, Y, t);
+    expect(samePlace(path.at(-1)!, getJourneyState(route, Y, t).position)).toBe(true);
+    // Every point after the stop lies on the turning circle (within its radius of the centre).
+    const after = path.slice(path.findIndex((p) => samePlace(p, from)) + 1);
+    expect(after.length).toBeGreaterThan(1);
+    for (const p of after) {
+      expect(
+        Math.abs(greatCircleDistanceKm(toPoint(p), legs[k]!.arc!.center) - legs[k]!.arc!.radiusKm),
+      ).toBeLessThan(1e-6);
+    }
+  });
+
+  it('draws the whole leg through the arc once the next stop is reached', () => {
+    const path = travelledPath(route, Y, arrivalUtc(route, Y, k));
+    const start = path.findIndex((p) => samePlace(p, from));
+    const exit = legs[k]!.straightFrom;
+    expect(path.slice(start).some((p) => samePlace(p, exit))).toBe(true);
   });
 });

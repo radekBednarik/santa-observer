@@ -26,6 +26,7 @@ import { createFollowController, type FollowController } from './follow.ts';
 import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
+import { createTurnPresenter } from './turnPresenter.ts';
 import {
   nextPresentation,
   santaIconVisible,
@@ -260,8 +261,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         onHandTurn: endChase,
       });
       followRef.current = follow;
-      const unsubscribeFrames = ticker.subscribe((state, nowUtc) => {
-        monitor.frame(performance.now());
+      // Eases Santa's drawn direction after time jumps (specs/006 FR-010); new per attach.
+      const turns = createTurnPresenter();
+      const unsubscribeFrames = ticker.subscribe((computed, nowUtc) => {
+        const frameMs = performance.now();
+        monitor.frame(frameMs);
+        const state = turns.present(computed, frameMs);
         lastStateRef.current = state;
         updater.update(state, nowUtc);
         follow.update(state);
