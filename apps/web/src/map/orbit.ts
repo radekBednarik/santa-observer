@@ -139,6 +139,7 @@ export function createOrbitHandler(options: {
     if (down.size > 1) {
       // Two fingers: MapLibre's pinch and twist, never a tap or an orbit.
       secondTap = null;
+      lastTap = { end: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
       end();
       return;
     }
@@ -174,6 +175,7 @@ export function createOrbitHandler(options: {
       Math.hypot(e.clientX - secondTap.x, e.clientY - secondTap.y) > DOUBLE_TAP_PX
     ) {
       secondTap = null;
+      lastTap = { end: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
     }
     if (drag?.id !== e.pointerId) return;
     if (!options.isActive()) {
@@ -226,6 +228,7 @@ export function createOrbitHandler(options: {
     if (
       !drag.moving &&
       e.pointerType === 'touch' &&
+      event.type !== 'pointercancel' &&
       e.timeStamp - pressStart.time < DOUBLE_TAP_MS
     ) {
       lastTap = { end: e.timeStamp, x: e.clientX, y: e.clientY };

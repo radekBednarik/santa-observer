@@ -285,6 +285,26 @@ describe('createOrbitHandler', () => {
       expect(env.eases).toEqual([]);
     });
 
+    it('a tap right after a cancelled second press', () => {
+      const env = setup();
+      firstTap(env);
+      env.fire(pointer('pointerdown', { ...touch, id: 5, x: 150, y: 50, timeStamp: 1250 }));
+      env.fire(pointer('pointerup', { ...touch, id: 5, x: 150, y: 50, timeStamp: 1280 }));
+      env.fire(pointer('pointerup', { ...touch, id: 4, x: 50, y: 50, timeStamp: 1290 }));
+      env.fire(pointer('pointerdown', { ...touch, id: 6, x: 50, y: 50, timeStamp: 1300 }));
+      env.fire(pointer('pointerup', { ...touch, id: 6, x: 50, y: 50, timeStamp: 1340 }));
+      expect(env.eases).toEqual([]);
+    });
+
+    it('a cancelled first press', () => {
+      const env = setup();
+      env.fire(pointer('pointerdown', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1000 }));
+      env.fire(pointer('pointercancel', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1060 }));
+      env.fire(pointer('pointerdown', { ...touch, id: 4, x: 50, y: 50, timeStamp: 1200 }));
+      env.fire(pointer('pointerup', { ...touch, id: 4, x: 50, y: 50, timeStamp: 1260 }));
+      expect(env.eases).toEqual([]);
+    });
+
     it('a long hold', () => {
       const env = setup();
       firstTap(env);
