@@ -207,3 +207,11 @@ gifts (US3), then e2e and verification. Each phase leaves all tests green.
 - [x] T024 Add `[data-testid="sound-button"]` to the phone overlap check in `apps/web/e2e/mobile.spec.ts` (globe controls list) and `.sound-button` to the tappable controls in `apps/web/e2e/tappable.ts`, fixing any overlap found in `apps/web/src/styles/app.css`, per FR-009 / T016 (partial)
 - [x] T025 Add a unit test that the status view (no map) shows the sound button and toggles the preference, in `apps/web/src/panels/StatusView.test.tsx`, per FR-009 (partial)
 - [x] T026 Sync `specs/007-carols-gifts/contracts/core-and-ui.md` (pool `count`/`forEachSlot`, `giftPoseInto`/`createPose`, player `pauseNow`/`dispose`/`state.ready`, `getNowUtc`/`isReducedMotion` layer options) and `research.md` R9 (toss velocities) with the code, per plan: contracts (partial)
+
+## Phase 8: First-visit defaults (user request, 2026-12-06)
+
+- [x] T027 [US4] Make `DEFAULT_PREFERENCES` the first-visit setup (`view: '3d'`, `basemap: 'satellite'`, `follow: true`, `chase: true`, `sound: true`) and keep per-field fallbacks for saved records (`2d`, `night`, chase off) in `packages/santa-core/src/prefs/prefs.ts` (+ `prefs.test.ts`), per FR-023
+- [x] T028 [US4] Update store and storage tests (`apps/web/src/app/store.test.ts`, `apps/web/src/services/preferences.test.ts`): first visit, no-globe fallback, returning visitor without a basemap, per FR-023
+- [x] T029 [US4] Add the `firstVisit` e2e option and seed the suite's earlier starting setup in `apps/web/e2e/fixtures.ts`; add `apps/web/e2e/first-visit.spec.ts`; drop the old "first visit starts on night" step from `basemap.spec.ts`, per FR-023
+- [x] T030 Update `README.md` for the first-visit view, per FR-023
+

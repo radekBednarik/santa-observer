@@ -67,10 +67,7 @@ test.describe('basemap switch (US1)', () => {
 });
 
 test.describe('basemap persistence (US2)', () => {
-  test('satellite is kept across view switches and reloads; a first visit starts on night', async ({
-    page,
-    setJourneyTime,
-  }) => {
+  test('satellite is kept across view switches and reloads', async ({ page, setJourneyTime }) => {
     await setJourneyTime(MID_LEG);
     const map = await openAt(page, '3d');
     await page.getByTestId('basemap-satellite').click();
@@ -88,15 +85,6 @@ test.describe('basemap persistence (US2)', () => {
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
     await expect(page.getByTestId('map')).toHaveAttribute('data-basemap', 'satellite');
     await expect(page.getByTestId('basemap-satellite')).toHaveAttribute('aria-pressed', 'true');
-
-    // FR-007: a visitor with no saved choice gets the night map. Same (stubbed) context, so no
-    // network: forget the saved preferences instead of opening a new browser context.
-    await page.evaluate(() => {
-      localStorage.clear();
-    });
-    await page.reload();
-    await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
-    await expect(page.getByTestId('map')).toHaveAttribute('data-basemap', 'night');
   });
 });
 

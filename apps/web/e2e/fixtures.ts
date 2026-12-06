@@ -20,7 +20,20 @@ export interface SantaFixtures {
    * stubbed the same way, with a tiny green JPEG for every tile.
    */
   stubTiles: undefined;
+  /**
+   * Option: open the app as a first-time visitor (nothing saved). Off by default: every test
+   * starts from the 2D night map with Follow Santa on and Behind Santa off, the setup the suite
+   * was written against, saved as a returning visitor's preferences (specs/007 FR-023 made the
+   * first visit open on the satellite globe behind Santa; see first-visit.spec.ts).
+   */
+  firstVisit: boolean;
+  /** Automatic: saves those preferences before each page load unless `firstVisit` is set. */
+  seedPreferences: undefined;
 }
+
+const PREFERENCES_KEY = 'santa-observer:prefs:v1';
+/** The suite's starting setup (the first-visit defaults before specs/007). */
+const SUITE_PREFERENCES = { view: '2d', follow: true, basemap: 'night', chase: false, sound: true };
 
 const TILES_ORIGIN = 'https://tiles.openfreemap.org';
 /** The default imagery host (allowed by the default MAP_CONNECT_SRC). */
@@ -41,6 +54,22 @@ const TILEJSON = {
 };
 
 export const test = base.extend<SantaFixtures>({
+  firstVisit: [false, { option: true }],
+  seedPreferences: [
+    async ({ context, firstVisit }, use) => {
+      if (!firstVisit) {
+        // Only when nothing is saved: preferences a test changes survive its reloads.
+        await context.addInitScript(
+          ([key, value]) => {
+            if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+          },
+          [PREFERENCES_KEY, JSON.stringify(SUITE_PREFERENCES)] as const,
+        );
+      }
+      await use(undefined);
+    },
+    { auto: true },
+  ],
   stubTiles: [
     async ({ context }, use) => {
       if (process.env.E2E_REAL_TILES !== '1') {

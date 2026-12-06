@@ -49,6 +49,13 @@ sleigh.
 - **Reduced motion**: when the visitor's device asks for reduced motion, fewer gifts fall. They
   do not tumble, and they fade out sooner.
 
+**Decision (2026-12-06, from the user, after the first implementation)**: a **first visit**
+(nothing saved yet) opens on the **satellite map**, in the **3D globe**, with **Follow Santa** and
+**Behind Santa** on. Returning visitors keep what they saved. A field missing from preferences
+saved by an earlier version keeps its earlier fallback (night map, Behind Santa off), so the new
+defaults never change a returning visitor's setup. Without a usable globe the first visit falls
+back to the satellite 2D map, as any 3D choice does.
+
 ## Clarifications
 
 ### Session 2026-12-06
@@ -161,6 +168,29 @@ each one disappears within its lifetime. Over the ocean, check that no new gifts
 6. **Given** the 2D view, **When** Santa delivers, **Then** no falling gifts are drawn (parity
    exception) and the counter still updates.
 
+### User Story 4 - A first visit opens on the satellite globe behind Santa (Priority: P3)
+
+A visitor opens the app for the first time. It shows satellite imagery on the 3D globe, already
+following Santa from behind.
+
+**Why this priority**: It makes the first impression the most striking view, but it changes no
+feature.
+
+**Independent Test**: Open the app with nothing saved and check the selected map, view, Follow
+Santa and Behind Santa. Then change one and reload.
+
+**Acceptance Scenarios**:
+
+1. **Given** nothing is saved, **When** the visitor opens the app, **Then** the satellite map,
+   the 3D globe, Follow Santa and Behind Santa are selected.
+2. **Given** a first visit where the visitor switches to the night map, **When** they come back,
+   **Then** the night map is kept.
+3. **Given** preferences saved by an earlier version without a map or Behind Santa choice,
+   **When** the visitor comes back, **Then** they see the night map with Behind Santa off, as
+   before.
+4. **Given** a device that cannot show the globe, **When** a first-time visitor opens the app,
+   **Then** the satellite 2D map is shown.
+
 ### Edge Cases
 
 - **Before departure / after return**: the counter shows 0 or the full total. No carols play and
@@ -228,6 +258,13 @@ each one disappears within its lifetime. Over the ocean, check that no new gifts
   if sound is on.
 - **FR-015**: Audio failures (missing file, decode error, no audio support) MUST NOT break the app
   or show an error dialog.
+
+**First visit**
+
+- **FR-023**: With no saved preferences (or none that can be read), the app MUST open on the
+  satellite map in the 3D globe with Follow Santa and Behind Santa on. Saved preferences MUST win,
+  and a field missing from them MUST keep its earlier fallback (night map, Behind Santa off). When
+  the globe cannot be shown the first visit MUST fall back to the 2D view.
 
 **Falling gifts**
 

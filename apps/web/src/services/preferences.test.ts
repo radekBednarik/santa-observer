@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseRoute } from '@santa/core';
+import { DEFAULT_PREFERENCES, parseRoute } from '@santa/core';
 import { loadPreferences, PREFERENCES_KEY, savePreferences } from './preferences.ts';
 
 const route = parseRoute(
@@ -53,12 +53,7 @@ describe('preferences storage', () => {
         broken,
       );
     }).not.toThrow();
-    expect(loadPreferences(route, broken)).toEqual({
-      view: '2d',
-      follow: true,
-      basemap: 'night',
-      chase: false,
-      sound: true,
-    });
+    // Nothing readable counts as a first visit (specs/007 FR-023).
+    expect(loadPreferences(route, broken)).toEqual(DEFAULT_PREFERENCES);
   });
 });

@@ -18,6 +18,8 @@ journey.
 - Christmas carols play while Santa is out, louder the closer the camera is to him. They start
   with your first tap or key press, pause when the tab is hidden, and the speaker button turns
   them off (remembered in the browser).
+- A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
+  that the app remembers your own choices.
 - Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
   EOX: free, no key or account), in both the 2D map and the 3D globe. Borders and place names
   stay on top, and the choice is remembered in the browser.
