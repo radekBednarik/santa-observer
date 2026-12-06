@@ -94,4 +94,11 @@ describe('createTurnPresenter (specs/006 FR-010)', () => {
     p.reset();
     expect(p.present(at(180), 60).headingDeg).toBe(180);
   });
+
+  it('ignores a non-finite value instead of keeping it', () => {
+    const p = createTurnPresenter();
+    p.present(at(90), 0);
+    expect(p.present(at(Number.NaN), 16).headingDeg).toBeNaN();
+    expect(p.present(at(95), 32).headingDeg).toBe(95);
+  });
 });

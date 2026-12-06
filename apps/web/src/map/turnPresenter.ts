@@ -31,6 +31,8 @@ export function createTurnPresenter(): TurnPresenter {
 
   return {
     present(state, frameMs) {
+      // Never let a bad value stick: show it as is and keep the last good one.
+      if (!Number.isFinite(state.headingDeg) || !Number.isFinite(state.bankDeg)) return state;
       if (!last) {
         last = { headingDeg: state.headingDeg, bankDeg: state.bankDeg, frameMs };
         return state;

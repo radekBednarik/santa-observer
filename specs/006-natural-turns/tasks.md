@@ -124,17 +124,17 @@ displayed heading reaches the computed one within 0.5 s.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T011 [P] Add e2e `apps/web/e2e/natural-turns.spec.ts` (reuse helpers in
+- [X] T011 [P] Add e2e `apps/web/e2e/natural-turns.spec.ts` (reuse helpers in
       `apps/web/e2e/fixtures.ts`, `route.ts`, and the preview-time approach of existing specs):
       pick a stop with a ≥ 60° course change, step the preview clock in 1 s increments from 3 s
       before arrival to 30 s after departure and assert `__SANTA_STATE__.headingDeg` never jumps > 30°; on the 3D globe mid-arc assert `__SANTA_MODEL__.bankDeg` non-zero and ≤ 15 and 0
       while parked
-- [ ] T012 Update docs: `README.md` feature list if it describes Santa's motion; cross-reference
+- [X] T012 Update docs: `README.md` feature list if it describes Santa's motion; cross-reference
       in specs/003 or 005 only if they state the old at-stop heading rule
-- [ ] T013 Add a cost check in `packages/santa-core/src/journey/state.test.ts`: after the first
+- [X] T013 Add a cost check in `packages/santa-core/src/journey/state.test.ts`: after the first
       call, 10 000 `getJourneyState` samples across the night on a 340-stop fixture complete in
       under 200 ms (guards SC-007's per-frame budget); real-device fps stays a manual check
-- [ ] T014 Run `pnpm format:check && pnpm verify && pnpm build`, then the e2e suite on the composed
+- [X] T014 Run `pnpm format:check && pnpm verify && pnpm build`, then the e2e suite on the composed
       stack (`docker compose up -d --build --wait && pnpm e2e`); walk through quickstart.md manual
       checks where possible
 

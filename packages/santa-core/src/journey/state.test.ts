@@ -295,3 +295,15 @@ describe('getJourneyState turns (specs/006)', () => {
     }
   });
 });
+
+describe('getJourneyState cost (specs/006 SC-007)', () => {
+  it('samples 10 000 instants across the night in well under a frame budget each', () => {
+    const big = parseRoute(buildRouteFixture({ countMultiplier: 2 }));
+    getJourneyState(big, Y, departureUtc(big, Y)); // builds and caches the geometry
+    const from = departureUtc(big, Y);
+    const span = returnUtc(big, Y) - from;
+    const started = performance.now();
+    for (let i = 0; i < 10_000; i++) getJourneyState(big, Y, from + (span * i) / 10_000);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+});
