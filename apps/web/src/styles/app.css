@@ -646,6 +646,14 @@ body,
   }
 }
 
+/* Narrow portrait phones: "Behind Santa" shares the second row with My location and About,
+   which leave about 130 px on a 360 px screen: show "Behind" only (the full name stays). */
+@media (max-width: 400px) {
+  .chase-label-rest {
+    display: none;
+  }
+}
+
 /* Compass on the globe (specs/005 FR-008): top right on large screens, where only the stop card
    (drawn above it, later in the page) ever goes. */
 .compass-button {

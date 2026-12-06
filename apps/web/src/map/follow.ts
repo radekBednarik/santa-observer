@@ -27,6 +27,8 @@ export const FOLLOW_MIN_ZOOM_3D = 4;
 const RESET_PITCH_DEG_PER_S = 60;
 /** Frame time assumed for the first frame, before there is a previous one. */
 const FIRST_FRAME_MS = 16;
+/** Longest frame time used for stepping. */
+const MAX_FRAME_MS = 100;
 
 export interface FollowMap {
   getZoom(): number;
@@ -144,7 +146,10 @@ export function createFollowController(options: {
     },
     update(state) {
       const frameMs = now();
-      const dt = lastFrameMs === null ? FIRST_FRAME_MS : frameMs - lastFrameMs;
+      // Capped, so the chase view and the compass reset never jump after a long gap (a hidden
+      // tab stops frames) (FR-010).
+      const dt =
+        lastFrameMs === null ? FIRST_FRAME_MS : Math.min(MAX_FRAME_MS, frameMs - lastFrameMs);
       lastFrameMs = frameMs;
       const following = options.isFollowing();
       const projection = options.projection();

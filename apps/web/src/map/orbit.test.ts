@@ -227,6 +227,31 @@ describe('createOrbitHandler', () => {
     ]);
   });
 
+  it('zooms in at the centre on a touch double-tap, once, while active', () => {
+    const env = setup();
+    const touch = { pointerType: 'touch' };
+    env.fire(pointer('pointerdown', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1000 }));
+    env.fire(pointer('pointerup', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1060 }));
+    env.fire(pointer('pointerdown', { ...touch, id: 4, x: 55, y: 52, timeStamp: 1200 }));
+    env.fire(pointer('pointerup', { ...touch, id: 4, x: 55, y: 52, timeStamp: 1260 }));
+    const derived = new MouseEvent('dblclick', { bubbles: true });
+    Object.defineProperty(derived, 'timeStamp', { value: 1270 });
+    env.fire(derived);
+    expect(env.eases).toEqual([{ zoom: 6, duration: 300 }]);
+    expect(env.jumps).toEqual([]);
+  });
+
+  it('does not zoom when the second press of a double-tap drags (MapLibre’s zoom)', () => {
+    const env = setup();
+    const touch = { pointerType: 'touch' };
+    env.fire(pointer('pointerdown', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1000 }));
+    env.fire(pointer('pointerup', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1060 }));
+    env.fire(pointer('pointerdown', { ...touch, id: 4, x: 50, y: 50, timeStamp: 1200 }));
+    env.fire(pointer('pointermove', { ...touch, id: 4, x: 50, y: 150, timeStamp: 1300 }));
+    env.fire(pointer('pointerup', { ...touch, id: 4, x: 50, y: 150, timeStamp: 1400 }));
+    expect(env.eases).toEqual([]);
+  });
+
   it('leaves double-click to MapLibre while inactive', () => {
     const env = setup({ active: false });
     env.fire(new MouseEvent('dblclick', { bubbles: true }));

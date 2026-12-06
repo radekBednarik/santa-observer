@@ -270,6 +270,29 @@ test.describe('"Behind Santa" chase view (US3)', () => {
     expect(angleBetween((await camera(page)).bearing, chosen.bearing)).toBeLessThan(1);
   });
 
+  test('a right-drag turn or the compass ends it, following stays on (FR-011)', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    const centre = await openGlobe(page, setJourneyTime);
+    const follow = page.getByTestId('follow-button');
+    const chase = page.getByTestId('chase-button');
+    await chase.click();
+    await settle(page);
+    await mouseDrag(page, centre, 120, 0, 'right');
+    await expect(chase).toHaveAttribute('aria-pressed', 'false');
+    await expect(follow).toHaveAttribute('aria-pressed', 'true');
+
+    await chase.click();
+    await settle(page);
+    await page.getByTestId('compass-button').click();
+    await expect(chase).toHaveAttribute('aria-pressed', 'false');
+    await expect(follow).toHaveAttribute('aria-pressed', 'true');
+    await settle(page);
+    await settle(page);
+    expect(angleBetween((await camera(page)).bearing, 0)).toBeLessThan(1);
+  });
+
   test('ends with Follow Santa, resumes after 2D, and is remembered', async ({
     page,
     setJourneyTime,

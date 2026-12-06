@@ -444,6 +444,14 @@ describe('"Behind Santa" chase view (specs/005 FR-010, FR-011)', () => {
     expect(Math.abs(env.camera().bearing - 120)).toBeLessThan(5);
   });
 
+  it('does not jump after a long gap between frames (hidden tab)', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.frame(10_000, flying);
+    expect(env.camera().bearing).toBeLessThan(20);
+  });
+
   it('keeps the last direction while Santa is at the North Pole', () => {
     for (const phase of ['pre-departure', 'returned'] as const) {
       const env = setup(true, 'globe');

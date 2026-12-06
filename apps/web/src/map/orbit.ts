@@ -96,6 +96,10 @@ export function createOrbitHandler(options: {
   let lastTap = { end: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
   /** When and where the current touch press started. */
   let pressStart = { time: 0, x: 0, y: 0 };
+  /** The second press of a possible double-tap (left to MapLibre's tap-then-drag zoom). */
+  let secondTap: { id: number; x: number; y: number } | null = null;
+  /** When the last touch double-tap zoomed, so a dblclick the browser derives from it is ignored. */
+  let lastTapZoom = Number.NEGATIVE_INFINITY;
   let drag: {
     id: number;
     startX: number;
@@ -144,7 +148,10 @@ export function createOrbitHandler(options: {
       pressStart = { time: e.timeStamp, x: e.clientX, y: e.clientY };
       const soon = e.timeStamp - lastTap.end < DOUBLE_TAP_MS;
       const near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= DOUBLE_TAP_PX;
-      if (soon && near) return;
+      if (soon && near) {
+        secondTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
     }
     drag = {
       id: e.pointerId,
@@ -181,9 +188,28 @@ export function createOrbitHandler(options: {
     drag.pendingTurn = apply(event, change, drag.pendingTurn);
   };
 
+  const zoomAtCentre = (step: number) => {
+    map.easeTo({
+      zoom: map.getZoom() + step,
+      duration: options.isLowQuality?.() ? 0 : DBLCLICK_ZOOM_MS,
+    });
+  };
+
   const onUp = (event: Event) => {
     const e = event as PointerLike;
     down.delete(e.pointerId);
+    if (secondTap?.id === e.pointerId) {
+      // A double-tap (no drag): MapLibre's tap zoom is off while following (it belongs to
+      // doubleClickZoom), so zoom in at the centre here.
+      const still = Math.hypot(e.clientX - secondTap.x, e.clientY - secondTap.y) <= DOUBLE_TAP_PX;
+      secondTap = null;
+      lastTap = { end: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
+      if (still && options.isActive()) {
+        lastTapZoom = e.timeStamp;
+        zoomAtCentre(DBLCLICK_ZOOM_STEP);
+      }
+      return;
+    }
     if (drag?.id !== e.pointerId) return;
     if (
       !drag.moving &&
@@ -218,11 +244,9 @@ export function createOrbitHandler(options: {
   const onDblClick = (event: MouseEvent) => {
     if (!options.isActive()) return;
     event.preventDefault();
-    const step = event.shiftKey ? -DBLCLICK_ZOOM_STEP : DBLCLICK_ZOOM_STEP;
-    map.easeTo({
-      zoom: map.getZoom() + step,
-      duration: options.isLowQuality?.() ? 0 : DBLCLICK_ZOOM_MS,
-    });
+    // Touch double-taps are handled in onUp; browsers may also send a dblclick for them.
+    if (event.timeStamp - lastTapZoom < DOUBLE_TAP_MS) return;
+    zoomAtCentre(event.shiftKey ? -DBLCLICK_ZOOM_STEP : DBLCLICK_ZOOM_STEP);
   };
   target.addEventListener('dblclick', onDblClick);
 

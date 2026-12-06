@@ -107,6 +107,10 @@ All findings checked against the installed MapLibre GL JS 6.20.0 sources
   handler zooms by ±1 at the centre instead (Shift zooms out).
 - **Tap-then-drag zoom** (touch): a press within MapLibre's 500 ms / 30 px of a short tap is left
   to MapLibre and does not orbit.
-- **Known limitation**: MapLibre's double-tap zoom on touch belongs to `touchZoomRotate` and
-  cannot be switched off without losing pinch zoom, so a double-tap while following zooms at the
-  tap point and Santa is re-centred when the 300 ms ease ends.
+- **Double-tap zoom** (touch) is part of MapLibre's `doubleClickZoom` too, so it is off while
+  following; the orbit handler zooms in at the centre on a double-tap (a second short tap within
+  500 ms / 30 px) and ignores the `dblclick` a browser may derive from it.
+- **Frame gaps**: the frame time used for chase and reset stepping is capped at 100 ms, so the
+  view never jumps after a hidden tab (FR-010).
+- **Narrow phones**: below 400 px wide, "Behind Santa" shows "Behind" (accessible name unchanged)
+  to fit beside My location and About.

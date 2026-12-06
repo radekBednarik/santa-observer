@@ -128,3 +128,53 @@ test.describe('740x360 with notices', () => {
     }
   });
 });
+
+// specs/005: with the globe shown, the camera controls fit the phone rows without overlapping
+// (360 px is the narrowest supported width, FR-019).
+for (const viewport of [
+  { width: 360, height: 740 },
+  { width: 740, height: 360 },
+]) {
+  test.describe(`globe controls ${String(viewport.width)}x${String(viewport.height)}`, () => {
+    test.use({ viewport });
+    test('Follow, Behind Santa and the compass fit beside the other controls', async ({
+      page,
+      setJourneyTime,
+    }) => {
+      await setJourneyTime('2026-12-24T22:27:30.000Z');
+      await page.goto('./');
+      await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
+      await page.getByTestId('view-3d').click();
+      await expect(page.getByTestId('map')).toHaveAttribute('data-view', '3d');
+      await expect(page.getByTestId('compass-button')).toBeVisible();
+
+      const selectors = [
+        '.view-toggle',
+        '.basemap-toggle',
+        '.my-location .pill-row',
+        '[data-testid="follow-button"]',
+        '[data-testid="chase-button"]',
+        '[data-testid="compass-button"]',
+      ];
+      const boxes = [];
+      for (const selector of selectors) {
+        const box = await page.locator(selector).first().boundingBox();
+        if (!box) throw new Error(`${selector} not laid out`);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        boxes.push({ selector, box });
+      }
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const overlap =
+            a.box.x < b.box.x + b.box.width &&
+            b.box.x < a.box.x + a.box.width &&
+            a.box.y < b.box.y + b.box.height &&
+            b.box.y < a.box.y + a.box.height;
+          expect(overlap, `${a.selector} overlaps ${b.selector}`).toBe(false);
+        }
+      }
+      await expect(page.getByTestId('chase-button')).toHaveAccessibleName('Behind Santa');
+    });
+  });
+}

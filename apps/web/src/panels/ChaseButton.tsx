@@ -14,11 +14,13 @@ export function ChaseButton() {
       className="chase-button"
       aria-pressed={chase}
       data-testid="chase-button"
+      // The full name also when narrow phones show only "Behind" (its visible part).
+      aria-label="Behind Santa"
       onClick={() => {
         useAppStore.getState().setChase(!chase);
       }}
     >
-      Behind Santa
+      Behind<span className="chase-label-rest"> Santa</span>
     </button>
   );
 }
