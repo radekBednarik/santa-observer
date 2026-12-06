@@ -235,6 +235,7 @@ describe('createCarolPlayer', () => {
     await Promise.resolve();
     expect(player.state.playing).toBe(false);
     f.element.rejectPlay = false;
+    f.runTimers(); // the retry interval passes
     player.setPlaying(true);
     expect(f.element.paused).toBe(false);
     expect(player.state.playing).toBe(true);
@@ -259,5 +260,52 @@ describe('createCarolPlayer', () => {
     expect(f.context.close).toHaveBeenCalled();
     player.setPlaying(true);
     expect(f.element.paused).toBe(true);
+  });
+
+  it('ignores element events after dispose', () => {
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    player.setPlaying(true);
+    player.dispose();
+    f.element.emit('error');
+    f.element.emit('ended');
+    expect(f.element.src).toBe('');
+  });
+
+  it('does not retry a refused play every frame: waits for a gesture or a second', async () => {
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    f.element.rejectPlay = true;
+    player.setPlaying(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    const plays = f.element.plays;
+    for (let i = 0; i < 10; i++) player.setPlaying(true);
+    expect(f.element.plays).toBe(plays);
+    f.runTimers(); // a second later
+    player.setPlaying(true);
+    expect(f.element.plays).toBe(plays + 1);
+  });
+
+  it('keeps a newer play when an older one is aborted', async () => {
+    let rejectFirst: (error: Error) => void = () => {};
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    f.element.play = () => {
+      f.element.plays++;
+      f.element.paused = false;
+      return f.element.plays === 2
+        ? new Promise<void>((_, reject) => {
+            rejectFirst = reject;
+          })
+        : Promise.resolve();
+    };
+    player.setPlaying(true); // play A (pending)
+    player.pauseNow();
+    player.setPlaying(true); // play B
+    rejectFirst(new Error('AbortError'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(player.state.playing).toBe(true);
   });
 });

@@ -7,6 +7,8 @@
 const GAIN_TIME_CONSTANT_S = 0.15;
 /** How long the fade-out runs before the element is paused. */
 const FADE_OUT_MS = 400;
+/** After a refused play(), wait this long (or for a gesture) before asking again. */
+const RETRY_MS = 1000;
 
 interface GainParam {
   setTargetAtTime(value: number, startTime: number, timeConstant: number): unknown;
@@ -144,6 +146,15 @@ export function createCarolPlayer(
     pauseTimer = null;
   };
 
+  let playAttempt = 0;
+  /** A play() was refused: wait for a gesture (unlock) or RETRY_MS before trying again. */
+  let refused = false;
+  let retryTimer: number | null = null;
+  const cancelRetry = () => {
+    if (retryTimer !== null) deps.clearTimeout(retryTimer);
+    retryTimer = null;
+  };
+
   const startCurrent = () => {
     if (!element || !context) return;
     const url = urls[index];
@@ -153,8 +164,17 @@ export function createCarolPlayer(
     // Autoplay refusals and aborted loads surface as rejected promises: never unhandled. A
     // refusal while still wanted clears `playing`, so the next frame (or gesture) asks again.
     void context.resume().catch(() => undefined);
+    const attempt = ++playAttempt;
     void element.play().catch(() => {
-      if (state.playing && !disposed) state.playing = false;
+      // Only the latest request counts: an older one aborted by pause() must not stop a newer.
+      if (disposed || attempt !== playAttempt || !state.playing) return;
+      state.playing = false;
+      refused = true;
+      cancelRetry();
+      retryTimer = deps.setTimeout(() => {
+        retryTimer = null;
+        refused = false;
+      }, RETRY_MS);
     });
   };
 
@@ -167,12 +187,14 @@ export function createCarolPlayer(
   };
 
   const advance = () => {
+    if (disposed) return;
     index = (index + 1) % urls.length;
     if (state.playing) startCurrent();
     else load(urls[index] ?? '');
   };
 
   const onError = () => {
+    if (disposed) return;
     failuresInARow++;
     if (failuresInARow >= urls.length) {
       state.failed = true;
@@ -189,6 +211,9 @@ export function createCarolPlayer(
     state,
     unlock() {
       if (disposed || !state.supported) return;
+      // A gesture is the moment a refused play may succeed.
+      refused = false;
+      cancelRetry();
       if (state.unlocked) {
         if (!state.ready && context) {
           void context.resume().catch(() => undefined);
@@ -227,11 +252,11 @@ export function createCarolPlayer(
       if (disposed || !state.unlocked || state.failed) return;
       if (on) {
         cancelPause();
-        if (!state.playing) {
+        if (!state.playing && !refused) {
           state.playing = true;
           startCurrent();
         }
-        rampTo(targetGain);
+        if (state.playing) rampTo(targetGain);
         return;
       }
       if (!state.playing) return;
@@ -253,6 +278,7 @@ export function createCarolPlayer(
       if (disposed) return;
       disposed = true;
       cancelPause();
+      cancelRetry();
       state.playing = false;
       if (element) {
         element.pause();
