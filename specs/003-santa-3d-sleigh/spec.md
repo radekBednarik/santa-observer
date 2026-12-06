@@ -26,6 +26,22 @@
 - The 2D map keeps today's flat sleigh picture (Constitution II: the 2D view is explicitly out of
   scope for this change, at the user's request).
 
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: How large may the model grow when the visitor zooms in towards Santa? → A: From about
+  1.5× the flat sleigh picture at the widest zoom up to a cap of one fifth of the shorter screen
+  side (auto-resolved (user away), recommended option).
+- Q: While following Santa in 3D, does the camera turn to chase him from behind, or keep north
+  up? → A: Keep the current compass direction (north up unless the visitor rotated it); only the
+  tilt changes, so the team is mostly seen from the side (auto-resolved (user away), recommended
+  option: less motion, familiar globe orientation).
+- Q: Can the visitor click or tap the 3D model, and does it need its own screen-reader text? →
+  A: No; it is decorative like today's sleigh picture, does not catch clicks meant for stops, and
+  the info panel stays the accessible source of Santa's state (auto-resolved (user away),
+  recommended option).
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Visitor sees Santa's 3D sleigh team on the globe (Priority: P1)
@@ -152,15 +168,16 @@ download and check that the flat sleigh picture appears on the globe.
   just above the surface, and MUST be oriented so Rudolph leads along Santa's current heading.
   View code MUST NOT compute Santa's position or heading itself (Constitution II).
 - **FR-004**: At the widest globe zoom the model MUST appear at least as large on screen as today's
-  flat sleigh picture, and it MUST grow as the visitor zooms in towards Santa, up to a size cap
-  that keeps the surrounding map readable.
+  flat sleigh picture (about 1.5× its size), and it MUST grow as the visitor zooms in towards
+  Santa, up to a cap of one fifth of the shorter screen side.
 - **FR-005**: In the 2D view the system MUST keep today's flat sleigh picture unchanged and MUST
   NOT show the 3D model.
 - **FR-006**: In the 3D view, while the model is shown, the flat sleigh picture MUST NOT be drawn
   as well (exactly one Santa representation is visible).
 - **FR-007**: When Follow Santa is on in the 3D view, the camera MUST be tilted so the team is
-  seen in perspective and MUST keep Santa in view as he moves; in 2D and with following off the
-  camera MUST behave as today.
+  seen in perspective and MUST keep Santa in view as he moves, keeping the current compass
+  direction (no automatic rotation); in 2D and with following off the camera MUST behave as
+  today. Turning Follow Santa on again in 3D MUST restore the follow tilt.
 - **FR-008**: Any visitor camera gesture MUST stop following exactly as today; the camera MUST NOT
   snap back to the follow tilt afterwards.
 - **FR-009**: In normal quality the model MUST be animated: reindeer running, sleigh bobbing,
@@ -183,6 +200,8 @@ download and check that the flat sleigh picture appears on the globe.
   MUST NOT be drawn through the Earth.
 - **FR-016**: The model MUST show correctly at and near both poles and across the date line,
   without flipping, spinning or jumping.
+- **FR-017**: The model MUST be decorative: it MUST NOT capture clicks or taps meant for stops
+  or the map, and the info panel remains the accessible description of Santa's state.
 
 ### Key Entities
 
@@ -221,7 +240,8 @@ download and check that the flat sleigh picture appears on the globe.
 - "Floating just above the surface" means a visually small altitude that keeps the model clear of
   the globe at all zoom levels; it is presentation only and not a simulated flight altitude.
 - The follow tilt is a fixed, comfortable angle (around 50°) chosen during planning; the visitor
-  can always change it manually, which ends following as today.
+  can always change it manually, which ends following as today. The compass direction is not
+  changed by following (see Clarifications).
 - The existing low-quality mode (reduced motion or slow frames) is reused as is; no new setting or
   toggle is added.
 - The existing "WebGL unavailable" and "3D cannot run" fallbacks stay as they are; this feature
