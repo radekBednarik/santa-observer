@@ -1,4 +1,4 @@
-// The map camera as last drawn (specs/007 T014): MapView publishes it every frame and the carol
+// The map camera as last drawn (specs/007 T014): MapView publishes it every frame and the sleigh-bell
 // volume reads it. null while no map is shown (status view, before the map is ready).
 import type { CameraView } from './volume.ts';
 

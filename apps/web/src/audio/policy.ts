@@ -1,4 +1,4 @@
-// When carols play (specs/007 FR-008, FR-013, FR-014).
+// When the sleigh bells may ring (specs/007 FR-008, FR-013, FR-014; specs/008 FR-005).
 import type { JourneyPhase } from '@santa/core';
 
 export interface PlayInput {
@@ -14,7 +14,7 @@ export interface PlayInput {
   phase: JourneyPhase | null;
 }
 
-/** Carols play only while Santa is out on his night, sound is on and the page can be heard. */
+/** Bells ring only while Santa is out on his night, sound is on and the page can be heard. */
 export function shouldPlay(input: PlayInput): boolean {
   return (
     input.supported &&

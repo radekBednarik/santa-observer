@@ -1,4 +1,5 @@
-// Carols, a world-sized gift count and falling gifts (specs/007).
+// Sleigh bells (specs/008, replacing the carols of specs/007), a world-sized gift count and
+// falling gifts (specs/007).
 import type { Page } from '@playwright/test';
 import { expect, readSantaState, test } from './fixtures.ts';
 import { digits } from './route.ts';
@@ -6,6 +7,8 @@ import { digits } from './route.ts';
 /** Mid-leg towards Khartoum over Africa (as in sleigh-model.spec.ts): in flight, over land. */
 const OVER_LAND = '2026-12-24T22:27:30.000Z';
 const BEFORE_DEPARTURE = '2026-12-24T08:00:00.000Z';
+/** Parked in Khartoum (arrival 22:30:30Z, 20 s stop): the flurry of gifts and idle bells. */
+const AT_KHARTOUM = '2026-12-24T22:30:33.000Z';
 
 const audio = (page: Page) => page.evaluate(() => window.__SANTA_AUDIO__);
 
@@ -30,15 +33,18 @@ test.describe('world-sized gift count (US1)', () => {
   });
 });
 
-test.describe('carols (US2)', () => {
-  test('stay silent until the first interaction, then play (FR-008, SC-008)', async ({
+test.describe('sleigh bells (specs/008)', () => {
+  test('stay silent until the first interaction, then ring, with no carol (FR-001, SC-007)', async ({
     page,
-    browserName,
     setJourneyTime,
   }) => {
     const errors: string[] = [];
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(message.text());
+    });
+    const carols: string[] = [];
+    page.on('request', (request) => {
+      if (/\.mp3|carol|tannenbaum|wenceslas/i.test(request.url())) carols.push(request.url());
     });
     await setJourneyTime(OVER_LAND);
     await page.goto('./');
@@ -46,18 +52,34 @@ test.describe('carols (US2)', () => {
     await expect.poll(async () => (await audio(page))?.unlocked).toBe(false);
     expect((await audio(page))?.playing).toBe(false);
 
-    const carol = page.waitForResponse((r) => /jingle-bells[^/]*\.mp3/.test(r.url()));
+    const bell = page.waitForResponse((r) => /sleigh-bell[^/]*\.wav/.test(r.url()));
     await page.keyboard.press('Shift');
     await expect.poll(async () => (await audio(page))?.playing).toBe(true);
     expect((await audio(page))?.unlocked).toBe(true);
-    // The first carol is really fetched (same origin, so the CSP allows it). WebKit's media
-    // loader reports its responses to Playwright with status 0.
-    const ok = browserName === 'webkit' ? [0, 200, 206] : [200, 206];
-    expect(ok).toContain((await carol).status());
-    expect(errors.filter((text) => /autoplay|AudioContext|play\(\)/i.test(text))).toEqual([]);
+    // The sample is really fetched (same origin, so the CSP allows it) and decoded.
+    expect((await bell).status()).toBe(200);
+    await expect.poll(async () => (await audio(page))?.loaded).toBe(true);
+    expect(errors.filter((text) => /autoplay|AudioContext|decode/i.test(text))).toEqual([]);
+    expect(carols).toEqual([]);
   });
 
-  test('get louder when zooming in towards Santa (FR-010)', async ({ page, setJourneyTime }) => {
+  test('trot on a steady beat in flight (FR-003)', async ({ page, setJourneyTime }) => {
+    await setJourneyTime(OVER_LAND);
+    await page.goto('./');
+    await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
+    await page.keyboard.press('Shift');
+    await expect.poll(async () => (await audio(page))?.mode).toBe('trot');
+    await expect.poll(async () => (await audio(page))?.loaded).toBe(true);
+    // The first shake is placed at the audio clock's "now", so it is scheduled whether or not
+    // that clock moves; the beat's spacing is checked in bellPlayer.test.ts (Constitution III).
+    await page.clock.runFor(100);
+    await expect.poll(async () => (await audio(page))?.shakes ?? 0).toBeGreaterThanOrEqual(1);
+  });
+
+  test('get louder when zooming in towards Santa (specs/007 FR-010)', async ({
+    page,
+    setJourneyTime,
+  }) => {
     await setJourneyTime(OVER_LAND);
     await page.goto('./');
     await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
@@ -75,7 +97,7 @@ test.describe('carols (US2)', () => {
     await expect.poll(async () => (await audio(page))?.targetGain ?? 0).toBeGreaterThan(far);
   });
 
-  test('turn off with the sound button, and stay off after a reload (FR-009, SC-004)', async ({
+  test('turn off with the sound button, and stay off after a reload (FR-007, SC-003)', async ({
     page,
     setJourneyTime,
   }) => {
@@ -98,7 +120,7 @@ test.describe('carols (US2)', () => {
     expect((await audio(page))?.playing).toBe(false);
   });
 
-  test('do not play before departure (FR-013)', async ({ page, setJourneyTime }) => {
+  test('are silent before departure (FR-005)', async ({ page, setJourneyTime }) => {
     await setJourneyTime(BEFORE_DEPARTURE);
     await page.goto('./');
     await expect(page.getByTestId('app-ready')).toBeVisible();
@@ -106,11 +128,36 @@ test.describe('carols (US2)', () => {
     await page.clock.runFor(500);
     await expect.poll(async () => (await audio(page))?.unlocked).toBe(true);
     expect((await audio(page))?.playing).toBe(false);
+    expect((await audio(page))?.mode).toBe('silent');
+  });
+
+  test('jingle softly and occasionally while Santa is parked at a stop (FR-004)', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await setJourneyTime(AT_KHARTOUM);
+    await page.goto('./');
+    await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
+    await page.keyboard.press('Shift');
+    await expect.poll(async () => (await audio(page))?.playing).toBe(true);
+    expect((await audio(page))?.mode).toBe('idle');
   });
 });
 
-/** Parked in Khartoum (arrival 22:30:30Z, 20 s stop): the flurry of gifts. */
-const AT_KHARTOUM = '2026-12-24T22:30:33.000Z';
+test('shows a Santa hat favicon that loads under the base path (FR-010, SC-006)', async ({
+  page,
+  request,
+}) => {
+  await page.goto('./');
+  for (const selector of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
+    const href = await page.locator(selector).getAttribute('href');
+    expect(href).toBeTruthy();
+    const url = new URL(href ?? '', page.url()).toString();
+    const response = await request.get(url);
+    expect(response.status()).toBe(200);
+  }
+  expect(await page.locator('link[rel="icon"]').getAttribute('type')).toBe('image/svg+xml');
+});
 
 const gifts = (page: Page) =>
   page.evaluate(() => window.__SANTA_GIFTS__ ?? { active: 0, released: 0 });

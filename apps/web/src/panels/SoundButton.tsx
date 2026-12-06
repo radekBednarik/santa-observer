@@ -1,8 +1,8 @@
 import { useAppStore } from '../app/store.ts';
-import { isAudioSupported } from '../audio/carolPlayer.ts';
+import { isAudioSupported } from '../audio/bellPlayer.ts';
 
 /**
- * Carols on or off (specs/007 FR-009). A speaker icon: sound waves when on, a cross when off.
+ * Sleigh bells on or off (specs/007 FR-009, specs/008 FR-007). A speaker icon: sound waves when on, a cross when off.
  * Hidden when the browser cannot play audio at all.
  */
 export function SoundButton() {
@@ -14,7 +14,7 @@ export function SoundButton() {
       className="sound-button"
       aria-pressed={sound}
       aria-label="Sound"
-      title={sound ? 'Carols on' : 'Carols off'}
+      title={sound ? 'Sleigh bells on' : 'Sleigh bells off'}
       data-testid="sound-button"
       onClick={() => {
         useAppStore.getState().setSound(!sound);

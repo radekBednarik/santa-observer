@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Santa Observer</title>
+  <g stroke="#3a0a0a" stroke-width="2.5" stroke-linejoin="round">
+    <path fill="#d42a2a" d="M11 47C12 30 22 11 39 8c10-2 17 6 16 19l-6 1c0-7-3-11-8-10 5 8 9 19 10 29z"/>
+    <path fill="#c11f1f" d="M41 18c5 8 9 19 10 29H38c1-10 2-21 3-29z" stroke="none" opacity=".55"/>
+    <rect x="5" y="44" width="54" height="13" rx="6.5" fill="#fbfbf7"/>
+    <circle cx="52" cy="30" r="7" fill="#fbfbf7"/>
+  </g>
+</svg>

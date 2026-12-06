@@ -282,7 +282,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         window.__SANTA_MAP_BEARING__ = map.getBearing();
         const center = map.getCenter();
         window.__SANTA_MAP_CENTER__ = [center.lng, center.lat];
-        // Carol volume follows this camera (specs/007 R8).
+        // Sleigh-bell volume follows this camera (specs/007 R8).
         cameraProbe.set({
           center: { lng: center.lng, lat: center.lat },
           zoom: map.getZoom(),

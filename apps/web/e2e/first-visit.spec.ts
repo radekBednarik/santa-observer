@@ -1,5 +1,5 @@
 // A first visit (specs/007 FR-023): nothing saved yet, so the app opens on the satellite globe,
-// following Santa from behind, with the carols switch on.
+// following Santa from behind, with the sleigh-bells switch on.
 import { expect, test } from './fixtures.ts';
 
 test.use({ firstVisit: true });

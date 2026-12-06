@@ -1,7 +1,7 @@
 // About and attributions (FR-021): route data source and licence, map data credit, route version.
 import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
-import { CAROL_CREDITS } from '../audio/credits.ts';
+import { BELL_CREDIT } from '../audio/credits.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { formatGifts } from './format.ts';
 
@@ -139,16 +139,10 @@ export function About() {
             <ExternalLink href="https://www.naturalearthdata.com/">Natural Earth</ExternalLink>{' '}
             (public domain).
           </li>
-          <li data-testid="about-carols">
-            Carols:
-            <ul>
-              {CAROL_CREDITS.map((credit) => (
-                <li key={credit.file}>
-                  <ExternalLink href={credit.sourceUrl}>{credit.title}</ExternalLink> by{' '}
-                  {credit.performer} ({credit.licence}).
-                </li>
-              ))}
-            </ul>
+          <li data-testid="about-bells">
+            Sleigh bells:{' '}
+            <ExternalLink href={BELL_CREDIT.sourceUrl}>{BELL_CREDIT.title}</ExternalLink> by{' '}
+            {BELL_CREDIT.author} ({BELL_CREDIT.licence}). {BELL_CREDIT.changes}
           </li>
           <li>Route version {route.routeVersion}</li>
         </ul>

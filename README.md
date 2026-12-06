@@ -15,9 +15,11 @@ journey.
   (about 8.3 billion, UN World Population Prospects 2024). Half of the gifts are delivered at the
   stops and half are dropped on the way while Santa flies over land, so the counter climbs between
   stops too. On the 3D globe wrapped gifts tumble from the sleigh and fade away below it.
-- Christmas carols play while Santa is out, louder the closer the camera is to him. They start
-  with your first tap or key press, pause when the tab is hidden, and the speaker button turns
-  them off (remembered in the browser).
+- Sleigh bells ring while Santa is out, louder the closer the camera is to him: a steady trot
+  while he flies and a soft, occasional jingle while he is parked at a stop. They start with your
+  first tap or key press, pause when the tab is hidden, and the speaker button turns them off
+  (remembered in the browser).
+- A Santa hat favicon marks the tab, bookmarks and home-screen shortcuts.
 - A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
   that the app remembers your own choices.
 - Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
@@ -237,7 +239,11 @@ rebuild the image.
 - Land and sea: [Natural Earth](https://www.naturalearthdata.com/) 10m land, public domain
   (used when generating the route only).
 - World population: UN World Population Prospects 2024, medium variant.
-- Carols: public domain recordings by US military bands (US federal government works) from
-  Wikimedia Commons, listed in `apps/web/src/audio/assets/CREDITS.md`. Together they must stay
-  within 8 MB; `apps/web/src/audio/credits.test.ts` enforces the budget and the credits.
+- Sleigh bells: one shake cut from
+  [Sleigh bells.wav](https://commons.wikimedia.org/wiki/File:Sleigh_bells.wav) by The Midnite Wolf
+  on Wikimedia Commons, CC0 1.0, listed in `apps/web/src/audio/assets/CREDITS.md`. The cut is
+  reproducible with `scripts/cut-sleigh-bell.py`. Shipped audio must stay under 1 MB;
+  `apps/web/src/audio/credits.test.ts` enforces the budget and the credit.
+- Favicon: a hand-drawn Santa hat (`apps/web/public/favicon.svg`); the 180 px touch icon is
+  rendered from it with `node scripts/render-touch-icon.mjs`.
 - The About dialog in the app lists the same attributions.

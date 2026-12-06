@@ -43,7 +43,7 @@ export interface AppState {
   chase: boolean;
   /** Night map or satellite imagery (specs/004), the same in both views; persisted. */
   basemap: Basemap;
-  /** Carols on or off (specs/007 FR-009); on by default; persisted. */
+  /** Sleigh bells on or off (specs/007 FR-009, specs/008 FR-007); on by default; persisted. */
   sound: boolean;
   selectedStopIndex: number | null;
   areaStopIndex: number | null;
