@@ -5,6 +5,9 @@ shows where he is, where he goes next, how many gifts he has delivered and when 
 city. Outside Christmas Eve it counts down to departure and offers a sped-up preview of the whole
 journey.
 
+- On the 3D globe Santa flies as an animated 3D sleigh team: eight reindeer in four pairs and
+  Rudolph in front with his glowing red nose. Follow Santa tilts the globe to watch it in
+  perspective. The 2D map keeps the flat sleigh picture.
 - Runs in modern browsers (Chrome, Edge, Firefox, Safari), on desktop and phones.
 - Self-hosted with Docker Compose. Built to run on a Raspberry Pi 5.
 - No accounts, cookies or tracking. "My location" is worked out on the device: only the chosen
@@ -24,6 +27,7 @@ CPU or memory.
 | `packages/route-data`          | The route (340 stops) and the generator that builds it from GeoNames             |
 | `docker/web`, `docker/nginx`   | Nginx image: static files and `<BASE_PATH>/api/time`, `/config.json`, `/healthz` |
 | `specs/001-santa-observer-mvp` | Spec, plan, data model, contracts and the validation guide                       |
+| `specs/003-santa-3d-sleigh`    | The 3D sleigh team on the globe: spec, design, CC0 asset sources                 |
 
 The route is stored relative to each stop's local midnight on 25 December, so the same file works
 every year.
@@ -177,4 +181,7 @@ rebuild the image.
 - Places: [GeoNames](https://www.geonames.org/) cities1000 and country info, CC BY 4.0.
 - Map: [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/),
   data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- 3D sleigh team: CC0 models by Kenney (sled), Quaternius (stag) and Lyricsz (Santa), listed
+  with sources and changes in `apps/web/src/map/model/assets/CREDITS.md`. The model files must
+  stay within 1 MB together; a unit test (`credits.test.ts`) enforces the budget and the credits.
 - The About dialog in the app lists the same attributions.

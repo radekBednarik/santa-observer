@@ -1,5 +1,5 @@
-// Follow Santa (FR-012): while on, keep Santa centred; any user-initiated camera change turns it
-// off.
+// Follow Santa (FR-012): while on, keep Santa centred (on the globe with a tilt, specs/003); any
+// user-initiated camera change turns it off.
 import type { JourneyState } from '@santa/core';
 import { santaFeature, type Projection } from './layers.ts';
 
@@ -15,8 +15,18 @@ export const USER_CAMERA_EVENTS = [
   'pitchstart',
 ] as const;
 
+/** Camera tilt while following on the globe, so the 3D sleigh team is seen in perspective. */
+export const FOLLOW_PITCH_3D = 50;
+/**
+ * Closest-out zoom while following on the globe: tilted over the whole globe, Santa sits on the
+ * horizon and the team is seen edge-on (specs/003 research R8).
+ */
+export const FOLLOW_MIN_ZOOM_3D = 4;
+
 export interface FollowMap {
-  jumpTo(options: { center: [number, number] }): unknown;
+  getZoom(): number;
+  /** Never given a bearing: north stays up (specs/003 Clarifications). */
+  jumpTo(options: { center: [number, number]; pitch: number; zoom?: number }): unknown;
   on(type: string, listener: (event: { originalEvent?: unknown }) => void): unknown;
   off(type: string, listener: (event: { originalEvent?: unknown }) => void): unknown;
 }
@@ -47,8 +57,12 @@ export function createFollowController(options: {
   interactionTarget: EventTarget;
 }): FollowController {
   const { map } = options;
+  /** The zoom the 3D close-up replaced, given back when following continues in 2D (SC-006). */
+  let zoomBeforeCloseUp: number | null = null;
   const stop = () => {
     if (options.isFollowing()) options.stopFollowing();
+    // The visitor now owns the camera, zoom included.
+    zoomBeforeCloseUp = null;
   };
   const onUserCamera = (event: { originalEvent?: unknown }) => {
     if (event.originalEvent !== undefined) stop();
@@ -58,15 +72,35 @@ export function createFollowController(options: {
 
   return {
     update(state) {
-      if (!options.isFollowing()) return;
+      if (!options.isFollowing()) {
+        // Turned off (button or gesture): the visitor owns the zoom from here on.
+        zoomBeforeCloseUp = null;
+        return;
+      }
       const projection = options.projection();
       const atHome = state.phase === 'pre-departure' || state.phase === 'returned';
+      // Tilted on the globe (specs/003 FR-007); 2D stays flat.
+      const pitch = projection === 'globe' ? FOLLOW_PITCH_3D : 0;
+      if (projection === 'mercator' && zoomBeforeCloseUp !== null) {
+        const zoom = zoomBeforeCloseUp;
+        zoomBeforeCloseUp = null;
+        const center = atHome
+          ? HOME_VIEW_CENTER
+          : (santaFeature(state, projection).geometry.coordinates as [number, number]);
+        map.jumpTo({ center, pitch, zoom });
+        return;
+      }
       if (atHome && projection === 'mercator') {
-        map.jumpTo({ center: HOME_VIEW_CENTER });
+        map.jumpTo({ center: HOME_VIEW_CENTER, pitch });
         return;
       }
       const [lon, lat] = santaFeature(state, projection).geometry.coordinates as [number, number];
-      map.jumpTo({ center: [lon, lat] });
+      if (projection === 'globe' && map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
+        zoomBeforeCloseUp ??= map.getZoom();
+        map.jumpTo({ center: [lon, lat], pitch, zoom: FOLLOW_MIN_ZOOM_3D });
+        return;
+      }
+      map.jumpTo({ center: [lon, lat], pitch });
     },
     dispose() {
       for (const type of USER_CAMERA_EVENTS) map.off(type, onUserCamera);

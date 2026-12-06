@@ -11,6 +11,9 @@ function fakeMap(globeFails = false) {
     setSky: (sky) => {
       calls.push(sky ? 'sky:on' : 'sky:off');
     },
+    setPitch: (pitch) => {
+      calls.push(`pitch:${String(pitch)}`);
+    },
   };
   return { map, calls };
 }
@@ -28,9 +31,24 @@ describe('applyView', () => {
     expect(env.calls).toEqual(['projection:mercator', 'sky:off']);
   });
 
+  it('flattens the camera when asked, for a view switch (specs/003 FR-007)', () => {
+    for (const view of ['2d', '3d'] as const) {
+      const env = fakeMap();
+      applyView(env.map, view, vi.fn(), { resetPitch: true });
+      expect(env.calls.at(-1)).toBe('pitch:0');
+    }
+  });
+
+  it('keeps the tilt when only the quality changes', () => {
+    const env = fakeMap();
+    applyView(env.map, '3d', vi.fn(), { atmosphere: false });
+    expect(env.calls.some((c) => c.startsWith('pitch'))).toBe(false);
+  });
+
   it('turns the atmosphere halo off in low quality (T074)', () => {
     const skies: Record<string, unknown>[] = [];
     const map: ProjectionMap = {
+      setPitch: vi.fn(),
       setProjection: vi.fn(),
       setSky: (sky) => {
         if (sky) skies.push(sky);

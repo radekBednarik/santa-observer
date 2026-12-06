@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 // The served HTTP contract (contracts/http-api.md), checked against the running container.
+// `connect-src` allows blob: for the 3D model's embedded textures (specs/003 research R9).
 const CSP_PREFIX =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' ";
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' blob: ";
 const CSP_SUFFIX = "; font-src 'self'; frame-ancestors 'none'; base-uri 'self'";
 
 function expectSecurityHeaders(headers: Record<string, string>) {

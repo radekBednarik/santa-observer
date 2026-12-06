@@ -5,6 +5,7 @@ import { SKY_COLOR } from './style.ts';
 export interface ProjectionMap {
   setProjection(projection: { type: 'mercator' | 'globe' }): unknown;
   setSky(sky: Record<string, unknown> | undefined): unknown;
+  setPitch(pitch: number): unknown;
 }
 
 /** Night sky with a soft atmosphere halo, shown around the globe only. */
@@ -26,12 +27,18 @@ export function applyView(
   map: ProjectionMap,
   view: View,
   onGlobeFailure: (error: unknown) => void,
-  options: { atmosphere?: boolean } = {},
+  options: { atmosphere?: boolean; resetPitch?: boolean } = {},
 ): View {
+  // A view switch starts untilted (specs/003 FR-007): Follow Santa tilts the globe again itself.
+  // Quality changes re-apply the view without touching the tilt.
+  const flatten = () => {
+    if (options.resetPitch) map.setPitch(0);
+  };
   if (view === '3d') {
     try {
       map.setProjection({ type: 'globe' });
       map.setSky(options.atmosphere === false ? GLOBE_SKY_FLAT : GLOBE_SKY);
+      flatten();
       return '3d';
     } catch (error) {
       onGlobeFailure(error);
@@ -39,5 +46,6 @@ export function applyView(
   }
   map.setProjection({ type: 'mercator' });
   map.setSky(undefined);
+  flatten();
   return '2d';
 }

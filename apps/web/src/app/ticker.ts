@@ -27,6 +27,16 @@ declare global {
     __SANTA_STATE__?: SantaDebugState;
     /** Santa's marker as last drawn on the map, [lon, lat] (for tests and debugging). */
     __SANTA_RENDERED__?: readonly [number, number];
+    /** The 3D sleigh team as last drawn (specs/003 contracts/ui-and-assets.md). */
+    __SANTA_MODEL__?: {
+      lng: number;
+      lat: number;
+      headingDeg: number;
+      sizePx: number;
+      pose: number;
+    };
+    /** Map pitch in degrees after each follow update or view switch. */
+    __SANTA_MAP_PITCH__?: number;
   }
 }
 

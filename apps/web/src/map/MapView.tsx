@@ -1,7 +1,8 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { Map as MaplibreMap } from 'maplibre-gl';
 import { applyView } from './projection.ts';
-import { DEFAULT_PATH_STEP_KM, type Route } from '@santa/core';
+import { DEFAULT_PATH_STEP_KM, type JourneyState, type Route, type View } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { useTicker } from '../app/tickerContext.ts';
 import type { AppConfig } from '../services/config.ts';
@@ -10,7 +11,9 @@ import {
   AREA_SOURCE,
   bindStopClicks,
   geojsonSource,
+  SANTA_LAYER,
   SANTA_SOURCE,
+  setSantaIconVisible,
   STOPS_SOURCE,
   TRAVELLED_SOURCE,
 } from './layers.ts';
@@ -18,6 +21,13 @@ import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { createFollowController } from './follow.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
+import {
+  nextPresentation,
+  santaIconVisible,
+  type Presentation,
+  type PresentationEvent,
+} from './model/presentation.ts';
+import type { SleighFrameInfo, SleighLayer } from './model/sleighLayer.ts';
 import { useMaplibre } from './useMaplibre.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
@@ -29,6 +39,88 @@ function reducedMotionQuery(): MediaQueryList | undefined {
   return typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : undefined;
+}
+
+interface ModelState {
+  presentation: Presentation;
+  layer: SleighLayer | null;
+}
+
+/**
+ * The 3D sleigh team's lifecycle on one map (research R7). Imperative, like the other map wiring:
+ * `sync` shows exactly one Santa (FR-006) and mirrors the state on the container for tests;
+ * `start` loads three.js and the model the first time the globe is shown (FR-011), so 2D
+ * visitors never download them, and only after the journey layers, so the model draws on top.
+ */
+function sleighModel(ctx: {
+  map: MaplibreMap;
+  container: RefObject<HTMLDivElement | null>;
+  model: RefObject<ModelState>;
+  shownView: RefObject<View | null>;
+  lastState: RefObject<JourneyState | null>;
+  quality: () => Quality;
+}) {
+  const { map, container, model } = ctx;
+  const sync = () => {
+    if (container.current) container.current.dataset.santaModel = model.current.presentation;
+    const view = ctx.shownView.current;
+    if (!view) return;
+    const iconVisible = santaIconVisible(model.current.presentation, view);
+    try {
+      setSantaIconVisible(map, iconVisible);
+    } catch (error) {
+      // The map was removed (config change) while the model was loading: nothing to update.
+      console.error('Santa picture could not be updated:', error);
+      return;
+    }
+    if (container.current) container.current.dataset.santaIcon = iconVisible ? 'visible' : 'hidden';
+  };
+  const dispatch = (event: PresentationEvent) => {
+    model.current.presentation = nextPresentation(model.current.presentation, event);
+    sync();
+  };
+  const onFrame = ({ shown, animated, placement }: SleighFrameInfo) => {
+    const element = container.current;
+    if (!element) return;
+    // Called every frame: touch the DOM only when something changes.
+    if (shown !== (element.dataset.santaModelShown === 'true')) {
+      if (shown) element.dataset.santaModelShown = 'true';
+      else delete element.dataset.santaModelShown;
+    }
+    if (element.dataset.modelAnimated !== String(animated)) {
+      element.dataset.modelAnimated = String(animated);
+    }
+    if (placement) window.__SANTA_MODEL__ = placement;
+  };
+  const start = () => {
+    if (model.current.presentation !== 'idle' || ctx.shownView.current !== '3d') return;
+    if (!map.getLayer(SANTA_LAYER)) return; // journey layers first; started again once added
+    const current = model.current;
+    dispatch('show3d');
+    const fail = (error: unknown) => {
+      if (model.current !== current) return; // a newer map replaced this one
+      console.error('3D sleigh model unavailable:', error);
+      dispatch('failed');
+    };
+    import('./model/sleighLayer.ts')
+      .then(({ createSleighLayer }) => {
+        if (model.current !== current) return;
+        const layer = createSleighLayer({
+          isEnabled: () => ctx.shownView.current === '3d',
+          getState: () => ctx.lastState.current,
+          getQuality: ctx.quality,
+          onLoaded: () => {
+            if (model.current === current) dispatch('loaded');
+          },
+          onFailed: fail,
+          onFrame,
+        });
+        current.layer = layer;
+        map.addLayer(layer);
+      })
+      .catch(fail);
+  };
+  return { sync, start };
 }
 
 export function MapView({ config, route }: { config: AppConfig; route: Route }) {
@@ -44,6 +136,13 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     createQualityMonitor({ reducedMotion: reducedMotionQuery()?.matches ?? false }),
   );
   const [quality, setQuality] = useState<Quality>(monitor.quality);
+  // The view actually shown (the globe can fail and fall back to 2D).
+  const shownViewRef = useRef<View | null>(null);
+  // The view last applied, so only a view switch (not a quality change) flattens the camera.
+  const appliedViewRef = useRef<View | null>(null);
+  // The 3D sleigh team (specs/003): flat picture until it is ready, and for good if it fails.
+  const modelRef = useRef<ModelState>({ presentation: 'idle', layer: null });
+  const lastStateRef = useRef<JourneyState | null>(null);
 
   useEffect(() => {
     const unsubscribe = monitor.subscribe(setQuality);
@@ -134,8 +233,15 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       });
       const unsubscribeFrames = ticker.subscribe((state, nowUtc) => {
         monitor.frame(performance.now());
+        lastStateRef.current = state;
         updater.update(state, nowUtc);
         follow.update(state);
+        window.__SANTA_MAP_PITCH__ = map.getPitch();
+        // The 3D model draws Santa from this state: redraw every frame while it is shown, also
+        // still (low quality) and when nothing else on the map changes.
+        if (modelRef.current.presentation === 'ready' && shownViewRef.current === '3d') {
+          map.triggerRepaint();
+        }
       });
       const unbindStops = bindStopClicks(map, (index) => {
         useAppStore.getState().selectStop(index);
@@ -148,11 +254,21 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         delete container.current?.dataset.nextStop;
       };
       ticker.refresh();
+      model.sync();
+      model.start();
       // Signal (for tests and debugging) that layers, updater and follow are attached.
       if (container.current) container.current.dataset.journeyReady = 'true';
       setLayersReady(true);
     };
 
+    const model = sleighModel({
+      map,
+      container,
+      model: modelRef,
+      shownView: shownViewRef,
+      lastState: lastStateRef,
+      quality: () => monitor.quality,
+    });
     attach().catch((error: unknown) => {
       console.error('Journey layers could not be added:', error);
     });
@@ -174,14 +290,36 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         console.error('Globe projection unavailable:', error);
         useAppStore.getState().markGlobeUnsupported();
       },
-      { atmosphere: quality === 'high' },
+      { atmosphere: quality === 'high', resetPitch: appliedViewRef.current !== view },
     );
+    appliedViewRef.current = view;
+    window.__SANTA_MAP_PITCH__ = map.getPitch();
     if (container.current) {
       container.current.dataset.view = shown;
       container.current.dataset.quality = quality;
     }
+    shownViewRef.current = shown;
+    const model = sleighModel({
+      map,
+      container,
+      model: modelRef,
+      shownView: shownViewRef,
+      lastState: lastStateRef,
+      quality: () => monitor.quality,
+    });
+    model.sync();
+    model.start();
     updaterRef.current?.invalidate();
-  }, [map, styleReady, view, quality]);
+  }, [map, styleReady, view, quality, monitor]);
+
+  // A new map (config change) starts without the model.
+  useEffect(
+    () => () => {
+      modelRef.current = { presentation: 'idle', layer: null };
+      appliedViewRef.current = null;
+    },
+    [map],
+  );
 
   // Low quality also renders fewer pixels on high-density screens, the lever that most helps
   // phone GPUs. High quality leaves MapLibre on the live devicePixelRatio (no override), so page

@@ -1,0 +1,379 @@
+// The 3D sleigh team as a MapLibre custom layer drawn with three.js in MapLibre's own WebGL
+// context (research R1, R2). Loaded lazily the first time the 3D view is shown. All decisions
+// (placement, size, layout, animation) come from the tested pure modules; this file only wires
+// them to three.js and MapLibre, so it is not unit-tested (Constitution III: third-party drawing).
+import {
+  AdditiveBlending,
+  AnimationMixer,
+  BufferGeometry,
+  Camera,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  Scene,
+  SkinnedMesh,
+  SphereGeometry,
+  Vector3,
+  WebGLRenderer,
+  type AnimationClip,
+} from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import type {
+  CustomLayerInterface,
+  CustomRenderMethodInput,
+  Map as MaplibreMap,
+} from 'maplibre-gl';
+import type { JourneyState } from '@santa/core';
+import type { Quality } from '../quality.ts';
+import { animationFrame } from './animation.ts';
+import { teamLayout, type Placement } from './layout.ts';
+import {
+  blendMatrices,
+  globeModelMatrix,
+  isAboveHorizon,
+  mercatorModelMatrix,
+  mercatorX,
+  multiply,
+  surfaceFrame,
+  type Mat4,
+} from './placement.ts';
+import { pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
+import reindeerUrl from './assets/reindeer.glb?url';
+import santaUrl from './assets/santa.glb?url';
+import sleighUrl from './assets/sleigh.glb?url';
+
+export const SLEIGH_LAYER_ID = 'santa-model';
+
+/** Hover height above the surface, as a fraction of the team's length (research R5). */
+const ALTITUDE = 0.15;
+/** Gallop phase offset between rows, in seconds, so the team does not move in lockstep. */
+const ROW_PHASE_S = 0.17;
+const NOSE_RED = 0xff2a1a;
+/** Nose radius in reindeer source units. */
+const NOSE_RADIUS = 0.28;
+/**
+ * The CC0 stag's coat is a dark forest brown that disappears on the night globe: recoloured by
+ * material name to a lighter reindeer palette (assets.md "changes").
+ */
+const REINDEER_COLOURS: Readonly<Record<string, number>> = {
+  Material: 0xa8743f, // coat
+  'Material.003': 0xeadcc0, // belly and muzzle
+  'Material.010': 0x6e4a2c, // darker patches
+  'Material.001': 0xe8d7b0, // antlers
+};
+/** Self-glow, as a fraction of each colour, so the team reads on the dark night globe. */
+const SELF_GLOW = 0.35;
+
+export interface SleighFrameInfo {
+  /** The model was drawn this frame. */
+  shown: boolean;
+  animated: boolean;
+  placement?: { lng: number; lat: number; headingDeg: number; sizePx: number; pose: number };
+}
+
+export interface SleighLayerOptions {
+  /** False while the 2D view is shown: the model is a 3D-view feature only (FR-005). */
+  isEnabled: () => boolean;
+  getState: () => JourneyState | null;
+  getQuality: () => Quality;
+  onLoaded: () => void;
+  /** Called at most once; the layer draws nothing afterwards. */
+  onFailed: (error: unknown) => void;
+  onFrame?: (info: SleighFrameInfo) => void;
+}
+
+export type SleighLayer = CustomLayerInterface;
+
+interface Team {
+  root: Group;
+  mixers: { mixer: AnimationMixer; phase: number }[];
+  noseHalo: MeshBasicMaterial;
+}
+
+function place(object: Object3D, placement: Placement) {
+  object.position.set(...placement.position);
+  object.scale.setScalar(placement.scale);
+  object.rotation.set(0, placement.yawRad, 0);
+}
+
+function recolour(object: Object3D, colours: Readonly<Record<string, number>>) {
+  object.traverse((child) => {
+    if (!(child instanceof Mesh)) return;
+    const materials: unknown[] = Array.isArray(child.material) ? child.material : [child.material];
+    for (const material of materials) {
+      if (!(material instanceof MeshStandardMaterial)) continue;
+      const colour = colours[material.name];
+      if (colour !== undefined) material.color.set(colour);
+      material.emissive.copy(material.color).multiplyScalar(SELF_GLOW);
+      if (material.map) material.emissiveMap = material.map;
+    }
+  });
+}
+
+/** Free a team's GPU resources (geometries, skeleton bone textures, materials, textures). */
+function disposeTeam(root: Object3D) {
+  root.traverse((child) => {
+    if (child instanceof SkinnedMesh) child.skeleton.dispose();
+    if (!(child instanceof Mesh)) return;
+    (child.geometry as BufferGeometry).dispose();
+    const materials: unknown[] = Array.isArray(child.material) ? child.material : [child.material];
+    for (const material of materials) {
+      if (material instanceof MeshStandardMaterial) {
+        material.map?.dispose();
+        material.emissiveMap?.dispose();
+      }
+      if (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) {
+        material.dispose();
+      }
+    }
+  });
+}
+
+/** Never let three.js cull by its own bounds: they do not follow skinning or our camera. */
+function noCulling(object: Object3D) {
+  object.traverse((child) => {
+    child.frustumCulled = false;
+  });
+}
+
+async function loadTeam(): Promise<Team> {
+  const loader = new GLTFLoader();
+  const [sleigh, reindeer, santa] = await Promise.all([
+    loader.loadAsync(sleighUrl),
+    loader.loadAsync(reindeerUrl),
+    loader.loadAsync(santaUrl),
+  ]);
+  const layout = teamLayout();
+  const root = new Group();
+
+  recolour(reindeer.scene, REINDEER_COLOURS);
+  recolour(sleigh.scene, {});
+  recolour(santa.scene, {});
+  place(sleigh.scene, layout.sleigh);
+  place(santa.scene, layout.santa);
+  root.add(sleigh.scene, santa.scene);
+
+  const gallop: AnimationClip | undefined =
+    reindeer.animations.find((clip) => clip.name === 'Gallop') ?? reindeer.animations[0];
+  const mixers: Team['mixers'] = [];
+  let noseHalo = new MeshBasicMaterial();
+
+  layout.reindeer.forEach((placement, index) => {
+    const deer = cloneSkinned(reindeer.scene);
+    place(deer, placement);
+    root.add(deer);
+    if (gallop) {
+      const mixer = new AnimationMixer(deer);
+      mixer.clipAction(gallop).play();
+      // Rudolph first, then the pairs from the front: pairs share a phase.
+      mixers.push({ mixer, phase: Math.ceil(index / 2) * ROW_PHASE_S });
+    }
+    if (index === 0) noseHalo = addNose(deer, layout.noseOffset);
+  });
+
+  // Unlit-looking scene lighting: soft sky light plus a key light from the front-left.
+  const hemi = new HemisphereLight(0xffffff, 0x334466, 2.2);
+  const key = new DirectionalLight(0xffffff, 1.6);
+  key.position.set(0.6, 1, 0.8);
+  root.add(hemi, key);
+  noCulling(root);
+  return { root, mixers, noseHalo };
+}
+
+/**
+ * Rudolph's glowing nose (FR-002): an unlit red sphere (bright under any lighting) and an additive
+ * halo around it, attached to the head bone so it follows the gallop.
+ */
+function addNose(rudolph: Object3D, offset: readonly [number, number, number]): MeshBasicMaterial {
+  rudolph.updateMatrixWorld(true);
+  let head: Object3D = rudolph;
+  rudolph.traverse((child) => {
+    if (child.name === 'Head') head = child;
+  });
+  const world = rudolph.localToWorld(new Vector3(...offset));
+  const headScale = head.getWorldScale(new Vector3()).x;
+  const rudolphScale = rudolph.getWorldScale(new Vector3()).x;
+  const radius = (NOSE_RADIUS * rudolphScale) / headScale;
+
+  const core = new Mesh(
+    new SphereGeometry(radius, 16, 12),
+    new MeshBasicMaterial({ color: NOSE_RED, toneMapped: false }),
+  );
+  const haloMaterial = new MeshBasicMaterial({
+    color: NOSE_RED,
+    transparent: true,
+    opacity: 0.45,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const halo = new Mesh(new SphereGeometry(radius * 2.4, 16, 12), haloMaterial);
+  const nose = new Group();
+  nose.add(core, halo);
+  nose.position.copy(head.worldToLocal(world));
+  head.add(nose);
+  return haloMaterial;
+}
+
+export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
+  let map: MaplibreMap | undefined;
+  let renderer: WebGLRenderer | undefined;
+  let team: Team | undefined;
+  let failed = false;
+  let animating = false;
+  const scene = new Scene();
+  const camera = new Camera();
+  const clip = new Matrix4();
+  const start = performance.now();
+
+  const fail = (error: unknown) => {
+    if (failed) return;
+    failed = true;
+    animating = false;
+    if (team) scene.remove(team.root);
+    options.onFrame?.({ shown: false, animated: false });
+    options.onFailed(error);
+  };
+  const onContextLost = () => {
+    fail(new Error('WebGL context lost'));
+  };
+
+  const draw = (gl: WebGL2RenderingContext, args: CustomRenderMethodInput) => {
+    if (!map || !renderer || !team) return;
+    const state = options.isEnabled() ? options.getState() : null;
+    if (!state) {
+      animating = false;
+      options.onFrame?.({ shown: false, animated: false });
+      return;
+    }
+    const { lat, lon: lng } = state.position;
+    const heading = state.headingDeg;
+    const zoom = map.getZoom();
+    const center = map.getCenter();
+    const canvas = map.getCanvas();
+    const length = sizePx(zoom, { width: canvas.clientWidth, height: canvas.clientHeight });
+    const data = args.defaultProjectionData;
+    const transition = data.projectionTransition;
+
+    const mercScale = pxToMercatorUnits(length, zoom);
+    const mercModel = mercatorModelMatrix(
+      lng,
+      lat,
+      heading,
+      mercatorX(center.lng),
+      mercScale,
+      ALTITUDE * mercScale,
+    );
+    let matrix: Mat4;
+    if (transition > 0) {
+      const globeScale = pxToGlobeUnits(length, zoom, center.lat);
+      const altitude = ALTITUDE * globeScale;
+      const up = surfaceFrame(lng, lat).up;
+      const lifted = [
+        up[0] * (1 + altitude),
+        up[1] * (1 + altitude),
+        up[2] * (1 + altitude),
+      ] as const;
+      // Behind the planet: hidden like the other markers (FR-015).
+      if (!isAboveHorizon(lifted, data.clippingPlane)) {
+        animating = false;
+        options.onFrame?.({ shown: false, animated: false });
+        return;
+      }
+      const globeClip = multiply(
+        Array.from(data.mainMatrix),
+        globeModelMatrix(lng, lat, heading, globeScale, altitude),
+      );
+      const mercClip = multiply(Array.from(data.fallbackMatrix), mercModel);
+      matrix = blendMatrices(globeClip, mercClip, transition);
+    } else {
+      matrix = multiply(Array.from(data.mainMatrix), mercModel);
+    }
+
+    const quality = options.getQuality();
+    const frame = animationFrame(quality, performance.now() - start);
+    for (const { mixer, phase } of team.mixers) {
+      mixer.setTime(quality === 'low' ? 0 : frame.clipTime + phase);
+    }
+    team.root.position.y = frame.bob * 0.5;
+    team.noseHalo.opacity = 0.45 * frame.noseGlow;
+
+    clip.fromArray(matrix);
+    camera.projectionMatrix.copy(clip);
+    camera.projectionMatrixInverse.copy(clip).invert();
+    renderer.resetState();
+    // three.js keeps the canvas size it saw at creation and re-applies it on every render: follow
+    // the live drawing buffer (resizes, devicePixelRatio and low-quality pixel ratio changes).
+    renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    // Own depth: the team's parts sort among themselves and draw over the path and stops.
+    renderer.clearDepth();
+    renderer.render(scene, camera);
+
+    animating = quality === 'high';
+    options.onFrame?.({
+      shown: true,
+      animated: animating,
+      placement: { lng, lat, headingDeg: heading, sizePx: length, pose: frame.clipTime },
+    });
+  };
+
+  return {
+    id: SLEIGH_LAYER_ID,
+    type: 'custom',
+    renderingMode: '3d',
+    onAdd(added, gl) {
+      map = added;
+      added.getCanvas().addEventListener('webglcontextlost', onContextLost);
+      try {
+        renderer = new WebGLRenderer({ canvas: added.getCanvas(), context: gl, antialias: true });
+        renderer.autoClear = false;
+        // Viewport values are given in drawing-buffer pixels (see draw).
+        renderer.setPixelRatio(1);
+      } catch (error) {
+        fail(error);
+        return;
+      }
+      loadTeam()
+        .then((loaded) => {
+          // Removed (or failed) while loading: nothing will ever draw this team.
+          if (failed || !map) {
+            disposeTeam(loaded.root);
+            return;
+          }
+          team = loaded;
+          scene.add(loaded.root);
+          options.onLoaded();
+          added.triggerRepaint();
+        })
+        .catch(fail);
+    },
+    render(gl, args) {
+      if (failed) return;
+      try {
+        draw(gl, args);
+      } catch (error) {
+        fail(error);
+      }
+    },
+    onRemove(removed) {
+      removed.getCanvas().removeEventListener('webglcontextlost', onContextLost);
+      map = undefined;
+      animating = false;
+      // The context belongs to MapLibre: free our GPU resources only, never the context.
+      // renderer.dispose() also removes three.js's context listeners from MapLibre's canvas.
+      if (team) {
+        scene.remove(team.root);
+        disposeTeam(team.root);
+      }
+      team = undefined;
+      renderer?.dispose();
+      renderer = undefined;
+    },
+  };
+}
