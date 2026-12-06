@@ -71,7 +71,10 @@ records the technical choices that implement them.
   playlist. A failed track (`error` event) skips to the next one. If every track fails, the player
   goes quiet until reload. Gain changes use `setTargetAtTime(target, now, 0.15)` (FR-012).
   Muting ramps to 0 and then pauses the element. The context is created and resumed inside the
-  first `pointerdown`/`keydown`/`touchend` handler (autoplay policy, FR-008). On
+  first `pointerdown`/`keydown`/`touchend`/`click` handler (autoplay policy, FR-008). Those
+  listeners stay until the context really runs (iOS only unlocks on `touchend`/`click`), and each
+  gesture primes the element (play, then pause at zero gain). A refused `play()` waits for a
+  gesture or 1 s before retrying. The hook disposes the player (closes the context) on unmount. On
   `visibilitychange` hidden: pause and suspend; visible: resume if it should play (FR-014).
 - **Rationale**: iOS Safari ignores `HTMLMediaElement.volume`, so a `GainNode` is the only
   cross-browser volume control. A media element streams, so a 3 MB file is not fully decoded
@@ -123,15 +126,18 @@ records the technical choices that implement them.
     `v_air = (0, 0, −0.45)` in flight (air streams back past the moving sleigh), 0 when parked.
     Horizontal: `x(τ) = x0 + w·τ + (v0 − w)(1 − e^{−kτ}) / k`. Vertical with gravity `g = 0.9`:
     terminal `vt = −g / k`, `y(τ) = y0 + vt·τ + (v0y − vt)(1 − e^{−kτ}) / k`. Spin: random axis,
-    2-6 rad/s. Gifts start at the back of the sleigh with a small upward pop and sideways spread.
+    2-6 rad/s. Gifts start at the back of the sleigh and are tossed out with a small upward pop
+    (0.08-0.2), sideways (±0.3) and backwards (0.1-0.4 team lengths/s), so the drop fans out
+    around the sleigh and still reads in a top-down view (tuned from screenshots).
   - **Lifetime**: 3 s. Opacity 1 until 50%, then smooth fade to 0. Scale 1 until 60%, then shrinks
     to 0 at the end.
   - **Look** (FR-018): one shared `BoxGeometry` and one merged ribbon geometry (two crossing thin
     bands plus a small bow). Wrapping colours from a 6-colour palette, gold or white ribbon, size
     0.8-1.3 × base 0.045. Seeded `mulberry32` PRNG, so the same seed gives the same gifts.
   - **Budget** (FR-019): a pool of `MAX_GIFTS = 36` (high quality) or 16 (low quality) groups
-    of 2 meshes. Materials are per gift (opacity). The pool is reused, so nothing is allocated
-    per frame.
+    of 2 meshes. Materials are per gift (opacity). The pool counts and visits its slots in
+    place and poses are written into one reused object (`giftPoseInto`), so drawing gifts
+    allocates nothing per frame. Only a release allocates its new gift spec.
   - **Reduced motion** (FR-020): rates halved, no spin, lifetime 1.8 s.
   - Gifts live in a group next to the team (same model matrix, so they follow heading and
     position). They are not under the team root, so the sleigh's bank and bob do not shake them.

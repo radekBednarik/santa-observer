@@ -12,6 +12,7 @@ const OVERLAYS = [
   '.preview-banner',
   '.follow-button',
   '.chase-button',
+  '.sound-button',
   '.compass-button',
   '.view-toggle',
   '.my-location',

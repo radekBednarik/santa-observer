@@ -201,3 +201,9 @@ no new releases; 2D none.
 
 MVP = Phases 2-3 (the world-sized counter, visible everywhere). Then carols (US2), then falling
 gifts (US3), then e2e and verification. Each phase leaves all tests green.
+
+## Phase 7: Convergence
+
+- [x] T024 Add `[data-testid="sound-button"]` to the phone overlap check in `apps/web/e2e/mobile.spec.ts` (globe controls list) and `.sound-button` to the tappable controls in `apps/web/e2e/tappable.ts`, fixing any overlap found in `apps/web/src/styles/app.css`, per FR-009 / T016 (partial)
+- [x] T025 Add a unit test that the status view (no map) shows the sound button and toggles the preference, in `apps/web/src/panels/StatusView.test.tsx`, per FR-009 (partial)
+- [x] T026 Sync `specs/007-carols-gifts/contracts/core-and-ui.md` (pool `count`/`forEachSlot`, `giftPoseInto`/`createPose`, player `pauseNow`/`dispose`/`state.ready`, `getNowUtc`/`isReducedMotion` layer options) and `research.md` R9 (toss velocities) with the code, per plan: contracts (partial)

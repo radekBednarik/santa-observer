@@ -117,8 +117,12 @@ const gifts = (page: Page) =>
 
 /** Over the Pacific on the leg to Mata-Utu: in flight, over sea for about 3.5 minutes. */
 const OVER_SEA = '2026-12-24T12:00:50.000Z';
-/** The end of the Apia stop (11:57:00-11:57:20Z), whose next leg heads straight out to sea. */
-const LEAVING_APIA = '2026-12-24T11:57:15.000Z';
+/**
+ * Early in the Apia stop (11:57:00-11:57:20Z), whose next leg heads straight out to sea. The page
+ * clock also runs in real time while the globe loads, so this leaves about 15 s of margin.
+ */
+const AT_APIA = '2026-12-24T11:57:05.000Z';
+const APIA_TAKE_OFF = Date.parse('2026-12-24T11:57:20.000Z');
 
 /** Open the app at `iso` on the 3D globe with the sleigh team drawn. */
 async function globeAt(page: Page, setJourneyTime: (iso: string) => Promise<void>, iso: string) {
@@ -166,11 +170,14 @@ test.describe('falling gifts (US3)', () => {
     page,
     setJourneyTime,
   }) => {
-    await globeAt(page, setJourneyTime, LEAVING_APIA);
+    await globeAt(page, setJourneyTime, AT_APIA);
+    const parked = await readSantaState(page);
+    expect(parked.phase, 'still parked in Apia after loading').toBe('at-stop');
     await page.clock.runFor(2000);
     await expect.poll(async () => (await gifts(page)).active).toBeGreaterThan(0);
-    // Take off (11:57:20Z), clear the coast within a second, then outlast a gift's 3 s life.
-    await page.clock.runFor(5000);
+    // Take off (11:57:20Z) and clear the coast within half a second.
+    const now = (await readSantaState(page)).nowUtc;
+    await page.clock.runFor(APIA_TAKE_OFF - now + 2000);
     const out = await readSantaState(page);
     expect(out.phase).toBe('in-flight');
     expect(out.overLand).toBe(false);
