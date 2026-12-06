@@ -56,7 +56,8 @@ Santa/route/stops/follow unchanged; Night map → back to night.
       satellite; light borders `#f2f6ff` opacity 0.7 and darker, wider label halos in
       satellite; night values equal the style's own) and `applyBasemap(map, basemap)`; tests in
       `basemap.test.ts` that night values match `buildStyle` and satellite hides water/park and
-      shows the satellite layer (depends on T003)
+      shows the satellite layer, and applying several basemaps in a row leaves the last one's
+      values (depends on T003)
 - [ ] T006 [P] [US1] Create `apps/web/src/panels/BasemapToggle.tsx` (group `aria-label="Basemap"`,
       buttons "Night map" `data-testid="basemap-night"` and "Satellite"
       `data-testid="basemap-satellite"` with `aria-pressed`, calling `setBasemap`) and
@@ -80,8 +81,8 @@ Santa/route/stops/follow unchanged; Night map → back to night.
       imagery fields to the stubbed config in `apps/web/e2e/fixtures.ts`; update the expected
       keys in `apps/web/e2e/http-contract.spec.ts` (and assert the CSP lists the EOX origin);
       create `apps/web/e2e/basemap.spec.ts`: in 3D, Satellite → `data-basemap="satellite"`,
-      `aria-pressed`, imagery tile requested, Santa state and follow unchanged; Night map →
-      `night` (depends on T007-T009)
+      `aria-pressed`, imagery tile requested, EOX credit in the attribution, Santa state and
+      follow unchanged; Night map → `night` and the EOX credit gone (FR-010) (depends on T007-T009)
 
 **Checkpoint**: MVP: satellite imagery in the globe (and, through the shared map, in 2D).
 
@@ -122,7 +123,8 @@ Santa/route/stops/follow unchanged; Night map → back to night.
       `apps/web/src/panels/About.tsx` if it lists data sources
 - [ ] T017 Run `pnpm format:check && pnpm verify && pnpm build`, the composed stack
       (`docker compose up -d --build --wait`) and `pnpm e2e`; run quickstart manual steps 2-8
-      with real imagery where the environment allows; record results
+      with real imagery where the environment allows (incl. route/stops legible over imagery,
+      FR-006; imagery fill within 3 s, SC-002; smooth animation, SC-006); record results
 
 ## Dependencies & Execution Order
 
