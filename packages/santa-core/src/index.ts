@@ -20,6 +20,7 @@ export {
 export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
 export {
   ARC_FRACTION,
+  ARC_HARD_MAX_RADIUS_KM,
   ARC_MAX_RADIUS_KM,
   densifyLegGeometry,
   legGeometries,

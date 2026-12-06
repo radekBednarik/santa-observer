@@ -54,7 +54,7 @@ No setup: no new dependency or package (plan.md Technical Context).
 **Independent Test**: Sample the real route once per second across the whole night: heading
 changes ≤ 30° between samples; travelled path ends at Santa and contains the arc.
 
-- [X] T003 [US1] Write failing tests, then switch `getJourneyState` in
+- [x] T003 [US1] Write failing tests, then switch `getJourneyState` in
       `packages/santa-core/src/journey/state.ts` (+ `state.test.ts`) to the leg geometry: in flight
       sample `legs[k]` at `fraction × totalKm` (research R4); heading at a stop = incoming leg's
       `arrivalHeadingDeg` (FR-002), except during the next leg's `pivot` window (last
@@ -62,7 +62,7 @@ changes ≤ 30° between samples; travelled path ends at Santa and contains the 
       indices, `nextArrivalUtc`, gifts identical. Update existing tests that assert the old
       at-stop heading. New tests: no jump across arrival (1 ms before vs at), at-stop heading
       equals the final approach heading, first instant of flight heading equals the at-stop heading
-- [X] T004 [US1] Add a full-route continuity test in new
+- [x] T004 [US1] Add a full-route continuity test in new
       `packages/route-data/src/turns.test.ts` (route-data depends on core, not the reverse; load the
       route the way `packages/route-data/src/route-data.test.ts` does): sample once per second from departure to
       return and assert SC-001 (|Δheading| ≤ 30°), SC-003 (for every leg the arc ends within the
@@ -70,13 +70,13 @@ changes ≤ 30° between samples; travelled path ends at Santa and contains the 
       position 50 ms later while in flight, skipping samples within 1 km of a pole), SC-005
       (|bankDeg| ≤ 15, 0 at stops), and SC-002 (arrival instants of every stop unchanged:
       `phase` becomes `at-stop` at `arrivalUtc(route, year, i)`)
-- [X] T005 [US1] Write failing tests, then make `travelledPath` in
+- [x] T005 [US1] Write failing tests, then make `travelledPath` in
       `packages/santa-core/src/journey/path.ts` (+ `path.test.ts`) densify legs from the leg
       geometry: arc points every `7.5° × stepKm / 100` of turn (≥ 2 segments, ≤ `stepKm` apart), then the great-circle
       part; the current partial leg up to the sampled distance (FR-008). Tests: last point equals
       state position (unwrapped), path passes through every visited stop, a leg with a 90° turn
       contains points off the straight line from stop to stop within the arc radius
-- [X] T006 [P] [US1] Check web consumers of `headingDeg` (`apps/web/src/map/layers.ts`,
+- [x] T006 [P] [US1] Check web consumers of `headingDeg` (`apps/web/src/map/layers.ts`,
       `apps/web/src/map/follow.ts`, `apps/web/src/map/model/sleighLayer.ts`) and web unit tests
       that build `JourneyState` literals (add `bankDeg: 0` where TypeScript requires it); run
       `pnpm --filter @santa/web test` and typecheck
@@ -90,7 +90,7 @@ changes ≤ 30° between samples; travelled path ends at Santa and contains the 
 **Independent Test**: At a fixed instant mid-arc, `__SANTA_MODEL__.bankDeg` is non-zero with the
 turn's sign and ≤ 15; while parked it is 0.
 
-- [X] T007 [US2] In `apps/web/src/map/model/sleighLayer.ts` set the team root's roll from the
+- [x] T007 [US2] In `apps/web/src/map/model/sleighLayer.ts` set the team root's roll from the
       drawn state's `bankDeg` (`rotation.z = bankDeg × π/180`, research R10: model axes X = left,
       Y = up, Z = forward, so positive = right-turn lean), reset to 0 when hidden; add `bankDeg` to
       the `placement` passed to `onFrame` and to `window.__SANTA_MODEL__` type in
@@ -105,36 +105,36 @@ turn's sign and ≤ 15; while parked it is 0.
 **Independent Test**: Heading unchanged across the return instant; after a preview jump the
 displayed heading reaches the computed one within 0.5 s.
 
-- [X] T008 [US3] Write failing tests, then in `packages/santa-core/src/journey/state.ts`
+- [x] T008 [US3] Write failing tests, then in `packages/santa-core/src/journey/state.ts`
       (+ `state.test.ts`): `returned` heading = flight home's `arrivalHeadingDeg` (FR-009); a
       position exactly at a pole takes the adjacent leg's longitude in `pre-departure` (first
       stop's longitude), at the departure instant, and in `returned` (the flight home's
       `straightFrom` longitude) (research R6). Update tests asserting `position == route.home` to
       latitude 90 with the expected longitude; `travelledPath` first point stays home as today
-- [X] T009 [P] [US3] Write failing tests, then add `createTurnPresenter()` in new
+- [x] T009 [P] [US3] Write failing tests, then add `createTurnPresenter()` in new
       `apps/web/src/map/turnPresenter.ts` (+ `turnPresenter.test.ts`): `present(state, frameMs)`
       returns the state with `headingDeg` stepped the short way towards the computed value at up
       to `HEADING_EASE_DEG_PER_S = 720` and `bankDeg` at up to `BANK_EASE_DEG_PER_S = 60`, first
       call and `reset()` return the computed values, dt ≤ 0 holds. Tests: a 180° jump settles
       within 0.5 s of 60 fps frames (SC-006), wraps across 0/360, normal playback (change of
       ≤ 5°/s) is passed through with no lag, other fields untouched
-- [X] T010 [US3] Route ticker frames through the presenter in `apps/web/src/map/MapView.tsx`:
+- [x] T010 [US3] Route ticker frames through the presenter in `apps/web/src/map/MapView.tsx`:
       the presented state feeds `updater.update`, `follow.update`, `lastStateRef` (3D model) and
       `window.__SANTA_HEADING__`; reset the presenter when the map/journey is re-attached
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [X] T011 [P] Add e2e `apps/web/e2e/natural-turns.spec.ts` (reuse helpers in
+- [x] T011 [P] Add e2e `apps/web/e2e/natural-turns.spec.ts` (reuse helpers in
       `apps/web/e2e/fixtures.ts`, `route.ts`, and the preview-time approach of existing specs):
       pick a stop with a ≥ 60° course change, step the preview clock in 1 s increments from 3 s
       before arrival to 30 s after departure and assert `__SANTA_STATE__.headingDeg` never jumps > 30°; on the 3D globe mid-arc assert `__SANTA_MODEL__.bankDeg` non-zero and ≤ 15 and 0
       while parked
-- [X] T012 Update docs: `README.md` feature list if it describes Santa's motion; cross-reference
+- [x] T012 Update docs: `README.md` feature list if it describes Santa's motion; cross-reference
       in specs/003 or 005 only if they state the old at-stop heading rule
-- [X] T013 Add a cost check in `packages/santa-core/src/journey/state.test.ts`: after the first
+- [x] T013 Add a cost check in `packages/santa-core/src/journey/state.test.ts`: after the first
       call, 10 000 `getJourneyState` samples across the night on a 340-stop fixture complete in
       under 200 ms (guards SC-007's per-frame budget); real-device fps stays a manual check
-- [X] T014 Run `pnpm format:check && pnpm verify && pnpm build`, then the e2e suite on the composed
+- [x] T014 Run `pnpm format:check && pnpm verify && pnpm build`, then the e2e suite on the composed
       stack (`docker compose up -d --build --wait && pnpm e2e`); walk through quickstart.md manual
       checks where possible
 
@@ -154,3 +154,9 @@ displayed heading reaches the computed one within 0.5 s.
 
 MVP = Phases 2-3 (smooth turns everywhere). Then banking (US2), then Pole/time-jump polish (US3),
 then e2e and verification. Each phase leaves all tests green.
+
+## Phase 7: Convergence
+
+- [X] T015 Add an absolute arc radius limit `ARC_HARD_MAX_RADIUS_KM = 150` in `packages/santa-core/src/journey/leg.ts` (legs whose gentle radius would exceed it pivot instead), with a test in `leg.test.ts`, per FR-005 (partial)
+- [ ] T016 Run an independent reviewer sub-agent on commit ec03d79 (e2e spec, cost guard, boundary tests, presenter NaN guard, README) and fix verified issues, per Constitution (Development Workflow: per-task review) (partial)
+- [X] T017 Sync `specs/006-natural-turns/contracts/core-api.md` (exports `MAX_TURN_DEG_PER_S`, `pivotHeadingDeg`, `densifyLegGeometry`, `Pivot`, `DepartureArc`) and `data-model.md` (Pivot `turnDeg`, sub-0.5° turns get a short pivot, speed-aware radius and hard cap) with the code, per plan: data model / contracts (partial)

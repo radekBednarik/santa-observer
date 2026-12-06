@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ARC_FRACTION,
+  ARC_HARD_MAX_RADIUS_KM,
   ARC_MAX_RADIUS_KM,
   densifyLegGeometry,
   legGeometries,
@@ -246,6 +247,24 @@ describe('legGeometries', () => {
     expect(leg.arc!.turnRad / (Math.PI / 180) / arcSeconds).toBeLessThanOrEqual(
       MAX_TURN_DEG_PER_S + 1e-9,
     );
+  });
+
+  it('never exceeds the hard radius limit: an extremely fast leg pivots instead', () => {
+    // 90° left, then ~5000 km north in 40 s (125 km/s) would need a ~265 km radius.
+    const extreme = routeOf(
+      [
+        [0, 0],
+        [0, 10],
+        [45, 10],
+      ],
+      60,
+    );
+    const leg = legGeometries(extreme)[2]!;
+    expect(leg.arc).toBeNull();
+    expect(leg.pivot).not.toBeNull();
+    for (const l of legGeometries(extreme)) {
+      if (l.arc) expect(l.arc.radiusKm).toBeLessThanOrEqual(ARC_HARD_MAX_RADIUS_KM);
+    }
   });
 
   it('pivots in place instead of an arc when the flight is too short to turn gently', () => {

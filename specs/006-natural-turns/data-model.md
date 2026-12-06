@@ -7,32 +7,32 @@ No persisted data changes. Route data and its schema are unchanged.
 One per leg: `legs[i]` goes from home (i = 0) or stop i-1 to stop i; `legs[stops.length]` is the
 flight home.
 
-| Field                 | Type                                  | Meaning                                                                                                  |
-| --------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `from`                | `GeoPoint`                            | Leg start (home or previous stop)                                                                        |
-| `to`                  | `GeoPoint`                            | Leg end (stop or home)                                                                                   |
-| `arc`                 | `DepartureArc \| null`                | Null for the first leg, turns < 0.5°, legs < 1 m                                                         |
-| `straightFrom`        | `GeoPoint`                            | Start of the great-circle part (arc exit, or `from`)                                                     |
-| `arcKm`               | `number`                              | Arc length, 0 without arc                                                                                |
-| `straightKm`          | `number`                              | Great-circle distance `straightFrom → to`                                                                |
-| `totalKm`             | `number`                              | `arcKm + straightKm`                                                                                     |
-| `departureHeadingDeg` | `number`                              | Heading at take-off (arrival heading of the previous leg, or bearing to `to` without arc)                |
-| `arrivalHeadingDeg`   | `number`                              | Final course at `to`; carried over from the previous leg for zero-length legs                            |
-| `pivot`               | `{ fromDeg, toDeg, seconds } \| null` | Short-hop pivot at the end of the preceding stop (research R2a); null when the leg has an arc or no turn |
+| Field                 | Type                                           | Meaning                                                                                                                                                                   |
+| --------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`                | `GeoPoint`                                     | Leg start (home or previous stop)                                                                                                                                         |
+| `to`                  | `GeoPoint`                                     | Leg end (stop or home)                                                                                                                                                    |
+| `arc`                 | `DepartureArc \| null`                         | Null for the first leg, turns < 0.5° (they get a sub-second pivot), legs < 1 m, and hops too quick for a 30°/s arc                                                        |
+| `straightFrom`        | `GeoPoint`                                     | Start of the great-circle part (arc exit, or `from`)                                                                                                                      |
+| `arcKm`               | `number`                                       | Arc length, 0 without arc                                                                                                                                                 |
+| `straightKm`          | `number`                                       | Great-circle distance `straightFrom → to`                                                                                                                                 |
+| `totalKm`             | `number`                                       | `arcKm + straightKm`                                                                                                                                                      |
+| `departureHeadingDeg` | `number`                                       | Heading at take-off (arrival heading of the previous leg, or bearing to `to` without arc)                                                                                 |
+| `arrivalHeadingDeg`   | `number`                                       | Final course at `to`; carried over from the previous leg for zero-length legs                                                                                             |
+| `pivot`               | `{ fromDeg, toDeg, turnDeg, seconds } \| null` | Pivot at the end of the preceding stop (research R2a); `turnDeg` is signed (positive = right, the side an arc would use); null when the leg has an arc or exactly no turn |
 
 ### DepartureArc
 
-| Field             | Type       | Meaning                                               |
-| ----------------- | ---------- | ----------------------------------------------------- |
-| `center`          | `GeoPoint` | Centre of the turning circle                          |
-| `radiusKm`        | `number`   | `min(0.05 × legKm, max(40, speedKmPerS / 27°/s))`     |
-| `startBearingDeg` | `number`   | Bearing from `center` to `from`                       |
-| `turnSign`        | `1 \| -1`  | +1 right (clockwise), −1 left; +1 for an exact U-turn |
-| `turnRad`         | `number`   | Exit turn angle θ*, in (0, 2π)                        |
+| Field             | Type       | Meaning                                                |
+| ----------------- | ---------- | ------------------------------------------------------ |
+| `center`          | `GeoPoint` | Centre of the turning circle                           |
+| `radiusKm`        | `number`   | `min(0.05 × legKm, 150, max(40, speedKmPerS / 27°/s))` |
+| `startBearingDeg` | `number`   | Bearing from `center` to `from`                        |
+| `turnSign`        | `1 \| -1`  | +1 right (clockwise), −1 left; +1 for an exact U-turn  |
+| `turnRad`         | `number`   | Exit turn angle θ*, in (0, 2π)                         |
 
 **Validation / invariants**
 
-- `arc.radiusKm ≤ 0.05 × greatCircle(from, to)`; `≤ 40` unless the leg is fast enough to need more.
+- `arc.radiusKm ≤ 0.05 × greatCircle(from, to)`; `≤ 40` unless the leg is fast enough to need more; never above 150 km (`ARC_HARD_MAX_RADIUS_KM`), legs needing more pivot.
 - `arcKm / totalKm ≤ 0.25`.
 - `arc` and `pivot` are never both set; arc turn rate over the leg's flight ≤ 30°/s; pivot
   `seconds = 1.5 × |toDeg − fromDeg| / 30` (short way), ≤ dwell.

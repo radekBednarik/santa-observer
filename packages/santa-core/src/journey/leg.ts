@@ -17,6 +17,8 @@ import {
 export const ARC_FRACTION = 0.05;
 /** Upper limit of the arc radius, unless the leg is so fast that a gentle turn needs more. */
 export const ARC_MAX_RADIUS_KM = 40;
+/** Absolute arc radius limit (spec FR-005); a leg that would need more pivots instead. */
+export const ARC_HARD_MAX_RADIUS_KM = 150;
 /** Largest lean of the 3D sleigh in a turn (spec FR-011). */
 export const MAX_BANK_DEG = 15;
 /** Turn angle over which the bank builds up and fades out. */
@@ -237,7 +239,11 @@ function buildLeg(
   const speedKmPerS = legKm / seconds;
   // 10% margin: the curved path is a little longer than the great circle the speed is based on.
   const gentleRadiusKm = speedKmPerS / (0.9 * MAX_TURN_DEG_PER_S * RAD);
-  const radiusKm = Math.min(ARC_FRACTION * legKm, Math.max(ARC_MAX_RADIUS_KM, gentleRadiusKm));
+  const radiusKm = Math.min(
+    ARC_FRACTION * legKm,
+    ARC_HARD_MAX_RADIUS_KM,
+    Math.max(ARC_MAX_RADIUS_KM, gentleRadiusKm),
+  );
   const center = move(from, radiusKm, inHeading + turnSign * 90);
   const partial = {
     center,
