@@ -331,6 +331,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (container.current) container.current.dataset.basemap = basemap;
   }, [map, styleReady, basemap]);
 
+  // Low quality adds no animation: imagery tiles appear without a fade (specs/004 Edge Cases).
   useEffect(() => {
     if (!map || !styleReady) return;
     map.setPaintProperty(SATELLITE_LAYER, 'raster-fade-duration', imageryFadeMs(quality));
