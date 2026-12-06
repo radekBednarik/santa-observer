@@ -43,6 +43,12 @@ rotation by the visitor turns following off (specs/001 FR-012, specs/003 Assumpt
 - Q: Is the "Behind Santa" choice remembered? → A: Yes, on the visitor's device together with the
   view, follow and basemap choices; it starts off for first-time visitors (auto-resolved (user
   away), recommended option).
+- Q: While "Behind Santa" is on, does a tilt drag that drifts slightly sideways switch it off? →
+  A: No; while chasing, sideways movement is ignored until it adds up to a deliberate turn of a
+  few degrees, which then ends "Behind Santa" (auto-resolved (user away), recommended option).
+- Q: Is the compass shown all the time on the globe, or only when the view is turned or tilted?
+  → A: Always on the globe, so the layout stays stable (auto-resolved (user away), recommended
+  option).
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -190,7 +196,7 @@ stays on.
 - **FR-007**: When Follow Santa is off in 3D, one-finger / left-mouse drag MUST pan as today, and
   rotation and tilt MUST be available through right-drag, Ctrl-drag, two-finger twist and
   two-finger vertical drag, and Shift with the arrow keys.
-- **FR-008**: The globe MUST show a compass control that indicates the current compass direction.
+- **FR-008**: The globe MUST always show a compass control that indicates the current compass direction.
   Activating it MUST return the view to north-up and to the default tilt for the current state
   (flat when not following, the follow tilt when following). It MUST be operable by keyboard and
   have an accessible name.
@@ -200,8 +206,9 @@ stays on.
   direction of travel smoothly, turning the short way round, at a limited rate (no instant
   jumps). While Santa is at the North Pole the view MUST keep its last direction.
 - **FR-011**: Turning the view by hand while "Behind Santa" is on (any input, including the
-  compass) MUST switch "Behind Santa" off and keep following on. Tilting and zooming MUST NOT
-  switch it off. Turning following off MUST switch "Behind Santa" off.
+  compass) MUST switch "Behind Santa" off and keep following on. While chasing, sideways input
+  below a small threshold (a few degrees of turn, set in planning) MUST be ignored so a tilt drag
+  does not end it. Tilting and zooming MUST NOT switch it off. Turning following off MUST switch "Behind Santa" off.
 - **FR-012**: The "Behind Santa" choice MUST be remembered on the visitor's device with the other
   view preferences, start off for first-time visitors, and be exposed to assistive technology as
   a toggle with its on/off state.
