@@ -1,6 +1,6 @@
-// Sleigh bells while Santa is out (specs/008): unlocks audio on the first interaction, then on
-// every frame sets the volume from the camera's distance to Santa and the rhythm from his phase
-// (trot in flight, idle jingle at a stop). Audio is display only: it never feeds back into the
+// Jingle bells while Santa is out (specs/008): unlocks audio on the first interaction, then on
+// every frame sets the volume from the camera's distance to Santa and the mode from his phase
+// (full loop in flight, softer loop at a stop). Audio is display only: it never feeds back into the
 // journey.
 import { useEffect } from 'react';
 import type { Ticker } from '../app/ticker.ts';
@@ -20,8 +20,8 @@ export interface SantaAudioDebug {
   playing: boolean;
   loaded: boolean;
   mode: BellMode;
-  /** Shakes scheduled so far. */
-  shakes: number;
+  /** Copies of the clip started so far. */
+  loops: number;
   /** The gain the player is heading for (0 while stopped). */
   gain: number;
   /** The gain the camera distance asks for, whether playing or not. */
@@ -51,7 +51,7 @@ export function useSleighBells(ticker: Ticker | null): void {
         playing: player.state.playing,
         loaded: player.state.loaded,
         mode: player.state.mode,
-        shakes: player.state.shakes,
+        loops: player.state.loops,
         gain: player.state.playing ? targetGain : 0,
         targetGain,
         distanceKm,

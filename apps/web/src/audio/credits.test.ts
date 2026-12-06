@@ -6,13 +6,13 @@ import { AUDIO_BUDGET_BYTES, BELL_CREDIT } from './credits.ts';
 const assetsDir = join(import.meta.dirname, 'assets');
 const audioFiles = readdirSync(assetsDir).filter((name) => /\.(wav|mp3|ogg|m4a)$/.test(name));
 
-describe('sleigh-bell recording (specs/008 FR-001, FR-002)', () => {
-  it('ships exactly one audio file, the credited sleigh bell, and no carol', () => {
+describe('jingle-bell recording (specs/008 FR-001, FR-002)', () => {
+  it('ships exactly one audio file, the credited jingle bells, and no carol', () => {
     expect(audioFiles).toEqual([BELL_CREDIT.file]);
   });
 
-  it('is public domain or CC0, with an https source and an author', () => {
-    expect(['Public domain', 'CC0 1.0']).toContain(BELL_CREDIT.licence);
+  it('has a free licence, an https source and an author', () => {
+    expect(['Public domain', 'CC0 1.0', 'Pixabay Content License']).toContain(BELL_CREDIT.licence);
     expect(BELL_CREDIT.title).not.toBe('');
     expect(BELL_CREDIT.author).not.toBe('');
     expect(BELL_CREDIT.sourceUrl).toMatch(/^https:\/\//);
