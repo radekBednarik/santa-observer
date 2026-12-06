@@ -48,6 +48,8 @@ describe('About', () => {
       'https://openfreemap.org/',
       'https://openmaptiles.org/',
       'https://www.openstreetmap.org/copyright',
+      'https://s2maps.eu/',
+      'https://creativecommons.org/licenses/by-nc-sa/4.0/',
       ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
     ]);
     for (const link of links) {
@@ -57,6 +59,30 @@ describe('About', () => {
     const credits = screen.getByTestId('about').textContent;
     expect(credits.match(/CC BY 4\.0/g)).toHaveLength(2); // the data's own credit + the link
     expect(credits).not.toMatch(/\.\./);
+  });
+
+  it('credits the configured satellite imagery (specs/004 FR-010)', () => {
+    useAppStore.setState({ route, config: DEFAULT_CONFIG });
+    render(<About />);
+    const text = screen.getByTestId('about-imagery').textContent;
+    expect(text).toContain(`Satellite imagery: ${DEFAULT_CONFIG.imageryAttribution}.`);
+    expect(text).toContain('CC BY-NC-SA 4.0');
+  });
+
+  it('credits a replacement imagery source by its own attribution, without EOX links', () => {
+    useAppStore.setState({
+      route,
+      config: {
+        ...DEFAULT_CONFIG,
+        imageryUrl: 'https://imagery.example.home/{z}/{x}/{y}.jpg',
+        imageryAttribution: 'My own imagery',
+      },
+    });
+    render(<About />);
+    expect(screen.getByTestId('about-imagery').textContent).toBe(
+      'Satellite imagery: My own imagery.',
+    );
+    expect(screen.queryByRole('link', { name: /Sentinel-2/, hidden: true })).toBeNull();
   });
 
   it('credits every piece of the 3D sleigh team with its licence (specs/003 FR-014)', () => {

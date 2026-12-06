@@ -8,6 +8,9 @@ journey.
 - On the 3D globe Santa flies as an animated 3D sleigh team: eight reindeer in four pairs and
   Rudolph in front with his glowing red nose. Follow Santa tilts the globe to watch it in
   perspective. The 2D map keeps the flat sleigh picture.
+- Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
+  EOX: free, no key or account), in both the 2D map and the 3D globe. Borders and place names
+  stay on top, and the choice is remembered in the browser.
 - Runs in modern browsers (Chrome, Edge, Firefox, Safari), on desktop and phones.
 - Self-hosted with Docker Compose. Built to run on a Raspberry Pi 5.
 - No accounts, cookies or tracking. "My location" is worked out on the device: only the chosen
@@ -28,6 +31,7 @@ CPU or memory.
 | `docker/web`, `docker/nginx`   | Nginx image: static files and `<BASE_PATH>/api/time`, `/config.json`, `/healthz` |
 | `specs/001-santa-observer-mvp` | Spec, plan, data model, contracts and the validation guide                       |
 | `specs/003-santa-3d-sleigh`    | The 3D sleigh team on the globe: spec, design, CC0 asset sources                 |
+| `specs/004-satellite-imagery`  | The night map / satellite basemap switch: spec, design, imagery source           |
 
 The route is stored relative to each stop's local midnight on 25 December, so the same file works
 every year.
@@ -133,14 +137,17 @@ All values are optional. The map settings are served to the browser as `<BASE_PA
 `docker compose up -d` to recreate the container with the new environment. Values are inserted
 into the Nginx configuration verbatim: don't use double or single quotes, backslashes or `$`.
 
-| Variable          | Default                                                       | Purpose                                                                                 |
-| ----------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `BASE_PATH`       | `/santa`                                                      | URL prefix of the app (build time: change with `docker compose up -d --build`)          |
-| `WEB_PORT`        | `8080`                                                        | Host port for the app (plain HTTP); one no other app uses                               |
-| `TILES_URL`       | `https://tiles.openfreemap.org/planet`                        | TileJSON URL of OpenMapTiles-schema vector tiles                                        |
-| `GLYPHS_URL`      | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf` | Font glyphs for map labels                                                              |
-| `MAP_ATTRIBUTION` | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`          | Attribution shown on the map                                                            |
-| `MAP_CONNECT_SRC` | `https://tiles.openfreemap.org`                               | Origins the browser may load tiles and glyphs from (CSP `connect-src`, space separated) |
+| Variable              | Default                                                                                          | Purpose                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `BASE_PATH`           | `/santa`                                                                                         | URL prefix of the app (build time: change with `docker compose up -d --build`)                   |
+| `WEB_PORT`            | `8080`                                                                                           | Host port for the app (plain HTTP); one no other app uses                                        |
+| `TILES_URL`           | `https://tiles.openfreemap.org/planet`                                                           | TileJSON URL of OpenMapTiles-schema vector tiles                                                 |
+| `GLYPHS_URL`          | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf`                                    | Font glyphs for map labels                                                                       |
+| `MAP_ATTRIBUTION`     | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`                                             | Attribution shown on the map                                                                     |
+| `MAP_CONNECT_SRC`     | `https://tiles.openfreemap.org https://tiles.maps.eox.at`                                        | Origins the browser may load tiles, glyphs and imagery from (CSP `connect-src`, space separated) |
+| `IMAGERY_URL`         | EOX Sentinel-2 cloudless 2024 (`https://tiles.maps.eox.at/...`)                                  | Satellite imagery: raster XYZ tile template (`{z}`, `{x}`, `{y}`), 256 px tiles                  |
+| `IMAGERY_ATTRIBUTION` | `Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)` | Shown on the map while the satellite basemap is on                                               |
+| `IMAGERY_MAX_ZOOM`    | `14`                                                                                             | Finest zoom the imagery has (integer 0-22); closer zooms show it enlarged                        |
 
 ### Using self-hosted map tiles
 
@@ -162,6 +169,19 @@ layers and the `Noto Sans Regular` font stack, so your tiles and glyph server mu
 
 If the tiles can't be loaded, Santa, the route and the panels still work on a plain background,
 and the app shows a notice.
+
+### Satellite imagery
+
+The satellite basemap uses the [Sentinel-2 cloudless](https://s2maps.eu/) mosaic by EOX IT
+Services GmbH (contains modified Copernicus Sentinel data). It is free for non-commercial use
+under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), needs no API key or
+account, and is about 10 m per pixel: sharp down to city level, softer when zoomed in further.
+Night map visitors download no imagery.
+
+To use another source, set `IMAGERY_URL`, `IMAGERY_ATTRIBUTION` and `IMAGERY_MAX_ZOOM`, and add
+its origin to `MAP_CONNECT_SRC`. Check that its terms allow your use. If the imagery can't be
+loaded, Santa, the route, borders and labels stay on a dark background and the app shows a
+notice once.
 
 ## Updating the route
 
