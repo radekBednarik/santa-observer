@@ -10,6 +10,7 @@ import { Summary } from '../panels/Summary.tsx';
 import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
 import { ViewToggle } from '../panels/ViewToggle.tsx';
+import { BasemapToggle } from '../panels/BasemapToggle.tsx';
 import { StatusView } from '../panels/StatusView.tsx';
 import { createTimeSync } from '../services/timeSync.ts';
 import { previewAction } from './previewGuard.ts';
@@ -108,6 +109,7 @@ export function Main() {
             <Summary />
             <StopDetails />
             <ViewToggle />
+            <BasemapToggle />
             <MyLocation />
             <FollowButton />
           </>

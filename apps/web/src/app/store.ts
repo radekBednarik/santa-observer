@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import {
   createPreviewClock,
+  type Basemap,
   departureUtc,
   returnUtc,
   seasonYear,
@@ -38,6 +39,8 @@ export interface AppState {
   /** The visitor's own choice, persisted (FR-016); a forced 2D fallback never overwrites it. */
   preferredView: View;
   follow: boolean;
+  /** Night map or satellite imagery (specs/004), the same in both views; persisted. */
+  basemap: Basemap;
   selectedStopIndex: number | null;
   areaStopIndex: number | null;
   /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
@@ -56,6 +59,7 @@ export interface AppState {
   fail(reason: LoadError): void;
   setView(view: View): void;
   setFollow(follow: boolean): void;
+  setBasemap(basemap: Basemap): void;
   selectStop(index: number | null): void;
   setLocationPanelOpen(open: boolean): void;
   setArea(index: number | null): void;
@@ -82,6 +86,7 @@ export const initialAppState = {
   view: '2d',
   preferredView: '2d',
   follow: true,
+  basemap: 'night',
   selectedStopIndex: null,
   areaStopIndex: null,
   locationPanelOpen: false,
@@ -99,6 +104,7 @@ function persist(state: AppState): void {
   savePreferences({
     view: state.preferredView,
     follow: state.follow,
+    basemap: state.basemap,
     ...(areaStopId === undefined ? {} : { areaStopId }),
   });
 }
@@ -121,6 +127,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       view: prefs.view === '3d' && canShowGlobe(state) ? '3d' : '2d',
       preferredView: prefs.view,
       follow: prefs.follow,
+      basemap: prefs.basemap,
       areaStopIndex: areaIndex >= 0 ? areaIndex : null,
     }));
   },
@@ -140,6 +147,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
   setFollow: (follow) => {
     set({ follow });
+    persist(get());
+  },
+  setBasemap: (basemap) => {
+    set({ basemap });
     persist(get());
   },
   selectStop: (selectedStopIndex) => {

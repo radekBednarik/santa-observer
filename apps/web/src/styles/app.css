@@ -272,6 +272,29 @@ body,
   }
 }
 
+/* Basemap switch (specs/004): stacked right above the view toggle. */
+.basemap-toggle {
+  bottom: 8.75rem;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  /* Portrait phones: third row on the left, under My location and About (the rows above are
+     full on a 360 px screen). An open stop card or My location panel covers it until closed. */
+  .basemap-toggle {
+    top: 6.25rem;
+    right: auto;
+    bottom: auto;
+    left: 0.75rem;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  /* Landscape phones: My location shares the first row, so the second row is free. */
+  .basemap-toggle {
+    top: 3.5rem;
+  }
+}
+
 .countdown-label {
   margin: 0;
   opacity: 0.8;
