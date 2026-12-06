@@ -178,6 +178,9 @@ under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), nee
 account, and is about 10 m per pixel: sharp down to city level, softer when zoomed in further.
 Night map visitors download no imagery.
 
+Upgrading with an existing `.env` that sets `MAP_CONNECT_SRC`: add `https://tiles.maps.eox.at`
+to it, or the browser blocks the imagery (the container logs a warning at start).
+
 To use another source, set `IMAGERY_URL`, `IMAGERY_ATTRIBUTION` and `IMAGERY_MAX_ZOOM`, and add
 its origin to `MAP_CONNECT_SRC`. Check that its terms allow your use. If the imagery can't be
 loaded, Santa, the route, borders and labels stay on a dark background and the app shows a

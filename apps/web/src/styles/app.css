@@ -149,8 +149,9 @@ body,
 
 .notices {
   position: absolute;
-  /* Above the follow button and view toggle (bottom right) so notices never cover them. */
-  bottom: 9.5rem;
+  /* Above the follow button, view toggle and basemap toggle (bottom right) so notices never
+     cover them, also on tablets where the centred notice reaches the right-hand stack. */
+  bottom: 12rem;
   left: 50%;
   z-index: 2;
   display: grid;
@@ -216,14 +217,15 @@ body,
     bottom: calc(var(--sheet-height, 9.5rem) + 3.75rem);
   }
 
+  /* Portrait: below the three control rows (view/follow, My location/About, basemap). */
   .stop-details {
-    top: 6.5rem;
+    top: 9.25rem;
     right: 0.5rem;
     left: 0.5rem;
     width: auto;
-    /* Above notices; leaves room for the button row above and the attribution below. */
+    /* Above notices; leaves room for the button rows above and the attribution below. */
     z-index: 3;
-    max-height: calc(100% - var(--sheet-height, 9.5rem) - 6.5rem - 2.5rem);
+    max-height: calc(100% - var(--sheet-height, 9.5rem) - 9.25rem - 2.5rem);
     overflow-y: auto;
     box-sizing: border-box;
   }
@@ -279,7 +281,8 @@ body,
 
 @media (max-width: 600px), (max-height: 500px) {
   /* Portrait phones: third row on the left, under My location and About (the rows above are
-     full on a 360 px screen). An open stop card or My location panel covers it until closed. */
+     full on a 360 px screen); stop details open below it. The My location panel, a popover the
+     visitor opened, covers it until closed. */
   .basemap-toggle {
     top: 6.25rem;
     right: auto;
@@ -289,7 +292,8 @@ body,
 }
 
 @media (max-height: 500px) and (min-width: 601px) {
-  /* Landscape phones: My location shares the first row, so the second row is free. */
+  /* Landscape phones: My location shares the first row, so the second row is free. Stop details
+     (which start on this row to keep their height on a short screen) cover it until closed. */
   .basemap-toggle {
     top: 3.5rem;
   }
@@ -512,7 +516,7 @@ body,
 
   .app:has(.preview-banner) .stop-details {
     max-height: calc(
-      100% - var(--sheet-height, 9.5rem) - 6.5rem - 1.5rem - var(--banner-height, 0px)
+      100% - var(--sheet-height, 9.5rem) - 9.25rem - 1.5rem - var(--banner-height, 0px)
     );
   }
 }

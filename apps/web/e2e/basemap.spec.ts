@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, IMAGERY_ATTRIBUTION, IMAGERY_ORIGIN, readSantaState, test } from './fixtures.ts';
+import { overlaps, tappableStop, topmostAt } from './tappable.ts';
 
 // specs/004: night map / satellite basemap. Imagery is stubbed by the fixture (no network). The
 // journey starts mid-leg (22:27:30) so no arrival happens during a test (see live-2d.spec.ts).
@@ -121,3 +122,45 @@ test.describe('imagery outage (US3)', () => {
     expect(await page.evaluate(() => window.__SANTA_RENDERED__)).toBeDefined();
   });
 });
+
+// The switch stays one tap away (FR-002): notices and stop details leave it uncovered.
+test.describe('basemap switch layout', () => {
+  test('the imagery notice does not cover the switch at 768 px', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.route(`${IMAGERY_ORIGIN}/**`, (route) => route.abort());
+    await setJourneyTime(MID_LEG);
+    await openAt(page, '2d');
+    await page.getByTestId('basemap-satellite').click();
+    const notice = await page.getByTestId('notice-imagery').boundingBox();
+    const toggle = await page.getByRole('group', { name: 'Basemap' }).boundingBox();
+    if (!notice || !toggle) throw new Error('notice or basemap switch missing');
+    expect(overlaps(notice, toggle)).toBe(false);
+    expect(await topmostAt(page, await boxOf(page, 'basemap-night'))).toBe('basemap-night');
+  });
+
+  test.describe('360x740 phone', () => {
+    test.use({ viewport: { width: 360, height: 740 } });
+    test('stop details open below the switch', async ({ page, setJourneyTime }) => {
+      await setJourneyTime(MID_LEG);
+      await openAt(page, '2d');
+      const point = await tappableStop(page, { width: 360, height: 740 });
+      await page.mouse.click(point.x, point.y);
+      const details = await page.getByTestId('stop-details').boundingBox();
+      const toggle = await page.getByRole('group', { name: 'Basemap' }).boundingBox();
+      if (!details || !toggle) throw new Error('stop details or basemap switch missing');
+      expect(overlaps(details, toggle)).toBe(false);
+      expect(await topmostAt(page, await boxOf(page, 'basemap-satellite'))).toBe(
+        'basemap-satellite',
+      );
+    });
+  });
+});
+
+async function boxOf(page: Page, testId: string) {
+  const box = await page.getByTestId(testId).boundingBox();
+  if (!box) throw new Error(`${testId} missing`);
+  return box;
+}

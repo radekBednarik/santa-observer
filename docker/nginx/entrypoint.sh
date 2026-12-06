@@ -26,6 +26,14 @@ case "${IMAGERY_MAX_ZOOM:-}" in
     ;;
 esac
 
+# An .env from before specs/004 may set MAP_CONNECT_SRC without the imagery host: the CSP would
+# then block every satellite tile. Warn (do not fail: the night map still works).
+imagery_origin=$(printf '%s' "${IMAGERY_URL:-}" | sed -E 's#^(https?://[^/]+).*#\1#')
+case " ${MAP_CONNECT_SRC:-} " in
+  *" $imagery_origin "*) ;;
+  *) echo "santa-observer: warning: MAP_CONNECT_SRC does not list $imagery_origin (IMAGERY_URL); satellite imagery will be blocked" >&2 ;;
+esac
+
 # BASE_PATH is fixed when the image is built (the files live in /srv$BASE_PATH); changing it at run
 # time would serve nothing while the health check still passed.
 if [ ! -f "/srv$BASE_PATH/index.html" ]; then
