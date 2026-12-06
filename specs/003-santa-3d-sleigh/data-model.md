@@ -21,6 +21,7 @@ One CC0 (or project-made) file shipped with the app.
 
 | Field        | Type   | Rules                                                          |
 | ------------ | ------ | -------------------------------------------------------------- |
+| `file`       | string | File name in `apps/web/src/map/model/assets/`, or `-` for project-made pieces. |
 | `title`      | string | Non-empty.                                                     |
 | `author`     | string | Non-empty ("Santa Observer" for project-made pieces).          |
 | `sourceUrl`  | string | `https://` URL of the source page.                             |

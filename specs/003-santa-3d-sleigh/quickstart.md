@@ -19,8 +19,8 @@ parameters per quality, presentation state machine, follow pitch rules and the a
 pnpm dev        # http://localhost:5173/santa/
 ```
 
-Open `http://localhost:5173/santa/?preview=<an instant during the journey>` (see the existing
-preview controls), switch to 3D, turn on Follow Santa.
+Open `http://localhost:5173/santa/`, start a preview of the journey with the in-app Preview
+controls (outside Christmas), switch to 3D and turn on Follow Santa.
 
 Expected: the camera tilts; Santa in his sleigh, eight reindeer in four pairs and Rudolph in front
 with a glowing, pulsing red nose fly along Santa's heading. Zooming in makes the team larger.
