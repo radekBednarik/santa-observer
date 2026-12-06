@@ -27,13 +27,24 @@ function setup(
   zoom = 1.4,
 ) {
   let following = initiallyFollowing;
+  let chasing = false;
+  let handTurns = 0;
+  let nowMs = 0;
   const jumps: [number, number][] = [];
   const cameras: Record<string, unknown>[] = [];
   const listeners = new Map<string, Set<(e: { originalEvent?: unknown }) => void>>();
+  let bearing = 0;
+  let pitch = 0;
+  let moving = false;
   const map: FollowMap = {
     getZoom: () => zoom,
+    isMoving: () => moving,
+    getBearing: () => bearing,
+    getPitch: () => pitch,
     jumpTo: (options) => {
       if (options.zoom !== undefined) zoom = options.zoom;
+      if (options.bearing !== undefined) bearing = options.bearing;
+      if (options.pitch !== undefined) pitch = options.pitch;
       jumps.push(options.center);
       cameras.push(options);
     },
@@ -55,9 +66,44 @@ function setup(
       following = false;
     },
     projection: () => projection,
+    now: () => nowMs,
+    isChasing: () => chasing,
+    onHandTurn: () => {
+      handTurns += 1;
+      chasing = false;
+    },
   });
   return {
     controller,
+    /** Advance the injected clock and run one frame. */
+    frame: (dtMs: number, journey = state) => {
+      nowMs += dtMs;
+      controller.update(journey);
+    },
+    camera: () => ({ bearing: map.getBearing(), pitch: map.getPitch() }),
+    setChasing: (next: boolean) => {
+      chasing = next;
+    },
+    chasing: () => chasing,
+    handTurns: () => handTurns,
+    /** Start of a MapLibre rotate gesture. */
+    rotateStart: () => {
+      emit('rotatestart', { originalEvent: new Event('mousedown') });
+    },
+    /** One step of a MapLibre rotate gesture, with its user event. */
+    rotateBy: (deg: number) => {
+      map.jumpTo({ center: [0, 0], bearing: map.getBearing() + deg });
+      emit('rotate', { originalEvent: new Event('mousemove') });
+    },
+    setMoving: (next: boolean) => {
+      moving = next;
+    },
+    tiltTo: (deg: number) => {
+      map.jumpTo({ center: [0, 0], pitch: deg });
+    },
+    turnBy: (deg: number) => {
+      map.jumpTo({ center: [0, 0], bearing: map.getBearing() + deg });
+    },
     jumps,
     cameras,
     setFollowing: (next: boolean) => {
@@ -198,13 +244,91 @@ describe('follow tilt (specs/003 FR-007, FR-008, research R8)', () => {
     expect(env.cameras[0]).not.toHaveProperty('zoom');
   });
 
-  it('leaves the tilt alone once a gesture has stopped following', () => {
+  it('leaves the tilt alone once following was switched off', () => {
     const env = setup(true, 'globe');
     env.controller.update(state);
-    env.emit('dragstart', { originalEvent: new Event('mousedown') });
+    env.setFollowing(false);
     env.controller.update(state);
-    expect(env.following()).toBe(false);
     expect(env.cameras).toHaveLength(1);
+  });
+});
+
+describe('free camera while following on the globe (specs/005)', () => {
+  it.each(['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'])(
+    'keeps following on a user %s (FR-004)',
+    (type) => {
+      const env = setup(true, 'globe');
+      env.controller.update(state);
+      env.emit(type, { originalEvent: new Event('pointerdown') });
+      env.controller.update(state);
+      expect(env.following()).toBe(true);
+      expect(env.jumps).toHaveLength(2);
+    },
+  );
+
+  it('keeps following on mouse-wheel input (FR-004)', () => {
+    const env = setup(true, 'globe');
+    env.domEvent('wheel');
+    expect(env.following()).toBe(true);
+  });
+
+  it('tilts only when following starts, then keeps the visitor’s angle (FR-006)', () => {
+    const env = setup(true, 'globe');
+    env.controller.update(state);
+    expect(env.cameras[0]?.pitch).toBe(FOLLOW_PITCH_3D);
+    env.controller.update(state);
+    env.controller.update(state);
+    expect(env.cameras[1]).toEqual({ center: [state.position.lon, state.position.lat] });
+    expect(env.cameras[2]).toEqual({ center: [state.position.lon, state.position.lat] });
+  });
+
+  it('applies the follow tilt and close-up again when following is turned back on', () => {
+    const env = setup(true, 'globe', 1.4);
+    env.controller.update(state);
+    env.setFollowing(false);
+    env.controller.update(state);
+    env.setFollowing(true);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).toMatchObject({ pitch: FOLLOW_PITCH_3D });
+  });
+
+  it('applies the follow tilt again when the globe is entered while following', () => {
+    const env = setup(true, 'mercator');
+    env.controller.update(state);
+    env.setProjection('globe');
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).toMatchObject({ pitch: FOLLOW_PITCH_3D });
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).not.toHaveProperty('pitch');
+  });
+
+  it('lets a running camera animation finish (keyboard zoom, double-click, Shift + arrows)', () => {
+    const env = setup(true, 'globe');
+    env.controller.update(state);
+    env.setMoving(true);
+    env.controller.update(state);
+    env.controller.update(state);
+    expect(env.jumps).toHaveLength(1);
+    env.setMoving(false);
+    env.controller.update(state);
+    expect(env.jumps).toHaveLength(2);
+  });
+
+  it('still applies the follow start during an animation', () => {
+    const env = setup(false, 'globe');
+    env.setMoving(true);
+    env.setFollowing(true);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).toMatchObject({ pitch: FOLLOW_PITCH_3D });
+  });
+
+  it('lets the visitor zoom out below the close-up while following (Clarification 1)', () => {
+    const env = setup(true, 'globe', 1.4);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)?.zoom).toBe(FOLLOW_MIN_ZOOM_3D);
+    env.emit('zoomstart', { originalEvent: new Event('touchstart') });
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
   });
 });
 
@@ -222,9 +346,9 @@ describe('2D after the 3D close-up (specs/003 SC-006)', () => {
 
   it.each([
     [
-      'a drag',
+      'a pinch',
       (env: ReturnType<typeof setup>) => {
-        env.emit('dragstart', { originalEvent: new Event('mousedown') });
+        env.emit('zoomstart', { originalEvent: new Event('touchstart') });
       },
     ],
     [
@@ -256,5 +380,132 @@ describe('2D after the 3D close-up (specs/003 SC-006)', () => {
     env.setProjection('mercator');
     env.controller.update(state);
     expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
+  });
+});
+
+describe('compass reset while following (specs/005 FR-008, research R7)', () => {
+  it('turns north up and back to the follow tilt smoothly, frame by frame', () => {
+    const env = setup(true, 'globe');
+    env.frame(16);
+    env.turnBy(90);
+    expect(env.controller.resetView()).toBe(true);
+    env.frame(16);
+    const first = env.camera();
+    expect(first.bearing).toBeGreaterThan(0);
+    expect(first.bearing).toBeLessThan(90);
+    for (let i = 0; i < 200; i += 1) env.frame(16);
+    expect(env.camera().bearing).toBeCloseTo(0, 6);
+    expect(env.camera().pitch).toBeCloseTo(FOLLOW_PITCH_3D, 6);
+  });
+
+  it('brings the tilt back to the follow tilt', () => {
+    const env = setup(true, 'globe');
+    env.frame(16);
+    env.tiltTo(10);
+    expect(env.controller.resetView()).toBe(true);
+    env.frame(16);
+    expect(env.camera().pitch).toBeGreaterThan(10);
+    expect(env.camera().pitch).toBeLessThan(FOLLOW_PITCH_3D);
+    for (let i = 0; i < 200; i += 1) env.frame(16);
+    expect(env.camera().pitch).toBeCloseTo(FOLLOW_PITCH_3D, 6);
+  });
+
+  it('stops resetting as soon as the visitor gestures', () => {
+    const env = setup(true, 'globe');
+    env.frame(16);
+    env.turnBy(90);
+    env.controller.resetView();
+    env.frame(16);
+    env.emit('rotatestart', { originalEvent: new Event('mousedown') });
+    const held = env.camera().bearing;
+    env.frame(16);
+    env.frame(16);
+    expect(env.camera().bearing).toBe(held);
+  });
+
+  it('declines when not following or in 2D, so the caller resets the camera itself', () => {
+    expect(setup(false, 'globe').controller.resetView()).toBe(false);
+    expect(setup(true, 'mercator').controller.resetView()).toBe(false);
+  });
+});
+
+describe('"Behind Santa" chase view (specs/005 FR-010, FR-011)', () => {
+  const flying = { ...state, headingDeg: 120 };
+
+  it('turns the view smoothly towards Santa’s direction of travel', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.frame(16, flying);
+    const early = env.camera().bearing;
+    expect(early).toBeGreaterThan(0);
+    expect(early).toBeLessThan(120);
+    for (let i = 0; i < 120; i += 1) env.frame(1000 / 60, flying);
+    expect(Math.abs(env.camera().bearing - 120)).toBeLessThan(5);
+  });
+
+  it('does not jump after a long gap between frames (hidden tab)', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.frame(10_000, flying);
+    expect(env.camera().bearing).toBeLessThan(20);
+  });
+
+  it('keeps the last direction while Santa is at the North Pole', () => {
+    for (const phase of ['pre-departure', 'returned'] as const) {
+      const env = setup(true, 'globe');
+      env.setChasing(true);
+      env.frame(16);
+      env.turnBy(30);
+      for (let i = 0; i < 30; i += 1) env.frame(16, { ...flying, phase });
+      expect(env.camera().bearing).toBe(30);
+    }
+  });
+
+  it('leaves the bearing alone when not chasing (FR-006)', () => {
+    const env = setup(true, 'globe');
+    env.frame(16, flying);
+    env.frame(16, flying);
+    expect(env.camera().bearing).toBe(0);
+  });
+
+  it('has no effect in 2D (north stays up)', () => {
+    const env = setup(true, 'mercator');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.frame(16, flying);
+    expect(env.cameras.every((c) => !('bearing' in c))).toBe(true);
+  });
+
+  it('ends on a deliberate hand turn, keeping following on', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.rotateStart();
+    env.rotateBy(10);
+    expect(env.handTurns()).toBe(1);
+    expect(env.chasing()).toBe(false);
+    expect(env.following()).toBe(true);
+  });
+
+  it('ignores a hand turn below the threshold (a wobbly tilt)', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    env.frame(16, flying);
+    env.rotateStart();
+    env.rotateBy(1);
+    env.rotateBy(1);
+    expect(env.chasing()).toBe(true);
+    env.rotateBy(2);
+    expect(env.chasing()).toBe(false);
+  });
+
+  it('is not ended by its own turning (no originalEvent)', () => {
+    const env = setup(true, 'globe');
+    env.setChasing(true);
+    for (let i = 0; i < 30; i += 1) env.frame(16, flying);
+    env.emit('rotate', {});
+    expect(env.chasing()).toBe(true);
   });
 });

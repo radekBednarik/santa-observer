@@ -160,10 +160,11 @@ describe('app store', () => {
         view: '2d',
         follow: false,
         basemap: 'night',
+        chase: false,
         areaStopId: route.stops[7]!.id,
       });
       useAppStore.getState().setArea(null);
-      expect(saved()).toEqual({ view: '2d', follow: false, basemap: 'night' });
+      expect(saved()).toEqual({ view: '2d', follow: false, basemap: 'night', chase: false });
     });
   });
 
@@ -252,6 +253,69 @@ describe('app store', () => {
       } finally {
         setItem.mockRestore();
       }
+    });
+  });
+
+  describe('"Behind Santa" chase view (specs/005)', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('starts off', () => {
+      expect(useAppStore.getState().chase).toBe(false);
+    });
+
+    it('turns following on with it (FR-009)', () => {
+      useAppStore.setState({ follow: false });
+      useAppStore.getState().setChase(true);
+      expect(useAppStore.getState()).toMatchObject({ chase: true, follow: true });
+    });
+
+    it('keeps following on when it is turned off', () => {
+      useAppStore.getState().setChase(true);
+      useAppStore.getState().setChase(false);
+      expect(useAppStore.getState()).toMatchObject({ chase: false, follow: true });
+    });
+
+    it('is turned off when following is turned off (FR-011)', () => {
+      useAppStore.getState().setChase(true);
+      useAppStore.getState().setFollow(false);
+      expect(useAppStore.getState().chase).toBe(false);
+    });
+
+    it('is left alone when following is turned on', () => {
+      useAppStore.getState().setChase(true);
+      useAppStore.getState().setFollow(true);
+      expect(useAppStore.getState().chase).toBe(true);
+    });
+
+    it('survives view switches (Edge Cases)', () => {
+      useAppStore.setState({ webgl2Supported: true });
+      useAppStore.getState().setView('3d');
+      useAppStore.getState().setChase(true);
+      useAppStore.getState().setView('2d');
+      useAppStore.getState().setView('3d');
+      expect(useAppStore.getState().chase).toBe(true);
+    });
+
+    it('persists with the other preferences (FR-012)', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setChase(true);
+      expect(saved()).toMatchObject({ follow: true, chase: true });
+      useAppStore.getState().setFollow(false);
+      expect(saved()).toMatchObject({ follow: false, chase: false });
+    });
+
+    it('is restored when the route is ready', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: true, chase: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().chase).toBe(true);
+    });
+
+    it('is not restored without following (chase implies following)', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '3d', follow: false, chase: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState()).toMatchObject({ chase: false, follow: false });
     });
   });
 

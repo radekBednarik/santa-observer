@@ -129,7 +129,8 @@ test.describe('3D sleigh team', () => {
     await expect(page.getByTestId('stop-details')).toContainText('Khartoum');
   });
 
-  test('following tilts the globe; a drag keeps the tilt; 2D is flat (US2)', async ({
+  // specs/005: on the globe only the button stops following; a drag without following pans.
+  test('following tilts the globe; a pan keeps the tilt; 2D is flat (US2)', async ({
     page,
     setJourneyTime,
   }) => {
@@ -143,6 +144,8 @@ test.describe('3D sleigh team', () => {
     if (!box) throw new Error('map not laid out');
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
+    await follow.click();
+    await expect(follow).toHaveAttribute('aria-pressed', 'false');
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     for (let i = 1; i <= 8; i++) {
@@ -150,7 +153,6 @@ test.describe('3D sleigh team', () => {
       await page.clock.runFor(20);
     }
     await page.mouse.up();
-    await expect(follow).toHaveAttribute('aria-pressed', 'false');
     await page.clock.runFor(500);
     expect(await pitch()).toBeCloseTo(50, 0);
 

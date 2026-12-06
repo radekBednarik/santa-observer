@@ -1,6 +1,7 @@
-// Follow Santa (FR-012): while on, keep Santa centred (on the globe with a tilt, specs/003); any
-// user-initiated camera change turns it off.
+// Follow Santa (FR-012): while on, keep Santa centred. In 2D any user-initiated camera change
+// turns it off; on the globe the visitor may turn, tilt and zoom while following (specs/005).
 import type { JourneyState } from '@santa/core';
+import { bearingDiff, CHASE_BREAK_DEG, stepBearing, stepToward } from './camera.ts';
 import { santaFeature, type Projection } from './layers.ts';
 
 /**
@@ -22,11 +23,25 @@ export const FOLLOW_PITCH_3D = 50;
  * horizon and the team is seen edge-on (specs/003 research R8).
  */
 export const FOLLOW_MIN_ZOOM_3D = 4;
+/** Tilt rate of the compass reset (degrees per second). */
+const RESET_PITCH_DEG_PER_S = 60;
+/** Frame time assumed for the first frame, before there is a previous one. */
+const FIRST_FRAME_MS = 16;
+/** Longest frame time used for stepping. */
+const MAX_FRAME_MS = 100;
 
 export interface FollowMap {
   getZoom(): number;
-  /** Never given a bearing: north stays up (specs/003 Clarifications). */
-  jumpTo(options: { center: [number, number]; pitch: number; zoom?: number }): unknown;
+  getBearing(): number;
+  getPitch(): number;
+  /** A camera animation (easeTo) or a MapLibre gesture is running. */
+  isMoving(): boolean;
+  jumpTo(options: {
+    center: [number, number];
+    pitch?: number;
+    bearing?: number;
+    zoom?: number;
+  }): unknown;
   on(type: string, listener: (event: { originalEvent?: unknown }) => void): unknown;
   off(type: string, listener: (event: { originalEvent?: unknown }) => void): unknown;
 }
@@ -42,6 +57,12 @@ export const HOME_VIEW_CENTER: [number, number] = [0, 85];
 export interface FollowController {
   /** Frame listener: re-centre on Santa while following. */
   update(state: JourneyState): void;
+  /**
+   * Compass (specs/005 FR-008): while following on the globe, turn north up and back to the
+   * follow tilt over the next frames (an easeTo would be cut by the per-frame jumpTo). Returns
+   * false when not following on the globe; the caller then resets the camera itself.
+   */
+  resetView(): boolean;
   dispose(): void;
 }
 
@@ -55,56 +76,144 @@ export function createFollowController(options: {
    * zoomstart without originalEvent, so wheel input is detected directly.
    */
   interactionTarget: EventTarget;
+  /** Clock for frame times (ms). */
+  now?: () => number;
+  /** "Behind Santa" is on (specs/005 FR-010). */
+  isChasing?: () => boolean;
+  /** A deliberate hand turn while chasing: the caller turns "Behind Santa" off (FR-011). */
+  onHandTurn?: () => void;
 }): FollowController {
   const { map } = options;
+  const now = options.now ?? (() => performance.now());
+  let lastFrameMs: number | null = null;
+  /** A compass reset in progress. */
+  let resetting = false;
+  const isChasing = options.isChasing ?? (() => false);
+  /** Bearing when the current hand rotation started (MapLibre gestures and the orbit). */
+  let handTurnFrom: number | null = null;
   /** The zoom the 3D close-up replaced, given back when following continues in 2D (SC-006). */
   let zoomBeforeCloseUp: number | null = null;
-  const stop = () => {
+  /** Following and projection of the last frame, to tell when following (re)starts on the globe. */
+  let wasFollowing = false;
+  let lastProjection: Projection | null = null;
+
+  // 2D: any user camera change hands the camera to the visitor (specs/001 FR-012). On the globe
+  // the visitor steers the camera while following (specs/005 FR-004); only a user zoom takes
+  // over the zoom, so the close-up is not given back afterwards.
+  const onUserInput = (zoomed: boolean) => {
+    if (options.projection() === 'globe') {
+      if (zoomed) zoomBeforeCloseUp = null;
+      // The visitor's gesture wins over a compass reset in progress.
+      resetting = false;
+      return;
+    }
     if (options.isFollowing()) options.stopFollowing();
     // The visitor now owns the camera, zoom included.
     zoomBeforeCloseUp = null;
   };
-  const onUserCamera = (event: { originalEvent?: unknown }) => {
-    if (event.originalEvent !== undefined) stop();
+  const listeners = USER_CAMERA_EVENTS.map((type) => {
+    const listener = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent !== undefined) onUserInput(type === 'zoomstart');
+    };
+    map.on(type, listener);
+    return [type, listener] as const;
+  });
+  const onWheel = () => {
+    onUserInput(true);
   };
-  for (const type of USER_CAMERA_EVENTS) map.on(type, onUserCamera);
-  options.interactionTarget.addEventListener('wheel', stop);
+  options.interactionTarget.addEventListener('wheel', onWheel);
+  // Hand turns end "Behind Santa" once they add up to a deliberate turn (FR-011). Our own jumpTo
+  // calls carry no originalEvent, so the chase turning never counts.
+  const onRotateStart = (event: { originalEvent?: unknown }) => {
+    if (event.originalEvent !== undefined) handTurnFrom = map.getBearing();
+  };
+  const onRotate = (event: { originalEvent?: unknown }) => {
+    if (event.originalEvent === undefined || !isChasing()) return;
+    handTurnFrom ??= map.getBearing();
+    if (Math.abs(bearingDiff(handTurnFrom, map.getBearing())) >= CHASE_BREAK_DEG) {
+      handTurnFrom = null;
+      options.onHandTurn?.();
+    }
+  };
+  map.on('rotatestart', onRotateStart);
+  map.on('rotate', onRotate);
 
   return {
+    resetView() {
+      if (!options.isFollowing() || options.projection() !== 'globe') return false;
+      resetting = true;
+      return true;
+    },
     update(state) {
-      if (!options.isFollowing()) {
+      const frameMs = now();
+      // Capped, so the chase view and the compass reset never jump after a long gap (a hidden
+      // tab stops frames) (FR-010).
+      const dt =
+        lastFrameMs === null ? FIRST_FRAME_MS : Math.min(MAX_FRAME_MS, frameMs - lastFrameMs);
+      lastFrameMs = frameMs;
+      const following = options.isFollowing();
+      const projection = options.projection();
+      const started = following && (!wasFollowing || lastProjection !== projection);
+      wasFollowing = following;
+      lastProjection = projection;
+      if (!following) {
         // Turned off (button or gesture): the visitor owns the zoom from here on.
         zoomBeforeCloseUp = null;
+        resetting = false;
         return;
       }
-      const projection = options.projection();
       const atHome = state.phase === 'pre-departure' || state.phase === 'returned';
-      // Tilted on the globe (specs/003 FR-007); 2D stays flat.
-      const pitch = projection === 'globe' ? FOLLOW_PITCH_3D : 0;
-      if (projection === 'mercator' && zoomBeforeCloseUp !== null) {
-        const zoom = zoomBeforeCloseUp;
-        zoomBeforeCloseUp = null;
+      if (projection === 'mercator') {
+        resetting = false;
+        // 2D stays flat (specs/003 FR-007).
         const center = atHome
           ? HOME_VIEW_CENTER
           : (santaFeature(state, projection).geometry.coordinates as [number, number]);
-        map.jumpTo({ center, pitch, zoom });
-        return;
-      }
-      if (atHome && projection === 'mercator') {
-        map.jumpTo({ center: HOME_VIEW_CENTER, pitch });
+        if (zoomBeforeCloseUp !== null) {
+          const zoom = zoomBeforeCloseUp;
+          zoomBeforeCloseUp = null;
+          map.jumpTo({ center, pitch: 0, zoom });
+          return;
+        }
+        map.jumpTo({ center, pitch: 0 });
         return;
       }
       const [lon, lat] = santaFeature(state, projection).geometry.coordinates as [number, number];
-      if (projection === 'globe' && map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
-        zoomBeforeCloseUp ??= map.getZoom();
-        map.jumpTo({ center: [lon, lat], pitch, zoom: FOLLOW_MIN_ZOOM_3D });
+      if (!started) {
+        // jumpTo would cut a running ease after one frame (keyboard +/-, Shift + arrows,
+        // double-click zoom): let it finish, then catch up with Santa.
+        if (map.isMoving()) return;
+        if (resetting) {
+          const bearing = stepBearing(map.getBearing(), 0, dt);
+          const pitch = stepToward(map.getPitch(), FOLLOW_PITCH_3D, dt, RESET_PITCH_DEG_PER_S);
+          resetting = Math.abs(bearingDiff(bearing, 0)) > 1e-6 || pitch !== FOLLOW_PITCH_3D;
+          map.jumpTo({ center: [lon, lat], bearing, pitch });
+          return;
+        }
+        if (isChasing() && !atHome) {
+          // Behind Santa: his direction of travel up the screen, turned a little each frame.
+          const bearing = stepBearing(map.getBearing(), state.headingDeg, dt);
+          map.jumpTo({ center: [lon, lat], bearing });
+          return;
+        }
+        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006); at the North Pole the
+        // chase view keeps its last direction (no heading to follow).
+        map.jumpTo({ center: [lon, lat] });
         return;
       }
-      map.jumpTo({ center: [lon, lat], pitch });
+      // Following starts on the globe: tilt (specs/003 FR-007) and close-up (research R8).
+      if (map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
+        zoomBeforeCloseUp ??= map.getZoom();
+        map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D, zoom: FOLLOW_MIN_ZOOM_3D });
+        return;
+      }
+      map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D });
     },
     dispose() {
-      for (const type of USER_CAMERA_EVENTS) map.off(type, onUserCamera);
-      options.interactionTarget.removeEventListener('wheel', stop);
+      for (const [type, listener] of listeners) map.off(type, listener);
+      options.interactionTarget.removeEventListener('wheel', onWheel);
+      map.off('rotatestart', onRotateStart);
+      map.off('rotate', onRotate);
     },
   };
 }

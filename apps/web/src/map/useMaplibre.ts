@@ -58,8 +58,8 @@ export function useMaplibre(
           center: [0, 25],
           zoom: 1.4,
           attributionControl: { compact: true },
-          // North stays up for every input (FR-010): the globe spins by dragging, not rotating,
-          // and there is no compass to reset a bearing.
+          // Starts flat and north-up like the 2D map (FR-010). On the globe, rotation and tilt
+          // are switched on by cameraControls.ts (specs/005), which also owns these handlers.
           dragRotate: false,
           touchPitch: false,
         });

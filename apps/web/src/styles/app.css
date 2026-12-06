@@ -94,10 +94,18 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-.follow-button {
+/* Follow Santa, with "Behind Santa" to its left on the globe (specs/005). */
+.follow-controls {
   position: absolute;
   right: 1rem;
   bottom: 2.5rem;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.5rem;
+}
+
+.follow-button,
+.chase-button {
   padding: 0.6rem 1rem;
   border: 1px solid var(--accent);
   border-radius: 999px;
@@ -107,7 +115,8 @@ body,
   cursor: pointer;
 }
 
-.follow-button[aria-pressed='true'] {
+.follow-button[aria-pressed='true'],
+.chase-button[aria-pressed='true'] {
   color: var(--sky);
   background: var(--accent);
 }
@@ -204,11 +213,18 @@ body,
     gap: 0.35rem 0.75rem;
   }
 
-  /* Top right: the bottom edge above the sheet belongs to the (expandable) attribution. */
-  .follow-button {
+  /* Top right: the bottom edge above the sheet belongs to the (expandable) attribution. "Behind
+     Santa" goes below Follow, on the right of the second row. */
+  .follow-controls {
     top: 0.75rem;
     right: 0.75rem;
     bottom: auto;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .follow-button,
+  .chase-button {
     padding: 0.5rem 0.85rem;
   }
 
@@ -627,5 +643,39 @@ body,
     max-height: calc(
       100% - var(--sheet-height, 9.5rem) - 3.75rem - 1.5rem - var(--banner-height, 0px)
     );
+  }
+}
+
+/* Narrow portrait phones: "Behind Santa" shares the second row with My location and About,
+   which leave about 130 px on a 360 px screen: show "Behind" only (the full name stays). */
+@media (max-width: 400px) {
+  .chase-label-rest {
+    display: none;
+  }
+}
+
+/* Compass on the globe (specs/005 FR-008): top right on large screens, where only the stop card
+   (drawn above it, later in the page) ever goes. */
+.compass-button {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--text);
+  background: rgb(6 18 43 / 85%);
+  cursor: pointer;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  /* Phones: right of the third row, beside the basemap switch, under Follow and Behind Santa. */
+  .compass-button {
+    top: 6.25rem;
+    right: 0.75rem;
   }
 }
