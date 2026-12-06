@@ -13,6 +13,7 @@ describe('parsePreferences', () => {
       follow: true,
       basemap: 'night',
       chase: false,
+      sound: true,
     });
   });
 
@@ -40,6 +41,7 @@ describe('parsePreferences', () => {
       follow: false,
       basemap: 'night',
       chase: false,
+      sound: true,
       areaStopId: knownId,
     });
   });
@@ -51,6 +53,7 @@ describe('parsePreferences', () => {
       follow: true,
       basemap: 'satellite',
       chase: false,
+      sound: true,
     });
   });
 
@@ -90,6 +93,7 @@ describe('parsePreferences', () => {
       follow: true,
       basemap: 'night',
       chase: false,
+      sound: true,
     });
   });
 
@@ -111,6 +115,7 @@ describe('serializePreferences', () => {
       follow: true,
       basemap: 'satellite',
       chase: true,
+      sound: true,
       areaStopId: knownId,
     } as const;
     expect(parsePreferences(serializePreferences(prefs), route)).toEqual(prefs);
@@ -122,8 +127,35 @@ describe('serializePreferences', () => {
   it('writes only the known fields', () => {
     expect(
       JSON.parse(
-        serializePreferences({ view: '2d', follow: true, basemap: 'night', chase: false }),
+        serializePreferences({
+          view: '2d',
+          follow: true,
+          basemap: 'night',
+          chase: false,
+          sound: true,
+        }),
       ),
-    ).toEqual({ view: '2d', follow: true, basemap: 'night', chase: false });
+    ).toEqual({ view: '2d', follow: true, basemap: 'night', chase: false, sound: true });
+  });
+});
+
+describe('sound preference (specs/007 FR-009)', () => {
+  it('is on by default', () => {
+    expect(DEFAULT_PREFERENCES.sound).toBe(true);
+    expect(parsePreferences(JSON.stringify({ view: '2d' }), route).sound).toBe(true);
+  });
+
+  it('reads a saved choice', () => {
+    expect(parsePreferences(JSON.stringify({ sound: false }), route).sound).toBe(false);
+    expect(parsePreferences(JSON.stringify({ sound: true }), route).sound).toBe(true);
+  });
+
+  it.each([['off'], [0], [null], [{}]])('falls back to sound on for %j', (sound) => {
+    expect(parsePreferences(JSON.stringify({ sound }), route).sound).toBe(true);
+  });
+
+  it('round-trips through serialization', () => {
+    const prefs = { ...DEFAULT_PREFERENCES, sound: false };
+    expect(parsePreferences(serializePreferences(prefs), route)).toEqual(prefs);
   });
 });

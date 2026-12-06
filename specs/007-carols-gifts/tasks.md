@@ -92,11 +92,11 @@ toggle, paused when hidden.
 
 **Independent Test**: fake audio output; set camera distances and check gain; toggle and reload.
 
-- [ ] T009 [P] [US2] Write failing tests, then add `sound: boolean` (default `true`) to
+- [x] T009 [P] [US2] Write failing tests, then add `sound: boolean` (default `true`) to
       `ViewPreferences` in `packages/santa-core/src/prefs/prefs.ts` (+ `prefs.test.ts`): parse
       (non-boolean → default), serialize; then `setSound` in `apps/web/src/app/store.ts`
       (+ `store.test.ts`) persisted like the other preferences
-- [ ] T010 [P] [US2] Write failing tests, then add pure `apps/web/src/audio/volume.ts`
+- [x] T010 [P] [US2] Write failing tests, then add pure `apps/web/src/audio/volume.ts`
       (+ test) per research R8 and contracts: `NEAR_KM = 1600`, `FAR_KM = 40000`,
       `MAX_GAIN = 0.6`, `STATUS_VIEW_GAIN = 0.3`; `cameraDistanceKm(view, santa)` (reference
       height 900 px, fov 36.87°, pitch and bearing, local east/north offset; centre on Santa at
@@ -104,35 +104,35 @@ toggle, paused when hidden.
       (max at ≤ NEAR, 0 at ≥ FAR, non-increasing, squared log falloff). Tests include SC-003
       (zoom 6 follow vs zoom 1.4 start ≥ 10×) and the 2D/3D identity (same inputs give the same
       gain, SC-005)
-- [ ] T011 [P] [US2] Write failing tests, then add pure `apps/web/src/audio/policy.ts`
+- [x] T011 [P] [US2] Write failing tests, then add pure `apps/web/src/audio/policy.ts`
       (+ test): `shouldPlay` is true only when supported, unlocked, enabled, visible and
       phase is `in-flight` or `at-stop` (FR-008, FR-013, FR-014)
-- [ ] T012 [US2] Source carols: download 3 public-domain recordings (US military band works on
+- [x] T012 [US2] Source carols: download 3 public-domain recordings (US military band works on
       Wikimedia Commons, MP3 transcodes) into `apps/web/src/audio/assets/`, write
       `apps/web/src/audio/assets/CREDITS.md` (title, performer, source page, licence statement,
       changes) and `apps/web/src/audio/credits.ts` (+ `credits.test.ts`: every file in assets
       is credited and exists, licence is "Public domain" or "CC0 1.0", total size ≤ 8 MB)
-- [ ] T013 [US2] Write failing tests with fake `AudioContext`/media element factories, then add
+- [x] T013 [US2] Write failing tests with fake `AudioContext`/media element factories, then add
       `apps/web/src/audio/carolPlayer.ts` per research R6: lazy context creation in `unlock()`,
       `preload="none"` element, media source, gain node, `setGain` via `setTargetAtTime(…, 0.15)`,
       `setPlaying(false)` ramps to 0 and pauses, playlist order with loop, `error` skips to the
       next track, all tracks failed → `failed` and silent, no throw on unsupported audio
       (FR-015)
-- [ ] T014 [US2] Add `apps/web/src/audio/cameraProbe.ts` (last `CameraView` or `null`) and
+- [x] T014 [US2] Add `apps/web/src/audio/cameraProbe.ts` (last `CameraView` or `null`) and
       publish it each frame from `apps/web/src/map/MapView.tsx` (center, zoom, pitch, bearing);
       clear it on unmount
-- [ ] T015 [US2] Add `apps/web/src/audio/useCarols.ts`, used in `apps/web/src/app/Main.tsx`:
+- [x] T015 [US2] Add `apps/web/src/audio/useCarols.ts`, used in `apps/web/src/app/Main.tsx`:
       unlock on the first `pointerdown`/`keydown`/`touchend` (capture, once), subscribe to the
       ticker, each frame compute `shouldPlay` and the gain (probe distance or
       `STATUS_VIEW_GAIN` when no map), drive the player, follow `visibilitychange`, publish
       `window.__SANTA_AUDIO__` per contracts (declare the type next to the other debug globals)
-- [ ] T016 [US2] Add `apps/web/src/panels/SoundButton.tsx` (+ test): `data-testid="sound-button"`,
+- [x] T016 [US2] Add `apps/web/src/panels/SoundButton.tsx` (+ test): `data-testid="sound-button"`,
       `aria-label="Sound"`, `aria-pressed` = sound on, toggles `setSound`; hidden when audio is
       unsupported; place it with the map controls in `Main.tsx` and in
       `apps/web/src/panels/StatusView.tsx`; style in `apps/web/src/styles/app.css` matching the
       other control buttons, with a speaker icon showing the on/off state and staying within the
       mobile layout (no overlap with existing controls, see `e2e/mobile.spec.ts` patterns)
-- [ ] T017 [US2] List carol credits plus the population and Natural Earth sources in
+- [x] T017 [US2] List carol credits plus the population and Natural Earth sources in
       `apps/web/src/panels/About.tsx` (+ `About.test.tsx`)
 
 **Checkpoint**: US2 complete; US1 still green.

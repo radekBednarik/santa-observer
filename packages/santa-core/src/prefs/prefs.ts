@@ -12,6 +12,8 @@ export interface ViewPreferences {
   basemap: Basemap;
   /** "Behind Santa" chase view on the globe (specs/005 FR-012). */
   chase: boolean;
+  /** Carols on or off (specs/007 FR-009); on by default. */
+  sound: boolean;
   /** A route stop id, never coordinates (FR-030). */
   areaStopId?: string;
 }
@@ -21,6 +23,7 @@ export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
   follow: true,
   basemap: 'night',
   chase: false,
+  sound: true,
 });
 
 /** Parse stored preferences field by field; unknown or invalid values fall back. Never throws. */
@@ -43,6 +46,7 @@ export function parsePreferences(raw: string | null, route: Route): ViewPreferen
         ? record.basemap
         : DEFAULT_PREFERENCES.basemap,
     chase: typeof record.chase === 'boolean' ? record.chase : DEFAULT_PREFERENCES.chase,
+    sound: typeof record.sound === 'boolean' ? record.sound : DEFAULT_PREFERENCES.sound,
   };
   const area = record.areaStopId;
   if (typeof area === 'string' && route.stops.some((stop) => stop.id === area)) {
@@ -58,6 +62,7 @@ export function serializePreferences(prefs: ViewPreferences): string {
     follow: prefs.follow,
     basemap: prefs.basemap,
     chase: prefs.chase,
+    sound: prefs.sound,
     ...(prefs.areaStopId === undefined ? {} : { areaStopId: prefs.areaStopId }),
   });
 }

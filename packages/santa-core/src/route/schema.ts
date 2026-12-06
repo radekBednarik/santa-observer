@@ -39,7 +39,10 @@ export const WorldPopulationSchema = v.strictObject({
   source: nonEmpty,
 });
 
-/** Mirrors contracts/route.schema.json (cross-field rules live in parse.ts); v2: specs/007. */
+/**
+ * specs/001 contracts/route.schema.json (v1) plus the specs/007 v2 fields (data-model.md "Route
+ * (schema version 2)"). Cross-field rules live in parse.ts.
+ */
 export const RouteSchema = v.strictObject({
   schemaVersion: v.literal(2),
   routeVersion: v.pipe(v.string(), v.regex(/^\d{4}\.\d+$/, 'must match YYYY.N')),

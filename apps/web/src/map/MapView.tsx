@@ -1,3 +1,4 @@
+import { cameraProbe } from '../audio/cameraProbe.ts';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Map as MaplibreMap } from 'maplibre-gl';
@@ -274,6 +275,13 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         window.__SANTA_MAP_BEARING__ = map.getBearing();
         const center = map.getCenter();
         window.__SANTA_MAP_CENTER__ = [center.lng, center.lat];
+        // Carol volume follows this camera (specs/007 R8).
+        cameraProbe.set({
+          center: { lng: center.lng, lat: center.lat },
+          zoom: map.getZoom(),
+          pitch: map.getPitch(),
+          bearing: map.getBearing(),
+        });
         window.__SANTA_HEADING__ = state.headingDeg;
         // The 3D model draws Santa from this state: redraw every frame while it is shown, also
         // still (low quality) and when nothing else on the map changes.
@@ -286,6 +294,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       });
       unsubscribe = () => {
         unsubscribeFrames();
+        cameraProbe.clear();
         follow.dispose();
         if (followRef.current === follow) followRef.current = null;
         unbindStops();

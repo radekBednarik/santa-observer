@@ -1,7 +1,9 @@
 // About and attributions (FR-021): route data source and licence, map data credit, route version.
 import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
+import { CAROL_CREDITS } from '../audio/credits.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
+import { formatGifts } from './format.ts';
 
 /** Links for the map sources the configuration actually uses (FR-021: correct attribution). */
 export function mapSourceLinks(tilesUrl: string, attribution: string) {
@@ -127,6 +129,23 @@ export function About() {
                     credit.title
                   )}{' '}
                   by {credit.author} ({credit.licence}).{credit.changes && ` ${credit.changes}`}
+                </li>
+              ))}
+            </ul>
+          </li>
+          <li data-testid="about-gifts">
+            Gifts: one for each of the {formatGifts(route.worldPopulation.count)} people on Earth (
+            {route.worldPopulation.source}). Coastlines for gifts dropped over land:{' '}
+            <ExternalLink href="https://www.naturalearthdata.com/">Natural Earth</ExternalLink>{' '}
+            (public domain).
+          </li>
+          <li data-testid="about-carols">
+            Carols:
+            <ul>
+              {CAROL_CREDITS.map((credit) => (
+                <li key={credit.file}>
+                  <ExternalLink href={credit.sourceUrl}>{credit.title}</ExternalLink> by{' '}
+                  {credit.performer} ({credit.licence}).
                 </li>
               ))}
             </ul>

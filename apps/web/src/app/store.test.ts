@@ -161,10 +161,37 @@ describe('app store', () => {
         follow: false,
         basemap: 'night',
         chase: false,
+        sound: true,
         areaStopId: route.stops[7]!.id,
       });
       useAppStore.getState().setArea(null);
-      expect(saved()).toEqual({ view: '2d', follow: false, basemap: 'night', chase: false });
+      expect(saved()).toEqual({
+        view: '2d',
+        follow: false,
+        basemap: 'night',
+        chase: false,
+        sound: true,
+      });
+    });
+  });
+
+  describe('sound (specs/007 FR-009)', () => {
+    it('starts on, and turning it off is saved without touching other state', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().sound).toBe(true);
+      const before = useAppStore.getState();
+      useAppStore.getState().setSound(false);
+      const after = useAppStore.getState();
+      expect(after.sound).toBe(false);
+      expect(after.view).toBe(before.view);
+      expect(after.follow).toBe(before.follow);
+      expect(saved().sound).toBe(false);
+    });
+
+    it('restores a saved choice on load', () => {
+      localStorage.setItem(KEY, JSON.stringify({ sound: false }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().sound).toBe(false);
     });
   });
 

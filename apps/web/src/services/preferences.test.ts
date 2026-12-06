@@ -24,6 +24,7 @@ describe('preferences storage', () => {
       follow: false,
       basemap: 'satellite',
       chase: false,
+      sound: true,
       areaStopId: route.stops[3]!.id,
     });
     expect(localStorage.getItem(PREFERENCES_KEY)).not.toBeNull();
@@ -32,6 +33,7 @@ describe('preferences storage', () => {
       follow: false,
       basemap: 'satellite',
       chase: false,
+      sound: true,
       areaStopId: route.stops[3]!.id,
     });
   });
@@ -46,13 +48,17 @@ describe('preferences storage', () => {
       },
     } as unknown as Storage;
     expect(() => {
-      savePreferences({ view: '3d', follow: true, basemap: 'satellite', chase: true }, broken);
+      savePreferences(
+        { view: '3d', follow: true, basemap: 'satellite', chase: true, sound: true },
+        broken,
+      );
     }).not.toThrow();
     expect(loadPreferences(route, broken)).toEqual({
       view: '2d',
       follow: true,
       basemap: 'night',
       chase: false,
+      sound: true,
     });
   });
 });
