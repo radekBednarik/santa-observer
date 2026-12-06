@@ -220,14 +220,32 @@ describe('2D after the 3D close-up (specs/003 SC-006)', () => {
     expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
   });
 
-  it('leaves the zoom to the visitor once a gesture stopped following', () => {
-    const env = setup(true, 'globe', 1.4);
-    env.controller.update(state);
-    env.emit('zoomstart', { originalEvent: new Event('wheel') });
-    env.setProjection('mercator');
-    env.controller.update(state); // not following: no jump at all
-    expect(env.cameras).toHaveLength(1);
-  });
+  it.each([
+    [
+      'a drag',
+      (env: ReturnType<typeof setup>) => {
+        env.emit('dragstart', { originalEvent: new Event('mousedown') });
+      },
+    ],
+    [
+      'the mouse wheel',
+      (env: ReturnType<typeof setup>) => {
+        env.domEvent('wheel');
+      },
+    ],
+  ])(
+    'leaves the zoom to the visitor after %s, even if following resumes in 2D',
+    (_name, gesture) => {
+      const env = setup(true, 'globe', 1.4);
+      env.controller.update(state);
+      gesture(env);
+      // Following back on and 2D shown before the next frame: no stale zoom may be restored.
+      env.setFollowing(true);
+      env.setProjection('mercator');
+      env.controller.update(state);
+      expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
+    },
+  );
 
   it('forgets the old zoom when following is switched off with the button', () => {
     const env = setup(true, 'globe', 1.4);
