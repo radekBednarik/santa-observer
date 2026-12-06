@@ -97,7 +97,7 @@ export function createOrbitHandler(options: {
   /** When and where the current touch press started. */
   let pressStart = { time: 0, x: 0, y: 0 };
   /** The second press of a possible double-tap (left to MapLibre's tap-then-drag zoom). */
-  let secondTap: { id: number; x: number; y: number } | null = null;
+  let secondTap: { id: number; x: number; y: number; time: number } | null = null;
   /** When the last touch double-tap zoomed, so a dblclick the browser derives from it is ignored. */
   let lastTapZoom = Number.NEGATIVE_INFINITY;
   let drag: {
@@ -137,6 +137,8 @@ export function createOrbitHandler(options: {
     const e = event as PointerLike;
     down.add(e.pointerId);
     if (down.size > 1) {
+      // Two fingers: MapLibre's pinch and twist, never a tap or an orbit.
+      secondTap = null;
       end();
       return;
     }
@@ -149,7 +151,7 @@ export function createOrbitHandler(options: {
       const soon = e.timeStamp - lastTap.end < DOUBLE_TAP_MS;
       const near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= DOUBLE_TAP_PX;
       if (soon && near) {
-        secondTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        secondTap = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
         return;
       }
     }
@@ -166,6 +168,13 @@ export function createOrbitHandler(options: {
 
   const onMove = (event: Event) => {
     const e = event as PointerLike;
+    // The second press moved: MapLibre's tap-then-drag zoom, not a double-tap, even if it returns.
+    if (
+      secondTap?.id === e.pointerId &&
+      Math.hypot(e.clientX - secondTap.x, e.clientY - secondTap.y) > DOUBLE_TAP_PX
+    ) {
+      secondTap = null;
+    }
     if (drag?.id !== e.pointerId) return;
     if (!options.isActive()) {
       end();
@@ -202,9 +211,12 @@ export function createOrbitHandler(options: {
       // A double-tap (no drag): MapLibre's tap zoom is off while following (it belongs to
       // doubleClickZoom), so zoom in at the centre here.
       const still = Math.hypot(e.clientX - secondTap.x, e.clientY - secondTap.y) <= DOUBLE_TAP_PX;
+      // A short tap, like MapLibre's tap zoom; a cancelled press is no tap.
+      const short = e.timeStamp - secondTap.time < DOUBLE_TAP_MS;
+      const tap = still && short && event.type !== 'pointercancel';
       secondTap = null;
       lastTap = { end: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
-      if (still && options.isActive()) {
+      if (tap && options.isActive()) {
         lastTapZoom = e.timeStamp;
         zoomAtCentre(DBLCLICK_ZOOM_STEP);
       }

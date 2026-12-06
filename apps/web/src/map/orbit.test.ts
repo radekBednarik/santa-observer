@@ -252,6 +252,47 @@ describe('createOrbitHandler', () => {
     expect(env.eases).toEqual([]);
   });
 
+  describe('a second press that is not a tap does not zoom', () => {
+    const touch = { pointerType: 'touch' };
+    function firstTap(env: ReturnType<typeof setup>) {
+      env.fire(pointer('pointerdown', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1000 }));
+      env.fire(pointer('pointerup', { ...touch, id: 3, x: 50, y: 50, timeStamp: 1060 }));
+      env.fire(pointer('pointerdown', { ...touch, id: 4, x: 50, y: 50, timeStamp: 1200 }));
+    }
+
+    it('a zoom drag that comes back to where it started', () => {
+      const env = setup();
+      firstTap(env);
+      env.fire(pointer('pointermove', { ...touch, id: 4, x: 50, y: 150, timeStamp: 1300 }));
+      env.fire(pointer('pointermove', { ...touch, id: 4, x: 50, y: 55, timeStamp: 1400 }));
+      env.fire(pointer('pointerup', { ...touch, id: 4, x: 50, y: 55, timeStamp: 1450 }));
+      expect(env.eases).toEqual([]);
+    });
+
+    it('a second finger landing (pinch)', () => {
+      const env = setup();
+      firstTap(env);
+      env.fire(pointer('pointerdown', { ...touch, id: 5, x: 150, y: 50, timeStamp: 1250 }));
+      env.fire(pointer('pointerup', { ...touch, id: 5, x: 180, y: 50, timeStamp: 1350 }));
+      env.fire(pointer('pointerup', { ...touch, id: 4, x: 50, y: 50, timeStamp: 1360 }));
+      expect(env.eases).toEqual([]);
+    });
+
+    it('a cancelled press', () => {
+      const env = setup();
+      firstTap(env);
+      env.fire(pointer('pointercancel', { ...touch, id: 4, x: 50, y: 50, timeStamp: 1250 }));
+      expect(env.eases).toEqual([]);
+    });
+
+    it('a long hold', () => {
+      const env = setup();
+      firstTap(env);
+      env.fire(pointer('pointerup', { ...touch, id: 4, x: 50, y: 50, timeStamp: 3200 }));
+      expect(env.eases).toEqual([]);
+    });
+  });
+
   it('leaves double-click to MapLibre while inactive', () => {
     const env = setup({ active: false });
     env.fire(new MouseEvent('dblclick', { bubbles: true }));
