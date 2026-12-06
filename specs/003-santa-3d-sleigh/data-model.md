@@ -32,9 +32,10 @@ Shown in the About dialog (FR-014). Mirrored in `apps/web/src/map/model/assets/C
 
 ## TeamLayout
 
-Pure function of the loaded assets' bounding boxes. Model space: **+Z is forward** (direction of
-travel), **+Y is up**, **+X is right**; origin at the sleigh's centre on its runners. Lengths are
-in "team units" where the whole team (Rudolph's nose to the sleigh's back) is 1.0 long.
+Pure function of the assets' source geometry (assets.md). Model space: **+Z is forward**
+(direction of travel), **+Y is up**, and so **+X is the team's left** (right-handed). The whole
+team, from the back of the sleigh to Rudolph's nose, is 1.0 long and centred on the origin, which
+is Santa's position on the map.
 
 | Field          | Type                         | Rules                                                     |
 | -------------- | ---------------------------- | --------------------------------------------------------- |
@@ -61,7 +62,7 @@ Derived by `placementMatrix(...)` from:
 | `viewport`     | map canvas CSS size                      | For the size cap.                         |
 | projection     | `defaultProjectionData` from MapLibre    | `mainMatrix`, `fallbackMatrix`, `projectionTransition`, `clippingPlane`, variant. |
 
-Outputs: `sizePx`, `altitude` (0.35 × model length), `visible` (horizon test), and the
+Outputs: `sizePx`, `altitude` (0.15 × model length), `visible` (horizon test), and the
 model-to-clip `matrix` (16 float64 values).
 
 ## AnimationFrame (per frame)
@@ -95,7 +96,7 @@ unloads the model; going back to 3D shows it again without a new download.
 
 | Projection | Following | Pitch applied by the app                      |
 | ---------- | --------- | --------------------------------------------- |
-| globe      | on        | `FOLLOW_PITCH_3D = 50` on every follow update |
+| globe      | on        | `FOLLOW_PITCH_3D = 50` on every follow update; zoom raised to at least `FOLLOW_MIN_ZOOM_3D = 4` |
 | globe      | off       | none (stays as last set)                      |
 | mercator   | any       | `0` (as today)                                |
 

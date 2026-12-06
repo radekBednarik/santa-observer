@@ -41,6 +41,12 @@ Rules:
   (FR-014).
 - No request leaves the app's origin and base path for the model (FR-013, 002 sub-path rule).
 
+## Content Security Policy
+
+`connect-src` becomes `'self' blob: <MAP_CONNECT_SRC>` (was `'self' <MAP_CONNECT_SRC>`, 001
+contracts/http-api.md): the model loader reads embedded textures from same-page `blob:` URLs.
+Every other directive is unchanged.
+
 ## About dialog
 
 A "3D model" credits list: one item per asset with title, author (linked to the source page,

@@ -5,7 +5,9 @@ import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
 import {
   addJourneyLayers,
   bindStopClicks,
+  SANTA_LAYER,
   SANTA_MARKER_MAX_LAT,
+  setSantaIconVisible,
   santaFeature,
   stopsCollection,
   travelledFeature,
@@ -275,5 +277,29 @@ describe('bindStopClicks', () => {
     bindStopClicks(map, onSelect);
     handlers.get('click')?.({ point: { x: 484, y: 300 } });
     expect(onSelect).toHaveBeenLastCalledWith(3);
+  });
+});
+
+describe('setSantaIconVisible (FR-006: one Santa at a time)', () => {
+  it('toggles the flat sleigh layer visibility', () => {
+    const calls: [string, string, string][] = [];
+    const map = {
+      getLayer: (id: string) => (id === SANTA_LAYER ? {} : undefined),
+      setLayoutProperty: (id: string, name: string, value: string) => {
+        calls.push([id, name, value]);
+      },
+    };
+    setSantaIconVisible(map, false);
+    setSantaIconVisible(map, true);
+    expect(calls).toEqual([
+      [SANTA_LAYER, 'visibility', 'none'],
+      [SANTA_LAYER, 'visibility', 'visible'],
+    ]);
+  });
+
+  it('does nothing before the layer exists', () => {
+    const setLayoutProperty = vi.fn();
+    setSantaIconVisible({ getLayer: () => undefined, setLayoutProperty }, false);
+    expect(setLayoutProperty).not.toHaveBeenCalled();
   });
 });

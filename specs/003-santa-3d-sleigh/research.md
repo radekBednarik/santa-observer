@@ -112,7 +112,7 @@ the user chose "grows when zoomed in".
   axis is rotated from north by Santa's heading (clockwise, compass degrees). At the exact poles
   the east vector is taken from the longitude anyway (the formula is defined there), so the frame
   never degenerates (FR-016); heading at the pole comes from the core as today.
-- Hover altitude: 0.35 × the model's current length above the surface (presentation only).
+- Hover altitude: 0.15 × the model's current length above the surface (presentation only).
 - Far side of the globe: the layer tests Santa's surface point against
   `defaultProjectionData.clippingPlane` (the same horizon plane MapLibre's shaders use) and skips
   drawing when it is behind the horizon (FR-015). The model is drawn last, with its own depth
@@ -163,12 +163,18 @@ globe.
 **Rationale**: Smallest change to the existing controller; its user-gesture detection is
 unchanged and our own `jumpTo` calls carry no `originalEvent`.
 
+**Update (T012 visual check)**: tilted over the whole globe (zoom 1.4) Santa sits on the horizon
+and the team is seen edge-on. While following on the globe, the camera also zooms in to at least
+`FOLLOW_MIN_ZOOM_3D = 4`; a closer zoom is kept. Mercator following never changes the zoom.
+
 ## R9. Serving the model
 
 **Decision**: The `.glb` files are emitted to `/assets/` (hashed, `immutable` caching, already
 configured in Nginx). Nginx gets the `model/gltf-binary glb` MIME type and gzips it
-(`gzip_types` += `model/gltf-binary`). CSP already allows same-origin `connect-src` and `blob:`
-images, which `GLTFLoader` uses for embedded textures; no CSP change.
+(`gzip_types` += `model/gltf-binary`). CSP: `GLTFLoader` turns embedded images into `blob:` URLs
+and, in Chromium, reads them with `fetch()`, so `connect-src` gains `blob:` (found in the T012
+visual check; blob URLs can only be created by the page's own scripts, so this adds no new origin).
+`img-src` already allows `blob:`.
 
 ## R10. Testing strategy (Constitution III)
 

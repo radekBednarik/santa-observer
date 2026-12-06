@@ -42,6 +42,10 @@
   the info panel stays the accessible source of Santa's state (auto-resolved (user away),
   recommended option).
 
+- Implementation finding (2026-12-06, T012 visual check): a 50° tilt over the whole globe puts
+  Santa on the horizon. Decision (autonomous, user away): Follow Santa in 3D also zooms in to at
+  least zoom level 4 (close-up); a closer zoom is kept. 2D following is unchanged (FR-007).
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Visitor sees Santa's 3D sleigh team on the globe (Priority: P1)
@@ -176,7 +180,9 @@ download and check that the flat sleigh picture appears on the globe.
 - **FR-006**: In the 3D view, while the model is shown, the flat sleigh picture MUST NOT be drawn
   as well (exactly one Santa representation is visible).
 - **FR-007**: When Follow Santa is on in the 3D view, the camera MUST be tilted so the team is
-  seen in perspective and MUST keep Santa in view as he moves, keeping the current compass
+  seen in perspective, MUST zoom in to at least a close-up level if the globe is zoomed further
+  out (tilted over the whole globe, Santa sits on the horizon and the team is seen edge-on), and
+  MUST keep Santa in view as he moves, keeping the current compass
   direction (no automatic rotation); in 2D and with following off the camera MUST behave as
   today. Turning Follow Santa on again in 3D MUST restore the follow tilt.
 - **FR-008**: Any visitor camera gesture MUST stop following exactly as today; the camera MUST NOT

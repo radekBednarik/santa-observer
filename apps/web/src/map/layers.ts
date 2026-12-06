@@ -8,6 +8,8 @@ export const TRAVELLED_SOURCE = 'travelled';
 export const STOPS_SOURCE = 'stops';
 export const STOPS_LAYER = 'stops';
 export const SLEIGH_ICON = 'sleigh';
+/** The flat sleigh picture: Santa in 2D, and in 3D until the 3D model is ready. */
+export const SANTA_LAYER = 'santa';
 export const AREA_SOURCE = 'area';
 
 /**
@@ -169,9 +171,9 @@ export async function addJourneyLayers(
       },
     });
   }
-  if (!map.getLayer('santa')) {
+  if (!map.getLayer(SANTA_LAYER)) {
     map.addLayer({
-      id: 'santa',
+      id: SANTA_LAYER,
       type: 'symbol',
       source: SANTA_SOURCE,
       layout: {
@@ -192,6 +194,18 @@ export async function addJourneyLayers(
   } catch (error) {
     console.error('Sleigh icon could not be loaded:', error);
   }
+}
+
+/** Show or hide the flat sleigh picture (FR-006: exactly one Santa is visible). */
+export function setSantaIconVisible(
+  map: {
+    getLayer(id: string): unknown;
+    setLayoutProperty(id: string, name: string, value: string): unknown;
+  },
+  visible: boolean,
+): void {
+  if (!map.getLayer(SANTA_LAYER)) return;
+  map.setLayoutProperty(SANTA_LAYER, 'visibility', visible ? 'visible' : 'none');
 }
 
 export const geojsonSource = (map: MaplibreMap, id: string) => map.getSource<GeoJSONSource>(id);
