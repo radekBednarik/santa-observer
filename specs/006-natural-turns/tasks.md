@@ -20,7 +20,7 @@ No setup: no new dependency or package (plan.md Technical Context).
 
 ## Phase 2: Foundational (blocking prerequisites)
 
-- [ ] T001 Write failing tests, then add departure-arc leg geometry in new
+- [X] T001 Write failing tests, then add departure-arc leg geometry in new
       `packages/santa-core/src/journey/leg.ts` (+ `leg.test.ts`) per data-model.md "LegGeometry":
       constants `ARC_FRACTION = 0.05`, `ARC_MAX_RADIUS_KM = 40`, `MAX_BANK_DEG = 15`,
       `BANK_RAMP_DEG = 15`, `MIN_TURN_DEG = 0.5`; `legGeometries(route)` built sequentially and
@@ -42,7 +42,7 @@ No setup: no new dependency or package (plan.md Technical Context).
       a 250 m radius, antimeridian-crossing turn, leg to and from the North Pole, bank 0 at arc
       ends and on the straight, |bank| ≤ 15, a 5 s flight with a 120° turn gets a pivot (no arc)
       and its pivot peak rate ≤ 30°/s
-- [ ] T002 Export `legGeometries`, `sampleLeg`, `LegGeometry`, `ARC_FRACTION`,
+- [X] T002 Export `legGeometries`, `sampleLeg`, `LegGeometry`, `ARC_FRACTION`,
       `ARC_MAX_RADIUS_KM`, `MAX_BANK_DEG` from `packages/santa-core/src/index.ts` (contracts/core-api.md)
 
 **Checkpoint**: leg geometry available; journey state unchanged so far.
