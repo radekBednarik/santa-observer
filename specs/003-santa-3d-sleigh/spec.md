@@ -49,8 +49,8 @@
 A visitor switches to the 3D globe view. In place of the flat sleigh picture they see a small 3D
 model at Santa's position: Santa sitting in his sleigh, pulled by eight reindeer in four pairs,
 with Rudolph alone in front and his nose glowing red. The team points the way Santa is flying and
-floats just above the surface. As the visitor zooms in towards Santa the model grows, and they
-can tilt and rotate the globe to look at it from any side.
+floats just above the surface. As the visitor zooms in towards Santa the model grows, and as they spin the globe the team
+stays anchored to Santa's position.
 
 **Why this priority**: This is the feature. Everything else polishes how it is presented.
 
@@ -83,7 +83,7 @@ flat sleigh picture is not shown on the globe.
 
 While "Follow Santa" is on in the 3D view, the camera tilts and keeps Santa centred so the
 visitor sees the sleigh team in perspective as it crosses the globe. When the visitor takes over
-the camera (drag, zoom, rotate, tilt), following stops as it does today and the camera stays
+the camera (drag or zoom), following stops as it does today and the camera stays
 where the visitor put it.
 
 **Why this priority**: Viewed from straight above, a 3D team looks almost flat; the tilt is what
@@ -91,14 +91,15 @@ makes the model worth having. It depends on Story 1.
 
 **Independent Test**: In the 3D view with an injected time, turn on Follow Santa and check that
 the camera is tilted and centred on Santa; drag the map and check that following stops and the
-tilt is kept as left by the visitor.
+camera tilt stays as it was.
 
 **Acceptance Scenarios**:
 
 1. **Given** the visitor is in the 3D view, **When** Follow Santa is on, **Then** the camera is
    tilted (not looking straight down) and keeps Santa in view as he moves.
-2. **Given** Follow Santa is on in the 3D view, **When** the visitor drags, zooms, rotates or
-   tilts the map, **Then** following stops as it does today, and the camera does not jump back.
+2. **Given** Follow Santa is on in the 3D view, **When** the visitor drags or zooms the map,
+   **Then** following stops as it does today, the tilt stays as it was, and the camera does not
+   jump back.
 3. **Given** Follow Santa is on in the 3D view, **When** the visitor switches to 2D, **Then** the
    2D map is shown without tilt, as today, and following continues in 2D.
 4. **Given** Follow Santa is off, **When** the visitor explores the 3D globe, **Then** the camera
@@ -239,9 +240,10 @@ download and check that the flat sleigh picture appears on the globe.
   his sleigh".
 - "Floating just above the surface" means a visually small altitude that keeps the model clear of
   the globe at all zoom levels; it is presentation only and not a simulated flight altitude.
-- The follow tilt is a fixed, comfortable angle (around 50°) chosen during planning; the visitor
-  can always change it manually, which ends following as today. The compass direction is not
-  changed by following (see Clarifications).
+- The follow tilt is a fixed, comfortable angle (around 50°) chosen during planning. Visitors
+  still cannot tilt or rotate the map by hand (north stays up, as today); the tilt is applied
+  only by Follow Santa in 3D and is removed when the visitor switches to 2D or re-enters 3D
+  without following. The compass direction is not changed by following (see Clarifications).
 - The existing low-quality mode (reduced motion or slow frames) is reused as is; no new setting or
   toggle is added.
 - The existing "WebGL unavailable" and "3D cannot run" fallbacks stay as they are; this feature
