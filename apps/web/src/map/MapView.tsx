@@ -1,6 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Map as MaplibreMap } from 'maplibre-gl';
+import { applyBasemap } from './basemap.ts';
 import { applyView } from './projection.ts';
 import { DEFAULT_PATH_STEP_KM, type JourneyState, type Route, type View } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
@@ -18,6 +19,7 @@ import {
   TRAVELLED_SOURCE,
 } from './layers.ts';
 import { MAP_NOTICE } from '../panels/Notices.tsx';
+import { IMAGERY_NOTICE } from '../app/notices.ts';
 import { createFollowController } from './follow.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
@@ -125,10 +127,11 @@ function sleighModel(ctx: {
 
 export function MapView({ config, route }: { config: AppConfig; route: Route }) {
   const container = useRef<HTMLDivElement>(null);
-  const { map, styleReady, failed, resourceFailed } = useMaplibre(container, config);
+  const { map, styleReady, failed, resourceFailed, imageryFailed } = useMaplibre(container, config);
   const ticker = useTicker();
   const view = useAppStore((s) => s.view);
   const areaIndex = useAppStore((s) => s.areaStopIndex);
+  const basemap = useAppStore((s) => s.basemap);
   const [layersReady, setLayersReady] = useState(false);
   const updaterRef = useRef<MapUpdater | null>(null);
   // Rendering quality (T074): low under prefers-reduced-motion or a sustained low frame rate.
@@ -173,6 +176,14 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   useEffect(() => {
     if (resourceFailed) useAppStore.getState().pushNotice(MAP_NOTICE);
   }, [resourceFailed]);
+
+  // Satellite tiles failed (specs/004 FR-012): once per visit; the dark land shows through.
+  const imageryNoticeShown = useRef(false);
+  useEffect(() => {
+    if (!imageryFailed || imageryNoticeShown.current) return;
+    imageryNoticeShown.current = true;
+    useAppStore.getState().pushNotice(IMAGERY_NOTICE);
+  }, [imageryFailed]);
 
   // Journey layers + per-frame updates once the style is ready and the ticker exists.
   useEffect(() => {
@@ -311,6 +322,13 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     model.start();
     updaterRef.current?.invalidate();
   }, [map, styleReady, view, quality, monitor]);
+
+  // Night map / satellite (specs/004): layer visibility and paint only, the same in both views.
+  useEffect(() => {
+    if (!map || !styleReady) return;
+    applyBasemap(map, basemap);
+    if (container.current) container.current.dataset.basemap = basemap;
+  }, [map, styleReady, basemap]);
 
   // A new map (config change) starts without the model.
   useEffect(

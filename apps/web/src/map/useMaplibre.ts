@@ -24,6 +24,8 @@ export interface MaplibreState {
    * construction: a fast failure (an aborted request, offline) can fire before any React effect.
    */
   resourceFailed: boolean;
+  /** Set when a satellite imagery tile failed to load (specs/004 FR-012); told apart from the above. */
+  imageryFailed: boolean;
 }
 
 export function useMaplibre(
@@ -35,6 +37,7 @@ export function useMaplibre(
     styleReady: false,
     failed: false,
     resourceFailed: false,
+    imageryFailed: false,
   });
 
   useEffect(() => {
@@ -63,13 +66,16 @@ export function useMaplibre(
         created.touchZoomRotate.disableRotation();
         created.keyboard.disableRotation();
         map = created;
-        bindMapErrorNotice(created, () => {
-          if (!cancelled) setState((s) => ({ ...s, resourceFailed: true }));
+        bindMapErrorNotice(created, (kind) => {
+          if (cancelled) return;
+          setState((s) =>
+            kind === 'imagery' ? { ...s, imageryFailed: true } : { ...s, resourceFailed: true },
+          );
         });
         created.once('style.load', () => {
           if (!cancelled) setState((s) => ({ ...s, map: created, styleReady: true }));
         });
-        // resourceFailed is not touched here; the cleanup resets it for each new map.
+        // resourceFailed and imageryFailed are not touched here; the cleanup resets it for each new map.
         setState((s) => ({ ...s, map: created, styleReady: false, failed: false }));
       })
       .catch((error: unknown) => {
@@ -81,7 +87,13 @@ export function useMaplibre(
       cancelled = true;
       map?.remove();
       // A new map (config change) starts clean: no removed map, style or old failure.
-      setState({ map: null, styleReady: false, failed: false, resourceFailed: false });
+      setState({
+        map: null,
+        styleReady: false,
+        failed: false,
+        resourceFailed: false,
+        imageryFailed: false,
+      });
     };
   }, [container, config]);
 

@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { useMaplibre } from './useMaplibre.ts';
 
-type Listener = (event: { error?: unknown }) => void;
+type Listener = (event: { error?: unknown; sourceId?: string }) => void;
 
 // A fake MapLibre whose resource request fails right after construction (as an aborted request
 // does in WebKit), before any React effect of the caller has run.
 // Later maps (after a config change) load fine and report style.load.
 let mapsCreated = 0;
+/** Source id of the first map's failure (undefined: a basemap resource such as the TileJSON). */
+let firstErrorSourceId: string | undefined;
 const created: { options: Record<string, unknown>; rotation: string[] }[] = [];
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: vi.fn(),
@@ -29,7 +31,10 @@ vi.mock('maplibre-gl', () => ({
       queueMicrotask(() => {
         const type = first ? 'error' : 'style.load';
         for (const listener of this.listeners.get(type) ?? []) {
-          listener({ error: new Error('TileJSON aborted') });
+          listener({
+            error: new Error('TileJSON aborted'),
+            ...(first && firstErrorSourceId ? { sourceId: firstErrorSourceId } : {}),
+          });
         }
       });
     }
@@ -50,6 +55,7 @@ vi.mock('maplibre-gl', () => ({
 
 afterEach(() => {
   vi.restoreAllMocks();
+  firstErrorSourceId = undefined;
 });
 
 describe('useMaplibre', () => {
@@ -62,6 +68,18 @@ describe('useMaplibre', () => {
       expect(result.current.resourceFailed).toBe(true);
     });
     expect(result.current.map).not.toBeNull();
+  });
+
+  it('reports a satellite imagery failure separately from basemap failures (specs/004 FR-012)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mapsCreated = 0;
+    firstErrorSourceId = 'satellite';
+    const container = { current: document.createElement('div') };
+    const { result } = renderHook(() => useMaplibre(container, DEFAULT_CONFIG));
+    await waitFor(() => {
+      expect(result.current.imageryFailed).toBe(true);
+    });
+    expect(result.current.resourceFailed).toBe(false);
   });
 
   it('starts a new map clean after a config change', async () => {
