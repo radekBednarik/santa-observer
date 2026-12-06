@@ -131,9 +131,9 @@ displayed heading reaches the computed one within 0.5 s.
       while parked
 - [x] T012 Update docs: `README.md` feature list if it describes Santa's motion; cross-reference
       in specs/003 or 005 only if they state the old at-stop heading rule
-- [x] T013 Add a cost check in `packages/santa-core/src/journey/state.test.ts`: after the first
-      call, 10 000 `getJourneyState` samples across the night on a 340-stop fixture complete in
-      under 200 ms (guards SC-007's per-frame budget); real-device fps stays a manual check
+- [x] T013 Add a deterministic cost check in `packages/santa-core/src/journey/state.test.ts`: the
+      leg geometry is built once per route and reused for 1 000 samples and another season (no
+      timing assertions, Constitution III); real-device fps stays a manual check
 - [x] T014 Run `pnpm format:check && pnpm verify && pnpm build`, then the e2e suite on the composed
       stack (`docker compose up -d --build --wait && pnpm e2e`); walk through quickstart.md manual
       checks where possible
@@ -158,5 +158,5 @@ then e2e and verification. Each phase leaves all tests green.
 ## Phase 7: Convergence
 
 - [X] T015 Add an absolute arc radius limit `ARC_HARD_MAX_RADIUS_KM = 150` in `packages/santa-core/src/journey/leg.ts` (legs whose gentle radius would exceed it pivot instead), with a test in `leg.test.ts`, per FR-005 (partial)
-- [ ] T016 Run an independent reviewer sub-agent on commit ec03d79 (e2e spec, cost guard, boundary tests, presenter NaN guard, README) and fix verified issues, per Constitution (Development Workflow: per-task review) (partial)
+- [x] T016 Run an independent reviewer sub-agent on commit ec03d79 (e2e spec, cost guard, boundary tests, presenter NaN guard, README) and fix verified issues, per Constitution (Development Workflow: per-task review) (partial)
 - [X] T017 Sync `specs/006-natural-turns/contracts/core-api.md` (exports `MAX_TURN_DEG_PER_S`, `pivotHeadingDeg`, `densifyLegGeometry`, `Pivot`, `DepartureArc`) and `data-model.md` (Pivot `turnDeg`, sub-0.5° turns get a short pivot, speed-aware radius and hard cap) with the code, per plan: data model / contracts (partial)
