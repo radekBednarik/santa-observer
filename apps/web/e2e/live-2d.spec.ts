@@ -1,5 +1,5 @@
 import { expect, readSantaState, test } from './fixtures.ts';
-import { digits, route } from './route.ts';
+import { digits, giftsShownMatch, route } from './route.ts';
 
 // Quickstart scenario B (US1, FR-007, FR-013): live 2D tracking on 24 Dec around 22:30 UTC.
 // 22:27:30 is mid-leg: the next arrival is minutes away, so page load (with the fake clock
@@ -35,9 +35,7 @@ test('shows the live journey in the info panel and advances at the next arrival'
   await expect(page.getByTestId('info-stops')).toHaveText(
     `${String(state.stopsVisited)} / ${String(route.stops.length)}`,
   );
-  await expect
-    .poll(async () => digits(await page.getByTestId('info-gifts').textContent()))
-    .toBe(state.giftsDelivered);
+  await expect.poll(() => giftsShownMatch(page)).toBe(true);
 
   const countdown = await page.getByTestId('info-countdown').textContent();
   expect(countdown).toMatch(/^\d{2}:\d{2}:\d{2}$/);
@@ -56,9 +54,11 @@ test('shows the live journey in the info panel and advances at the next arrival'
   await expect(page.getByTestId('info-stops')).toHaveText(
     `${String(state.stopsVisited + 1)} / ${String(route.stops.length)}`,
   );
+  // At least the stop's gifts more (plus any dropped in flight since, specs/007).
   await expect
     .poll(async () => digits(await page.getByTestId('info-gifts').textContent()))
-    .toBe(state.giftsDelivered + next.gifts);
+    .toBeGreaterThanOrEqual(state.giftsDelivered + next.gifts);
+  await expect.poll(() => giftsShownMatch(page)).toBe(true);
   await expect(page.getByTestId('info-next-stop')).not.toContainText(next.name);
   await expect(page.getByTestId('map')).toHaveAttribute(
     'data-next-stop',

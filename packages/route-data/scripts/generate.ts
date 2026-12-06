@@ -11,7 +11,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { greatCircleDistanceKm, parseRoute, type GeoPoint, type Stop } from '@santa/core';
+import { greatCircleDistanceKm, type GeoPoint, type Stop } from '@santa/core';
+import { BASE_ATTRIBUTION, writeEnrichedRoute } from './enrich.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CACHE = `${ROOT}.cache`;
@@ -309,7 +310,8 @@ async function main(): Promise<void> {
     throw new Error(`Flight home needs ${homeSpeed.toFixed(1)} km/s`);
   }
 
-  const route = parseRoute({
+  // Validated once, as schema v2, after enrichment (specs/007 T004).
+  const route = await writeEnrichedRoute({
     schemaVersion: 1,
     routeVersion: `${String(year)}.1`,
     home: NORTH_POLE,
@@ -317,14 +319,12 @@ async function main(): Promise<void> {
     dwellSeconds: DWELL_SECONDS,
     returnFlightSeconds: RETURN_FLIGHT_SECONDS,
     stops,
-    attribution:
-      'Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0. Gift counts are illustrative.',
+    attribution: BASE_ATTRIBUTION,
   });
 
   const sourceCapitalIds = capitals
     .map((c) => idOf.get(c.geonameId))
     .filter((id) => id !== undefined);
-  writeFileSync(`${DATA}/route.json`, `${JSON.stringify(route, null, 2)}\n`);
   writeFileSync(
     `${DATA}/route-meta.json`,
     `${JSON.stringify({ year, sourceCapitalIds }, null, 2)}\n`,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getJourneyState, greatCircleDistanceKm, parseRoute } from '@santa/core';
 import { expect, test } from './fixtures.ts';
-import { digits } from './route.ts';
+import { giftsShownMatch } from './route.ts';
 
 // The committed route, parsed by the domain package independently of the app (SC-002).
 const route = parseRoute(
@@ -99,9 +99,7 @@ test('shows Santa at the expected position and gift count in 2D and in 3D', asyn
     const next = route.stops[expected.nextStopIndex ?? -1];
     if (!next) throw new Error('no next stop');
     await expect(page.getByTestId('info-next-stop')).toContainText(next.name);
-    await expect
-      .poll(async () => digits(await page.getByTestId('info-gifts').textContent()))
-      .toBe(expected.giftsDelivered);
+    await expect.poll(() => giftsShownMatch(page)).toBe(true);
   };
 
   await expect(map).toHaveAttribute('data-view', '2d');

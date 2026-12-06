@@ -22,12 +22,26 @@ export const StopSchema = v.strictObject({
   timeZone: nonEmpty,
   utcOffsetMinutes: int(-720, 840),
   arrivalOffsetSeconds: int(0, 3540),
-  gifts: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  gifts: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
 });
 
-/** Mirrors contracts/route.schema.json (cross-field rules live in parse.ts). */
+const fraction = v.pipe(v.number(), v.minValue(0), v.maxValue(1));
+
+/** Over-land stretch of a leg as fractions of its length, `[start, end)` (specs/007 R3). */
+export const LandSpanSchema = v.pipe(
+  v.tuple([fraction, fraction]),
+  v.check(([start, end]) => start < end, 'span start must be before its end'),
+);
+
+/** World population the night's gifts add up to (specs/007 R1). */
+export const WorldPopulationSchema = v.strictObject({
+  count: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+  source: nonEmpty,
+});
+
+/** Mirrors contracts/route.schema.json (cross-field rules live in parse.ts); v2: specs/007. */
 export const RouteSchema = v.strictObject({
-  schemaVersion: v.literal(1),
+  schemaVersion: v.literal(2),
   routeVersion: v.pipe(v.string(), v.regex(/^\d{4}\.\d+$/, 'must match YYYY.N')),
   home: GeoPointSchema,
   departureLocalMidnightOffsetMinutes: int(-720, 840),
@@ -35,8 +49,12 @@ export const RouteSchema = v.strictObject({
   returnFlightSeconds: int(600, 7200),
   stops: v.pipe(v.array(StopSchema), v.minLength(200), v.maxLength(400)),
   attribution: nonEmpty,
+  worldPopulation: WorldPopulationSchema,
+  /** One list per leg: leg k flies into stop k; the last list is the flight home. */
+  landSpans: v.array(v.array(LandSpanSchema)),
 });
 
 export type GeoPoint = v.InferOutput<typeof GeoPointSchema>;
 export type Stop = v.InferOutput<typeof StopSchema>;
 export type Route = v.InferOutput<typeof RouteSchema>;
+export type WorldPopulation = v.InferOutput<typeof WorldPopulationSchema>;

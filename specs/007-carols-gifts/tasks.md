@@ -17,26 +17,26 @@ then an independent reviewer sub-agent on the task diff (max 3 rounds).
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `@turf/boolean-point-in-polygon` (`^7.5.1`, same turf family as core) as a
+- [x] T001 Add `@turf/boolean-point-in-polygon` (`^7.5.1`, same turf family as core) as a
       devDependency of `packages/route-data/package.json` and an `"enrich": "node scripts/enrich.ts"`
       script; `pnpm install`; confirm `pnpm audit --audit-level=critical` passes
 
 ## Phase 2: Foundational (blocking prerequisites)
 
-- [ ] T002 Write failing tests, then add pure helpers in new
+- [x] T002 Write failing tests, then add pure helpers in new
       `packages/santa-core/src/journey/gifts.ts` (+ `gifts.test.ts`), exported from `index.ts`:
       `STOP_SHARE = 0.5`; `scaleStopGifts(weights, total)` with largest-remainder rounding (sum
       exactly `total`, proportional, zero weights stay 0, ties by lower index, all-zero weights
       split evenly); `spanOverlap(spans, upTo)` (land fraction of `[0, upTo]`, `upTo` clamped to
       0..1); `insideSpan(spans, at)` (half-open `[start, end)`)
-- [ ] T003 Write failing tests, then move the route schema to v2 in
+- [x] T003 Write failing tests, then move the route schema to v2 in
       `packages/santa-core/src/route/schema.ts` and `parse.ts` (+ `parse.test.ts`) per
       data-model.md: `schemaVersion: 2`; `worldPopulation: { count: int ≥ 1, source: non-empty }`;
       `landSpans`: "length = `stops.length + 1`", each pair "`0 ≤ start < end ≤ 1`, sorted, not
       overlapping"; cross-field "`Σ gifts ≤ count`" and "if `count − Σ gifts > 0` there must be at
       least one span". Update `src/test-utils/route-fixture.ts` to produce valid v2 routes (an
       option for spans and population), and fix every core test that builds routes
-- [ ] T004 Write `packages/route-data/scripts/enrich.ts` per research R1-R3: read `data/route.json`,
+- [x] T004 Write `packages/route-data/scripts/enrich.ts` per research R1-R3: read `data/route.json`,
       download and cache Natural Earth `ne_10m_land.geojson` in `.cache/` (generic User-Agent),
       bbox-prefiltered point-in-polygon over samples of the real flown path (`legGeometries` and
       `sampleLeg` from `@santa/core`) every `min(1 km, leg/2000)`, merge runs into spans (drop runs
@@ -48,7 +48,7 @@ then an independent reviewer sub-agent on the task diff (max 3 rounds).
       stored weights and gives the same output. Call the same function at the end of
       `scripts/generate.ts`: generate builds the unvalidated base object (no `parseRoute` on a v1
       shape) and `enrich()` validates the final v2 route once
-- [ ] T005 Run `pnpm --filter @santa/route-data enrich`, commit the regenerated
+- [x] T005 Run `pnpm --filter @santa/route-data enrich`, commit the regenerated
       `packages/route-data/data/route.json`; extend `packages/route-data/src/route-data.test.ts`:
       `Σ gifts = 4 150 000 000`, population 8 300 000 000, 341 span lists, at least 25% of total
       flight length over land and at least 10% over sea (sanity), the leg into a stop is over
@@ -63,7 +63,7 @@ then an independent reviewer sub-agent on the task diff (max 3 rounds).
 **Independent Test**: preview at fixed instants; compare `info-gifts` with values computed from
 the route data.
 
-- [ ] T006 [US1] Write failing tests, then extend `packages/santa-core/src/journey/state.ts`
+- [x] T006 [US1] Write failing tests, then extend `packages/santa-core/src/journey/state.ts`
       (+ `state.test.ts`) per research R4: timeline `landSecondsPrefix`, `totalLandSeconds`,
       `flightGifts`; `giftsDelivered = stopPrefix[k] + flight(x)` with
       `flight(x) = x >= totalLandSeconds ? F : floor(F × x / totalLandSeconds)`; new
@@ -72,12 +72,12 @@ the route data.
       decreases and changes on > 90% of over-land seconds (SC-002), flat on a sea-only leg in a
       fixture, arrival jump equals the stop's gifts, integer at every sample, identical for
       repeated calls
-- [ ] T007 [P] [US1] Update the web views and tests for the new figures: `apps/web/src/panels/`
+- [x] T007 [P] [US1] Update the web views and tests for the new figures: `apps/web/src/panels/`
       (`InfoPanel`, `StopDetails`, `Summary`, `StatusView` tests that build routes or assume
       gifts only change at stops), and the debug type in `apps/web/src/app/ticker.ts` picks up
       `overLand`. Check that `formatGifts` shows 10-digit figures without overflow on a 320 px
       wide panel (CSS in `apps/web/src/styles/app.css` if needed)
-- [ ] T008 [US1] Update the e2e expectations that assume step-only counting:
+- [x] T008 [US1] Update the e2e expectations that assume step-only counting:
       `apps/web/e2e/live-2d.spec.ts`, `smoke.spec.ts`, `before-after.spec.ts`,
       `view-switch.spec.ts` and the helper `apps/web/e2e/route.ts`. Compute expected counts with
       `getJourneyState` from `@santa/core` (or compare with `__SANTA_STATE__`) instead of summing

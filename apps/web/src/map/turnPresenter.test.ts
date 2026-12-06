@@ -16,6 +16,7 @@ const base: JourneyState = {
   nextArrivalUtc: 1_000,
   stopsVisited: 4,
   giftsDelivered: 100,
+  overLand: false,
   departureUtc: 0,
   returnUtc: 2_000,
 };

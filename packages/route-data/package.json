@@ -10,13 +10,16 @@
     "generate": "node scripts/generate.ts",
     "test": "vitest run",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "enrich": "node scripts/enrich.ts"
   },
   "dependencies": {
     "@santa/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@turf/boolean-point-in-polygon": "^7.5.1",
+    "@turf/helpers": "^7.5.1"
   }
 }

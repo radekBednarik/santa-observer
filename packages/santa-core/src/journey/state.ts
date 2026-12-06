@@ -3,6 +3,7 @@ import type { GeoPoint, Route } from '../route/schema.ts';
 import type { LegGeometry } from './leg.ts';
 import { arrivalUtc, departureUtc, returnUtc } from '../route/times.ts';
 import { legGeometries, pivotHeadingDeg, sampleLeg } from './leg.ts';
+import { insideSpan, spanOverlap } from './gifts.ts';
 
 export type JourneyPhase = 'pre-departure' | 'in-flight' | 'at-stop' | 'returned';
 
@@ -21,7 +22,10 @@ export interface JourneyState {
   /** Arrival at the next stop, at home on the last leg, or null once returned. */
   nextArrivalUtc: number | null;
   stopsVisited: number;
+  /** Stop gifts of visited stops plus gifts dropped in flight over land (specs/007 R4). */
   giftsDelivered: number;
+  /** In flight and over land: gifts are being dropped (specs/007). */
+  overLand: boolean;
   departureUtc: number;
   returnUtc: number;
 }
@@ -32,6 +36,11 @@ interface Timeline {
   arrivals: number[];
   /** giftsPrefix[k] = gifts of the first k stops. */
   giftsPrefix: number[];
+  /** landSecondsPrefix[k] = seconds over land on legs 0..k-1 (stops.length + 2 entries). */
+  landSecondsPrefix: number[];
+  totalLandSeconds: number;
+  /** World population minus the stop gifts: delivered in flight over land. */
+  flightGifts: number;
 }
 
 // Derived per (route, year) once; parseRoute deep-freezes routes, so caching keeps
@@ -48,15 +57,39 @@ function timelineFor(route: Route, year: number): Timeline {
   if (!timeline) {
     const giftsPrefix = [0];
     route.stops.forEach((stop, i) => giftsPrefix.push((giftsPrefix[i] ?? 0) + stop.gifts));
+    const departure = departureUtc(route, year);
+    const finish = returnUtc(route, year);
+    const arrivals = route.stops.map((_, i) => arrivalUtc(route, year, i));
+    const landSecondsPrefix = [0];
+    route.landSpans.forEach((spans, k) => {
+      const start = k === 0 ? departure : (arrivals[k - 1] as number) + route.dwellSeconds * 1000;
+      const end = k < arrivals.length ? (arrivals[k] as number) : finish;
+      const seconds = (spanOverlap(spans, 1) * (end - start)) / 1000;
+      landSecondsPrefix.push((landSecondsPrefix[k] ?? 0) + seconds);
+    });
     timeline = {
-      departure: departureUtc(route, year),
-      finish: returnUtc(route, year),
-      arrivals: route.stops.map((_, i) => arrivalUtc(route, year, i)),
+      departure,
+      finish,
+      arrivals,
       giftsPrefix,
+      landSecondsPrefix,
+      totalLandSeconds: landSecondsPrefix.at(-1) ?? 0,
+      flightGifts: route.worldPopulation.count - (giftsPrefix.at(-1) ?? 0),
     };
     byYear.set(year, timeline);
   }
   return timeline;
+}
+
+/**
+ * Gifts dropped in flight after `landSeconds` over land: rounded down, so the count never
+ * decreases, and exactly the whole in-flight share once all land has been flown over.
+ */
+function flightGiftsAfter(timeline: Timeline, landSeconds: number): number {
+  const { flightGifts, totalLandSeconds } = timeline;
+  if (flightGifts <= 0 || totalLandSeconds <= 0) return 0;
+  if (landSeconds >= totalLandSeconds) return flightGifts;
+  return Math.floor((flightGifts * landSeconds) / totalLandSeconds);
 }
 
 /** Number of arrivals at or before `now` (arrivals are strictly increasing). */
@@ -76,7 +109,8 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
   if (!Number.isInteger(year)) {
     throw new RangeError(`getJourneyState: year must be an integer, got ${String(year)}`);
   }
-  const { departure, finish, arrivals, giftsPrefix } = timelineFor(route, year);
+  const timeline = timelineFor(route, year);
+  const { departure, finish, arrivals, giftsPrefix, landSecondsPrefix } = timeline;
   const legs = legGeometries(route);
   const lastIndex = route.stops.length - 1;
   const base = { departureUtc: departure, returnUtc: finish };
@@ -94,6 +128,7 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
       nextArrivalUtc: arrivals[0] ?? null,
       stopsVisited: 0,
       giftsDelivered: 0,
+      overLand: false,
     };
   }
 
@@ -110,12 +145,14 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
       nextStopIndex: null,
       nextArrivalUtc: null,
       stopsVisited: route.stops.length,
-      giftsDelivered: giftsPrefix[route.stops.length] ?? 0,
+      giftsDelivered: route.worldPopulation.count,
+      overLand: false,
     };
   }
 
   const visited = countArrivedBy(arrivals, nowUtc);
-  const giftsDelivered = giftsPrefix[visited] ?? 0;
+  const stopGifts = giftsPrefix[visited] ?? 0;
+  const landBefore = landSecondsPrefix[visited] ?? 0;
   const lastStopIndex = visited - 1;
   const nextStopIndex = lastStopIndex < lastIndex ? lastStopIndex + 1 : null;
   const nextArrivalUtc = nextStopIndex === null ? finish : (arrivals[nextStopIndex] as number);
@@ -128,7 +165,6 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
     nextStopIndex,
     nextArrivalUtc,
     stopsVisited: visited,
-    giftsDelivered,
   };
 
   if (nowUtc < legStartTime) {
@@ -147,11 +183,16 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
       position: sampleLeg(leg, 0).position,
       headingDeg,
       bankDeg: 0,
+      giftsDelivered: stopGifts + flightGiftsAfter(timeline, landBefore),
+      overLand: false,
     };
   }
 
-  const fraction = (nowUtc - legStartTime) / (nextArrivalUtc - legStartTime);
+  const flightMs = nextArrivalUtc - legStartTime;
+  const fraction = (nowUtc - legStartTime) / flightMs;
   const sample = sampleLeg(leg, fraction * leg.totalKm);
+  const spans = route.landSpans[visited] ?? [];
+  const landSeconds = landBefore + (spanOverlap(spans, fraction) * flightMs) / 1000;
   return {
     ...base,
     ...progress,
@@ -159,5 +200,7 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
     position: sample.position,
     headingDeg: sample.headingDeg,
     bankDeg: sample.bankDeg,
+    giftsDelivered: stopGifts + flightGiftsAfter(timeline, landSeconds),
+    overLand: insideSpan(spans, fraction),
   };
 }

@@ -1,4 +1,5 @@
 import { expect, readSantaState, test } from './fixtures.ts';
+import { giftsShownMatch } from './route.ts';
 
 // Quickstart scenario C (US2, FR-011, SC-003): 2D -> 3D -> 2D keeps the journey state, the info
 // panel and follow mode, and each switch completes within 2 s. Mid-leg start (22:27:30) so no
@@ -16,7 +17,6 @@ test('switching 2D -> 3D -> 2D keeps the journey, the panel and follow mode', as
   const panelText = async () => ({
     next: await page.getByTestId('info-next-stop').textContent(),
     stops: await page.getByTestId('info-stops').textContent(),
-    gifts: await page.getByTestId('info-gifts').textContent(),
     follow: await page.getByTestId('follow-button').getAttribute('aria-pressed'),
   });
   const before = await readSantaState(page);
@@ -38,7 +38,9 @@ test('switching 2D -> 3D -> 2D keeps the journey, the panel and follow mode', as
     const state = await readSantaState(page);
     expect(state.nextStopIndex).toBe(before.nextStopIndex);
     expect(state.stopsVisited).toBe(before.stopsVisited);
-    expect(state.giftsDelivered).toBe(before.giftsDelivered);
+    // Gifts keep climbing over land (specs/007): the count only has to follow the journey.
+    expect(state.giftsDelivered).toBeGreaterThanOrEqual(before.giftsDelivered);
+    await expect.poll(() => giftsShownMatch(page)).toBe(true);
     expect(await panelText()).toEqual(panelBefore);
   }
 });
