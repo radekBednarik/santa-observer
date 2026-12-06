@@ -27,7 +27,8 @@ const turn = (from: number, to: number) => {
   return d === -180 ? 180 : d;
 };
 
-describe('natural turns on the committed route', () => {
+// Whole-night sweeps (tens of thousands of samples) take seconds on shared CI runners.
+describe('natural turns on the committed route', { timeout: 60_000 }, () => {
   it('never turns more than 30° between samples 1 s apart (SC-001)', () => {
     let previous = state(departure - 1000).headingDeg;
     let worst = 0;

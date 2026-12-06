@@ -151,7 +151,7 @@ describe('getJourneyState input safety', () => {
   });
 });
 
-describe('getJourneyState properties across the whole journey', () => {
+describe('getJourneyState properties across the whole journey', { timeout: 60_000 }, () => {
   it('is deterministic: same inputs give deep-equal outputs', () => {
     for (const t of [departure - 5, departure + 123_456, finish - 7, finish + 9]) {
       expect(state(t)).toEqual(state(t));
@@ -214,7 +214,7 @@ const hopRoute = parseRoute(
   }),
 );
 
-describe('getJourneyState turns (specs/006)', () => {
+describe('getJourneyState turns (specs/006)', { timeout: 60_000 }, () => {
   const withArc = legs.findIndex((leg, k) => k > 1 && k < legs.length - 1 && leg.arc !== null);
   // Leg k starts at stop k-1.
   const arrive = (k: number) => arrivalUtc(route, Y, k - 1);
