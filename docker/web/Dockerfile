@@ -28,6 +28,10 @@ RUN apk add --no-cache nginx gettext-envsubst \
  # MapLibre's worker is an ES module (.mjs): without a JavaScript type, nosniff blocks it.
  && sed -i -E 's/^([[:space:]]*application\/javascript[[:space:]]+js);/\1 mjs;/' /etc/nginx/mime.types \
  && grep -Eq 'application/javascript[[:space:]]+js mjs;' /etc/nginx/mime.types \
+ # The 3D sleigh model (specs/003-santa-3d-sleigh): a real type, so nosniff and gzip apply.
+ && (grep -Eq '[[:space:]]glb;' /etc/nginx/mime.types \
+     || sed -i -E 's/^}$/    model\/gltf-binary glb;\n}/' /etc/nginx/mime.types) \
+ && grep -Eq 'model/gltf-binary[[:space:]]+glb;' /etc/nginx/mime.types \
  && adduser -S -D -H -u 10001 -G nginx santa
 # Map settings for config.json and the CSP; values must not contain ", ', \ or $ (checked at start).
 ENV TILES_URL="https://tiles.openfreemap.org/planet" \

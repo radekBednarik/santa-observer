@@ -23,9 +23,9 @@ at most 3 review rounds.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `three@~0.187.0` to `dependencies` and `@types/three@~0.187.0` to `devDependencies` in apps/web/package.json; run `pnpm install`; confirm `pnpm audit --audit-level=critical` passes and the lockfile is updated (pnpm-lock.yaml)
-- [ ] T002 [P] Declare `*.glb?url` imports resolve to `string` (Vite already types `?url`; verify with `tsc --noEmit`) and make sure `.glb` files under apps/web/src/map/model/assets/ are emitted to `assets/` with a hash by `vite build` (apps/web/vite.config.ts only if needed)
-- [ ] T003 [P] Serve `.glb` as `model/gltf-binary` and gzip it: add the MIME type in docker/nginx/nginx.conf (a `types { model/gltf-binary glb; }` block next to the existing `mime.types` include) and add `model/gltf-binary` to `gzip_types` in docker/nginx/default.conf.template
+- [X] T001 Add `three@~0.187.0` to `dependencies` and `@types/three@~0.187.0` to `devDependencies` in apps/web/package.json; run `pnpm install`; confirm `pnpm audit --audit-level=critical` passes and the lockfile is updated (pnpm-lock.yaml)
+- [X] T002 [P] Declare `*.glb?url` imports resolve to `string` (Vite already types `?url`; verify with `tsc --noEmit`) and make sure `.glb` files under apps/web/src/map/model/assets/ are emitted to `assets/` with a hash by `vite build` (apps/web/vite.config.ts only if needed)
+- [X] T003 [P] Serve `.glb` as `model/gltf-binary` and gzip it: add the MIME type in docker/nginx/nginx.conf (a `types { model/gltf-binary glb; }` block next to the existing `mime.types` include) and add `model/gltf-binary` to `gzip_types` in docker/nginx/default.conf.template
 
 ---
 

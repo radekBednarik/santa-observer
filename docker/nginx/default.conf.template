@@ -26,7 +26,7 @@ server {
 
     gzip on;
     gzip_vary on;
-    gzip_types text/css text/plain application/javascript application/json image/svg+xml;
+    gzip_types text/css text/plain application/javascript application/json image/svg+xml model/gltf-binary;
 
     error_page 404 @notfound;
 
