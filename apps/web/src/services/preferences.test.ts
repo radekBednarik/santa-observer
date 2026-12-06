@@ -19,11 +19,17 @@ afterEach(() => {
 
 describe('preferences storage', () => {
   it('saves and loads through localStorage', () => {
-    savePreferences({ view: '3d', follow: false, areaStopId: route.stops[3]!.id });
+    savePreferences({
+      view: '3d',
+      follow: false,
+      basemap: 'satellite',
+      areaStopId: route.stops[3]!.id,
+    });
     expect(localStorage.getItem(PREFERENCES_KEY)).not.toBeNull();
     expect(loadPreferences(route)).toEqual({
       view: '3d',
       follow: false,
+      basemap: 'satellite',
       areaStopId: route.stops[3]!.id,
     });
   });
@@ -38,8 +44,8 @@ describe('preferences storage', () => {
       },
     } as unknown as Storage;
     expect(() => {
-      savePreferences({ view: '3d', follow: true }, broken);
+      savePreferences({ view: '3d', follow: true, basemap: 'satellite' }, broken);
     }).not.toThrow();
-    expect(loadPreferences(route, broken)).toEqual({ view: '2d', follow: true });
+    expect(loadPreferences(route, broken)).toEqual({ view: '2d', follow: true, basemap: 'night' });
   });
 });

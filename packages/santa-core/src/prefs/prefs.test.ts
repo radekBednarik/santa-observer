@@ -7,8 +7,8 @@ const route = parseRoute(buildRouteFixture());
 const knownId = route.stops[10]!.id;
 
 describe('parsePreferences', () => {
-  it('defaults to the 2D view with Follow Santa on', () => {
-    expect(DEFAULT_PREFERENCES).toEqual({ view: '2d', follow: true });
+  it('defaults to the 2D view with Follow Santa on and the night map', () => {
+    expect(DEFAULT_PREFERENCES).toEqual({ view: '2d', follow: true, basemap: 'night' });
   });
 
   it.each([
@@ -33,8 +33,32 @@ describe('parsePreferences', () => {
     expect(parsePreferences(raw, route)).toEqual({
       view: '3d',
       follow: false,
+      basemap: 'night',
       areaStopId: knownId,
     });
+  });
+
+  it('reads a saved satellite basemap (004 FR-008)', () => {
+    const raw = JSON.stringify({ view: '2d', follow: true, basemap: 'satellite' });
+    expect(parsePreferences(raw, route)).toEqual({
+      view: '2d',
+      follow: true,
+      basemap: 'satellite',
+    });
+  });
+
+  it.each([['hybrid'], [''], [1], [null], [{}]])(
+    'falls back to the night map for basemap %j (004 FR-007)',
+    (basemap) => {
+      const raw = JSON.stringify({ view: '2d', follow: true, basemap });
+      expect(parsePreferences(raw, route).basemap).toBe('night');
+    },
+  );
+
+  it('falls back to the night map when no basemap was saved (stored before 004)', () => {
+    expect(parsePreferences(JSON.stringify({ view: '3d', follow: true }), route).basemap).toBe(
+      'night',
+    );
   });
 
   it('falls back field by field for invalid values', () => {
@@ -43,23 +67,24 @@ describe('parsePreferences', () => {
     expect(parsePreferences(JSON.stringify({ view: '3d', follow: 1 }), route)).toEqual({
       view: '3d',
       follow: true,
+      basemap: 'night',
     });
   });
 
   it('ignores an area stop id that is not on the route', () => {
     const raw = JSON.stringify({ view: '2d', follow: true, areaStopId: 'zz-not-a-stop' });
-    expect(parsePreferences(raw, route)).toEqual({ view: '2d', follow: true });
+    expect(parsePreferences(raw, route)).toEqual(DEFAULT_PREFERENCES);
   });
 
   it('never carries coordinates or unknown fields through (FR-030)', () => {
     const raw = JSON.stringify({ view: '2d', follow: true, lat: 50.1, lon: 14.4, extra: 1 });
-    expect(parsePreferences(raw, route)).toEqual({ view: '2d', follow: true });
+    expect(parsePreferences(raw, route)).toEqual(DEFAULT_PREFERENCES);
   });
 });
 
 describe('serializePreferences', () => {
   it('round-trips through parsePreferences', () => {
-    const prefs = { view: '3d', follow: false, areaStopId: knownId } as const;
+    const prefs = { view: '3d', follow: false, basemap: 'satellite', areaStopId: knownId } as const;
     expect(parsePreferences(serializePreferences(prefs), route)).toEqual(prefs);
     expect(parsePreferences(serializePreferences(DEFAULT_PREFERENCES), route)).toEqual(
       DEFAULT_PREFERENCES,
@@ -67,9 +92,8 @@ describe('serializePreferences', () => {
   });
 
   it('writes only the known fields', () => {
-    expect(JSON.parse(serializePreferences({ view: '2d', follow: true }))).toEqual({
-      view: '2d',
-      follow: true,
-    });
+    expect(
+      JSON.parse(serializePreferences({ view: '2d', follow: true, basemap: 'night' })),
+    ).toEqual({ view: '2d', follow: true, basemap: 'night' });
   });
 });
