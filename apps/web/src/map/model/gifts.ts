@@ -136,25 +136,43 @@ const smoothstep = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 
+/** A reusable pose, written by `giftPoseInto` (no allocation per frame, FR-019). */
+export interface MutableGiftPose {
+  position: [number, number, number];
+  spinAngle: number;
+  scale: number;
+  opacity: number;
+}
+
+export const createPose = (): MutableGiftPose => ({
+  position: [0, 0, 0],
+  spinAngle: 0,
+  scale: 1,
+  opacity: 1,
+});
+
 /** Where a gift is `ageS` seconds after release, or null once it has gone (closed form). */
 export function giftPose(gift: GiftSpec, ageS: number): GiftPose | null {
-  if (!(ageS >= 0) || ageS >= gift.lifetimeS) return null;
+  const pose = createPose();
+  return giftPoseInto(gift, ageS, pose) ? pose : null;
+}
+
+/** `giftPose` writing into `out`; false (and `out` untouched) once the gift has gone. */
+export function giftPoseInto(gift: GiftSpec, ageS: number, out: MutableGiftPose): boolean {
+  if (!(ageS >= 0) || ageS >= gift.lifetimeS) return false;
   const decay = (1 - Math.exp(-DRAG * ageS)) / DRAG;
   const terminal = -GRAVITY / DRAG;
   const [ox, oy, oz] = gift.origin;
   const [vx, vy, vz] = gift.velocity;
   const [wx, , wz] = gift.wind;
   const t = ageS / gift.lifetimeS;
-  return {
-    position: [
-      ox + wx * ageS + (vx - wx) * decay,
-      oy + terminal * ageS + (vy - terminal) * decay,
-      oz + wz * ageS + (vz - wz) * decay,
-    ],
-    spinAngle: gift.spinRate * ageS,
-    scale: 1 - smoothstep((t - SHRINK_FROM) / (1 - SHRINK_FROM)),
-    opacity: 1 - smoothstep((t - FADE_FROM) / (1 - FADE_FROM)),
-  };
+  out.position[0] = ox + wx * ageS + (vx - wx) * decay;
+  out.position[1] = oy + terminal * ageS + (vy - terminal) * decay;
+  out.position[2] = oz + wz * ageS + (vz - wz) * decay;
+  out.spinAngle = gift.spinRate * ageS;
+  out.scale = 1 - smoothstep((t - SHRINK_FROM) / (1 - SHRINK_FROM));
+  out.opacity = 1 - smoothstep((t - FADE_FROM) / (1 - FADE_FROM));
+  return true;
 }
 
 export interface ActiveGift {
@@ -167,46 +185,68 @@ export interface ActiveGift {
 export interface GiftPool {
   /** Start a gift at `nowMs` (real time); ignored when every slot is busy. */
   release(gift: GiftSpec, nowMs: number): void;
-  /** Living gifts at `nowMs`; expired ones free their slots. */
+  /** Living gifts at `nowMs`; expired ones free their slots. Allocates: for tests and tools. */
   active(nowMs: number): ActiveGift[];
+  /** Number of living gifts at `nowMs` (frees expired slots; no allocation). */
+  count(nowMs: number): number;
+  /** Calls `visit` for every slot: the living gift and its age, or null for a free slot. */
+  forEachSlot(
+    nowMs: number,
+    visit: (slot: number, gift: GiftSpec | null, ageS: number) => void,
+  ): void;
   clear(): void;
   /** Gifts started so far. */
   readonly released: number;
 }
 
 export function createGiftPool(capacity: number): GiftPool {
-  const slots: ({ gift: GiftSpec; bornMs: number } | null)[] = Array.from(
-    { length: capacity },
-    () => null,
-  );
+  const gifts: (GiftSpec | null)[] = Array.from({ length: capacity }, () => null);
+  const born = new Float64Array(capacity);
   let released = 0;
+  /** Age of slot `i` in seconds, freeing it (and returning -1) when it has expired. */
+  const ageOf = (i: number, nowMs: number): number => {
+    const gift = gifts[i];
+    if (!gift) return -1;
+    const ageS = (nowMs - (born[i] ?? 0)) / 1000;
+    if (ageS >= gift.lifetimeS || ageS < 0) {
+      gifts[i] = null;
+      return -1;
+    }
+    return ageS;
+  };
   return {
     get released() {
       return released;
     },
     release(gift, nowMs) {
-      const free = slots.findIndex(
-        (slot) => slot === null || (nowMs - slot.bornMs) / 1000 >= slot.gift.lifetimeS,
-      );
-      if (free < 0) return;
-      slots[free] = { gift, bornMs: nowMs };
-      released++;
+      for (let i = 0; i < capacity; i++) {
+        if (ageOf(i, nowMs) >= 0) continue;
+        gifts[i] = gift;
+        born[i] = nowMs;
+        released++;
+        return;
+      }
+    },
+    count(nowMs) {
+      let living = 0;
+      for (let i = 0; i < capacity; i++) if (ageOf(i, nowMs) >= 0) living++;
+      return living;
+    },
+    forEachSlot(nowMs, visit) {
+      for (let i = 0; i < capacity; i++) {
+        const ageS = ageOf(i, nowMs);
+        visit(i, ageS >= 0 ? (gifts[i] ?? null) : null, ageS);
+      }
     },
     active(nowMs) {
       const living: ActiveGift[] = [];
-      slots.forEach((slot, index) => {
-        if (!slot) return;
-        const ageS = (nowMs - slot.bornMs) / 1000;
-        if (ageS >= slot.gift.lifetimeS || ageS < 0) {
-          slots[index] = null;
-          return;
-        }
-        living.push({ slot: index, gift: slot.gift, ageS });
+      this.forEachSlot(nowMs, (slot, gift, ageS) => {
+        if (gift) living.push({ slot, gift, ageS });
       });
       return living;
     },
     clear() {
-      slots.fill(null);
+      gifts.fill(null);
     },
   };
 }

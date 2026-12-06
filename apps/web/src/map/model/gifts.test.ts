@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   AT_STOP_RATE,
   createGiftPool,
+  createPose,
   emissionRate,
   giftPose,
+  giftPoseInto,
   MAX_RELEASES_PER_FRAME,
   mulberry32,
   OVER_LAND_RATE,
@@ -102,6 +104,18 @@ describe('spawnGift (FR-017, FR-018)', () => {
   });
 });
 
+describe('giftPoseInto', () => {
+  it('writes the same pose as giftPose into a reused object', () => {
+    const g = gift(true);
+    const out = createPose();
+    expect(giftPoseInto(g, 1.2, out)).toBe(true);
+    expect(out).toEqual(giftPose(g, 1.2));
+    const before = { ...out, position: [...out.position] };
+    expect(giftPoseInto(g, g.lifetimeS + 1, out)).toBe(false);
+    expect(out).toEqual(before);
+  });
+});
+
 describe('giftPose (FR-017)', () => {
   it('starts at the origin, whole and opaque', () => {
     const g = gift(true);
@@ -169,5 +183,16 @@ describe('createGiftPool (FR-019)', () => {
     pool.release(gift(true), 0);
     pool.clear();
     expect(pool.active(0)).toHaveLength(0);
+  });
+
+  it('counts and visits living gifts in place', () => {
+    const pool = createGiftPool(4);
+    pool.release(gift(true), 0);
+    pool.release(gift(false), 1000);
+    expect(pool.count(1500)).toBe(2);
+    const seen: (number | null)[] = [];
+    pool.forEachSlot(1500, (slot, g, ageS) => seen.push(g ? Math.round(ageS * 10) / 10 : null));
+    expect(seen).toEqual([1.5, 0.5, null, null]);
+    expect(pool.count(10_000)).toBe(0);
   });
 });

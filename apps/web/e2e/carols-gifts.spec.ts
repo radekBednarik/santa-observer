@@ -115,25 +115,33 @@ const AT_KHARTOUM = '2026-12-24T22:30:33.000Z';
 const gifts = (page: Page) =>
   page.evaluate(() => window.__SANTA_GIFTS__ ?? { active: 0, released: 0 });
 
+/** Over the Pacific on the leg to Mata-Utu: in flight, over sea for about 90 s. */
+const OVER_SEA = '2026-12-24T12:00:50.000Z';
+
+/** Open the app at `iso` on the 3D globe with the sleigh team drawn. */
+async function globeAt(page: Page, setJourneyTime: (iso: string) => Promise<void>, iso: string) {
+  await setJourneyTime(iso);
+  await page.goto('./');
+  const map = page.getByTestId('map');
+  await expect(map).toHaveAttribute('data-journey-ready', 'true');
+  await page.getByTestId('view-3d').click();
+  await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
+}
+
 test.describe('falling gifts (US3)', () => {
   test.use({ viewport: { width: 960, height: 600 } });
 
-  test('drop from the sleigh at a stop in 3D and fade away (FR-016, FR-017)', async ({
+  test('drop from the sleigh at a stop in 3D, then stop and fade away (FR-016, FR-017)', async ({
     page,
     setJourneyTime,
   }) => {
-    await setJourneyTime(AT_KHARTOUM);
-    await page.goto('./');
-    const map = page.getByTestId('map');
-    await expect(map).toHaveAttribute('data-journey-ready', 'true');
-    await page.getByTestId('view-3d').click();
-    await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
+    await globeAt(page, setJourneyTime, AT_KHARTOUM);
     expect((await readSantaState(page)).phase).toBe('at-stop');
 
     await page.clock.runFor(1500);
     await expect.poll(async () => (await gifts(page)).active).toBeGreaterThan(2);
     // Zoom in for a look at the sleigh (visual check, kept as a test artefact).
-    const box = await map.boundingBox();
+    const box = await page.getByTestId('map').boundingBox();
     if (!box) throw new Error('no map');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     for (let i = 0; i < 8; i++) {
@@ -142,29 +150,42 @@ test.describe('falling gifts (US3)', () => {
     }
     await page.clock.runFor(1000);
     await page.screenshot({ path: test.info().outputPath('gifts-at-stop.png') });
-    expect((await gifts(page)).active).toBeGreaterThan(2);
-
-    // After the stop and out over open water gifts stop starting, and the last ones fade out.
-    const released = (await gifts(page)).released;
-    expect(released).toBeGreaterThan(5);
+    await expect.poll(async () => (await gifts(page)).active).toBeGreaterThan(2);
+    expect((await gifts(page)).released).toBeGreaterThan(5);
   });
 
   test('trickle over land in flight (FR-016)', async ({ page, setJourneyTime }) => {
-    await setJourneyTime(OVER_LAND);
-    await page.goto('./');
-    const map = page.getByTestId('map');
-    await expect(map).toHaveAttribute('data-journey-ready', 'true');
-    await page.getByTestId('view-3d').click();
-    await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
+    await globeAt(page, setJourneyTime, OVER_LAND);
     await page.clock.runFor(3000);
     await expect.poll(async () => (await gifts(page)).released).toBeGreaterThan(0);
   });
 
-  test('are not drawn on the 2D map (FR-021)', async ({ page, setJourneyTime }) => {
-    await setJourneyTime(AT_KHARTOUM);
-    await page.goto('./');
-    await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
-    await page.clock.runFor(2000);
-    expect((await gifts(page)).active).toBe(0);
+  test('do not start over the sea, and the last ones fade out (FR-016, FR-017)', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await globeAt(page, setJourneyTime, OVER_SEA);
+    const state = await readSantaState(page);
+    expect(state.phase).toBe('in-flight');
+    expect(state.overLand).toBe(false);
+    await page.clock.runFor(4000);
+    await expect.poll(async () => (await gifts(page)).active).toBe(0);
+    expect((await gifts(page)).released).toBe(0);
+  });
+
+  test('do not start before departure (FR-016)', async ({ page, setJourneyTime }) => {
+    await globeAt(page, setJourneyTime, BEFORE_DEPARTURE);
+    await page.clock.runFor(3000);
+    expect((await gifts(page)).released).toBe(0);
+  });
+
+  test('disappear when switching to the 2D map (FR-021)', async ({ page, setJourneyTime }) => {
+    await globeAt(page, setJourneyTime, AT_KHARTOUM);
+    await page.clock.runFor(1500);
+    await expect.poll(async () => (await gifts(page)).active).toBeGreaterThan(0);
+    await page.getByTestId('view-2d').click();
+    await expect(page.getByTestId('map')).toHaveAttribute('data-view', '2d');
+    await page.clock.runFor(1000);
+    await expect.poll(async () => (await gifts(page)).active).toBe(0);
   });
 });

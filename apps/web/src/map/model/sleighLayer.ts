@@ -39,8 +39,9 @@ import type { Quality } from '../quality.ts';
 import { animationFrame } from './animation.ts';
 import {
   createGiftPool,
+  createPose,
   emissionRate,
-  giftPose,
+  giftPoseInto,
   MAX_GIFTS,
   MAX_GIFTS_LOW,
   mulberry32,
@@ -345,6 +346,36 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   };
 
   /** Release gifts due since the last frame and pose the living ones; returns their count. */
+  // Per-frame work allocates nothing (FR-019): one pose and one visitor, reused.
+  const pose = createPose();
+  let shownGifts = 0;
+  const poseSlot = (slot: number, gift: GiftSpec | null, ageS: number) => {
+    const meshes = giftMeshes.slots[slot];
+    if (!meshes) return;
+    if (!gift || !giftPoseInto(gift, ageS, pose)) {
+      meshes.group.visible = false;
+      return;
+    }
+    shownGifts++;
+    if (meshes.gift !== gift) {
+      meshes.gift = gift;
+      paint(meshes.paper, gift.colour);
+      paint(meshes.ribbon, gift.ribbon);
+    }
+    const { group } = meshes;
+    const p = pose.position;
+    const r = gift.startRotation;
+    const k = gift.spinAxis;
+    group.visible = true;
+    group.position.set(p[0], p[1], p[2]);
+    startRotation.setFromEuler(euler.set(r[0], r[1], r[2]));
+    spin.setFromAxisAngle(axis.set(k[0], k[1], k[2]), pose.spinAngle);
+    group.quaternion.multiplyQuaternions(spin, startRotation);
+    group.scale.setScalar(gift.size * Math.max(pose.scale, 1e-4));
+    meshes.paper.opacity = pose.opacity;
+    meshes.ribbon.opacity = pose.opacity;
+  };
+
   const updateGifts = (state: JourneyState, quality: Quality): number => {
     const nowMs = performance.now();
     const nowSim = options.getNowUtc();
@@ -353,36 +384,12 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       nowSim === null ? 0 : releasesBetween(lastGiftSimMs, nowSim, emissionRate(state, reduced));
     lastGiftSimMs = nowSim;
     const limit = quality === 'low' ? MAX_GIFTS_LOW : MAX_GIFTS;
-    for (let i = 0; i < due; i++) {
-      if (giftPool.active(nowMs).length >= limit) break;
+    for (let i = 0; i < due && giftPool.count(nowMs) < limit; i++) {
       giftPool.release(spawnGift(giftRng, state.phase === 'in-flight', reduced), nowMs);
     }
-    const living = giftPool.active(nowMs);
-    const used = new Set<number>();
-    for (const { slot, gift, ageS } of living) {
-      const meshes = giftMeshes.slots[slot];
-      const pose = giftPose(gift, ageS);
-      if (!meshes || !pose) continue;
-      used.add(slot);
-      if (meshes.gift !== gift) {
-        meshes.gift = gift;
-        paint(meshes.paper, gift.colour);
-        paint(meshes.ribbon, gift.ribbon);
-      }
-      const { group } = meshes;
-      group.visible = true;
-      group.position.set(...pose.position);
-      startRotation.setFromEuler(euler.set(...gift.startRotation));
-      spin.setFromAxisAngle(axis.set(...gift.spinAxis), pose.spinAngle);
-      group.quaternion.multiplyQuaternions(spin, startRotation);
-      group.scale.setScalar(gift.size * Math.max(pose.scale, 1e-4));
-      meshes.paper.opacity = pose.opacity;
-      meshes.ribbon.opacity = pose.opacity;
-    }
-    giftMeshes.slots.forEach((meshes, index) => {
-      if (!used.has(index)) meshes.group.visible = false;
-    });
-    return used.size;
+    shownGifts = 0;
+    giftPool.forEachSlot(nowMs, poseSlot);
+    return shownGifts;
   };
 
   const fail = (error: unknown) => {
