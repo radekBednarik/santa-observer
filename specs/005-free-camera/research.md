@@ -95,3 +95,18 @@ All findings checked against the installed MapLibre GL JS 6.20.0 sources
   (`resetCamera` replaces `resetPitch`), so 2D is north-up and 3D starts north-up and flat
   (FR-013). The follow controller detects "following started" (off→on, mercator→globe while on,
   first frame) and applies the follow tilt and close-up zoom only then (FR-006).
+
+## R9 - Review findings folded into the design (2026-12-06)
+
+- **Eases while following**: the per-frame `jumpTo` interrupts eases, so keyboard `+`/`-`,
+  Shift + arrows and box zoom were cut after one frame. The follow controller now skips its
+  re-centre (and the chase/reset steps) while `map.isMoving()`, except on the frame following
+  starts; Santa is caught up on the next frame.
+- **Double-click zoom** eases around the pointer, which would slide Santa off-centre and snap
+  him back. While following on the globe MapLibre's `doubleClickZoom` is off and the orbit
+  handler zooms by ±1 at the centre instead (Shift zooms out).
+- **Tap-then-drag zoom** (touch): a press within MapLibre's 500 ms / 30 px of a short tap is left
+  to MapLibre and does not orbit.
+- **Known limitation**: MapLibre's double-tap zoom on touch belongs to `touchZoomRotate` and
+  cannot be switched off without losing pinch zoom, so a double-tap while following zooms at the
+  tap point and Santa is re-centred when the 300 ms ease ends.

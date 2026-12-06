@@ -11,6 +11,10 @@ journey.
 - Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
   EOX: free, no key or account), in both the 2D map and the 3D globe. Borders and place names
   stay on top, and the choice is remembered in the browser.
+- Move the camera freely on the 3D globe: turn and tilt it with right-drag, Ctrl-drag, two
+  fingers or Shift + arrow keys. While following Santa, a plain drag (or the arrow keys) orbits
+  around him and he stays in the centre. "Behind Santa" turns the globe with his direction of
+  travel, and the compass brings north back up.
 - Runs in modern browsers (Chrome, Edge, Firefox, Safari), on desktop and phones.
 - Self-hosted with Docker Compose. Built to run on a Raspberry Pi 5.
 - No accounts, cookies or tracking. "My location" is worked out on the device: only the chosen
@@ -32,6 +36,7 @@ CPU or memory.
 | `specs/001-santa-observer-mvp` | Spec, plan, data model, contracts and the validation guide                       |
 | `specs/003-santa-3d-sleigh`    | The 3D sleigh team on the globe: spec, design, CC0 asset sources                 |
 | `specs/004-satellite-imagery`  | The night map / satellite basemap switch: spec, design, imagery source           |
+| `specs/005-free-camera`        | Free camera on the globe: orbit while following, compass, Behind Santa           |
 
 The route is stored relative to each stop's local midnight on 25 December, so the same file works
 every year.

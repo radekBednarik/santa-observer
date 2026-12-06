@@ -144,10 +144,10 @@ tilt keeps it; sideways drag past 3° ends it with follow still on.
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T017 [P] Update docs: `README.md` feature list / controls (orbit, compass, Behind Santa),
+- [X] T017 [P] Update docs: `README.md` feature list / controls (orbit, compass, Behind Santa),
       doc comments in `apps/web/src/map/follow.ts`, `apps/web/src/map/useMaplibre.ts` (rotation
       no longer globally off) and `apps/web/src/panels/FollowButton.tsx`
-- [ ] T018 Run `pnpm format:check && pnpm verify && pnpm build` and the full e2e suite; walk
+- [X] T018 Run `pnpm format:check && pnpm verify && pnpm build` and the full e2e suite; walk
       through quickstart.md manual steps on a desktop and a mobile viewport, including
       two-finger twist/tilt; confirm `data-quality` stays `high` on a laptop while orbiting and
       chasing (SC-007) and record the result
@@ -173,3 +173,14 @@ T001 camera math   |  T002 camera control plan   |  T003 applyView resetCamera  
 2. US2 adds the compass and gestures outside following.
 3. US3 adds the chase view and its preference.
 4. Polish, full verification, then `/speckit-analyze`, `/speckit-converge`, PR.
+
+## Verification notes (T018, 2026-12-06)
+
+- `pnpm format:check && pnpm verify && pnpm build`: pass (audit: no known vulnerabilities).
+- Full e2e suite on the composed stack (Chromium, software WebGL): pass, including
+  `free-camera.spec.ts` (orbit, keys, one-finger touch via synthetic pointer events, compass,
+  chase, 2D unchanged).
+- Not verified here: SC-007 frame rate on a real laptop/phone GPU and two-finger twist/tilt on a
+  physical touch screen (headless runs use software rendering and cannot produce real
+  multi-touch). Both rely on MapLibre's built-in handlers plus one `jumpTo` per frame, as before
+  this feature; to be checked by hand on devices.
