@@ -30,7 +30,8 @@ declare global {
   }
 }
 
-const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'] as const;
+/** iOS unlocks audio on touchend and click only; desktop browsers on any of these. */
+const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
 
 export function useCarols(ticker: Ticker | null): void {
   useEffect(() => {
@@ -50,20 +51,30 @@ export function useCarols(ticker: Ticker | null): void {
       });
     };
 
-    const unlock = () => {
+    // Listen to gestures until the audio context really runs: on iOS the first pointerdown is
+    // not enough, a later touchend or click is (review of bc6e1e0).
+    let listening = false;
+    const stopListening = () => {
+      if (!listening) return;
+      listening = false;
       for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, true);
-      if (supported) player.unlock();
     };
+    function unlock() {
+      if (supported) player.unlock();
+      if (!supported || !player.state.supported || player.state.ready) stopListening();
+    }
     for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, true);
+    listening = true;
 
     // Frames stop while the page is hidden, so pause here; the ticker's refresh on return
     // resumes playback (FR-014).
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') player.setPlaying(false);
+      if (document.visibilityState === 'hidden') player.pauseNow();
     };
     document.addEventListener('visibilitychange', onVisibility);
 
     const unsubscribe = ticker.subscribe((state) => {
+      if (player.state.ready) stopListening();
       const camera = cameraProbe.get();
       const distanceKm = camera ? cameraDistanceKm(camera, state.position) : null;
       const targetGain = distanceKm === null ? STATUS_VIEW_GAIN : gainForDistance(distanceKm);
@@ -82,9 +93,9 @@ export function useCarols(ticker: Ticker | null): void {
 
     return () => {
       unsubscribe();
-      for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, true);
+      stopListening();
       document.removeEventListener('visibilitychange', onVisibility);
-      player.setPlaying(false);
+      player.dispose();
     };
   }, [ticker]);
 }

@@ -33,6 +33,7 @@ test.describe('world-sized gift count (US1)', () => {
 test.describe('carols (US2)', () => {
   test('stay silent until the first interaction, then play (FR-008, SC-008)', async ({
     page,
+    browserName,
     setJourneyTime,
   }) => {
     const errors: string[] = [];
@@ -49,8 +50,10 @@ test.describe('carols (US2)', () => {
     await page.keyboard.press('Shift');
     await expect.poll(async () => (await audio(page))?.playing).toBe(true);
     expect((await audio(page))?.unlocked).toBe(true);
-    // The first carol is really fetched (same origin, so the CSP allows it).
-    expect([200, 206]).toContain((await carol).status());
+    // The first carol is really fetched (same origin, so the CSP allows it). WebKit's media
+    // loader reports its responses to Playwright with status 0.
+    const ok = browserName === 'webkit' ? [0, 200, 206] : [200, 206];
+    expect(ok).toContain((await carol).status());
     expect(errors.filter((text) => /autoplay|AudioContext|play\(\)/i.test(text))).toEqual([]);
   });
 

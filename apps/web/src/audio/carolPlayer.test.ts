@@ -35,14 +35,21 @@ class FakeElement {
   }
 }
 
+let blockResume = false;
+
 function fakes() {
+  blockResume = false;
   const element = new FakeElement();
   const gain = { gain: new FakeParam(), connect: vi.fn() };
   const context = {
     currentTime: 0,
-    state: 'suspended',
+    state: 'suspended' as AudioContextState,
+    close: vi.fn(() => Promise.resolve()),
     destination: {},
-    resume: vi.fn(() => Promise.resolve()),
+    resume: vi.fn(() => {
+      if (!blockResume) context.state = 'running';
+      return Promise.resolve();
+    }),
     createMediaElementSource: vi.fn(() => ({ connect: vi.fn() })),
     createGain: vi.fn(() => gain),
   };
@@ -97,7 +104,7 @@ describe('createCarolPlayer', () => {
     player.setGain(0.4);
     player.setPlaying(true);
     expect(f.element.src).toBe('a.mp3');
-    expect(f.element.plays).toBe(1);
+    expect(f.element.plays).toBe(2); // primed in the gesture, then played
     expect(f.gain.gain.targets.at(-1)).toBe(0.4);
     expect(player.state.playing).toBe(true);
     expect(player.state.track).toBe('a.mp3');
@@ -144,7 +151,7 @@ describe('createCarolPlayer', () => {
     f.element.emit('ended');
     f.element.emit('ended');
     expect(f.element.src).toBe('a.mp3');
-    expect(f.element.plays).toBe(4);
+    expect(f.element.plays).toBe(5); // priming + 4 tracks
   });
 
   it('skips a track that fails to load (FR-015)', () => {
@@ -196,5 +203,61 @@ describe('createCarolPlayer', () => {
     none.setGain(1);
     expect(none.state.supported).toBe(false);
     expect(none.state.playing).toBe(false);
+  });
+
+  it('primes the element inside the unlocking gesture, silently (iOS)', () => {
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    expect(f.element.plays).toBe(1);
+    expect(f.element.paused).toBe(true);
+    expect(f.gain.gain.value).toBe(0);
+    expect(player.state.ready).toBe(true);
+  });
+
+  it('stays not ready while the context cannot run, and retries on the next gesture', () => {
+    blockResume = true;
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    expect(player.state.unlocked).toBe(true);
+    expect(player.state.ready).toBe(false);
+    blockResume = false;
+    player.unlock();
+    expect(player.state.ready).toBe(true);
+    expect(f.createContext).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries again when a play request was refused', async () => {
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    f.element.rejectPlay = true;
+    player.setPlaying(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(player.state.playing).toBe(false);
+    f.element.rejectPlay = false;
+    player.setPlaying(true);
+    expect(f.element.paused).toBe(false);
+    expect(player.state.playing).toBe(true);
+  });
+
+  it('pauses at once when told to (hidden page)', () => {
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    player.setPlaying(true);
+    player.pauseNow();
+    expect(f.element.paused).toBe(true);
+    expect(player.state.playing).toBe(false);
+  });
+
+  it('releases the audio context and element on dispose', () => {
+    const player = createCarolPlayer(URLS, f.deps);
+    player.unlock();
+    player.setPlaying(true);
+    player.dispose();
+    expect(f.element.paused).toBe(true);
+    expect(f.element.src).toBe('');
+    expect(f.context.close).toHaveBeenCalled();
+    player.setPlaying(true);
+    expect(f.element.paused).toBe(true);
   });
 });

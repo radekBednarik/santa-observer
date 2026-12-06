@@ -19,6 +19,9 @@ interface AudioNodeLike {
 
 export interface AudioContextLike {
   readonly currentTime: number;
+  /** 'running' once audio can be heard (after resume() inside a user gesture). */
+  readonly state: string;
+  close(): Promise<void>;
   readonly destination: unknown;
   resume(): Promise<void>;
   createMediaElementSource(element: never): AudioNodeLike;
@@ -44,6 +47,8 @@ export interface AudioDeps {
 export interface CarolPlayerState {
   supported: boolean;
   unlocked: boolean;
+  /** The audio context is running: gestures are no longer needed. */
+  ready: boolean;
   /** Asked to play and not failed (the fade-out counts as stopped). */
   playing: boolean;
   /** URL of the current track, or null before the first play. */
@@ -53,9 +58,16 @@ export interface CarolPlayerState {
 }
 
 export interface CarolPlayer {
-  /** Create the audio graph; call from a user gesture. Idempotent. */
+  /**
+   * Call from every user gesture until `state.ready`: creates the audio graph once, and (again
+   * on each call) resumes the context and primes the element, which iOS only allows in a gesture.
+   */
   unlock(): void;
   setPlaying(on: boolean): void;
+  /** Stop at once, without the fade (page hidden). */
+  pauseNow(): void;
+  /** Release the element and close the audio context; the player is dead afterwards. */
+  dispose(): void;
   /** Target gain, applied smoothly while playing. */
   setGain(gain: number): void;
   readonly state: Readonly<CarolPlayerState>;
@@ -94,14 +106,18 @@ export function createCarolPlayer(
   urls: readonly string[],
   deps: AudioDeps = browserAudioDeps,
 ): CarolPlayer {
+  let context: AudioContextLike | null = null;
+  let disposed = false;
   const state: CarolPlayerState = {
     supported: true,
     unlocked: false,
+    get ready() {
+      return context?.state === 'running';
+    },
     playing: false,
     track: null,
     failed: false,
   };
-  let context: AudioContextLike | null = null;
   let element: MediaElementLike | null = null;
   let gainParam: GainParam | null = null;
   let index = 0;
@@ -134,9 +150,20 @@ export function createCarolPlayer(
     if (url === undefined) return;
     load(url);
     state.track = url;
-    // Autoplay refusals and aborted loads surface as rejected promises: never unhandled.
+    // Autoplay refusals and aborted loads surface as rejected promises: never unhandled. A
+    // refusal while still wanted clears `playing`, so the next frame (or gesture) asks again.
     void context.resume().catch(() => undefined);
+    void element.play().catch(() => {
+      if (state.playing && !disposed) state.playing = false;
+    });
+  };
+
+  /** In a gesture: start and stop the element once at zero gain so iOS lets it play later. */
+  const prime = () => {
+    if (!element) return;
+    load(urls[index] ?? '');
     void element.play().catch(() => undefined);
+    if (!state.playing) element.pause();
   };
 
   const advance = () => {
@@ -161,7 +188,14 @@ export function createCarolPlayer(
   return {
     state,
     unlock() {
-      if (state.unlocked || !state.supported) return;
+      if (disposed || !state.supported) return;
+      if (state.unlocked) {
+        if (!state.ready && context) {
+          void context.resume().catch(() => undefined);
+          prime();
+        }
+        return;
+      }
       try {
         context = deps.createContext();
         if (!context || urls.length === 0) {
@@ -182,6 +216,7 @@ export function createCarolPlayer(
         gain.connect(context.destination);
         void context.resume().catch(() => undefined);
         state.unlocked = true;
+        prime();
       } catch {
         state.supported = false;
         context = null;
@@ -189,7 +224,7 @@ export function createCarolPlayer(
       }
     },
     setPlaying(on) {
-      if (!state.unlocked || state.failed) return;
+      if (disposed || !state.unlocked || state.failed) return;
       if (on) {
         cancelPause();
         if (!state.playing) {
@@ -207,6 +242,24 @@ export function createCarolPlayer(
         pauseTimer = null;
         if (!state.playing) element?.pause();
       }, FADE_OUT_MS);
+    },
+    pauseNow() {
+      cancelPause();
+      state.playing = false;
+      rampTo(0);
+      element?.pause();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelPause();
+      state.playing = false;
+      if (element) {
+        element.pause();
+        element.src = '';
+      }
+      loaded = null;
+      if (context) void context.close().catch(() => undefined);
     },
     setGain(gain) {
       const clamped = Number.isFinite(gain) ? Math.min(1, Math.max(0, gain)) : 0;
