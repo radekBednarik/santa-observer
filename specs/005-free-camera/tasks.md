@@ -20,14 +20,14 @@ No setup: no new dependency or package (plan.md Technical Context).
 
 ## Phase 2: Foundational (blocking prerequisites)
 
-- [ ] T001 [P] Write failing tests, then add pure bearing/pitch math to new
+- [X] T001 [P] Write failing tests, then add pure bearing/pitch math to new
       `apps/web/src/map/camera.ts` (+ `camera.test.ts`): `bearingDiff(from, to)` (shortest signed
       difference in (-180, 180]), `stepBearing(current, target, dtMs)` (step = min(|diff|,
       clamp(|diff| × `CHASE_GAIN_PER_S` (4), `CHASE_MIN_DEG_PER_S` (2), `CHASE_MAX_DEG_PER_S`
       (120)) × dt), result wrapped to (-180, 180]), `stepToward(current, target, dtMs, rate)` for
       pitch, and `CHASE_BREAK_DEG = 3`. Tests: short way round across ±180, never overshoots, a
       180° change is within 5° after 2 s of 60 fps steps (SC-003), dt 0 is a no-op
-- [ ] T002 [P] Write failing tests, then add pure `cameraControlPlan(view, following)` and
+- [X] T002 [P] Write failing tests, then add pure `cameraControlPlan(view, following)` and
       `applyCameraControls(map, plan)` in new `apps/web/src/map/cameraControls.ts`
       (+ `cameraControls.test.ts`) exactly per the table in data-model.md "Camera control plan"
       (2d: dragPan on, dragRotate/touchPitch/touch rotate/keyboard rotate off, zoom around
@@ -35,7 +35,7 @@ No setup: no new dependency or package (plan.md Technical Context).
       rotate/pitch on, `scrollZoom` and `touchZoomRotate` enabled with `{ around: 'center' }`,
       orbit on). `applyCameraControls` takes a narrow interface (`dragPan`, `dragRotate`,
       `touchPitch`, `touchZoomRotate`, `keyboard`, `scrollZoom` with enable/disable methods)
-- [ ] T003 [P] Change `applyView` in `apps/web/src/map/projection.ts` (+ `projection.test.ts`):
+- [X] T003 [P] Change `applyView` in `apps/web/src/map/projection.ts` (+ `projection.test.ts`):
       option `resetPitch` → `resetCamera`, which sets pitch 0 **and** bearing 0 (FR-013); add
       `setBearing` to `ProjectionMap`; update the caller in `apps/web/src/map/MapView.tsx`
 

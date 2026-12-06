@@ -302,7 +302,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         console.error('Globe projection unavailable:', error);
         useAppStore.getState().markGlobeUnsupported();
       },
-      { atmosphere: quality === 'high', resetPitch: appliedViewRef.current !== view },
+      { atmosphere: quality === 'high', resetCamera: appliedViewRef.current !== view },
     );
     appliedViewRef.current = view;
     window.__SANTA_MAP_PITCH__ = map.getPitch();

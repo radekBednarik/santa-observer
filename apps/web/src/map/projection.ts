@@ -6,6 +6,7 @@ export interface ProjectionMap {
   setProjection(projection: { type: 'mercator' | 'globe' }): unknown;
   setSky(sky: Record<string, unknown> | undefined): unknown;
   setPitch(pitch: number): unknown;
+  setBearing(bearing: number): unknown;
 }
 
 /** Night sky with a soft atmosphere halo, shown around the globe only. */
@@ -27,12 +28,14 @@ export function applyView(
   map: ProjectionMap,
   view: View,
   onGlobeFailure: (error: unknown) => void,
-  options: { atmosphere?: boolean; resetPitch?: boolean } = {},
+  options: { atmosphere?: boolean; resetCamera?: boolean } = {},
 ): View {
-  // A view switch starts untilted (specs/003 FR-007): Follow Santa tilts the globe again itself.
-  // Quality changes re-apply the view without touching the tilt.
+  // A view switch starts flat and north-up (specs/003 FR-007, specs/005 FR-013): Follow Santa
+  // tilts the globe again itself. Quality changes re-apply the view without touching the camera.
   const flatten = () => {
-    if (options.resetPitch) map.setPitch(0);
+    if (!options.resetCamera) return;
+    map.setPitch(0);
+    map.setBearing(0);
   };
   if (view === '3d') {
     try {

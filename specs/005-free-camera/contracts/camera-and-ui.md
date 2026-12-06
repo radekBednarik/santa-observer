@@ -15,7 +15,7 @@ Both new controls are keyboard operable (native buttons) and meet the app's 44 p
 Existing: `data-view`, `data-quality`, `data-journey-ready`, `data-next-stop`, `window.__SANTA_MAP_PITCH__`,
 `window.__SANTA_RENDERED__`.
 
-New: `window.__SANTA_MAP_BEARING__` (number, updated every frame and on view apply) and
+New: `window.__SANTA_MAP_BEARING__` (number, updated every frame and on view apply),
 `window.__SANTA_MAP_CENTER__` (`[lon, lat]`, updated every frame) and
 `window.__SANTA_HEADING__` (Santa's direction of travel in degrees, every frame), so e2e tests can check Santa
 stays centred and the chosen angle is kept.
