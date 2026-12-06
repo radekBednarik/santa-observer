@@ -66,6 +66,8 @@ function sleighModel(ctx: {
   model: RefObject<ModelState>;
   shownView: RefObject<View | null>;
   lastState: RefObject<JourneyState | null>;
+  /** The instant of `lastState` (UTC ms): falling gifts are timed by it (specs/007). */
+  lastNow: RefObject<number | null>;
   quality: () => Quality;
 }) {
   const { map, container, model } = ctx;
@@ -87,7 +89,7 @@ function sleighModel(ctx: {
     model.current.presentation = nextPresentation(model.current.presentation, event);
     sync();
   };
-  const onFrame = ({ shown, animated, placement }: SleighFrameInfo) => {
+  const onFrame = ({ shown, animated, placement, gifts }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
     // Called every frame: touch the DOM only when something changes.
@@ -99,6 +101,7 @@ function sleighModel(ctx: {
       element.dataset.modelAnimated = String(animated);
     }
     if (placement) window.__SANTA_MODEL__ = placement;
+    window.__SANTA_GIFTS__ = gifts ?? { active: 0, released: 0 };
   };
   const start = () => {
     if (model.current.presentation !== 'idle' || ctx.shownView.current !== '3d') return;
@@ -116,6 +119,8 @@ function sleighModel(ctx: {
         const layer = createSleighLayer({
           isEnabled: () => ctx.shownView.current === '3d',
           getState: () => ctx.lastState.current,
+          getNowUtc: () => ctx.lastNow.current,
+          isReducedMotion: () => reducedMotionQuery()?.matches ?? false,
           getQuality: ctx.quality,
           onLoaded: () => {
             if (model.current === current) dispatch('loaded');
@@ -163,6 +168,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   // The shown view as state, for the controls rendered with the map (the compass).
   const [shownView, setShownView] = useState<View | null>(null);
   const lastStateRef = useRef<JourneyState | null>(null);
+  const lastNowRef = useRef<number | null>(null);
 
   useEffect(() => {
     const unsubscribe = monitor.subscribe(setQuality);
@@ -269,6 +275,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         monitor.frame(frameMs);
         const state = turns.present(computed, frameMs);
         lastStateRef.current = state;
+        lastNowRef.current = nowUtc;
         updater.update(state, nowUtc);
         follow.update(state);
         window.__SANTA_MAP_PITCH__ = map.getPitch();
@@ -315,6 +322,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       model: modelRef,
       shownView: shownViewRef,
       lastState: lastStateRef,
+      lastNow: lastNowRef,
       quality: () => monitor.quality,
     });
     attach().catch((error: unknown) => {
@@ -355,6 +363,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       model: modelRef,
       shownView: shownViewRef,
       lastState: lastStateRef,
+      lastNow: lastNowRef,
       quality: () => monitor.quality,
     });
     model.sync();

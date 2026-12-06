@@ -14,16 +14,21 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  BoxGeometry,
+  Euler,
   Object3D,
+  Quaternion,
   Scene,
   SkinnedMesh,
   SphereGeometry,
+  TorusGeometry,
   Vector3,
   WebGLRenderer,
   type AnimationClip,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type {
   CustomLayerInterface,
   CustomRenderMethodInput,
@@ -32,6 +37,17 @@ import type {
 import type { JourneyState } from '@santa/core';
 import type { Quality } from '../quality.ts';
 import { animationFrame } from './animation.ts';
+import {
+  createGiftPool,
+  emissionRate,
+  giftPose,
+  MAX_GIFTS,
+  MAX_GIFTS_LOW,
+  mulberry32,
+  releasesBetween,
+  spawnGift,
+  type GiftSpec,
+} from './gifts.ts';
 import { teamLayout, type Placement } from './layout.ts';
 import {
   bankRollRad,
@@ -84,12 +100,17 @@ export interface SleighFrameInfo {
     sizePx: number;
     pose: number;
   };
+  /** Falling gifts (specs/007), reported while the team is drawn. */
+  gifts?: { active: number; released: number };
 }
 
 export interface SleighLayerOptions {
   /** False while the 2D view is shown: the model is a 3D-view feature only (FR-005). */
   isEnabled: () => boolean;
   getState: () => JourneyState | null;
+  /** The instant of `getState()` (UTC ms): gifts are released on a grid of journey time. */
+  getNowUtc: () => number | null;
+  isReducedMotion: () => boolean;
   getQuality: () => Quality;
   onLoaded: () => void;
   /** Called at most once; the layer draws nothing afterwards. */
@@ -230,6 +251,71 @@ function addNose(rudolph: Object3D, offset: readonly [number, number, number]): 
   return haloMaterial;
 }
 
+/** Seed of the gift look sequence: the same visit drops the same-looking gifts in tests. */
+const GIFT_SEED = 2512;
+
+interface GiftMeshes {
+  root: Group;
+  slots: {
+    group: Group;
+    paper: MeshStandardMaterial;
+    ribbon: MeshStandardMaterial;
+    gift: GiftSpec | null;
+  }[];
+  dispose(): void;
+}
+
+/**
+ * A pool of wrapped boxes (FR-018): paper cube, a ribbon cross and a bow, sharing geometry; each
+ * slot has its own materials for colour and fading. Hidden until a gift uses the slot.
+ */
+function createGiftMeshes(count: number): GiftMeshes {
+  const box = new BoxGeometry(1, 1, 1);
+  const bowLoop = (side: number) => {
+    const loop = new TorusGeometry(0.16, 0.055, 6, 14);
+    loop.rotateY(Math.PI / 2);
+    loop.rotateZ(side * 0.6);
+    loop.translate(side * 0.13, 0.62, 0);
+    return loop;
+  };
+  const parts = [
+    new BoxGeometry(1.04, 1.04, 0.2),
+    new BoxGeometry(0.2, 1.04, 1.04),
+    bowLoop(1),
+    bowLoop(-1),
+  ];
+  const ribbon = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  const root = new Group();
+  const slots = Array.from({ length: count }, () => {
+    const paper = new MeshStandardMaterial({ transparent: true, roughness: 0.6 });
+    const band = new MeshStandardMaterial({ transparent: true, roughness: 0.35, metalness: 0.3 });
+    const group = new Group();
+    group.add(new Mesh(box, paper), new Mesh(ribbon, band));
+    group.visible = false;
+    root.add(group);
+    return { group, paper, ribbon: band, gift: null as GiftSpec | null };
+  });
+  noCulling(root);
+  return {
+    root,
+    slots,
+    dispose() {
+      box.dispose();
+      ribbon.dispose();
+      for (const slot of slots) {
+        slot.paper.dispose();
+        slot.ribbon.dispose();
+      }
+    },
+  };
+}
+
+function paint(material: MeshStandardMaterial, colour: number) {
+  material.color.set(colour);
+  material.emissive.copy(material.color).multiplyScalar(SELF_GLOW);
+}
+
 export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   let map: MaplibreMap | undefined;
   let renderer: WebGLRenderer | undefined;
@@ -240,6 +326,64 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   const camera = new Camera();
   const clip = new Matrix4();
   const start = performance.now();
+  // Falling gifts (specs/007 US3): a pooled set of meshes, timed by journey time for release
+  // and by real time for motion.
+  const giftMeshes = createGiftMeshes(MAX_GIFTS);
+  const giftPool = createGiftPool(MAX_GIFTS);
+  const giftRng = mulberry32(GIFT_SEED);
+  let lastGiftSimMs: number | null = null;
+  const spin = new Quaternion();
+  const startRotation = new Quaternion();
+  const euler = new Euler();
+  const axis = new Vector3();
+  scene.add(giftMeshes.root);
+
+  const stopGifts = () => {
+    lastGiftSimMs = null;
+    giftPool.clear();
+    for (const slot of giftMeshes.slots) slot.group.visible = false;
+  };
+
+  /** Release gifts due since the last frame and pose the living ones; returns their count. */
+  const updateGifts = (state: JourneyState, quality: Quality): number => {
+    const nowMs = performance.now();
+    const nowSim = options.getNowUtc();
+    const reduced = options.isReducedMotion();
+    const due =
+      nowSim === null ? 0 : releasesBetween(lastGiftSimMs, nowSim, emissionRate(state, reduced));
+    lastGiftSimMs = nowSim;
+    const limit = quality === 'low' ? MAX_GIFTS_LOW : MAX_GIFTS;
+    for (let i = 0; i < due; i++) {
+      if (giftPool.active(nowMs).length >= limit) break;
+      giftPool.release(spawnGift(giftRng, state.phase === 'in-flight', reduced), nowMs);
+    }
+    const living = giftPool.active(nowMs);
+    const used = new Set<number>();
+    for (const { slot, gift, ageS } of living) {
+      const meshes = giftMeshes.slots[slot];
+      const pose = giftPose(gift, ageS);
+      if (!meshes || !pose) continue;
+      used.add(slot);
+      if (meshes.gift !== gift) {
+        meshes.gift = gift;
+        paint(meshes.paper, gift.colour);
+        paint(meshes.ribbon, gift.ribbon);
+      }
+      const { group } = meshes;
+      group.visible = true;
+      group.position.set(...pose.position);
+      startRotation.setFromEuler(euler.set(...gift.startRotation));
+      spin.setFromAxisAngle(axis.set(...gift.spinAxis), pose.spinAngle);
+      group.quaternion.multiplyQuaternions(spin, startRotation);
+      group.scale.setScalar(gift.size * Math.max(pose.scale, 1e-4));
+      meshes.paper.opacity = pose.opacity;
+      meshes.ribbon.opacity = pose.opacity;
+    }
+    giftMeshes.slots.forEach((meshes, index) => {
+      if (!used.has(index)) meshes.group.visible = false;
+    });
+    return used.size;
+  };
 
   const fail = (error: unknown) => {
     if (failed) return;
@@ -257,6 +401,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     if (!map || !renderer || !team) return;
     const state = options.isEnabled() ? options.getState() : null;
     if (!state) {
+      stopGifts();
       animating = false;
       options.onFrame?.({ shown: false, animated: false });
       return;
@@ -291,6 +436,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       ] as const;
       // Behind the planet: hidden like the other markers (FR-015).
       if (!isAboveHorizon(lifted, data.clippingPlane)) {
+        stopGifts();
         animating = false;
         options.onFrame?.({ shown: false, animated: false });
         return;
@@ -313,6 +459,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     team.root.position.y = frame.bob * 0.5;
     team.root.rotation.z = bankRollRad(state.bankDeg);
     team.noseHalo.opacity = 0.45 * frame.noseGlow;
+    const activeGifts = updateGifts(state, quality);
 
     clip.fromArray(matrix);
     camera.projectionMatrix.copy(clip);
@@ -337,6 +484,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         sizePx: length,
         pose: frame.clipTime,
       },
+      gifts: { active: activeGifts, released: giftPool.released },
     });
   };
 
@@ -388,6 +536,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         scene.remove(team.root);
         disposeTeam(team.root);
       }
+      stopGifts();
+      scene.remove(giftMeshes.root);
+      giftMeshes.dispose();
       team = undefined;
       renderer?.dispose();
       renderer = undefined;

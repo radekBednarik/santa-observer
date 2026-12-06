@@ -1,0 +1,212 @@
+// Wrapped gifts falling from the 3D sleigh (specs/007 research R9). Pure: emission on a grid of
+// simulation time, closed-form motion with gravity and air drag, a seeded look per gift, and a
+// fixed-size pool. Display only: never feeds back into the journey (FR-022).
+//
+// Team space (layout.ts): one unit from the back of the sleigh to Rudolph's nose, +Z forward,
+// +Y up, +X left; gifts stay in proportion to the sleigh at any zoom.
+import type { JourneyState } from '@santa/core';
+import type { Triple } from './layout.ts';
+
+/** Gifts per second of simulation time while parked at a stop. */
+export const AT_STOP_RATE = 6;
+/** Gifts per second of simulation time while flying over land. */
+export const OVER_LAND_RATE = 1.5;
+/** At most this many gifts start in one frame (fast previews never flood the scene). */
+export const MAX_RELEASES_PER_FRAME = 4;
+/** A frame step longer than this (or backwards) is a time jump: no catch-up burst. */
+export const MAX_STEP_MS = 60_000;
+/** Pool sizes (FR-019). */
+export const MAX_GIFTS = 36;
+export const MAX_GIFTS_LOW = 16;
+
+const LIFETIME_S = 3;
+const REDUCED_LIFETIME_S = 1.8;
+/** Linear air drag (1/s) and gravity (team lengths/s²): terminal speed g/k ≈ 0.64 per second. */
+const DRAG = 1.4;
+const GRAVITY = 0.9;
+/** Air streaming back past the flying sleigh, team lengths per second. */
+const AIR_STREAM = -0.45;
+const BASE_SIZE = 0.045;
+/** Back of the sleigh (team space z = -0.5) and its load height. */
+const RELEASE_Z = -0.47;
+const RELEASE_Y = 0.07;
+const FADE_FROM = 0.5;
+const SHRINK_FROM = 0.6;
+
+/** Wrapping paper: red, green, blue, gold, purple, white. */
+export const WRAPPING = [0xc8102e, 0x1e7b34, 0x1f4fa8, 0xd4a017, 0x7b2d8e, 0xf4f4f4] as const;
+const GOLD_RIBBON = 0xffd166;
+const WHITE_RIBBON = 0xffffff;
+const RED_RIBBON = 0xd62839;
+
+export interface GiftSpec {
+  origin: Triple;
+  velocity: Triple;
+  /** Air velocity the gift settles into (drag pulls it towards this). */
+  wind: Triple;
+  /** Unit axis it tumbles about, and its starting orientation (Euler XYZ, radians). */
+  spinAxis: Triple;
+  startRotation: Triple;
+  /** Radians per second; 0 for reduced motion. */
+  spinRate: number;
+  /** Edge length in team units. */
+  size: number;
+  colour: number;
+  ribbon: number;
+  lifetimeS: number;
+}
+
+export interface GiftPose {
+  position: Triple;
+  /** Tumble angle about `spinAxis`, radians. */
+  spinAngle: number;
+  scale: number;
+  opacity: number;
+}
+
+/** Small, fast, seeded PRNG (Mulberry32), values in [0, 1). */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/** Gifts per second of simulation time for Santa's state (FR-016, FR-020). */
+export function emissionRate(
+  state: Pick<JourneyState, 'phase' | 'overLand'>,
+  reducedMotion: boolean,
+): number {
+  const rate =
+    state.phase === 'at-stop'
+      ? AT_STOP_RATE
+      : state.phase === 'in-flight' && state.overLand
+        ? OVER_LAND_RATE
+        : 0;
+  return reducedMotion ? rate / 2 : rate;
+}
+
+/**
+ * Releases due between two frames: one at every `1000 / rate` ms of simulation time crossed.
+ * Tied to simulation time, so a given instant drops the same gifts however frames fall.
+ */
+export function releasesBetween(prevSimMs: number | null, nowSimMs: number, rate: number): number {
+  if (prevSimMs === null || !(rate > 0)) return 0;
+  const step = nowSimMs - prevSimMs;
+  if (step <= 0 || step > MAX_STEP_MS) return 0;
+  const interval = 1000 / rate;
+  const crossed = Math.floor(nowSimMs / interval) - Math.floor(prevSimMs / interval);
+  return Math.min(MAX_RELEASES_PER_FRAME, Math.max(0, crossed));
+}
+
+function unitVector(rng: () => number): Triple {
+  // Uniform on the sphere.
+  const z = rng() * 2 - 1;
+  const angle = rng() * 2 * Math.PI;
+  const r = Math.sqrt(1 - z * z);
+  return [r * Math.cos(angle), r * Math.sin(angle), z];
+}
+
+/** A new gift tossed from the back of the sleigh: a small pop, sideways and backwards. */
+export function spawnGift(rng: () => number, inFlight: boolean, reducedMotion: boolean): GiftSpec {
+  const colour = WRAPPING[Math.floor(rng() * WRAPPING.length)] ?? WRAPPING[0];
+  const ribbon = colour === 0xf4f4f4 ? RED_RIBBON : rng() < 0.6 ? GOLD_RIBBON : WHITE_RIBBON;
+  const spin = 2 + rng() * 4;
+  return {
+    origin: [(rng() - 0.5) * 0.06, RELEASE_Y, RELEASE_Z],
+    // Tossed out over the back and sides, so the drop fans out and reads from above too.
+    velocity: [(rng() - 0.5) * 0.6, 0.08 + rng() * 0.12, -0.1 - rng() * 0.3],
+    wind: inFlight ? [0, 0, AIR_STREAM] : [0, 0, 0],
+    spinAxis: unitVector(rng),
+    startRotation: [rng() * 2 * Math.PI, rng() * 2 * Math.PI, rng() * 2 * Math.PI],
+    spinRate: reducedMotion ? 0 : spin,
+    size: BASE_SIZE * (0.8 + rng() * 0.5),
+    colour,
+    ribbon,
+    lifetimeS: reducedMotion ? REDUCED_LIFETIME_S : LIFETIME_S,
+  };
+}
+
+const smoothstep = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+/** Where a gift is `ageS` seconds after release, or null once it has gone (closed form). */
+export function giftPose(gift: GiftSpec, ageS: number): GiftPose | null {
+  if (!(ageS >= 0) || ageS >= gift.lifetimeS) return null;
+  const decay = (1 - Math.exp(-DRAG * ageS)) / DRAG;
+  const terminal = -GRAVITY / DRAG;
+  const [ox, oy, oz] = gift.origin;
+  const [vx, vy, vz] = gift.velocity;
+  const [wx, , wz] = gift.wind;
+  const t = ageS / gift.lifetimeS;
+  return {
+    position: [
+      ox + wx * ageS + (vx - wx) * decay,
+      oy + terminal * ageS + (vy - terminal) * decay,
+      oz + wz * ageS + (vz - wz) * decay,
+    ],
+    spinAngle: gift.spinRate * ageS,
+    scale: 1 - smoothstep((t - SHRINK_FROM) / (1 - SHRINK_FROM)),
+    opacity: 1 - smoothstep((t - FADE_FROM) / (1 - FADE_FROM)),
+  };
+}
+
+export interface ActiveGift {
+  /** Pool slot, stable while the gift lives (for reusing meshes). */
+  slot: number;
+  gift: GiftSpec;
+  ageS: number;
+}
+
+export interface GiftPool {
+  /** Start a gift at `nowMs` (real time); ignored when every slot is busy. */
+  release(gift: GiftSpec, nowMs: number): void;
+  /** Living gifts at `nowMs`; expired ones free their slots. */
+  active(nowMs: number): ActiveGift[];
+  clear(): void;
+  /** Gifts started so far. */
+  readonly released: number;
+}
+
+export function createGiftPool(capacity: number): GiftPool {
+  const slots: ({ gift: GiftSpec; bornMs: number } | null)[] = Array.from(
+    { length: capacity },
+    () => null,
+  );
+  let released = 0;
+  return {
+    get released() {
+      return released;
+    },
+    release(gift, nowMs) {
+      const free = slots.findIndex(
+        (slot) => slot === null || (nowMs - slot.bornMs) / 1000 >= slot.gift.lifetimeS,
+      );
+      if (free < 0) return;
+      slots[free] = { gift, bornMs: nowMs };
+      released++;
+    },
+    active(nowMs) {
+      const living: ActiveGift[] = [];
+      slots.forEach((slot, index) => {
+        if (!slot) return;
+        const ageS = (nowMs - slot.bornMs) / 1000;
+        if (ageS >= slot.gift.lifetimeS || ageS < 0) {
+          slots[index] = null;
+          return;
+        }
+        living.push({ slot: index, gift: slot.gift, ageS });
+      });
+      return living;
+    },
+    clear() {
+      slots.fill(null);
+    },
+  };
+}

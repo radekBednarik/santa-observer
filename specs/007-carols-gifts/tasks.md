@@ -144,7 +144,7 @@ toggle, paused when hidden.
 **Independent Test**: 3D preview at a stop and over land: `__SANTA_GIFTS__.active > 0`; over sea
 no new releases; 2D none.
 
-- [ ] T018 [P] [US3] Write failing tests, then add pure `apps/web/src/map/model/gifts.ts`
+- [x] T018 [P] [US3] Write failing tests, then add pure `apps/web/src/map/model/gifts.ts`
       (+ test) per research R9 and contracts: `mulberry32`, `emissionRate` (6/s at a stop,
       1.5/s in flight over land, 0 otherwise; halved for reduced motion), `releasesBetween`
       (grid on simulation time, 0 when time goes back or jumps > 60 s, at most 4 per call, so
@@ -156,7 +156,7 @@ no new releases; 2D none.
       shrink from 60% to 0, `null` after the lifetime). Tests: determinism by seed, falls
       downward over time, drifts back in flight and not when parked, expires, emission cases,
       and a pool helper never exceeds `MAX_GIFTS` active gifts (FR-019, deterministic)
-- [ ] T019 [US3] Draw gifts in `apps/web/src/map/model/sleighLayer.ts`: shared box geometry and
+- [x] T019 [US3] Draw gifts in `apps/web/src/map/model/sleighLayer.ts`: shared box geometry and
       merged ribbon and bow geometry, a pool of `MAX_GIFTS` (36, 16 on low quality) groups with
       per-gift materials, a gift group next to the team root using the same model matrix (no bank
       or bob), release per frame from `releasesBetween` on `nowUtc` (new `getNowUtc` option on
@@ -169,7 +169,7 @@ no new releases; 2D none.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T020 [P] Add e2e `apps/web/e2e/carols-gifts.spec.ts` (reuse `fixtures.ts`, the preview
+- [x] T020 [P] Add e2e `apps/web/e2e/carols-gifts.spec.ts` (reuse `fixtures.ts`, the preview
       approach of `natural-turns.spec.ts`): counter grows mid-flight over land without an
       arrival; no audio before interaction (`__SANTA_AUDIO__.unlocked === false`), playing after
       a click during the night, gain higher zoomed in than at the start zoom, sound button off

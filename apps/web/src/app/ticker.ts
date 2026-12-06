@@ -37,6 +37,8 @@ declare global {
       sizePx: number;
       pose: number;
     };
+    /** Falling gifts in the 3D view as last drawn (specs/007); 0 active in 2D. */
+    __SANTA_GIFTS__?: { active: number; released: number };
     /** Map pitch in degrees after each follow update or view switch. */
     __SANTA_MAP_PITCH__?: number;
     /** Map bearing in degrees after each frame or view switch (specs/005). */
