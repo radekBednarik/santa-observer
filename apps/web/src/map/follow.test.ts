@@ -33,6 +33,7 @@ function setup(
   const map: FollowMap = {
     getZoom: () => zoom,
     jumpTo: (options) => {
+      if (options.zoom !== undefined) zoom = options.zoom;
       jumps.push(options.center);
       cameras.push(options);
     },
@@ -59,6 +60,12 @@ function setup(
     controller,
     jumps,
     cameras,
+    setFollowing: (next: boolean) => {
+      following = next;
+    },
+    setProjection: (next: 'mercator' | 'globe') => {
+      projection = next;
+    },
     emit,
     following: () => following,
     listeners,
@@ -198,5 +205,38 @@ describe('follow tilt (specs/003 FR-007, FR-008, research R8)', () => {
     env.controller.update(state);
     expect(env.following()).toBe(false);
     expect(env.cameras).toHaveLength(1);
+  });
+});
+
+describe('2D after the 3D close-up (specs/003 SC-006)', () => {
+  it('gives the 2D map back the zoom the close-up replaced', () => {
+    const env = setup(true, 'globe', 1.4);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)?.zoom).toBe(4);
+    env.setProjection('mercator');
+    env.controller.update(state);
+    expect(env.cameras.at(-1)?.zoom).toBe(1.4);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
+  });
+
+  it('leaves the zoom to the visitor once a gesture stopped following', () => {
+    const env = setup(true, 'globe', 1.4);
+    env.controller.update(state);
+    env.emit('zoomstart', { originalEvent: new Event('wheel') });
+    env.setProjection('mercator');
+    env.controller.update(state); // not following: no jump at all
+    expect(env.cameras).toHaveLength(1);
+  });
+
+  it('forgets the old zoom when following is switched off with the button', () => {
+    const env = setup(true, 'globe', 1.4);
+    env.controller.update(state);
+    env.setFollowing(false);
+    env.controller.update(state);
+    env.setFollowing(true);
+    env.setProjection('mercator');
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
   });
 });

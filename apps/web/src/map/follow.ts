@@ -57,8 +57,12 @@ export function createFollowController(options: {
   interactionTarget: EventTarget;
 }): FollowController {
   const { map } = options;
+  /** The zoom the 3D close-up replaced, given back when following continues in 2D (SC-006). */
+  let zoomBeforeCloseUp: number | null = null;
   const stop = () => {
     if (options.isFollowing()) options.stopFollowing();
+    // The visitor now owns the camera, zoom included.
+    zoomBeforeCloseUp = null;
   };
   const onUserCamera = (event: { originalEvent?: unknown }) => {
     if (event.originalEvent !== undefined) stop();
@@ -68,17 +72,31 @@ export function createFollowController(options: {
 
   return {
     update(state) {
-      if (!options.isFollowing()) return;
+      if (!options.isFollowing()) {
+        // Turned off (button or gesture): the visitor owns the zoom from here on.
+        zoomBeforeCloseUp = null;
+        return;
+      }
       const projection = options.projection();
       const atHome = state.phase === 'pre-departure' || state.phase === 'returned';
       // Tilted on the globe (specs/003 FR-007); 2D stays flat.
       const pitch = projection === 'globe' ? FOLLOW_PITCH_3D : 0;
+      if (projection === 'mercator' && zoomBeforeCloseUp !== null) {
+        const zoom = zoomBeforeCloseUp;
+        zoomBeforeCloseUp = null;
+        const center = atHome
+          ? HOME_VIEW_CENTER
+          : (santaFeature(state, projection).geometry.coordinates as [number, number]);
+        map.jumpTo({ center, pitch, zoom });
+        return;
+      }
       if (atHome && projection === 'mercator') {
         map.jumpTo({ center: HOME_VIEW_CENTER, pitch });
         return;
       }
       const [lon, lat] = santaFeature(state, projection).geometry.coordinates as [number, number];
       if (projection === 'globe' && map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
+        zoomBeforeCloseUp ??= map.getZoom();
         map.jumpTo({ center: [lon, lat], pitch, zoom: FOLLOW_MIN_ZOOM_3D });
         return;
       }

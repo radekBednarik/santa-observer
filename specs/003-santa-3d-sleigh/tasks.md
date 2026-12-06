@@ -127,3 +127,7 @@ motion; blocking `.glb` requests gives `failed` and the icon stays visible.
 1. MVP = Phases 1-3 (US1): the model is visible and correctly placed in 3D, 2D unchanged.
 2. Add US2 (follow tilt) and US3 (animation and fallbacks).
 3. Polish, full gate, PR.
+
+## Phase 7: Convergence
+
+- [X] T025 Restore the visitor's zoom when following continues from 3D into 2D: remember the zoom the 3D follow close-up (`FOLLOW_MIN_ZOOM_3D`) replaced, jump back to it on the first mercator follow update, and forget it once a visitor gesture stops following (apps/web/src/map/follow.ts, follow.test.ts) per SC-006 (partial)
