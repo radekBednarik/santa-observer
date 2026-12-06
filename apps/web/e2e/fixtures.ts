@@ -16,12 +16,21 @@ export interface SantaFixtures {
    * Automatic: serve /config.json pointing at OpenFreeMap and answer every OpenFreeMap request
    * (TileJSON, vector tiles, glyphs) locally with an empty basemap, so the gating suite never depends on the network (Constitution III). Routes a
    * test registers on the page take precedence (e.g. to simulate a tile outage). Set
-   * E2E_REAL_TILES=1 to use the real tile service instead.
+   * E2E_REAL_TILES=1 to use the real tile service instead. Satellite imagery (specs/004) is
+   * stubbed the same way, with a tiny green JPEG for every tile.
    */
   stubTiles: undefined;
 }
 
 const TILES_ORIGIN = 'https://tiles.openfreemap.org';
+/** The default imagery host (allowed by the default MAP_CONNECT_SRC). */
+export const IMAGERY_ORIGIN = 'https://tiles.maps.eox.at';
+export const IMAGERY_ATTRIBUTION = 'Test imagery';
+/** An 8x8 green JPEG (287 bytes): a valid raster tile. */
+const IMAGERY_TILE = Buffer.from(
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCQABE//9k=',
+  'base64',
+);
 const TILEJSON = {
   tilejson: '3.0.0',
   tiles: [`${TILES_ORIGIN}/stub/{z}/{x}/{y}.pbf`],
@@ -44,6 +53,9 @@ export const test = base.extend<SantaFixtures>({
           // label features, glyphs are not requested).
           return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) });
         });
+        await context.route(`${IMAGERY_ORIGIN}/**`, (route) =>
+          route.fulfill({ contentType: 'image/jpeg', body: IMAGERY_TILE }),
+        );
         // The app's tile settings, fixed to the stubbed host. The served CSP must still allow that
         // host (the default MAP_CONNECT_SRC does): the browser checks CSP before routing.
         await context.route('**/config.json', (route) =>
@@ -54,6 +66,9 @@ export const test = base.extend<SantaFixtures>({
               tilesUrl: `${TILES_ORIGIN}/planet`,
               glyphsUrl: `${TILES_ORIGIN}/fonts/{fontstack}/{range}.pbf`,
               attribution: 'Test tiles',
+              imageryUrl: `${IMAGERY_ORIGIN}/stub/{z}/{y}/{x}.jpg`,
+              imageryAttribution: IMAGERY_ATTRIBUTION,
+              imageryMaxZoom: 14,
             },
           }),
         );
