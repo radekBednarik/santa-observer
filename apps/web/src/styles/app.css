@@ -121,7 +121,7 @@ body,
   background: var(--accent);
 }
 
-/* Carols on/off (specs/007): a round speaker icon beside Follow Santa. Off is shown dimmed. */
+/* Sleigh bells on/off (specs/007, specs/008): a round speaker icon beside Follow Santa. Off is shown dimmed. */
 .sound-button {
   display: grid;
   place-items: center;

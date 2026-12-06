@@ -1,12 +1,9 @@
-# Carol recordings
+# Sleigh-bell recording
 
-Every recording here is a work of the United States federal government (US military bands,
-made as part of their official duties), so it is in the public domain in the United States
-(17 U.S.C. § 105). The carols themselves are public domain compositions. Credits are given as
-thanks. Keep this list in sync with `../credits.ts` (checked by `credits.test.ts`).
+The recording is dedicated to the public domain under CC0 1.0, so no credit is required. It is
+given anyway, as thanks. Keep this list in sync with `../credits.ts` (checked by
+`credits.test.ts`).
 
-| File                      | Carol               | Performer                                                                  | Source                                                                                                                                         | Licence       | Changes                                              |
-| ------------------------- | ------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------- |
-| `jingle-bells.mp3`        | Jingle Bells        | United States Air Force Band of Mid-America (Starlifter and Roots in Blue) | <https://commons.wikimedia.org/wiki/File:Jingle_Bells_(2020)_-_Starlifter_and_Roots_in_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3> | Public domain | None (original MP3).                                 |
-| `o-tannenbaum.mp3`        | O Tannenbaum        | Chorus of the U.S. Army Band "Pershing's Own"                              | <https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_O_Tannenbaum.ogg>                                                                    | Public domain | Wikimedia Commons MP3 transcode of the Ogg original. |
-| `good-king-wenceslas.mp3` | Good King Wenceslas | Chorus of the U.S. Army Band "Pershing's Own"                              | <https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_Good_King_Wenceslaus.ogg>                                                            | Public domain | Wikimedia Commons MP3 transcode of the Ogg original. |
+| File              | Recording    | Author           | Source                                                   | Licence | Changes                                                                                                                                                    |
+| ----------------- | ------------ | ---------------- | -------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sleigh-bell.wav` | Sleigh bells | The Midnite Wolf | https://commons.wikimedia.org/wiki/File:Sleigh_bells.wav | CC0 1.0 | One 0.8 s shake cut from 6.545 s, 5 ms fade-in, 0.45 s fade-out, normalised, 16-bit mono. Reproduce with `scripts/cut-sleigh-bell.py` (see its docstring). |

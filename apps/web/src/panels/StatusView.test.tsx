@@ -50,7 +50,7 @@ describe('StatusView sound (specs/007 FR-009)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('offers the carols switch when no map can be shown', () => {
+  it('offers the sleigh-bells switch when no map can be shown', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     render(<StatusView />);
     const button = screen.getByRole('button', { name: 'Sound' });

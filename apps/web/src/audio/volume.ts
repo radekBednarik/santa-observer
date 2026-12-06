@@ -1,4 +1,4 @@
-// Carol volume from the camera's distance to Santa (specs/007 research R8). One formula for the
+// Sleigh-bell volume from the camera's distance to Santa (specs/007 research R8). One formula for the
 // 2D and 3D views: both are the same MapLibre camera, so switching views keeps the volume.
 import { greatCircleDistanceKm, initialBearingDeg } from '@santa/core';
 
@@ -6,7 +6,7 @@ import { greatCircleDistanceKm, initialBearingDeg } from '@santa/core';
 export const NEAR_KM = 1600;
 /** Silent at or beyond this distance (about the zoom 1.4 start view). */
 export const FAR_KM = 40_000;
-/** Loudest gain: carols are background music, never full scale. */
+/** Loudest gain: the bells are background sound, never full scale. */
 export const MAX_GAIN = 0.6;
 /** The status view has no camera: a fixed, moderate level (spec FR-010). */
 export const STATUS_VIEW_GAIN = MAX_GAIN / 2;

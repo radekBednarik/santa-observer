@@ -15,12 +15,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('SoundButton (specs/007 FR-009)', () => {
+describe('SoundButton (specs/007 FR-009, specs/008 FR-007)', () => {
   it('is a toggle named "Sound", on by default', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     render(<SoundButton />);
     const button = screen.getByRole('button', { name: 'Sound' });
     expect(button.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('names the sleigh bells in its tooltip, never carols', () => {
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    render(<SoundButton />);
+    const button = screen.getByTestId('sound-button');
+    expect(button.getAttribute('title')).toBe('Sleigh bells on');
+    fireEvent.click(button);
+    expect(screen.getByTestId('sound-button').getAttribute('title')).toBe('Sleigh bells off');
   });
 
   it('turns sound off and on again', () => {

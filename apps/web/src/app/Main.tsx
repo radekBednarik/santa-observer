@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { MapView } from '../map/MapView.tsx';
 import { detectWebGL2 } from '../map/webgl.ts';
-import { useCarols } from '../audio/useCarols.ts';
+import { useSleighBells } from '../audio/useSleighBells.ts';
 import { ChaseButton } from '../panels/ChaseButton.tsx';
 import { SoundButton } from '../panels/SoundButton.tsx';
 import { FollowButton } from '../panels/FollowButton.tsx';
@@ -59,8 +59,8 @@ export function Main() {
     useAppStore.getState().setWebgl2Supported(detectWebGL2());
   }, []);
 
-  // Carols while Santa is out, louder near him (specs/007 US2).
-  useCarols(runtime?.ticker ?? null);
+  // Sleigh bells while Santa is out, louder near him (specs/008).
+  useSleighBells(runtime?.ticker ?? null);
 
   useEffect(() => {
     if (!runtime) return;
@@ -118,7 +118,7 @@ export function Main() {
             <BasemapToggle />
             <MyLocation />
             {/* Follow Santa with "Behind Santa" beside it on the globe (specs/005), then the
-                carols switch (specs/007). */}
+                sleigh-bells switch (specs/008). */}
             <div className="follow-controls">
               <FollowButton />
               <ChaseButton />

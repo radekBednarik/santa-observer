@@ -1,38 +1,32 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAROL_BUDGET_BYTES, CAROL_CREDITS } from './credits.ts';
+import { AUDIO_BUDGET_BYTES, BELL_CREDIT } from './credits.ts';
 
 const assetsDir = join(import.meta.dirname, 'assets');
-const audioFiles = readdirSync(assetsDir).filter((name) => name.endsWith('.mp3'));
+const audioFiles = readdirSync(assetsDir).filter((name) => /\.(wav|mp3|ogg|m4a)$/.test(name));
 
-describe('carol recordings (specs/007 FR-007)', () => {
-  it('ships 2 to 4 carols', () => {
-    expect(audioFiles.length).toBeGreaterThanOrEqual(2);
-    expect(audioFiles.length).toBeLessThanOrEqual(4);
+describe('sleigh-bell recording (specs/008 FR-001, FR-002)', () => {
+  it('ships exactly one audio file, the credited sleigh bell, and no carol', () => {
+    expect(audioFiles).toEqual([BELL_CREDIT.file]);
   });
 
-  it('credits every audio file exactly once, and no file that does not exist', () => {
-    expect(CAROL_CREDITS.map((c) => c.file).sort()).toEqual([...audioFiles].sort());
+  it('is public domain or CC0, with an https source and an author', () => {
+    expect(['Public domain', 'CC0 1.0']).toContain(BELL_CREDIT.licence);
+    expect(BELL_CREDIT.title).not.toBe('');
+    expect(BELL_CREDIT.author).not.toBe('');
+    expect(BELL_CREDIT.sourceUrl).toMatch(/^https:\/\//);
+    expect(BELL_CREDIT.url).not.toBe('');
   });
 
-  it('uses only public domain or CC0 recordings, with https sources', () => {
-    for (const credit of CAROL_CREDITS) {
-      expect(['Public domain', 'CC0 1.0']).toContain(credit.licence);
-      expect(credit.title).not.toBe('');
-      expect(credit.performer).not.toBe('');
-      expect(credit.sourceUrl).toMatch(/^https:\/\//);
-      expect(credit.url).not.toBe('');
-    }
-  });
-
-  it('lists every audio file in CREDITS.md', () => {
+  it('is listed in CREDITS.md with its source', () => {
     const markdown = readFileSync(join(assetsDir, 'CREDITS.md'), 'utf8');
-    for (const file of audioFiles) expect(markdown).toContain(`\`${file}\``);
+    expect(markdown).toContain(`\`${BELL_CREDIT.file}\``);
+    expect(markdown).toContain(BELL_CREDIT.sourceUrl);
   });
 
-  it('keeps all carol files together within 8 MB', () => {
+  it('keeps the shipped audio under 1 MB (SC-005)', () => {
     const total = audioFiles.reduce((sum, file) => sum + statSync(join(assetsDir, file)).size, 0);
-    expect(total).toBeLessThanOrEqual(CAROL_BUDGET_BYTES);
+    expect(total).toBeLessThan(AUDIO_BUDGET_BYTES);
   });
 });
