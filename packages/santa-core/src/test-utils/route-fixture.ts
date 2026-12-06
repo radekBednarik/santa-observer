@@ -28,7 +28,7 @@ export interface FixtureStop {
 }
 
 export interface FixtureRoute {
-  schemaVersion: 1;
+  schemaVersion: 2;
   routeVersion: string;
   home: { lat: number; lon: number };
   departureLocalMidnightOffsetMinutes: number;
@@ -36,6 +36,8 @@ export interface FixtureRoute {
   returnFlightSeconds: number;
   stops: FixtureStop[];
   attribution: string;
+  worldPopulation: { count: number; source: string };
+  landSpans: [number, number][][];
 }
 
 export interface RouteFixtureOptions {
@@ -45,6 +47,13 @@ export interface RouteFixtureOptions {
   countMultiplier?: number;
   /** Transform the generated stops (e.g. to inject invalid values). */
   stops?: (stops: FixtureStop[]) => FixtureStop[];
+  /**
+   * Over-land spans per leg (`legCount` = stops + 1). Default: no land, and the world population
+   * equals the stop total, so the counter only moves at arrivals (as before specs/007).
+   */
+  landSpans?: (legCount: number) => [number, number][][];
+  /** Gifts delivered in flight over land (world population = stop total + this). Default 0. */
+  flightGifts?: number;
 }
 
 /** Offsets in minutes, in visit order (east to west), with the number of stops per group. */
@@ -209,16 +218,26 @@ function buildStops(countMultiplier: number): FixtureStop[] {
 }
 
 export function buildRouteFixture(options: RouteFixtureOptions = {}): FixtureRoute {
-  const stops = buildStops(options.countMultiplier ?? 1);
+  const built = buildStops(options.countMultiplier ?? 1);
+  const stops = options.stops ? options.stops(built) : built;
+  const stopGifts = stops.reduce((sum, stop) => sum + stop.gifts, 0);
+  const legCount = stops.length + 1;
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     routeVersion: '2026.1',
     home: { lat: 90, lon: 0 },
     departureLocalMidnightOffsetMinutes: 840,
     dwellSeconds: 20,
     returnFlightSeconds: 3600,
     attribution: 'Synthetic test data',
+    worldPopulation: {
+      count: stopGifts + (options.flightGifts ?? 0),
+      source: 'Synthetic test figure',
+    },
+    landSpans: options.landSpans
+      ? options.landSpans(legCount)
+      : Array.from({ length: legCount }, () => []),
     ...options.route,
-    stops: options.stops ? options.stops(stops) : stops,
+    stops,
   };
 }

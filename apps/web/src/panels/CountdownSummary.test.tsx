@@ -50,7 +50,8 @@ describe('phase panels', () => {
 
   it('shows only the summary after return, with all stops and the final gifts', () => {
     at(returnUtc(route, Y) + 1000);
-    const total = route.stops.reduce((sum, stop) => sum + stop.gifts, 0);
+    // One gift for every person on Earth (specs/007).
+    const total = route.worldPopulation.count;
     expect(screen.getByTestId('summary-stops').textContent).toBe(
       `All ${String(route.stops.length)} of ${String(route.stops.length)}`,
     );

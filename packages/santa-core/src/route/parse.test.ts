@@ -63,8 +63,72 @@ describe('parseRoute', () => {
       expectInvalid(withStop(3, { extra: 1 } as Partial<FixtureStop>), 'stops.3');
     });
 
-    it('requires schemaVersion 1', () => {
-      expectInvalid(buildRouteFixture({ route: { schemaVersion: 2 as 1 } }), 'schemaVersion');
+    it('requires schemaVersion 2', () => {
+      expectInvalid(buildRouteFixture({ route: { schemaVersion: 1 as 2 } }), 'schemaVersion');
+    });
+
+    describe('gift totals and land spans (specs/007)', () => {
+      const land = (legCount: number): [number, number][][] =>
+        Array.from({ length: legCount }, (_, i) => (i % 3 === 0 ? [[0.2, 0.5]] : []));
+
+      it('accepts in-flight gifts with land spans', () => {
+        const route = parseRoute(buildRouteFixture({ flightGifts: 1000, landSpans: land }));
+        expect(route.worldPopulation.count).toBeGreaterThan(1000);
+        expect(route.landSpans).toHaveLength(route.stops.length + 1);
+      });
+
+      it('requires one span list per leg', () => {
+        expectInvalid(
+          buildRouteFixture({ landSpans: (n) => Array.from({ length: n - 1 }, () => []) }),
+          'landSpans',
+        );
+      });
+
+      it('rejects spans that are reversed, out of range, unsorted or overlapping', () => {
+        const withLeg0 = (spans: [number, number][]) =>
+          buildRouteFixture({
+            landSpans: (n) => Array.from({ length: n }, (_, i) => (i === 0 ? spans : [])),
+          });
+        expectInvalid(withLeg0([[0.5, 0.4]]), 'landSpans.0.0');
+        expectInvalid(withLeg0([[0.5, 1.2]]), 'landSpans.0.0.1');
+        expectInvalid(withLeg0([[-0.1, 0.2]]), 'landSpans.0.0.0');
+        expectInvalid(
+          withLeg0([
+            [0.5, 0.6],
+            [0.1, 0.2],
+          ]),
+          'landSpans.0.1',
+        );
+        expectInvalid(
+          withLeg0([
+            [0.1, 0.4],
+            [0.3, 0.6],
+          ]),
+          'landSpans.0.1',
+        );
+      });
+
+      it('rejects stop gifts above the world population', () => {
+        expectInvalid(
+          buildRouteFixture({ route: { worldPopulation: { count: 1, source: 'x' } } }),
+          'worldPopulation.count',
+        );
+      });
+
+      it('rejects in-flight gifts without any land', () => {
+        expectInvalid(buildRouteFixture({ flightGifts: 10 }), 'landSpans');
+      });
+
+      it('requires a whole, positive population with a source', () => {
+        expectInvalid(
+          buildRouteFixture({ route: { worldPopulation: { count: 1.5, source: 'x' } } }),
+          'worldPopulation.count',
+        );
+        expectInvalid(
+          buildRouteFixture({ route: { worldPopulation: { count: 10, source: '' } } }),
+          'worldPopulation.source',
+        );
+      });
     });
 
     it.each(['2026', '26.1', '2026.x', 'v2026.1'])('rejects routeVersion %s', (routeVersion) => {

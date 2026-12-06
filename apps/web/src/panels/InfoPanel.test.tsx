@@ -45,7 +45,9 @@ describe('InfoPanel', () => {
     expect(screen.getByTestId('info-stops').textContent).toBe(
       `101 / ${String(route.stops.length)}`,
     );
-    const gifts = route.stops.slice(0, 101).reduce((sum, stop) => sum + stop.gifts, 0);
+    // Stop gifts so far plus gifts dropped in flight over land (specs/007).
+    const gifts = getJourneyState(route, Y, t).giftsDelivered;
+    expect(gifts).toBeGreaterThan(route.stops.slice(0, 101).reduce((sum, s) => sum + s.gifts, 0));
     expect(Number(screen.getByTestId('info-gifts').textContent.replace(/\D/g, ''))).toBe(gifts);
   });
 

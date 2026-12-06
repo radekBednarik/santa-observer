@@ -12,15 +12,35 @@ export interface ViewPreferences {
   basemap: Basemap;
   /** "Behind Santa" chase view on the globe (specs/005 FR-012). */
   chase: boolean;
+  /** Carols on or off (specs/007 FR-009); on by default. */
+  sound: boolean;
   /** A route stop id, never coordinates (FR-030). */
   areaStopId?: string;
 }
 
+/**
+ * A first visit (nothing saved, or nothing readable): the satellite globe, following Santa from
+ * behind, with carols on (specs/007 FR-023).
+ */
 export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
+  view: '3d',
+  follow: true,
+  basemap: 'satellite',
+  chase: true,
+  sound: true,
+});
+
+/**
+ * Fallbacks for a field missing from (or invalid in) saved preferences: a returning visitor keeps
+ * the behaviour they had before that field existed (night map: specs/004 FR-007; chase off:
+ * specs/005), so new first-visit defaults never change someone's saved setup.
+ */
+const FIELD_FALLBACKS: Readonly<ViewPreferences> = Object.freeze({
   view: '2d',
   follow: true,
   basemap: 'night',
   chase: false,
+  sound: true,
 });
 
 /** Parse stored preferences field by field; unknown or invalid values fall back. Never throws. */
@@ -36,13 +56,14 @@ export function parsePreferences(raw: string | null, route: Route): ViewPreferen
   }
   const record = data as Record<string, unknown>;
   const prefs: ViewPreferences = {
-    view: record.view === '2d' || record.view === '3d' ? record.view : DEFAULT_PREFERENCES.view,
-    follow: typeof record.follow === 'boolean' ? record.follow : DEFAULT_PREFERENCES.follow,
+    view: record.view === '2d' || record.view === '3d' ? record.view : FIELD_FALLBACKS.view,
+    follow: typeof record.follow === 'boolean' ? record.follow : FIELD_FALLBACKS.follow,
     basemap:
       record.basemap === 'night' || record.basemap === 'satellite'
         ? record.basemap
-        : DEFAULT_PREFERENCES.basemap,
-    chase: typeof record.chase === 'boolean' ? record.chase : DEFAULT_PREFERENCES.chase,
+        : FIELD_FALLBACKS.basemap,
+    chase: typeof record.chase === 'boolean' ? record.chase : FIELD_FALLBACKS.chase,
+    sound: typeof record.sound === 'boolean' ? record.sound : FIELD_FALLBACKS.sound,
   };
   const area = record.areaStopId;
   if (typeof area === 'string' && route.stops.some((stop) => stop.id === area)) {
@@ -58,6 +79,7 @@ export function serializePreferences(prefs: ViewPreferences): string {
     follow: prefs.follow,
     basemap: prefs.basemap,
     chase: prefs.chase,
+    sound: prefs.sound,
     ...(prefs.areaStopId === undefined ? {} : { areaStopId: prefs.areaStopId }),
   });
 }

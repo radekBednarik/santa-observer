@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "routeVersion": "2026.1",
+  "schemaVersion": 2,
+  "routeVersion": "2026.2",
   "home": {
     "lat": 90,
     "lon": 0
@@ -19,7 +19,7 @@
       "timeZone": "Pacific/Kiritimati",
       "utcOffsetMinutes": 840,
       "arrivalOffsetSeconds": 600,
-      "gifts": 39
+      "gifts": 899
     },
     {
       "id": "ki-tabwakea-village",
@@ -31,7 +31,7 @@
       "timeZone": "Pacific/Kiritimati",
       "utcOffsetMinutes": 840,
       "arrivalOffsetSeconds": 840,
-      "gifts": 376
+      "gifts": 8671
     },
     {
       "id": "nz-windsor-park",
@@ -43,7 +43,7 @@
       "timeZone": "Pacific/Chatham",
       "utcOffsetMinutes": 825,
       "arrivalOffsetSeconds": 120,
-      "gifts": 800
+      "gifts": 18449
     },
     {
       "id": "nz-waitangi",
@@ -55,7 +55,7 @@
       "timeZone": "Pacific/Chatham",
       "utcOffsetMinutes": 825,
       "arrivalOffsetSeconds": 2640,
-      "gifts": 28
+      "gifts": 646
     },
     {
       "id": "nz-wellington",
@@ -67,7 +67,7 @@
       "timeZone": "Pacific/Auckland",
       "utcOffsetMinutes": 780,
       "arrivalOffsetSeconds": 120,
-      "gifts": 76380
+      "gifts": 1761435
     },
     {
       "id": "to-nuku-alofa",
@@ -79,7 +79,7 @@
       "timeZone": "Pacific/Tongatapu",
       "utcOffsetMinutes": 780,
       "arrivalOffsetSeconds": 2524,
-      "gifts": 4480
+      "gifts": 103315
     },
     {
       "id": "ws-apia",
@@ -91,7 +91,7 @@
       "timeZone": "Pacific/Apia",
       "utcOffsetMinutes": 780,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 8081
+      "gifts": 186360
     },
     {
       "id": "wf-mata-utu",
@@ -103,7 +103,7 @@
       "timeZone": "Pacific/Wallis",
       "utcOffsetMinutes": 720,
       "arrivalOffsetSeconds": 120,
-      "gifts": 240
+      "gifts": 5535
     },
     {
       "id": "tv-funafuti",
@@ -115,7 +115,7 @@
       "timeZone": "Pacific/Funafuti",
       "utcOffsetMinutes": 720,
       "arrivalOffsetSeconds": 434,
-      "gifts": 1264
+      "gifts": 29150
     },
     {
       "id": "fj-suva",
@@ -127,7 +127,7 @@
       "timeZone": "Pacific/Fiji",
       "utcOffsetMinutes": 720,
       "arrivalOffsetSeconds": 883,
-      "gifts": 15473
+      "gifts": 356830
     },
     {
       "id": "nf-kingston",
@@ -139,7 +139,7 @@
       "timeZone": "Pacific/Norfolk",
       "utcOffsetMinutes": 720,
       "arrivalOffsetSeconds": 1547,
-      "gifts": 176
+      "gifts": 4059
     },
     {
       "id": "nr-yaren",
@@ -151,7 +151,7 @@
       "timeZone": "Pacific/Nauru",
       "utcOffsetMinutes": 720,
       "arrivalOffsetSeconds": 2828,
-      "gifts": 220
+      "gifts": 5074
     },
     {
       "id": "ki-tarawa",
@@ -163,7 +163,7 @@
       "timeZone": "Pacific/Tarawa",
       "utcOffsetMinutes": 720,
       "arrivalOffsetSeconds": 3131,
-      "gifts": 8062
+      "gifts": 185922
     },
     {
       "id": "mh-majuro",
@@ -175,7 +175,7 @@
       "timeZone": "Pacific/Majuro",
       "utcOffsetMinutes": 720,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 5080
+      "gifts": 117152
     },
     {
       "id": "fm-palikir",
@@ -187,7 +187,7 @@
       "timeZone": "Pacific/Pohnpei",
       "utcOffsetMinutes": 660,
       "arrivalOffsetSeconds": 120,
-      "gifts": 1388
+      "gifts": 32009
     },
     {
       "id": "sb-honiara",
@@ -199,7 +199,7 @@
       "timeZone": "Pacific/Guadalcanal",
       "utcOffsetMinutes": 660,
       "arrivalOffsetSeconds": 568,
-      "gifts": 11260
+      "gifts": 259672
     },
     {
       "id": "vu-port-vila",
@@ -211,7 +211,7 @@
       "timeZone": "Pacific/Efate",
       "utcOffsetMinutes": 660,
       "arrivalOffsetSeconds": 893,
-      "gifts": 7180
+      "gifts": 165581
     },
     {
       "id": "nc-noumea",
@@ -223,7 +223,7 @@
       "timeZone": "Pacific/Noumea",
       "utcOffsetMinutes": 660,
       "arrivalOffsetSeconds": 1043,
-      "gifts": 18612
+      "gifts": 429220
     },
     {
       "id": "au-sydney",
@@ -235,7 +235,7 @@
       "timeZone": "Australia/Sydney",
       "utcOffsetMinutes": 660,
       "arrivalOffsetSeconds": 1524,
-      "gifts": 1127766
+      "gifts": 26007948
     },
     {
       "id": "au-canberra",
@@ -247,7 +247,7 @@
       "timeZone": "Australia/Sydney",
       "utcOffsetMinutes": 660,
       "arrivalOffsetSeconds": 1606,
-      "gifts": 73550
+      "gifts": 1696172
     },
     {
       "id": "au-melbourne",
@@ -259,7 +259,7 @@
       "timeZone": "Australia/Melbourne",
       "utcOffsetMinutes": 660,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 1087118
+      "gifts": 25070545
     },
     {
       "id": "au-mount-gambier",
@@ -271,7 +271,7 @@
       "timeZone": "Australia/Adelaide",
       "utcOffsetMinutes": 630,
       "arrivalOffsetSeconds": 120,
-      "gifts": 5118
+      "gifts": 118029
     },
     {
       "id": "au-adelaide",
@@ -283,7 +283,7 @@
       "timeZone": "Australia/Adelaide",
       "utcOffsetMinutes": 630,
       "arrivalOffsetSeconds": 1118,
-      "gifts": 293833
+      "gifts": 6776223
     },
     {
       "id": "au-whyalla",
@@ -295,7 +295,7 @@
       "timeZone": "Australia/Adelaide",
       "utcOffsetMinutes": 630,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 4176
+      "gifts": 96305
     },
     {
       "id": "pg-port-moresby",
@@ -307,7 +307,7 @@
       "timeZone": "Pacific/Port_Moresby",
       "utcOffsetMinutes": 600,
       "arrivalOffsetSeconds": 120,
-      "gifts": 56747
+      "gifts": 1308670
     },
     {
       "id": "gu-hagatna",
@@ -319,7 +319,7 @@
       "timeZone": "Pacific/Guam",
       "utcOffsetMinutes": 600,
       "arrivalOffsetSeconds": 1590,
-      "gifts": 210
+      "gifts": 4843
     },
     {
       "id": "mp-saipan",
@@ -331,7 +331,7 @@
       "timeZone": "Pacific/Saipan",
       "utcOffsetMinutes": 600,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 9644
+      "gifts": 222405
     },
     {
       "id": "au-darwin",
@@ -343,7 +343,7 @@
       "timeZone": "Australia/Darwin",
       "utcOffsetMinutes": 570,
       "arrivalOffsetSeconds": 120,
-      "gifts": 27980
+      "gifts": 645260
     },
     {
       "id": "au-katherine",
@@ -355,7 +355,7 @@
       "timeZone": "Australia/Darwin",
       "utcOffsetMinutes": 570,
       "arrivalOffsetSeconds": 469,
-      "gifts": 1196
+      "gifts": 27582
     },
     {
       "id": "au-alice-springs",
@@ -367,7 +367,7 @@
       "timeZone": "Australia/Darwin",
       "utcOffsetMinutes": 570,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 5182
+      "gifts": 119505
     },
     {
       "id": "tl-dili",
@@ -379,7 +379,7 @@
       "timeZone": "Asia/Dili",
       "utcOffsetMinutes": 540,
       "arrivalOffsetSeconds": 120,
-      "gifts": 30000
+      "gifts": 691844
     },
     {
       "id": "pw-ngerulmud",
@@ -403,7 +403,7 @@
       "timeZone": "Asia/Tokyo",
       "utcOffsetMinutes": 540,
       "arrivalOffsetSeconds": 2713,
-      "gifts": 1946655
+      "gifts": 44892737
     },
     {
       "id": "kr-seoul",
@@ -415,7 +415,7 @@
       "timeZone": "Asia/Seoul",
       "utcOffsetMinutes": 540,
       "arrivalOffsetSeconds": 3300,
-      "gifts": 2069862
+      "gifts": 47734072
     },
     {
       "id": "kp-pyongyang",
@@ -427,7 +427,7 @@
       "timeZone": "Asia/Pyongyang",
       "utcOffsetMinutes": 540,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 644400
+      "gifts": 14860815
     },
     {
       "id": "cn-dalian",
@@ -439,7 +439,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 120,
-      "gifts": 1490157
+      "gifts": 34365219
     },
     {
       "id": "cn-yantai",
@@ -451,7 +451,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 162,
-      "gifts": 1420420
+      "gifts": 32756981
     },
     {
       "id": "cn-qingdao",
@@ -463,7 +463,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 207,
-      "gifts": 1434490
+      "gifts": 33081456
     },
     {
       "id": "cn-weifang",
@@ -475,7 +475,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 246,
-      "gifts": 1877341
+      "gifts": 43294254
     },
     {
       "id": "cn-jinan",
@@ -487,7 +487,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 292,
-      "gifts": 1670515
+      "gifts": 38524541
     },
     {
       "id": "cn-zaozhuang",
@@ -499,7 +499,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 339,
-      "gifts": 771120
+      "gifts": 17783165
     },
     {
       "id": "cn-huai-an",
@@ -511,7 +511,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 385,
-      "gifts": 911246
+      "gifts": 21014677
     },
     {
       "id": "cn-nanjing",
@@ -523,7 +523,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 429,
-      "gifts": 1862937
+      "gifts": 42962076
     },
     {
       "id": "cn-hefei",
@@ -535,7 +535,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 469,
-      "gifts": 1893176
+      "gifts": 43659432
     },
     {
       "id": "cn-wuxi",
@@ -547,7 +547,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 525,
-      "gifts": 879367
+      "gifts": 20279501
     },
     {
       "id": "cn-shanghai",
@@ -559,7 +559,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 563,
-      "gifts": 4974900
+      "gifts": 114728535
     },
     {
       "id": "cn-ningbo",
@@ -571,7 +571,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 604,
-      "gifts": 746241
+      "gifts": 17209419
     },
     {
       "id": "cn-hangzhou",
@@ -583,7 +583,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 645,
-      "gifts": 2387202
+      "gifts": 55052401
     },
     {
       "id": "cn-fuzhou",
@@ -595,7 +595,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 721,
-      "gifts": 818898
+      "gifts": 18884996
     },
     {
       "id": "cn-xiamen",
@@ -607,7 +607,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 770,
-      "gifts": 923450
+      "gifts": 21296120
     },
     {
       "id": "cn-shantou",
@@ -619,7 +619,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 815,
-      "gifts": 767780
+      "gifts": 17706140
     },
     {
       "id": "hk-hong-kong",
@@ -631,7 +631,7 @@
       "timeZone": "Asia/Hong_Kong",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 871,
-      "gifts": 1479215
+      "gifts": 34112881
     },
     {
       "id": "mo-macau",
@@ -643,7 +643,7 @@
       "timeZone": "Asia/Macau",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 903,
-      "gifts": 129867
+      "gifts": 2994925
     },
     {
       "id": "cn-guangzhou",
@@ -655,7 +655,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 939,
-      "gifts": 3735321
+      "gifts": 86142014
     },
     {
       "id": "cn-nanning",
@@ -667,7 +667,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1019,
-      "gifts": 1195437
+      "gifts": 27568541
     },
     {
       "id": "cn-guiyang",
@@ -679,7 +679,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1093,
-      "gifts": 901227
+      "gifts": 20783624
     },
     {
       "id": "cn-chongqing",
@@ -691,7 +691,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1154,
-      "gifts": 4400000
+      "gifts": 101470492
     },
     {
       "id": "cn-chengdu",
@@ -703,7 +703,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1208,
-      "gifts": 4187551
+      "gifts": 96571105
     },
     {
       "id": "cn-lanzhou",
@@ -715,7 +715,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1298,
-      "gifts": 871889
+      "gifts": 20107047
     },
     {
       "id": "cn-wuzhong",
@@ -727,7 +727,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1355,
-      "gifts": 1440531
+      "gifts": 33220770
     },
     {
       "id": "cn-xi-an",
@@ -739,7 +739,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1432,
-      "gifts": 2590581
+      "gifts": 59742620
     },
     {
       "id": "cn-shiyan",
@@ -751,7 +751,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1484,
-      "gifts": 692000
+      "gifts": 15958541
     },
     {
       "id": "cn-zhengzhou",
@@ -763,7 +763,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1548,
-      "gifts": 1330106
+      "gifts": 30674207
     },
     {
       "id": "cn-taiyuan",
@@ -775,7 +775,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1612,
-      "gifts": 1061012
+      "gifts": 24468502
     },
     {
       "id": "cn-shijiazhuang",
@@ -787,7 +787,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1655,
-      "gifts": 1151681
+      "gifts": 26559463
     },
     {
       "id": "cn-tianjin",
@@ -799,7 +799,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1709,
-      "gifts": 2773202
+      "gifts": 63954130
     },
     {
       "id": "cn-beijing",
@@ -811,7 +811,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1745,
-      "gifts": 3792149
+      "gifts": 87452551
     },
     {
       "id": "cn-hohhot",
@@ -823,7 +823,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1815,
-      "gifts": 689220
+      "gifts": 15894430
     },
     {
       "id": "mn-ulan-bator",
@@ -835,7 +835,7 @@
       "timeZone": "Asia/Ulaanbaatar",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 1935,
-      "gifts": 168964
+      "gifts": 3896559
     },
     {
       "id": "cn-shenyang",
@@ -847,7 +847,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 2119,
-      "gifts": 1814019
+      "gifts": 41833955
     },
     {
       "id": "cn-changchun",
@@ -859,7 +859,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 2174,
-      "gifts": 1138205
+      "gifts": 26248687
     },
     {
       "id": "cn-harbin",
@@ -871,7 +871,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 2224,
-      "gifts": 2001971
+      "gifts": 46168405
     },
     {
       "id": "cn-wuhan",
@@ -883,7 +883,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 2466,
-      "gifts": 2747800
+      "gifts": 63368323
     },
     {
       "id": "tw-taipei",
@@ -895,7 +895,7 @@
       "timeZone": "Asia/Taipei",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 2593,
-      "gifts": 1574380
+      "gifts": 36307526
     },
     {
       "id": "ph-manila",
@@ -907,7 +907,7 @@
       "timeZone": "Asia/Manila",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 2744,
-      "gifts": 320000
+      "gifts": 7379672
     },
     {
       "id": "bn-bandar-seri-begawan",
@@ -919,7 +919,7 @@
       "timeZone": "Asia/Brunei",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 2906,
-      "gifts": 12882
+      "gifts": 297078
     },
     {
       "id": "sg-singapore",
@@ -931,7 +931,7 @@
       "timeZone": "Asia/Singapore",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 3071,
-      "gifts": 1127740
+      "gifts": 26007348
     },
     {
       "id": "my-kuala-lumpur",
@@ -943,7 +943,7 @@
       "timeZone": "Asia/Kuala_Lumpur",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 3130,
-      "gifts": 290795
+      "gifts": 6706162
     },
     {
       "id": "cn-kunming",
@@ -955,7 +955,7 @@
       "timeZone": "Asia/Shanghai",
       "utcOffsetMinutes": 480,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 1190116
+      "gifts": 27445831
     },
     {
       "id": "vn-hanoi",
@@ -967,7 +967,7 @@
       "timeZone": "Asia/Bangkok",
       "utcOffsetMinutes": 420,
       "arrivalOffsetSeconds": 120,
-      "gifts": 1610733
+      "gifts": 37145880
     },
     {
       "id": "la-vientiane",
@@ -979,7 +979,7 @@
       "timeZone": "Asia/Vientiane",
       "utcOffsetMinutes": 420,
       "arrivalOffsetSeconds": 316,
-      "gifts": 168188
+      "gifts": 3878663
     },
     {
       "id": "th-bangkok",
@@ -991,7 +991,7 @@
       "timeZone": "Asia/Bangkok",
       "utcOffsetMinutes": 420,
       "arrivalOffsetSeconds": 526,
-      "gifts": 1020895
+      "gifts": 23543345
     },
     {
       "id": "kh-phnom-penh",
@@ -1003,7 +1003,7 @@
       "timeZone": "Asia/Phnom_Penh",
       "utcOffsetMinutes": 420,
       "arrivalOffsetSeconds": 743,
-      "gifts": 314709
+      "gifts": 7257654
     },
     {
       "id": "vn-ho-chi-minh-city",
@@ -1015,7 +1015,7 @@
       "timeZone": "Asia/Ho_Chi_Minh",
       "utcOffsetMinutes": 420,
       "arrivalOffsetSeconds": 841,
-      "gifts": 2800520
+      "gifts": 64584124
     },
     {
       "id": "id-jakarta",
@@ -1027,7 +1027,7 @@
       "timeZone": "Asia/Jakarta",
       "utcOffsetMinutes": 420,
       "arrivalOffsetSeconds": 1541,
-      "gifts": 1708024
+      "gifts": 39389554
     },
     {
       "id": "cx-flying-fish-cove",
@@ -1039,7 +1039,7 @@
       "timeZone": "Indian/Christmas",
       "utcOffsetMinutes": 420,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 271
+      "gifts": 6250
     },
     {
       "id": "cc-west-island",
@@ -1051,7 +1051,7 @@
       "timeZone": "Indian/Cocos",
       "utcOffsetMinutes": 390,
       "arrivalOffsetSeconds": 120,
-      "gifts": 24
+      "gifts": 553
     },
     {
       "id": "mm-yangon",
@@ -1063,7 +1063,7 @@
       "timeZone": "Asia/Yangon",
       "utcOffsetMinutes": 390,
       "arrivalOffsetSeconds": 1570,
-      "gifts": 895528
+      "gifts": 20652197
     },
     {
       "id": "mm-nay-pyi-taw",
@@ -1075,7 +1075,7 @@
       "timeZone": "Asia/Yangon",
       "utcOffsetMinutes": 390,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 185000
+      "gifts": 4266373
     },
     {
       "id": "bd-chattogram",
@@ -1087,7 +1087,7 @@
       "timeZone": "Asia/Dhaka",
       "utcOffsetMinutes": 360,
       "arrivalOffsetSeconds": 120,
-      "gifts": 784044
+      "gifts": 18081212
     },
     {
       "id": "bd-dhaka",
@@ -1099,7 +1099,7 @@
       "timeZone": "Asia/Dhaka",
       "utcOffsetMinutes": 360,
       "arrivalOffsetSeconds": 182,
-      "gifts": 2071300
+      "gifts": 47767234
     },
     {
       "id": "bt-thimphu",
@@ -1111,7 +1111,7 @@
       "timeZone": "Asia/Thimphu",
       "utcOffsetMinutes": 360,
       "arrivalOffsetSeconds": 282,
-      "gifts": 19735
+      "gifts": 455118
     },
     {
       "id": "cn-ueruemqi",
@@ -1123,7 +1123,7 @@
       "timeZone": "Asia/Urumqi",
       "utcOffsetMinutes": 360,
       "arrivalOffsetSeconds": 628,
-      "gifts": 810800
+      "gifts": 18698244
     },
     {
       "id": "kg-bishkek",
@@ -1135,7 +1135,7 @@
       "timeZone": "Asia/Bishkek",
       "utcOffsetMinutes": 360,
       "arrivalOffsetSeconds": 840,
-      "gifts": 180000
+      "gifts": 4151066
     },
     {
       "id": "np-pokhara",
@@ -1147,7 +1147,7 @@
       "timeZone": "Asia/Kathmandu",
       "utcOffsetMinutes": 345,
       "arrivalOffsetSeconds": 120,
-      "gifts": 120010
+      "gifts": 2767608
     },
     {
       "id": "np-kathmandu",
@@ -1159,7 +1159,7 @@
       "timeZone": "Asia/Kathmandu",
       "utcOffsetMinutes": 345,
       "arrivalOffsetSeconds": 400,
-      "gifts": 288454
+      "gifts": 6652175
     },
     {
       "id": "np-biratnagar",
@@ -1171,7 +1171,7 @@
       "timeZone": "Asia/Kathmandu",
       "utcOffsetMinutes": 345,
       "arrivalOffsetSeconds": 840,
-      "gifts": 48950
+      "gifts": 1128859
     },
     {
       "id": "in-kolkata",
@@ -1183,7 +1183,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 120,
-      "gifts": 926278
+      "gifts": 21361337
     },
     {
       "id": "in-hyderabad",
@@ -1195,7 +1195,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 455,
-      "gifts": 1398652
+      "gifts": 32254979
     },
     {
       "id": "in-bengaluru",
@@ -1207,7 +1207,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 610,
-      "gifts": 1699098
+      "gifts": 39183707
     },
     {
       "id": "in-chennai",
@@ -1219,7 +1219,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 712,
-      "gifts": 936217
+      "gifts": 21590545
     },
     {
       "id": "lk-colombo",
@@ -1231,7 +1231,7 @@
       "timeZone": "Asia/Colombo",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 916,
-      "gifts": 129607
+      "gifts": 2988929
     },
     {
       "id": "in-mumbai",
@@ -1243,7 +1243,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 1346,
-      "gifts": 2538367
+      "gifts": 58538489
     },
     {
       "id": "in-surat",
@@ -1255,7 +1255,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 1433,
-      "gifts": 918249
+      "gifts": 21176177
     },
     {
       "id": "in-ahmedabad",
@@ -1267,7 +1267,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 1511,
-      "gifts": 1271539
+      "gifts": 29323566
     },
     {
       "id": "in-new-delhi",
@@ -1279,7 +1279,7 @@
       "timeZone": "Asia/Kolkata",
       "utcOffsetMinutes": 330,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 63559
+      "gifts": 1465764
     },
     {
       "id": "pk-lahore",
@@ -1291,7 +1291,7 @@
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 120,
-      "gifts": 2600827
+      "gifts": 59978908
     },
     {
       "id": "pk-faisalabad",
@@ -1303,7 +1303,7 @@
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 152,
-      "gifts": 760039
+      "gifts": 17527621
     },
     {
       "id": "pk-islamabad",
@@ -1315,7 +1315,7 @@
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 192,
-      "gifts": 120320
+      "gifts": 2774757
     },
     {
       "id": "pk-peshawar",
@@ -1327,7 +1327,7 @@
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 225,
-      "gifts": 951752
+      "gifts": 21948805
     },
     {
       "id": "tj-dushanbe",
@@ -1339,7 +1339,7 @@
       "timeZone": "Asia/Dushanbe",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 284,
-      "gifts": 135880
+      "gifts": 3133593
     },
     {
       "id": "uz-tashkent",
@@ -1351,7 +1351,7 @@
       "timeZone": "Asia/Tashkent",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 327,
-      "gifts": 395606
+      "gifts": 9123258
     },
     {
       "id": "tm-ashgabat",
@@ -1363,7 +1363,7 @@
       "timeZone": "Asia/Ashgabat",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 412,
-      "gifts": 206013
+      "gifts": 4750964
     },
     {
       "id": "pk-karachi",
@@ -1375,7 +1375,7 @@
       "timeZone": "Asia/Karachi",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 537,
-      "gifts": 2324844
+      "gifts": 53614333
     },
     {
       "id": "mv-male",
@@ -1387,7 +1387,7 @@
       "timeZone": "Indian/Maldives",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 706,
-      "gifts": 20739
+      "gifts": 478272
     },
     {
       "id": "kz-astana",
@@ -1399,7 +1399,7 @@
       "timeZone": "Asia/Almaty",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 1045,
-      "gifts": 308828
+      "gifts": 7122029
     },
     {
       "id": "tf-port-aux-francais",
@@ -1411,7 +1411,7 @@
       "timeZone": "Indian/Kerguelen",
       "utcOffsetMinutes": 300,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 9
+      "gifts": 208
     },
     {
       "id": "af-kabul",
@@ -1423,7 +1423,7 @@
       "timeZone": "Asia/Kabul",
       "utcOffsetMinutes": 270,
       "arrivalOffsetSeconds": 194,
-      "gifts": 886910
+      "gifts": 20453453
     },
     {
       "id": "af-mazar-e-sharif",
@@ -1435,7 +1435,7 @@
       "timeZone": "Asia/Kabul",
       "utcOffsetMinutes": 270,
       "arrivalOffsetSeconds": 775,
-      "gifts": 104660
+      "gifts": 2413614
     },
     {
       "id": "af-herat",
@@ -1447,7 +1447,7 @@
       "timeZone": "Asia/Kabul",
       "utcOffsetMinutes": 270,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 114860
+      "gifts": 2648841
     },
     {
       "id": "ae-dubai",
@@ -1459,7 +1459,7 @@
       "timeZone": "Asia/Dubai",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 120,
-      "gifts": 758000
+      "gifts": 17480598
     },
     {
       "id": "ae-abu-dhabi",
@@ -1471,7 +1471,7 @@
       "timeZone": "Asia/Dubai",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 160,
-      "gifts": 361400
+      "gifts": 8334417
     },
     {
       "id": "om-muscat",
@@ -1483,7 +1483,7 @@
       "timeZone": "Asia/Muscat",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 243,
-      "gifts": 159400
+      "gifts": 3675999
     },
     {
       "id": "az-baku",
@@ -1495,7 +1495,7 @@
       "timeZone": "Asia/Baku",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 549,
-      "gifts": 470260
+      "gifts": 10844889
     },
     {
       "id": "ge-tbilisi",
@@ -1507,7 +1507,7 @@
       "timeZone": "Asia/Tbilisi",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 637,
-      "gifts": 266297
+      "gifts": 6141202
     },
     {
       "id": "am-yerevan",
@@ -1519,7 +1519,7 @@
       "timeZone": "Asia/Yerevan",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 685,
-      "gifts": 228940
+      "gifts": 5279694
     },
     {
       "id": "sc-victoria",
@@ -1531,7 +1531,7 @@
       "timeZone": "Indian/Mahe",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 1417,
-      "gifts": 4576
+      "gifts": 105529
     },
     {
       "id": "mu-port-louis",
@@ -1543,7 +1543,7 @@
       "timeZone": "Indian/Mauritius",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 1683,
-      "gifts": 31045
+      "gifts": 715944
     },
     {
       "id": "re-saint-denis",
@@ -1555,7 +1555,7 @@
       "timeZone": "Indian/Reunion",
       "utcOffsetMinutes": 240,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 30953
+      "gifts": 713822
     },
     {
       "id": "ir-isfahan",
@@ -1567,7 +1567,7 @@
       "timeZone": "Asia/Tehran",
       "utcOffsetMinutes": 210,
       "arrivalOffsetSeconds": 120,
-      "gifts": 309433
+      "gifts": 7135982
     },
     {
       "id": "ir-tehran",
@@ -1579,7 +1579,7 @@
       "timeZone": "Asia/Tehran",
       "utcOffsetMinutes": 210,
       "arrivalOffsetSeconds": 638,
-      "gifts": 1430662
+      "gifts": 32993177
     },
     {
       "id": "ir-mashhad",
@@ -1591,7 +1591,7 @@
       "timeZone": "Asia/Tehran",
       "utcOffsetMinutes": 210,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 461435
+      "gifts": 10641372
     },
     {
       "id": "kw-kuwait-city",
@@ -1603,7 +1603,7 @@
       "timeZone": "Asia/Kuwait",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 120,
-      "gifts": 12013
+      "gifts": 277037
     },
     {
       "id": "bh-manama",
@@ -1615,7 +1615,7 @@
       "timeZone": "Asia/Bahrain",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 201,
-      "gifts": 29415
+      "gifts": 678353
     },
     {
       "id": "qa-doha",
@@ -1627,7 +1627,7 @@
       "timeZone": "Asia/Qatar",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 244,
-      "gifts": 68988
+      "gifts": 1590965
     },
     {
       "id": "sa-riyadh",
@@ -1639,7 +1639,7 @@
       "timeZone": "Asia/Riyadh",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 333,
-      "gifts": 841192
+      "gifts": 19399129
     },
     {
       "id": "sa-jeddah",
@@ -1651,7 +1651,7 @@
       "timeZone": "Asia/Riyadh",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 469,
-      "gifts": 939400
+      "gifts": 21663950
     },
     {
       "id": "er-asmara",
@@ -1663,7 +1663,7 @@
       "timeZone": "Africa/Asmara",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 583,
-      "gifts": 112786
+      "gifts": 2601012
     },
     {
       "id": "ye-sanaa",
@@ -1675,7 +1675,7 @@
       "timeZone": "Asia/Aden",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 682,
-      "gifts": 387490
+      "gifts": 8936091
     },
     {
       "id": "dj-djibouti",
@@ -1687,7 +1687,7 @@
       "timeZone": "Africa/Djibouti",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 764,
-      "gifts": 125302
+      "gifts": 2889649
     },
     {
       "id": "et-addis-ababa",
@@ -1699,7 +1699,7 @@
       "timeZone": "Africa/Addis_Ababa",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 862,
-      "gifts": 772000
+      "gifts": 17803459
     },
     {
       "id": "so-mogadishu",
@@ -1711,7 +1711,7 @@
       "timeZone": "Africa/Mogadishu",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1026,
-      "gifts": 517437
+      "gifts": 11932861
     },
     {
       "id": "ke-nairobi",
@@ -1723,7 +1723,7 @@
       "timeZone": "Africa/Nairobi",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1184,
-      "gifts": 879415
+      "gifts": 20280608
     },
     {
       "id": "ug-kampala",
@@ -1735,7 +1735,7 @@
       "timeZone": "Africa/Kampala",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1275,
-      "gifts": 336120
+      "gifts": 7751423
     },
     {
       "id": "tz-dodoma",
@@ -1747,7 +1747,7 @@
       "timeZone": "Africa/Dar_es_Salaam",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1404,
-      "gifts": 153036
+      "gifts": 3529236
     },
     {
       "id": "tz-dar-es-salaam",
@@ -1759,7 +1759,7 @@
       "timeZone": "Africa/Dar_es_Salaam",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1481,
-      "gifts": 1076746
+      "gifts": 24831352
     },
     {
       "id": "km-moroni",
@@ -1771,7 +1771,7 @@
       "timeZone": "Indian/Comoro",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1597,
-      "gifts": 14950
+      "gifts": 344769
     },
     {
       "id": "yt-mamoudzou",
@@ -1783,7 +1783,7 @@
       "timeZone": "Indian/Mayotte",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1654,
-      "gifts": 10966
+      "gifts": 252892
     },
     {
       "id": "mg-antananarivo",
@@ -1795,7 +1795,7 @@
       "timeZone": "Indian/Antananarivo",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 1774,
-      "gifts": 269900
+      "gifts": 6224292
     },
     {
       "id": "jo-amman",
@@ -1807,7 +1807,7 @@
       "timeZone": "Asia/Amman",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 2554,
-      "gifts": 255171
+      "gifts": 5884620
     },
     {
       "id": "sy-damascus",
@@ -1819,7 +1819,7 @@
       "timeZone": "Asia/Damascus",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 2602,
-      "gifts": 313879
+      "gifts": 7238513
     },
     {
       "id": "iq-baghdad",
@@ -1831,7 +1831,7 @@
       "timeZone": "Asia/Baghdad",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 2725,
-      "gifts": 1443200
+      "gifts": 33282322
     },
     {
       "id": "tr-ankara",
@@ -1843,7 +1843,7 @@
       "timeZone": "Europe/Istanbul",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 2915,
-      "gifts": 703436
+      "gifts": 16222272
     },
     {
       "id": "tr-istanbul",
@@ -1855,7 +1855,7 @@
       "timeZone": "Europe/Istanbul",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 2986,
-      "gifts": 3140320
+      "gifts": 72420413
     },
     {
       "id": "by-minsk",
@@ -1867,7 +1867,7 @@
       "timeZone": "Europe/Minsk",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 3199,
-      "gifts": 348425
+      "gifts": 8035195
     },
     {
       "id": "ru-moscow",
@@ -1879,7 +1879,7 @@
       "timeZone": "Europe/Moscow",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 3312,
-      "gifts": 2076244
+      "gifts": 47881250
     },
     {
       "id": "ru-saint-petersburg",
@@ -1891,7 +1891,7 @@
       "timeZone": "Europe/Moscow",
       "utcOffsetMinutes": 180,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 1070387
+      "gifts": 24684704
     },
     {
       "id": "fi-helsinki",
@@ -1903,7 +1903,7 @@
       "timeZone": "Europe/Helsinki",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 120,
-      "gifts": 131773
+      "gifts": 3038880
     },
     {
       "id": "ee-tallinn",
@@ -1915,7 +1915,7 @@
       "timeZone": "Europe/Tallinn",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 156,
-      "gifts": 78805
+      "gifts": 1817360
     },
     {
       "id": "ax-mariehamn",
@@ -1927,7 +1927,7 @@
       "timeZone": "Europe/Mariehamn",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 221,
-      "gifts": 2136
+      "gifts": 49259
     },
     {
       "id": "lv-riga",
@@ -1939,7 +1939,7 @@
       "timeZone": "Europe/Riga",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 306,
-      "gifts": 148514
+      "gifts": 3424952
     },
     {
       "id": "lt-vilnius",
@@ -1951,7 +1951,7 @@
       "timeZone": "Europe/Vilnius",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 367,
-      "gifts": 108473
+      "gifts": 2501547
     },
     {
       "id": "ua-kyiv",
@@ -1963,7 +1963,7 @@
       "timeZone": "Europe/Kyiv",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 476,
-      "gifts": 590460
+      "gifts": 13616879
     },
     {
       "id": "md-chisinau",
@@ -1975,7 +1975,7 @@
       "timeZone": "Europe/Chisinau",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 557,
-      "gifts": 127199
+      "gifts": 2933397
     },
     {
       "id": "ro-bucharest",
@@ -1987,7 +1987,7 @@
       "timeZone": "Europe/Bucharest",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 633,
-      "gifts": 375431
+      "gifts": 8657993
     },
     {
       "id": "bg-sofia",
@@ -1999,7 +1999,7 @@
       "timeZone": "Europe/Sofia",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 699,
-      "gifts": 230511
+      "gifts": 5315924
     },
     {
       "id": "gr-athens",
@@ -2011,7 +2011,7 @@
       "timeZone": "Europe/Athens",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 799,
-      "gifts": 132809
+      "gifts": 3062772
     },
     {
       "id": "cy-nicosia",
@@ -2023,7 +2023,7 @@
       "timeZone": "Asia/Nicosia",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 953,
-      "gifts": 40090
+      "gifts": 924535
     },
     {
       "id": "lb-beirut",
@@ -2035,7 +2035,7 @@
       "timeZone": "Asia/Beirut",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 1012,
-      "gifts": 383220
+      "gifts": 8837619
     },
     {
       "id": "eg-cairo",
@@ -2047,7 +2047,7 @@
       "timeZone": "Africa/Cairo",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 1119,
-      "gifts": 1921383
+      "gifts": 44309927
     },
     {
       "id": "eg-alexandria",
@@ -2059,7 +2059,7 @@
       "timeZone": "Africa/Cairo",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 1170,
-      "gifts": 1052708
+      "gifts": 24277000
     },
     {
       "id": "ly-tripoli",
@@ -2071,7 +2071,7 @@
       "timeZone": "Africa/Tripoli",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 1418,
-      "gifts": 260589
+      "gifts": 6009567
     },
     {
       "id": "sd-khartoum",
@@ -2083,7 +2083,7 @@
       "timeZone": "Africa/Khartoum",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 1830,
-      "gifts": 394929
+      "gifts": 9107645
     },
     {
       "id": "ss-juba",
@@ -2095,7 +2095,7 @@
       "timeZone": "Africa/Juba",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2024,
-      "gifts": 90000
+      "gifts": 2075533
     },
     {
       "id": "rw-kigali",
@@ -2107,7 +2107,7 @@
       "timeZone": "Africa/Kigali",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2158,
-      "gifts": 226537
+      "gifts": 5224277
     },
     {
       "id": "bi-gitega",
@@ -2119,7 +2119,7 @@
       "timeZone": "Africa/Bujumbura",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2206,
-      "gifts": 12981
+      "gifts": 299361
     },
     {
       "id": "mw-lilongwe",
@@ -2131,7 +2131,7 @@
       "timeZone": "Africa/Blantyre",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2407,
-      "gifts": 223163
+      "gifts": 5146468
     },
     {
       "id": "zw-harare",
@@ -2143,7 +2143,7 @@
       "timeZone": "Africa/Harare",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2505,
-      "gifts": 308563
+      "gifts": 7115918
     },
     {
       "id": "zm-lusaka",
@@ -2155,7 +2155,7 @@
       "timeZone": "Africa/Lusaka",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2587,
-      "gifts": 442460
+      "gifts": 10203780
     },
     {
       "id": "bw-gaborone",
@@ -2167,7 +2167,7 @@
       "timeZone": "Africa/Gaborone",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2761,
-      "gifts": 49265
+      "gifts": 1136124
     },
     {
       "id": "za-pretoria",
@@ -2179,7 +2179,7 @@
       "timeZone": "Africa/Johannesburg",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2822,
-      "gifts": 422539
+      "gifts": 9744373
     },
     {
       "id": "sz-mbabane",
@@ -2191,7 +2191,7 @@
       "timeZone": "Africa/Mbabane",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2890,
-      "gifts": 15244
+      "gifts": 351549
     },
     {
       "id": "mz-maputo",
@@ -2203,7 +2203,7 @@
       "timeZone": "Africa/Maputo",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 2936,
-      "gifts": 250967
+      "gifts": 5787669
     },
     {
       "id": "ls-maseru",
@@ -2215,7 +2215,7 @@
       "timeZone": "Africa/Maseru",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 3049,
-      "gifts": 71951
+      "gifts": 1659296
     },
     {
       "id": "za-cape-town",
@@ -2227,7 +2227,7 @@
       "timeZone": "Africa/Johannesburg",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 3215,
-      "gifts": 954569
+      "gifts": 22013770
     },
     {
       "id": "na-windhoek",
@@ -2239,7 +2239,7 @@
       "timeZone": "Africa/Windhoek",
       "utcOffsetMinutes": 120,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 77244
+      "gifts": 1781361
     },
     {
       "id": "ao-luanda",
@@ -2251,7 +2251,7 @@
       "timeZone": "Africa/Luanda",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 120,
-      "gifts": 555234
+      "gifts": 12804515
     },
     {
       "id": "cd-kinshasa",
@@ -2263,7 +2263,7 @@
       "timeZone": "Africa/Kinshasa",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 189,
-      "gifts": 3200000
+      "gifts": 73796722
     },
     {
       "id": "cg-brazzaville",
@@ -2275,7 +2275,7 @@
       "timeZone": "Africa/Brazzaville",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 215,
-      "gifts": 396400
+      "gifts": 9141569
     },
     {
       "id": "gq-ciudad-de-la-paz",
@@ -2287,7 +2287,7 @@
       "timeZone": "Africa/Malabo",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 307,
-      "gifts": 400
+      "gifts": 9225
     },
     {
       "id": "ga-libreville",
@@ -2299,7 +2299,7 @@
       "timeZone": "Africa/Libreville",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 348,
-      "gifts": 169218
+      "gifts": 3902417
     },
     {
       "id": "cm-yaounde",
@@ -2311,7 +2311,7 @@
       "timeZone": "Africa/Douala",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 410,
-      "gifts": 259874
+      "gifts": 5993078
     },
     {
       "id": "ng-abuja",
@@ -2323,7 +2323,7 @@
       "timeZone": "Africa/Lagos",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 494,
-      "gifts": 538000
+      "gifts": 12407074
     },
     {
       "id": "ng-kano",
@@ -2335,7 +2335,7 @@
       "timeZone": "Africa/Lagos",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 547,
-      "gifts": 982000
+      "gifts": 22646369
     },
     {
       "id": "td-n-djamena",
@@ -2347,7 +2347,7 @@
       "timeZone": "Africa/Ndjamena",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 630,
-      "gifts": 271905
+      "gifts": 6270531
     },
     {
       "id": "cf-bangui",
@@ -2359,7 +2359,7 @@
       "timeZone": "Africa/Bangui",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 732,
-      "gifts": 162481
+      "gifts": 3747052
     },
     {
       "id": "ng-ibadan",
@@ -2371,7 +2371,7 @@
       "timeZone": "Africa/Lagos",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 892,
-      "gifts": 729800
+      "gifts": 16830265
     },
     {
       "id": "bj-porto-novo",
@@ -2383,7 +2383,7 @@
       "timeZone": "Africa/Porto-Novo",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 931,
-      "gifts": 52864
+      "gifts": 1219122
     },
     {
       "id": "ne-niamey",
@@ -2395,7 +2395,7 @@
       "timeZone": "Africa/Niamey",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1020,
-      "gifts": 264738
+      "gifts": 6105249
     },
     {
       "id": "dz-algiers",
@@ -2407,7 +2407,7 @@
       "timeZone": "Africa/Algiers",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1255,
-      "gifts": 472846
+      "gifts": 10904526
     },
     {
       "id": "tn-tunis",
@@ -2419,7 +2419,7 @@
       "timeZone": "Africa/Tunis",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1332,
-      "gifts": 138642
+      "gifts": 3197289
     },
     {
       "id": "mt-valletta",
@@ -2431,7 +2431,7 @@
       "timeZone": "Europe/Malta",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1390,
-      "gifts": 1359
+      "gifts": 31341
     },
     {
       "id": "it-rome",
@@ -2443,7 +2443,7 @@
       "timeZone": "Europe/Rome",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1471,
-      "gifts": 463779
+      "gifts": 10695428
     },
     {
       "id": "va-vatican-city",
@@ -2455,7 +2455,7 @@
       "timeZone": "Europe/Vatican",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1496,
-      "gifts": 166
+      "gifts": 3828
     },
     {
       "id": "sm-san-marino",
@@ -2467,7 +2467,7 @@
       "timeZone": "Europe/San_Marino",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1540,
-      "gifts": 900
+      "gifts": 20755
     },
     {
       "id": "si-ljubljana",
@@ -2479,7 +2479,7 @@
       "timeZone": "Europe/Ljubljana",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1588,
-      "gifts": 54444
+      "gifts": 1255559
     },
     {
       "id": "hr-zagreb",
@@ -2491,7 +2491,7 @@
       "timeZone": "Europe/Zagreb",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1622,
-      "gifts": 132718
+      "gifts": 3060673
     },
     {
       "id": "at-vienna",
@@ -2503,7 +2503,7 @@
       "timeZone": "Europe/Vienna",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1669,
-      "gifts": 338294
+      "gifts": 7801559
     },
     {
       "id": "sk-bratislava",
@@ -2515,7 +2515,7 @@
       "timeZone": "Europe/Bratislava",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1699,
-      "gifts": 84747
+      "gifts": 1954391
     },
     {
       "id": "hu-budapest",
@@ -2527,7 +2527,7 @@
       "timeZone": "Europe/Budapest",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1737,
-      "gifts": 348208
+      "gifts": 8030190
     },
     {
       "id": "rs-belgrade",
@@ -2539,7 +2539,7 @@
       "timeZone": "Europe/Belgrade",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1788,
-      "gifts": 254730
+      "gifts": 5874450
     },
     {
       "id": "ba-sarajevo",
@@ -2551,7 +2551,7 @@
       "timeZone": "Europe/Sarajevo",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1829,
-      "gifts": 139346
+      "gifts": 3213524
     },
     {
       "id": "me-podgorica",
@@ -2563,7 +2563,7 @@
       "timeZone": "Europe/Podgorica",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1868,
-      "gifts": 47370
+      "gifts": 1092422
     },
     {
       "id": "al-tirana",
@@ -2575,7 +2575,7 @@
       "timeZone": "Europe/Tirane",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1904,
-      "gifts": 83699
+      "gifts": 1930222
     },
     {
       "id": "mk-skopje",
@@ -2587,7 +2587,7 @@
       "timeZone": "Europe/Skopje",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1941,
-      "gifts": 94978
+      "gifts": 2190333
     },
     {
       "id": "xk-pristina",
@@ -2599,7 +2599,7 @@
       "timeZone": "Europe/Belgrade",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 1973,
-      "gifts": 110000
+      "gifts": 2536762
     },
     {
       "id": "cz-prague",
@@ -2611,7 +2611,7 @@
       "timeZone": "Europe/Prague",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2077,
-      "gifts": 233116
+      "gifts": 5375999
     },
     {
       "id": "de-berlin",
@@ -2623,7 +2623,7 @@
       "timeZone": "Europe/Berlin",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2125,
-      "gifts": 685271
+      "gifts": 15803360
     },
     {
       "id": "dk-copenhagen",
@@ -2635,7 +2635,7 @@
       "timeZone": "Europe/Copenhagen",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2179,
-      "gifts": 230723
+      "gifts": 5320813
     },
     {
       "id": "no-oslo",
@@ -2647,7 +2647,7 @@
       "timeZone": "Europe/Oslo",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2243,
-      "gifts": 216515
+      "gifts": 4993155
     },
     {
       "id": "se-stockholm",
@@ -2659,7 +2659,7 @@
       "timeZone": "Europe/Stockholm",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2302,
-      "gifts": 303003
+      "gifts": 6987696
     },
     {
       "id": "pl-warsaw",
@@ -2671,7 +2671,7 @@
       "timeZone": "Europe/Warsaw",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2393,
-      "gifts": 340428
+      "gifts": 7850772
     },
     {
       "id": "li-vaduz",
@@ -2683,7 +2683,7 @@
       "timeZone": "Europe/Vaduz",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2500,
-      "gifts": 1039
+      "gifts": 23961
     },
     {
       "id": "ch-bern",
@@ -2695,7 +2695,7 @@
       "timeZone": "Europe/Zurich",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2538,
-      "gifts": 24326
+      "gifts": 560993
     },
     {
       "id": "lu-luxembourg",
@@ -2707,7 +2707,7 @@
       "timeZone": "Europe/Luxembourg",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2588,
-      "gifts": 15337
+      "gifts": 353694
     },
     {
       "id": "be-brussels",
@@ -2719,7 +2719,7 @@
       "timeZone": "Europe/Brussels",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2628,
-      "gifts": 203804
+      "gifts": 4700021
     },
     {
       "id": "nl-amsterdam",
@@ -2731,7 +2731,7 @@
       "timeZone": "Europe/Amsterdam",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2667,
-      "gifts": 148327
+      "gifts": 3420639
     },
     {
       "id": "fr-paris",
@@ -2743,7 +2743,7 @@
       "timeZone": "Europe/Paris",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2727,
-      "gifts": 427710
+      "gifts": 9863624
     },
     {
       "id": "mc-monaco",
@@ -2755,7 +2755,7 @@
       "timeZone": "Europe/Monaco",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2809,
-      "gifts": 6593
+      "gifts": 152044
     },
     {
       "id": "ad-andorra-la-vella",
@@ -2767,7 +2767,7 @@
       "timeZone": "Europe/Andorra",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2874,
-      "gifts": 4086
+      "gifts": 94229
     },
     {
       "id": "es-madrid",
@@ -2779,7 +2779,7 @@
       "timeZone": "Europe/Madrid",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 2939,
-      "gifts": 651189
+      "gifts": 15017379
     },
     {
       "id": "gi-gibraltar",
@@ -2791,7 +2791,7 @@
       "timeZone": "Europe/Gibraltar",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 3005,
-      "gifts": 5309
+      "gifts": 122433
     },
     {
       "id": "sj-longyearbyen",
@@ -2803,7 +2803,7 @@
       "timeZone": "Arctic/Longyearbyen",
       "utcOffsetMinutes": 60,
       "arrivalOffsetSeconds": 3419,
-      "gifts": 474
+      "gifts": 10931
     },
     {
       "id": "fo-torshavn",
@@ -2815,7 +2815,7 @@
       "timeZone": "Atlantic/Faroe",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 120,
-      "gifts": 2640
+      "gifts": 60882
     },
     {
       "id": "is-reykjavik",
@@ -2827,7 +2827,7 @@
       "timeZone": "Atlantic/Reykjavik",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 281,
-      "gifts": 23784
+      "gifts": 548494
     },
     {
       "id": "im-douglas",
@@ -2839,7 +2839,7 @@
       "timeZone": "Europe/Isle_of_Man",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 559,
-      "gifts": 5244
+      "gifts": 120934
     },
     {
       "id": "ie-dublin",
@@ -2851,7 +2851,7 @@
       "timeZone": "Europe/Dublin",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 609,
-      "gifts": 204805
+      "gifts": 4723105
     },
     {
       "id": "gb-london",
@@ -2863,7 +2863,7 @@
       "timeZone": "Europe/London",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 713,
-      "gifts": 1792398
+      "gifts": 41335343
     },
     {
       "id": "gg-saint-peter-port",
@@ -2875,7 +2875,7 @@
       "timeZone": "Europe/Guernsey",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 787,
-      "gifts": 3298
+      "gifts": 76057
     },
     {
       "id": "je-saint-helier",
@@ -2887,7 +2887,7 @@
       "timeZone": "Europe/Jersey",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 819,
-      "gifts": 5600
+      "gifts": 129144
     },
     {
       "id": "pt-lisbon",
@@ -2899,7 +2899,7 @@
       "timeZone": "Europe/Lisbon",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1065,
-      "gifts": 103560
+      "gifts": 2388246
     },
     {
       "id": "ma-rabat",
@@ -2911,7 +2911,7 @@
       "timeZone": "Africa/Casablanca",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1187,
-      "gifts": 331151
+      "gifts": 7636831
     },
     {
       "id": "mr-nouakchott",
@@ -2923,7 +2923,7 @@
       "timeZone": "Africa/Nouakchott",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1552,
-      "gifts": 236906
+      "gifts": 5463402
     },
     {
       "id": "sn-dakar",
@@ -2935,7 +2935,7 @@
       "timeZone": "Africa/Dakar",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1647,
-      "gifts": 529301
+      "gifts": 12206462
     },
     {
       "id": "gm-banjul",
@@ -2947,7 +2947,7 @@
       "timeZone": "Africa/Banjul",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1701,
-      "gifts": 7455
+      "gifts": 171923
     },
     {
       "id": "gw-bissau",
@@ -2959,7 +2959,7 @@
       "timeZone": "Africa/Bissau",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1761,
-      "gifts": 87941
+      "gifts": 2028049
     },
     {
       "id": "gn-conakry",
@@ -2971,7 +2971,7 @@
       "timeZone": "Africa/Conakry",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1843,
-      "gifts": 385678
+      "gifts": 8894304
     },
     {
       "id": "sl-freetown",
@@ -2983,7 +2983,7 @@
       "timeZone": "Africa/Freetown",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1890,
-      "gifts": 160528
+      "gifts": 3702013
     },
     {
       "id": "lr-monrovia",
@@ -2995,7 +2995,7 @@
       "timeZone": "Africa/Monrovia",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 1977,
-      "gifts": 308510
+      "gifts": 7114696
     },
     {
       "id": "ci-yamoussoukro",
@@ -3007,7 +3007,7 @@
       "timeZone": "Africa/Abidjan",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 2107,
-      "gifts": 55137
+      "gifts": 1271541
     },
     {
       "id": "ci-abidjan",
@@ -3019,7 +3019,7 @@
       "timeZone": "Africa/Abidjan",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 2169,
-      "gifts": 1264203
+      "gifts": 29154387
     },
     {
       "id": "gh-accra",
@@ -3031,7 +3031,7 @@
       "timeZone": "Africa/Accra",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 2266,
-      "gifts": 392653
+      "gifts": 9055158
     },
     {
       "id": "tg-lome",
@@ -3043,7 +3043,7 @@
       "timeZone": "Africa/Lome",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 2320,
-      "gifts": 437675
+      "gifts": 10093431
     },
     {
       "id": "bf-ouagadougou",
@@ -3055,7 +3055,7 @@
       "timeZone": "Africa/Ouagadougou",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 2474,
-      "gifts": 483053
+      "gifts": 11139915
     },
     {
       "id": "ml-bamako",
@@ -3067,7 +3067,7 @@
       "timeZone": "Africa/Bamako",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 2619,
-      "gifts": 845514
+      "gifts": 19498800
     },
     {
       "id": "st-sao-tome",
@@ -3079,7 +3079,7 @@
       "timeZone": "Africa/Sao_Tome",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 3007,
-      "gifts": 10660
+      "gifts": 245835
     },
     {
       "id": "sh-jamestown",
@@ -3091,7 +3091,7 @@
       "timeZone": "Atlantic/St_Helena",
       "utcOffsetMinutes": 0,
       "arrivalOffsetSeconds": 3419,
-      "gifts": 127
+      "gifts": 2929
     },
     {
       "id": "cv-praia",
@@ -3103,7 +3103,7 @@
       "timeZone": "Atlantic/Cape_Verde",
       "utcOffsetMinutes": -60,
       "arrivalOffsetSeconds": 120,
-      "gifts": 27574
+      "gifts": 635897
     },
     {
       "id": "cv-espargos",
@@ -3115,7 +3115,7 @@
       "timeZone": "Atlantic/Cape_Verde",
       "utcOffsetMinutes": -60,
       "arrivalOffsetSeconds": 1749,
-      "gifts": 4900
+      "gifts": 113001
     },
     {
       "id": "cv-mindelo",
@@ -3127,7 +3127,7 @@
       "timeZone": "Atlantic/Cape_Verde",
       "utcOffsetMinutes": -60,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 13803
+      "gifts": 318318
     },
     {
       "id": "gl-nuuk",
@@ -3139,7 +3139,7 @@
       "timeZone": "America/Nuuk",
       "utcOffsetMinutes": -120,
       "arrivalOffsetSeconds": 120,
-      "gifts": 2960
+      "gifts": 68262
     },
     {
       "id": "gl-sisimiut",
@@ -3151,7 +3151,7 @@
       "timeZone": "America/Nuuk",
       "utcOffsetMinutes": -120,
       "arrivalOffsetSeconds": 219,
-      "gifts": 1045
+      "gifts": 24099
     },
     {
       "id": "gs-grytviken",
@@ -3175,7 +3175,7 @@
       "timeZone": "Atlantic/Stanley",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 120,
-      "gifts": 443
+      "gifts": 10216
     },
     {
       "id": "uy-montevideo",
@@ -3187,7 +3187,7 @@
       "timeZone": "America/Montevideo",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 262,
-      "gifts": 254147
+      "gifts": 5861005
     },
     {
       "id": "ar-buenos-aires",
@@ -3199,7 +3199,7 @@
       "timeZone": "America/Argentina/Buenos_Aires",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 300,
-      "gifts": 578216
+      "gifts": 13334514
     },
     {
       "id": "py-asuncion",
@@ -3211,7 +3211,7 @@
       "timeZone": "America/Asuncion",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 390,
-      "gifts": 296440
+      "gifts": 6836344
     },
     {
       "id": "br-sao-paulo",
@@ -3223,7 +3223,7 @@
       "timeZone": "America/Sao_Paulo",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 486,
-      "gifts": 2480046
+      "gifts": 57193520
     },
     {
       "id": "br-rio-de-janeiro",
@@ -3235,7 +3235,7 @@
       "timeZone": "America/Sao_Paulo",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 534,
-      "gifts": 1349563
+      "gifts": 31122914
     },
     {
       "id": "br-brasilia",
@@ -3247,7 +3247,7 @@
       "timeZone": "America/Sao_Paulo",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 617,
-      "gifts": 441544
+      "gifts": 10182656
     },
     {
       "id": "gf-cayenne",
@@ -3259,7 +3259,7 @@
       "timeZone": "America/Cayenne",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 790,
-      "gifts": 12310
+      "gifts": 283887
     },
     {
       "id": "sr-paramaribo",
@@ -3271,7 +3271,7 @@
       "timeZone": "America/Paramaribo",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 836,
-      "gifts": 44751
+      "gifts": 1032024
     },
     {
       "id": "pm-saint-pierre",
@@ -3283,7 +3283,7 @@
       "timeZone": "America/Miquelon",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 1147,
-      "gifts": 1240
+      "gifts": 28596
     },
     {
       "id": "cl-santiago",
@@ -3295,7 +3295,7 @@
       "timeZone": "America/Santiago",
       "utcOffsetMinutes": -180,
       "arrivalOffsetSeconds": 1739,
-      "gifts": 967459
+      "gifts": 22311032
     },
     {
       "id": "ca-st-john-s",
@@ -3307,7 +3307,7 @@
       "timeZone": "America/St_Johns",
       "utcOffsetMinutes": -210,
       "arrivalOffsetSeconds": 189,
-      "gifts": 22105
+      "gifts": 509774
     },
     {
       "id": "ca-grand-falls-windsor",
@@ -3319,7 +3319,7 @@
       "timeZone": "America/St_Johns",
       "utcOffsetMinutes": -210,
       "arrivalOffsetSeconds": 1136,
-      "gifts": 2771
+      "gifts": 63903
     },
     {
       "id": "ca-corner-brook",
@@ -3331,7 +3331,7 @@
       "timeZone": "America/St_Johns",
       "utcOffsetMinutes": -210,
       "arrivalOffsetSeconds": 1739,
-      "gifts": 3863
+      "gifts": 89086
     },
     {
       "id": "bm-hamilton",
@@ -3343,7 +3343,7 @@
       "timeZone": "Atlantic/Bermuda",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 120,
-      "gifts": 180
+      "gifts": 4151
     },
     {
       "id": "vg-road-town",
@@ -3355,7 +3355,7 @@
       "timeZone": "America/Tortola",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 539,
-      "gifts": 1690
+      "gifts": 38974
     },
     {
       "id": "vi-charlotte-amalie",
@@ -3367,7 +3367,7 @@
       "timeZone": "America/St_Thomas",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 573,
-      "gifts": 4000
+      "gifts": 92246
     },
     {
       "id": "pr-san-juan",
@@ -3379,7 +3379,7 @@
       "timeZone": "America/Puerto_Rico",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 629,
-      "gifts": 83628
+      "gifts": 1928585
     },
     {
       "id": "mf-marigot",
@@ -3391,7 +3391,7 @@
       "timeZone": "America/Marigot",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 737,
-      "gifts": 1140
+      "gifts": 26290
     },
     {
       "id": "sx-philipsburg",
@@ -3403,7 +3403,7 @@
       "timeZone": "America/Lower_Princes",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 763,
-      "gifts": 280
+      "gifts": 6457
     },
     {
       "id": "ai-the-valley",
@@ -3415,7 +3415,7 @@
       "timeZone": "America/Anguilla",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 794,
-      "gifts": 407
+      "gifts": 9386
     },
     {
       "id": "bl-gustavia",
@@ -3427,7 +3427,7 @@
       "timeZone": "America/St_Barthelemy",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 830,
-      "gifts": 1198
+      "gifts": 27628
     },
     {
       "id": "kn-basseterre",
@@ -3439,7 +3439,7 @@
       "timeZone": "America/St_Kitts",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 872,
-      "gifts": 2584
+      "gifts": 59591
     },
     {
       "id": "ms-plymouth",
@@ -3463,7 +3463,7 @@
       "timeZone": "America/Antigua",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 959,
-      "gifts": 10347
+      "gifts": 238617
     },
     {
       "id": "gp-basse-terre",
@@ -3475,7 +3475,7 @@
       "timeZone": "America/Guadeloupe",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1016,
-      "gifts": 2294
+      "gifts": 52903
     },
     {
       "id": "dm-roseau",
@@ -3487,7 +3487,7 @@
       "timeZone": "America/Dominica",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1063,
-      "gifts": 3314
+      "gifts": 76426
     },
     {
       "id": "mq-fort-de-france",
@@ -3499,7 +3499,7 @@
       "timeZone": "America/Martinique",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1110,
-      "gifts": 17999
+      "gifts": 415083
     },
     {
       "id": "lc-castries",
@@ -3511,7 +3511,7 @@
       "timeZone": "America/St_Lucia",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1152,
-      "gifts": 4000
+      "gifts": 92246
     },
     {
       "id": "vc-kingstown",
@@ -3523,7 +3523,7 @@
       "timeZone": "America/St_Vincent",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1202,
-      "gifts": 4904
+      "gifts": 113093
     },
     {
       "id": "gd-saint-george-s",
@@ -3535,7 +3535,7 @@
       "timeZone": "America/Grenada",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1262,
-      "gifts": 1500
+      "gifts": 34592
     },
     {
       "id": "tt-port-of-spain",
@@ -3547,7 +3547,7 @@
       "timeZone": "America/Port_of_Spain",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1326,
-      "gifts": 9806
+      "gifts": 226141
     },
     {
       "id": "bb-bridgetown",
@@ -3559,7 +3559,7 @@
       "timeZone": "America/Barbados",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1439,
-      "gifts": 19702
+      "gifts": 454357
     },
     {
       "id": "gy-georgetown",
@@ -3571,7 +3571,7 @@
       "timeZone": "America/Guyana",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1648,
-      "gifts": 47003
+      "gifts": 1083959
     },
     {
       "id": "ve-caracas",
@@ -3583,7 +3583,7 @@
       "timeZone": "America/Caracas",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 1939,
-      "gifts": 600000
+      "gifts": 13836885
     },
     {
       "id": "bq-kralendijk",
@@ -3595,7 +3595,7 @@
       "timeZone": "America/Kralendijk",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 2025,
-      "gifts": 2124
+      "gifts": 48983
     },
     {
       "id": "cw-willemstad",
@@ -3607,7 +3607,7 @@
       "timeZone": "America/Curacao",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 2067,
-      "gifts": 25000
+      "gifts": 576537
     },
     {
       "id": "aw-oranjestad",
@@ -3619,7 +3619,7 @@
       "timeZone": "America/Aruba",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 2126,
-      "gifts": 6000
+      "gifts": 138369
     },
     {
       "id": "do-santo-domingo",
@@ -3631,7 +3631,7 @@
       "timeZone": "America/Santo_Domingo",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 2320,
-      "gifts": 440388
+      "gifts": 10155997
     },
     {
       "id": "bo-sucre",
@@ -3643,7 +3643,7 @@
       "timeZone": "America/La_Paz",
       "utcOffsetMinutes": -240,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 44968
+      "gifts": 1037028
     },
     {
       "id": "pe-lima",
@@ -3655,7 +3655,7 @@
       "timeZone": "America/Lima",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 120,
-      "gifts": 1547400
+      "gifts": 35685327
     },
     {
       "id": "ec-quito",
@@ -3667,7 +3667,7 @@
       "timeZone": "America/Guayaquil",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 561,
-      "gifts": 556328
+      "gifts": 12829745
     },
     {
       "id": "co-bogota",
@@ -3679,7 +3679,7 @@
       "timeZone": "America/Bogota",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 816,
-      "gifts": 1534873
+      "gifts": 35396436
     },
     {
       "id": "pa-panama-city",
@@ -3691,7 +3691,7 @@
       "timeZone": "America/Panama",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 1085,
-      "gifts": 81634
+      "gifts": 1882600
     },
     {
       "id": "jm-kingston",
@@ -3703,7 +3703,7 @@
       "timeZone": "America/Jamaica",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 1439,
-      "gifts": 187540
+      "gifts": 4324949
     },
     {
       "id": "ht-port-au-prince",
@@ -3715,7 +3715,7 @@
       "timeZone": "America/Port-au-Prince",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 1613,
-      "gifts": 246948
+      "gifts": 5694985
     },
     {
       "id": "tc-cockburn-town",
@@ -3727,7 +3727,7 @@
       "timeZone": "America/Grand_Turk",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 1748,
-      "gifts": 744
+      "gifts": 17158
     },
     {
       "id": "bs-nassau",
@@ -3739,7 +3739,7 @@
       "timeZone": "America/Nassau",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 2008,
-      "gifts": 45588
+      "gifts": 1051327
     },
     {
       "id": "cu-havana",
@@ -3751,7 +3751,7 @@
       "timeZone": "America/Havana",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 2208,
-      "gifts": 432765
+      "gifts": 9980199
     },
     {
       "id": "ky-george-town",
@@ -3763,7 +3763,7 @@
       "timeZone": "America/Cayman",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 2372,
-      "gifts": 5874
+      "gifts": 135463
     },
     {
       "id": "us-washington",
@@ -3775,7 +3775,7 @@
       "timeZone": "America/New_York",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 3096,
-      "gifts": 137909
+      "gifts": 3180385
     },
     {
       "id": "us-new-york-city",
@@ -3787,7 +3787,7 @@
       "timeZone": "America/New_York",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 3224,
-      "gifts": 1760838
+      "gifts": 40607523
     },
     {
       "id": "ca-ottawa",
@@ -3799,7 +3799,7 @@
       "timeZone": "America/Toronto",
       "utcOffsetMinutes": -300,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 203490
+      "gifts": 4692780
     },
     {
       "id": "bz-belmopan",
@@ -3811,7 +3811,7 @@
       "timeZone": "America/Belize",
       "utcOffsetMinutes": -360,
       "arrivalOffsetSeconds": 120,
-      "gifts": 2676
+      "gifts": 61713
     },
     {
       "id": "gt-guatemala-city",
@@ -3823,7 +3823,7 @@
       "timeZone": "America/Guatemala",
       "utcOffsetMinutes": -360,
       "arrivalOffsetSeconds": 479,
-      "gifts": 198988
+      "gifts": 4588957
     },
     {
       "id": "sv-san-salvador",
@@ -3835,7 +3835,7 @@
       "timeZone": "America/El_Salvador",
       "utcOffsetMinutes": -360,
       "arrivalOffsetSeconds": 677,
-      "gifts": 105198
+      "gifts": 2426021
     },
     {
       "id": "hn-tegucigalpa",
@@ -3847,7 +3847,7 @@
       "timeZone": "America/Tegucigalpa",
       "utcOffsetMinutes": -360,
       "arrivalOffsetSeconds": 913,
-      "gifts": 170170
+      "gifts": 3924371
     },
     {
       "id": "ni-managua",
@@ -3859,7 +3859,7 @@
       "timeZone": "America/Managua",
       "utcOffsetMinutes": -360,
       "arrivalOffsetSeconds": 1171,
-      "gifts": 194617
+      "gifts": 4488155
     },
     {
       "id": "cr-san-jose",
@@ -3871,7 +3871,7 @@
       "timeZone": "America/Costa_Rica",
       "utcOffsetMinutes": -360,
       "arrivalOffsetSeconds": 1525,
-      "gifts": 67001
+      "gifts": 1545142
     },
     {
       "id": "mx-mexico-city",
@@ -3883,7 +3883,7 @@
       "timeZone": "America/Mexico_City",
       "utcOffsetMinutes": -360,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 2458839
+      "gifts": 56704456
     },
     {
       "id": "mx-ciudad-juarez",
@@ -3895,7 +3895,7 @@
       "timeZone": "America/Ciudad_Juarez",
       "utcOffsetMinutes": -420,
       "arrivalOffsetSeconds": 120,
-      "gifts": 302490
+      "gifts": 6975866
     },
     {
       "id": "mx-hermosillo",
@@ -3907,7 +3907,7 @@
       "timeZone": "America/Hermosillo",
       "utcOffsetMinutes": -420,
       "arrivalOffsetSeconds": 1811,
-      "gifts": 162446
+      "gifts": 3746244
     },
     {
       "id": "us-phoenix",
@@ -3919,7 +3919,7 @@
       "timeZone": "America/Phoenix",
       "utcOffsetMinutes": -420,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 330014
+      "gifts": 7610610
     },
     {
       "id": "mx-tijuana",
@@ -3931,7 +3931,7 @@
       "timeZone": "America/Tijuana",
       "utcOffsetMinutes": -480,
       "arrivalOffsetSeconds": 120,
-      "gifts": 384505
+      "gifts": 8867253
     },
     {
       "id": "us-los-angeles",
@@ -3943,7 +3943,7 @@
       "timeZone": "America/Los_Angeles",
       "utcOffsetMinutes": -480,
       "arrivalOffsetSeconds": 242,
-      "gifts": 764183
+      "gifts": 17623188
     },
     {
       "id": "pn-adamstown",
@@ -3955,7 +3955,7 @@
       "timeZone": "Pacific/Pitcairn",
       "utcOffsetMinutes": -480,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 9
+      "gifts": 208
     },
     {
       "id": "us-juneau",
@@ -3967,7 +3967,7 @@
       "timeZone": "America/Juneau",
       "utcOffsetMinutes": -540,
       "arrivalOffsetSeconds": 120,
-      "gifts": 6311
+      "gifts": 145541
     },
     {
       "id": "us-anchorage",
@@ -3979,7 +3979,7 @@
       "timeZone": "America/Anchorage",
       "utcOffsetMinutes": -540,
       "arrivalOffsetSeconds": 1226,
-      "gifts": 57920
+      "gifts": 1335721
     },
     {
       "id": "us-fairbanks",
@@ -3991,7 +3991,7 @@
       "timeZone": "America/Anchorage",
       "utcOffsetMinutes": -540,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 6465
+      "gifts": 149092
     },
     {
       "id": "pf-taiohae",
@@ -4003,7 +4003,7 @@
       "timeZone": "Pacific/Marquesas",
       "utcOffsetMinutes": -570,
       "arrivalOffsetSeconds": 166,
-      "gifts": 245
+      "gifts": 5650
     },
     {
       "id": "pf-atuona",
@@ -4015,7 +4015,7 @@
       "timeZone": "Pacific/Marquesas",
       "utcOffsetMinutes": -570,
       "arrivalOffsetSeconds": 1740,
-      "gifts": 352
+      "gifts": 8118
     },
     {
       "id": "pf-papeete",
@@ -4027,7 +4027,7 @@
       "timeZone": "Pacific/Tahiti",
       "utcOffsetMinutes": -600,
       "arrivalOffsetSeconds": 120,
-      "gifts": 5271
+      "gifts": 121557
     },
     {
       "id": "ck-avarua",
@@ -4039,7 +4039,7 @@
       "timeZone": "Pacific/Rarotonga",
       "utcOffsetMinutes": -600,
       "arrivalOffsetSeconds": 778,
-      "gifts": 2675
+      "gifts": 61689
     },
     {
       "id": "us-honolulu",
@@ -4051,7 +4051,7 @@
       "timeZone": "Pacific/Honolulu",
       "utcOffsetMinutes": -600,
       "arrivalOffsetSeconds": 3419,
-      "gifts": 70193
+      "gifts": 1618754
     },
     {
       "id": "as-ta-u",
@@ -4063,7 +4063,7 @@
       "timeZone": "Pacific/Pago_Pago",
       "utcOffsetMinutes": -660,
       "arrivalOffsetSeconds": 120,
-      "gifts": 175
+      "gifts": 4036
     },
     {
       "id": "as-pago-pago",
@@ -4075,7 +4075,7 @@
       "timeZone": "Pacific/Pago_Pago",
       "utcOffsetMinutes": -660,
       "arrivalOffsetSeconds": 770,
-      "gifts": 2300
+      "gifts": 53041
     },
     {
       "id": "nu-alofi",
@@ -4087,8 +4087,355 @@
       "timeZone": "Pacific/Niue",
       "utcOffsetMinutes": -660,
       "arrivalOffsetSeconds": 3420,
-      "gifts": 125
+      "gifts": 2883
     }
   ],
-  "attribution": "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0. Gift counts are illustrative."
+  "attribution": "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0. Land and sea from Natural Earth (public domain). World population: UN World Population Prospects 2024. Gift counts per place are illustrative.",
+  "worldPopulation": {
+    "count": 8300000000,
+    "source": "UN World Population Prospects 2024, medium variant, mid-2026 (rounded)"
+  },
+  "landSpans": [
+    [[0.22253,0.223052],[0.223365,0.226186],[0.226394,0.36291],[0.387351,0.396438],[0.405839,0.406152],[0.406257,0.407092],[0.787184,0.790944],[0.999843,1]],
+    [[0,0.00375],[0.01575,0.02575],[0.03575,0.05425],[0.99275,1]],
+    [[0,0.000288],[0.002595,0.006631],[0.981837,0.983567],[0.999135,1]],
+    [[0,0.00425],[0.01175,0.02525],[0.03425,0.03725],[0.05175,0.32325],[0.97575,0.98075]],
+    [[0,0.01925],[0.92975,0.95325],[0.97425,0.98925],[0.99425,1]],
+    [[0,0.004692],[0.063443,0.178499],[0.996532,0.998572]],
+    [[0.33725,0.35275],[0.97675,1]],
+    [[0,0.00125],[0.15725,0.22275],[0.99175,1]],
+    [[0,0.00175],[0.99775,0.99875]],
+    [[0.94175,0.99775]],
+    [[0.99725,1]],
+    [[0,0.000463],[0.294872,0.302286],[0.305375,0.307229],[0.479302,0.481773],[0.483318,0.499382]],
+    [[0.00025,0.00875]],
+    [],
+    [[0.98975,1]],
+    [[0,0.00175],[0.93075,0.93625],[0.93825,0.94625]],
+    [[0.00025,0.04075],[0.98725,1]],
+    [[0,0.01475],[0.65375,0.66775],[0.70025,0.70775],[0.91875,1]],
+    [[0,0.00175],[0.99425,0.99625],[0.99675,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.39225],[0.74175,0.75375],[0.76725,0.78375],[0.80125,0.81625],[0.82625,1]],
+    [[0,0.08375],[0.12375,0.69725],[0.99075,1]],
+    [[0,0.774268],[0.999465,1]],
+    [[0,0.158746],[0.993572,1]],
+    [[0,0.01075],[0.85025,0.89725],[0.93625,1]],
+    [[0,0.002064],[0.640105,0.717451],[0.763419,0.76975],[0.7703,0.78131],[0.782411,0.785714],[0.786265,0.801679],[0.962152,0.973988],[0.985824,0.986375],[0.988852,0.990779],[0.995458,0.999862]],
+    [[0.03675,1]],
+    [[0,1]],
+    [[0,0.62013],[0.964785,1]],
+    [[0,0.00073],[0.013875,0.024099],[0.032863,0.034323],[0.299659,0.305988],[0.306475,0.313291],[0.320594,0.354187],[0.988072,0.989533],[0.990993,1]],
+    [[0,0.000472],[0.984105,1]],
+    [[0,0.27075],[0.82975,1]],
+    [[0,1]],
+    [[0,0.11925],[0.98075,1]],
+    [[0,0.03525],[0.96925,1]],
+    [[0,0.59875],[0.65375,1]],
+    [[0,0.05325],[0.23075,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.31725],[0.76525,1]],
+    [[0,0.63725],[0.65025,0.93725],[0.95225,1]],
+    [[0,1]],
+    [[0,0.00675],[0.01425,0.03825],[0.04975,0.90925],[0.96225,0.99775]],
+    [[0.07775,0.73425],[0.79075,0.82725],[0.87375,0.99775]],
+    [[0.03625,0.45475],[0.47575,0.53425],[0.70775,0.71375],[0.91425,0.91575],[0.91825,0.93375],[0.93775,0.94125],[0.96075,0.96425],[0.96825,0.98125],[0.98925,0.99775],[0.99925,1]],
+    [[0,0.09625],[0.27275,0.51775],[0.98275,0.98425],[0.99575,1]],
+    [[0,0.02175],[0.02275,0.74725],[0.75875,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.380265],[0.560577,1]],
+    [[0,0.74225],[0.76125,0.76975],[0.78875,0.79025],[0.98075,1]],
+    [[0,0.09475],[0.09975,0.10625],[0.62125,1]],
+    [[0,0.00375],[0.01025,0.06625],[0.09725,0.09925],[0.94925,0.96275],[0.98425,1]],
+    [[0,0.08925],[0.54675,0.55475],[0.96125,0.97675],[0.98975,0.99475],[0.99575,1]],
+    [[0,0.02575],[0.04125,0.07475],[0.08675,1]],
+    [[0,0.157862],[0.428952,0.43018],[0.431409,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.05275],[0.13975,1]],
+    [[0,1]],
+    [[0,0.01375],[0.01625,0.02025],[0.02075,0.02375],[0.02425,0.02575],[0.02675,0.02925],[0.80325,0.80425],[0.80725,0.81375],[0.99325,1]],
+    [[0,0.28375]],
+    [[0.00425,0.01075],[0.99875,0.99975]],
+    [[0.508613,0.513534],[0.563365,0.605198],[0.983851,1]],
+    [[0,1]],
+    [[0,0.99525],[0.99825,1]],
+    [[0,0.06775],[0.31575,0.83675],[0.84725,0.87375],[0.89525,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.04175],[0.04475,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.00375],[0.54475,0.55425],[0.55675,0.57525],[0.58975,0.59775],[0.60125,0.98675],[0.99375,1]],
+    [[0.21075,0.21175],[0.21575,0.99075],[0.99575,1]],
+    [[0,0.11575],[0.12225,0.21425],[0.22025,0.65575],[0.89475,0.92475],[0.94825,1]],
+    [[0,0.21325],[0.26575,0.43125],[0.43725,0.54025],[0.58275,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.003121],[0.999376,1]],
+    [[0,0.000281],[0.258104,1]],
+    [[0,0.288388],[0.290778,0.307859],[0.99792,1]],
+    [[0.001929,0.004431],[0.857523,0.859504],[0.865968,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.77975],[0.95175,1]],
+    [[0,0.75525],[0.88075,0.91625],[0.97375,1]],
+    [[0,0.00425],[0.02525,0.03875],[0.05175,1]],
+    [[0,0.010812],[0.126141,0.777271],[0.999279,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.240599],[0.243929,0.558852],[0.998727,1]],
+    [[0,0.00525],[0.00775,0.00925],[0.99775,1]],
+    [[0,0.04575],[0.98125,1]],
+    [[0,0.002733],[0.701805,0.83993],[0.911146,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.89125],[0.99825,1]],
+    [[0,0.22275],[0.22475,0.23675],[0.26775,0.27275],[0.63875,0.65075],[0.99675,1]],
+    [[0,0.02325],[0.38725,0.98625],[0.98825,1]],
+    [[0,0.20425],[0.23075,1]],
+    [[0,1]],
+    [[0,0.00525],[0.68325,0.69125],[0.69225,1]],
+    [[0,0.17175],[0.19225,0.24225],[0.26725,0.27525],[0.69675,0.70325],[0.72075,0.73075],[0.74275,1]],
+    [[0,0.71075],[0.82325,0.90275],[0.96475,0.96675],[0.99425,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0.21525,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.00175],[0.00475,0.05625],[0.99575,1]],
+    [[0,0.10725],[0.91125,0.99575]],
+    [[0.46825,0.50625],[0.51625,1]],
+    [[0,0.094057],[0.094734,0.095919],[0.398493,0.670928],[0.682611,0.683965],[0.844311,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.75175],[0.75775,0.98175],[0.99025,1]],
+    [[0,0.03525],[0.19175,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.01825],[0.09875,0.10925],[0.97825,0.98675],[0.99375,1]],
+    [[0,0.03675],[0.82675,0.85525],[0.98425,1]],
+    [[0,0.13125],[0.65875,0.66125],[0.78975,0.80375],[0.88075,0.88625],[0.90325,0.90925],[0.94725,0.97225],[0.99275,1]],
+    [[0,0.00275],[0.00375,0.02225],[0.56875,0.62825],[0.97475,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.51725],[0.56575,0.58325],[0.74075,0.74425],[0.83575,0.91025],[0.92325,1]],
+    [[0,0.02275],[0.04075,0.05175],[0.05675,0.05775],[0.07425,0.08375],[0.13625,0.14175],[0.33875,0.34975],[0.35725,0.36275],[0.37275,0.37475],[0.42075,0.43375],[0.43475,0.43625],[0.45025,0.46375],[0.56175,0.64025],[0.95575,1]],
+    [[0,0.15975],[0.98775,1]],
+    [[0,0.15075],[0.72375,1]],
+    [[0,1]],
+    [[0,0.00075],[0.30825,0.32025],[0.35975,0.40025],[0.40075,0.57225],[0.98775,1]],
+    [[0,0.002308],[0.008345,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.92725],[0.94375,0.97075],[0.99325,1]],
+    [[0,0.00325],[0.05725,0.06325],[0.10875,1]],
+    [[0,1]],
+    [[0,0.00475],[0.29225,1]],
+    [[0,0.83375],[0.85625,0.86225],[0.87225,1]],
+    [[0,0.00575],[0.01025,0.01325],[0.07825,0.07975],[0.09625,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.87525],[0.91025,1]],
+    [[0,0.05075],[0.05775,0.05875],[0.08475,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.00475],[0.46175,0.51675],[0.59125,0.67075],[0.71875,1]],
+    [[0,0.00675],[0.02175,0.02675],[0.07775,0.17475],[0.95925,1]],
+    [[0,0.00175],[0.16875,0.37725],[0.84375,0.84525],[0.92575,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.06725],[0.56825,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.55625],[0.59725,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.59775],[0.60475,0.60825],[0.96475,0.99425]],
+    [[0,0.10075],[0.46075,0.46575],[0.47725,0.48575],[0.50825,0.51375],[0.53675,0.55875],[0.57625,0.59825],[0.60475,0.61275],[0.62075,0.79575],[0.81975,1]],
+    [[0,1]],
+    [[0,0.01775],[0.21125,0.22225],[0.62425,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.24425],[0.26525,0.27625],[0.28925,1]],
+    [[0,1]],
+    [[0,0.00075],[0.18325,0.33825],[0.34625,0.35225],[0.75625,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.000306],[0.027063,0.02931],[0.029718,0.189236],[0.288092,0.29953],[0.299734,0.308721],[0.343444,0.366728],[0.370609,0.417382],[0.41779,0.423305],[0.424326,0.429228],[0.430453,0.432087],[0.434334,0.434947],[0.435355,0.475184],[0.507659,0.513583],[0.582006,0.582618],[0.981311,0.983558],[0.988256,0.988664],[0.988868,0.999898]],
+    [[0.001205,0.006506],[0.013735,0.02241],[0.025301,0.03012],[0.03253,0.059518],[0.07012,0.073494],[0.98241,0.984819],[0.986265,0.987711],[0.988675,0.99012],[0.990602,0.99253],[0.997831,1]],
+    [[0,0.00525],[0.01525,0.01875],[0.75125,0.75375],[0.75425,1]],
+    [[0,0.00175],[0.02375,0.02825],[0.99025,1]],
+    [[0,0.10375],[0.92375,0.92825],[0.98225,1]],
+    [[0,0.11975],[0.40475,1]],
+    [[0,0.36925],[0.87075,0.88075],[0.99575,1]],
+    [[0,0.01675],[0.73125,0.94675]],
+    [[0.05075,0.14925],[0.15075,0.15525],[0.17525,0.18125],[0.53975,0.98725],[0.99275,1]],
+    [[0,0.00475],[0.00975,0.05975],[0.15625,0.16775],[0.18125,0.34675],[0.99775,1]],
+    [[0,1]],
+    [[0,0.03125],[0.97125,0.98925],[0.99325,1]],
+    [[0,0.01825]],
+    [[0.05825,0.05925],[0.11125,0.51175],[0.52725,1]],
+    [[0,0.00575],[0.03725,0.08025],[0.08625,0.11675],[0.12925,0.29125],[0.29975,0.30075],[0.30925,0.35875],[0.36925,0.38475],[0.40475,0.41525],[0.41575,0.43375],[0.44225,0.46525],[0.47075,0.50025],[0.50875,0.73625],[0.74675,0.77725],[0.99375,1]],
+    [[0,0.01125],[0.99675,1]],
+    [[0,0.10575],[0.10925,0.32275],[0.32375,0.40275],[0.41625,0.68275],[0.68375,0.70825],[0.73175,0.74525],[0.76625,0.85325]],
+    [[0.00125,0.00225],[0.02375,1]],
+    [[0,1]],
+    [[0,0.01625],[0.05525,0.07125],[0.07675,0.19975],[0.23425,1]],
+    [[0,0.18125],[0.39225,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.56814],[0.994303,1]],
+    [[0,0.001529],[0.998908,1]],
+    [[0,0.002632],[0.999373,1]],
+    [[0,0.08325],[0.96725,1]],
+    [[0,0.04325],[0.97275,1]],
+    [[0,0.000442],[0.003805,0.008229],[0.925058,0.971775],[0.971952,0.977084],[0.977792,0.980977],[0.981508,0.98487],[0.985224,0.98664],[0.986993,0.991948],[0.992302,0.99478],[0.995311,0.996726],[0.998319,0.99885],[0.999204,0.999735]],
+    [[0.00175,0.00675],[0.02375,0.19925],[0.23025,0.24225],[0.25025,0.26525],[0.37925,0.39275],[0.39725,0.40025],[0.40525,0.42475],[0.46625,0.47575],[0.49225,0.51625],[0.51925,0.52625],[0.53025,0.54325],[0.55375,0.61875],[0.62775,0.65825],[0.66625,0.71525],[0.72275,0.76025],[0.76225,0.84725],[0.84825,0.85525],[0.86525,0.87275],[0.88075,0.88575],[0.88825,0.89175],[0.99025,0.99825]],
+    [[0.000037,0.000475],[0.000695,0.000987],[0.001353,0.001645],[0.575143,0.737421],[0.999013,0.999232],[0.999598,1]],
+    [[0,0.01675],[0.99725,1]],
+    [[0,0.01225],[0.01425,0.02325],[0.99925,1]],
+    [[0,0.00825],[0.02475,0.07025],[0.98275,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.55625],[0.57375,0.57575],[0.67475,0.67825],[0.68225,0.70225],[0.76025,0.78375],[0.79175,0.80075],[0.86475,1]],
+    [[0,0.00225],[0.00575,1]],
+    [[0,0.710191],[0.728025,0.732272],[0.744161,0.75138],[0.754352,0.757325],[0.758174,0.993418],[0.994268,1]],
+    [[0,0.00375],[0.02025,0.60125],[0.61125,0.97475],[0.98025,1]],
+    [[0,0.003397],[0.999452,1]],
+    [[0,0.000383],[0.002788,0.00399],[0.364546,0.364764],[0.453099,0.455614],[0.458347,0.459331],[0.460752,1]],
+    [[0,0.531713],[0.532031,0.532772],[0.533196,0.544737],[0.550879,0.557126],[0.558185,0.559879],[0.990205,0.994123],[0.994335,1]],
+    [[0,0.07425],[0.16275,0.24225],[0.35975,0.43975],[0.44375,1]],
+    [[0,1]],
+    [[0,0.03625],[0.04275,0.09325],[0.18625,0.18775],[0.99925,1]],
+    [[0.00075,0.00225],[0.99825,1]],
+    [[0,0.17325],[0.84475,1]],
+    [[0,0.09375],[0.79475,0.84075],[0.84875,0.90525],[0.98975,1]],
+    [[0,0.00275],[0.00875,0.01175],[0.01875,0.24425],[0.32375,0.37425],[0.98225,1]],
+    [[0,1]],
+    [[0,0.47625],[0.91875,1]],
+    [[0,0.03625],[0.92075,1]],
+    [[0,0.00875],[0.87475,1]],
+    [[0,0.00625],[0.20425,0.32725],[0.96825,1]],
+    [[0,0.14325],[0.89425,0.90175],[0.92275,1]],
+    [[0,0.10325],[0.68425,0.98325]],
+    [[0.98425,1]],
+    [[0,0.02525],[0.04775,0.13025],[0.62575,0.99775]],
+    [[0.08875,0.23225],[0.96925,1]],
+    [[0,0.25225],[0.73325,0.99925]],
+    [[0.83275,0.99275]],
+    [[0.01825,0.03575],[0.93925,1]],
+    [[0,0.00575],[0.03175,0.18675],[0.99725,1]],
+    [[0,0.02175],[0.99625,1]],
+    [[0,0.07475],[0.07725,1]],
+    [[0,0.07825],[0.97575,1]],
+    [[0,0.02575],[0.87625,1]],
+    [[0,0.11375],[0.88975,1]],
+    [[0,0.00525],[0.99925,1]],
+    [[0,0.029794],[0.220148,0.223394],[0.22409,0.225481],[0.228959,1]],
+    [[0,1]],
+    [[0,0.02675],[0.03275,1]],
+    [[0,1]],
+    [[0,0.78775],[0.99625,1]],
+    [[0,0.07225],[0.99325,0.99425],[0.99675,1]],
+    [[0,0.10675],[0.53325,0.82225],[0.92975,0.98875],[0.99825,1]],
+    [[0,0.39525],[0.40275,0.41325],[0.99375,1]],
+    [[0,0.00575],[0.99325,1]],
+    [[0,0.00975],[0.11075,0.17625],[0.97825,1]],
+    [[0,0.12475],[0.17175,0.17425],[0.40725,0.41175],[0.97325,0.98225],[0.99025,1]],
+    [[0,0.000649],[0.170631,0.222102],[0.756272,0.9734],[0.97513,0.990268],[0.991133,0.998919],[0.999351,1]],
+    [[0,0.17025],[0.17975,0.20125],[0.20875,0.21525],[0.22025,0.24525],[0.25625,0.27075],[0.28275,0.31725],[0.34825,0.36825],[0.37575,0.93375],[0.93975,0.95575],[0.96075,0.97325],[0.99725,1]],
+    [[0,0.00675],[0.02425,0.06025],[0.07275,1]],
+    [[0,0.561698],[0.853121,0.853705],[0.857205,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.034525],[0.088394,0.14618],[0.472331,0.669687],[0.679481,0.685847],[0.688786,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,1]],
+    [[0,0.06075],[0.15575,0.17225],[0.71975,1]],
+    [[0,0.01191]],
+    [[0,0.000158],[0.971327,0.971856],[0.974918,0.97608],[0.976397,0.977242],[0.979565,0.979776],[0.98041,0.980621],[0.980832,0.982311],[0.982839,0.983472],[0.986324,0.988647],[0.988858,0.989175],[0.989386,0.998363],[0.998997,0.999947]],
+    [[0.00125,0.05675],[0.07475,0.11975],[0.12475,0.13075],[0.13475,0.13825],[0.13975,0.34275],[0.34725,0.36275],[0.39625,0.47275],[0.48225,0.69475],[0.69875,0.76825],[0.76925,0.77025],[0.77325,0.77675],[0.77725,0.78775],[0.80975,0.81575],[0.83175,0.83375],[0.83475,0.83675],[0.83775,0.83925],[0.84025,0.84125],[0.84625,0.85325],[0.85775,0.85975],[0.86325,0.88675],[0.89775,0.90625],[0.90875,1]],
+    [[0,0.00225],[0.01975,1]],
+    [[0,0.087781],[0.998514,1]],
+    [[0,0.00375],[0.92825,0.99925]],
+    [[0.61225,0.61675],[0.99475,1]],
+    [[0,0.00725],[0.99725,1]],
+    [[0,0.001362],[0.999476,1]],
+    [[0,0.010688],[0.999648,1]],
+    [[0,0.02125],[0.90475,1]],
+    [[0,0.00175],[0.99075,1]],
+    [[0,0.000776],[0.756477,0.757376]]
+  ]
 }

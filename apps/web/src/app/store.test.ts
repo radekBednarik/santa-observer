@@ -156,15 +156,43 @@ describe('app store', () => {
       useAppStore.getState().ready(route, DEFAULT_CONFIG);
       useAppStore.getState().setFollow(false);
       useAppStore.getState().setArea(7);
+      // First visit (specs/007 FR-023): the satellite globe; following off also ends the chase.
       expect(saved()).toEqual({
-        view: '2d',
+        view: '3d',
         follow: false,
-        basemap: 'night',
+        basemap: 'satellite',
         chase: false,
+        sound: true,
         areaStopId: route.stops[7]!.id,
       });
       useAppStore.getState().setArea(null);
-      expect(saved()).toEqual({ view: '2d', follow: false, basemap: 'night', chase: false });
+      expect(saved()).toEqual({
+        view: '3d',
+        follow: false,
+        basemap: 'satellite',
+        chase: false,
+        sound: true,
+      });
+    });
+  });
+
+  describe('sound (specs/007 FR-009)', () => {
+    it('starts on, and turning it off is saved without touching other state', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().sound).toBe(true);
+      const before = useAppStore.getState();
+      useAppStore.getState().setSound(false);
+      const after = useAppStore.getState();
+      expect(after.sound).toBe(false);
+      expect(after.view).toBe(before.view);
+      expect(after.follow).toBe(before.follow);
+      expect(saved().sound).toBe(false);
+    });
+
+    it('restores a saved choice on load', () => {
+      localStorage.setItem(KEY, JSON.stringify({ sound: false }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().sound).toBe(false);
     });
   });
 
@@ -226,10 +254,26 @@ describe('app store', () => {
       expect(useAppStore.getState().basemap).toBe('satellite');
     });
 
-    it('opens on the night map for a first-time visitor (FR-007)', () => {
-      useAppStore.setState({ basemap: 'satellite' });
+    it('opens a first-time visitor on the satellite globe, following from behind (specs/007 FR-023)', () => {
       useAppStore.getState().ready(route, DEFAULT_CONFIG);
-      expect(useAppStore.getState().basemap).toBe('night');
+      expect(useAppStore.getState()).toMatchObject({
+        basemap: 'satellite',
+        view: '3d',
+        follow: true,
+        chase: true,
+      });
+    });
+
+    it('opens a first-time visitor on the satellite 2D map when the globe cannot be shown', () => {
+      useAppStore.setState({ webgl2Supported: false });
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState()).toMatchObject({ basemap: 'satellite', view: '2d' });
+    });
+
+    it('keeps a returning visitor on the night map when no basemap was saved (004 FR-007)', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '2d', follow: true }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState()).toMatchObject({ basemap: 'night', view: '2d', chase: false });
     });
 
     it('keeps the saved basemap when other preferences change', () => {

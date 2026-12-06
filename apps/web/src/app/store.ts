@@ -43,6 +43,8 @@ export interface AppState {
   chase: boolean;
   /** Night map or satellite imagery (specs/004), the same in both views; persisted. */
   basemap: Basemap;
+  /** Carols on or off (specs/007 FR-009); on by default; persisted. */
+  sound: boolean;
   selectedStopIndex: number | null;
   areaStopIndex: number | null;
   /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
@@ -64,6 +66,7 @@ export interface AppState {
   /** Turning it on also turns following on (FR-009). */
   setChase(chase: boolean): void;
   setBasemap(basemap: Basemap): void;
+  setSound(sound: boolean): void;
   selectStop(index: number | null): void;
   setLocationPanelOpen(open: boolean): void;
   setArea(index: number | null): void;
@@ -92,6 +95,7 @@ export const initialAppState = {
   follow: true,
   chase: false,
   basemap: 'night',
+  sound: true,
   selectedStopIndex: null,
   areaStopIndex: null,
   locationPanelOpen: false,
@@ -111,6 +115,7 @@ function persist(state: AppState): void {
     follow: state.follow,
     basemap: state.basemap,
     chase: state.chase,
+    sound: state.sound,
     ...(areaStopId === undefined ? {} : { areaStopId }),
   });
 }
@@ -136,6 +141,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // Chase implies following (data-model.md).
       chase: prefs.chase && prefs.follow,
       basemap: prefs.basemap,
+      sound: prefs.sound,
       areaStopIndex: areaIndex >= 0 ? areaIndex : null,
     }));
   },
@@ -164,6 +170,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
   setBasemap: (basemap) => {
     set({ basemap });
+    persist(get());
+  },
+  setSound: (sound) => {
+    set({ sound });
     persist(get());
   },
   selectStop: (selectedStopIndex) => {

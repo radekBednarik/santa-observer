@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseRoute } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
+import { CAROL_CREDITS } from '../audio/credits.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { About, mapSourceLinks } from './About.tsx';
 
@@ -51,6 +52,8 @@ describe('About', () => {
       'https://s2maps.eu/',
       'https://creativecommons.org/licenses/by-nc-sa/4.0/',
       ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
+      'https://www.naturalearthdata.com/',
+      ...CAROL_CREDITS.map((c) => c.sourceUrl),
     ]);
     for (const link of links) {
       expect(link.getAttribute('rel')).toBe('noopener noreferrer');
@@ -104,5 +107,23 @@ describe('About', () => {
         (l) => l.label,
       ),
     ).toEqual(['OpenStreetMap contributors']);
+  });
+
+  it('credits the population source, Natural Earth and every carol (specs/007)', () => {
+    useAppStore.setState({ route, config: DEFAULT_CONFIG });
+    render(<About />);
+    const gifts = screen.getByTestId('about-gifts');
+    expect(gifts.textContent).toContain(route.worldPopulation.source);
+    expect(gifts.textContent.replace(/\D/g, '')).toContain(String(route.worldPopulation.count));
+    expect(within(gifts).getByRole('link', { name: /^Natural Earth/, hidden: true })).toBeTruthy();
+    const carols = screen.getByTestId('about-carols');
+    for (const credit of CAROL_CREDITS) {
+      const link = within(carols).getByRole('link', {
+        name: new RegExp(`^${credit.title}`),
+        hidden: true,
+      });
+      expect(link.getAttribute('href')).toBe(credit.sourceUrl);
+    }
+    expect(carols.textContent).toContain('Public domain');
   });
 });

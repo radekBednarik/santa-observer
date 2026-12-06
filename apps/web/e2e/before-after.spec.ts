@@ -58,6 +58,8 @@ test('shows the final summary after Santa has returned', async ({ page, setJourn
   expect(state.phase).toBe('returned');
   expect(state.stopsVisited).toBe(route.stops.length);
   await expect(page.getByTestId('summary-stops')).toContainText(String(route.stops.length));
-  const total = route.stops.reduce((sum, stop) => sum + stop.gifts, 0);
-  expect(digits(await page.getByTestId('summary-gifts').textContent())).toBe(total);
+  // One gift for every person on Earth (specs/007).
+  expect(digits(await page.getByTestId('summary-gifts').textContent())).toBe(
+    route.worldPopulation.count,
+  );
 });

@@ -311,3 +311,89 @@ describe('getJourneyState cost (specs/006 SC-007)', () => {
     expect(legGeometries(big)).toBe(built); // year-independent: no rebuild for another season
   });
 });
+
+describe('getJourneyState in-flight gifts over land (specs/007)', { timeout: 60_000 }, () => {
+  const SEA_LEG = 5;
+  const FLIGHT_GIFTS = 1_000_003;
+  const landRoute = parseRoute(
+    buildRouteFixture({
+      flightGifts: FLIGHT_GIFTS,
+      landSpans: (n) => Array.from({ length: n }, (_, i) => (i === SEA_LEG ? [] : [[0.25, 0.75]])),
+    }),
+  );
+  const at = (t: number) => getJourneyState(landRoute, Y, t);
+  const stopTotal = landRoute.stops.reduce((sum, stop) => sum + stop.gifts, 0);
+  const legStart = (k: number) =>
+    k === 0 ? departureUtc(landRoute, Y) : departFromStopUtc(landRoute, Y, k - 1);
+  const legEnd = (k: number) =>
+    k < landRoute.stops.length ? arrivalUtc(landRoute, Y, k) : returnUtc(landRoute, Y);
+  const legAt = (k: number, f: number) => legStart(k) + f * (legEnd(k) - legStart(k));
+
+  it('is 0 before departure and exactly the world population after return', () => {
+    expect(at(departureUtc(landRoute, Y) - 1).giftsDelivered).toBe(0);
+    expect(at(returnUtc(landRoute, Y)).giftsDelivered).toBe(stopTotal + FLIGHT_GIFTS);
+    expect(landRoute.worldPopulation.count).toBe(stopTotal + FLIGHT_GIFTS);
+  });
+
+  it('reaches the full in-flight share at the end of the last land span', () => {
+    const k = landRoute.stops.length; // the flight home
+    expect(at(legAt(k, 0.76)).giftsDelivered).toBe(stopTotal + FLIGHT_GIFTS);
+    expect(at(legAt(k, 0.7)).giftsDelivered).toBeLessThan(stopTotal + FLIGHT_GIFTS);
+  });
+
+  it('climbs over land between stops, without an arrival', () => {
+    const k = 40;
+    const a = at(legAt(k, 0.4));
+    const b = at(legAt(k, 0.6));
+    expect(a.stopsVisited).toBe(b.stopsVisited);
+    expect(b.giftsDelivered).toBeGreaterThan(a.giftsDelivered);
+    expect(a.overLand).toBe(true);
+  });
+
+  it('stands still over sea', () => {
+    const k = 40;
+    expect(at(legAt(k, 0.1)).giftsDelivered).toBe(at(legAt(k, 0.2)).giftsDelivered);
+    expect(at(legAt(k, 0.1)).overLand).toBe(false);
+    expect(at(legAt(SEA_LEG, 0.3)).giftsDelivered).toBe(at(legAt(SEA_LEG, 0.7)).giftsDelivered);
+    expect(at(legAt(SEA_LEG, 0.5)).overLand).toBe(false);
+  });
+
+  it('jumps by exactly the stop gifts on arrival', () => {
+    const k = 40;
+    const arrival = arrivalUtc(landRoute, Y, k);
+    const jump = at(arrival).giftsDelivered - at(arrival - 1).giftsDelivered;
+    expect(jump).toBe(landRoute.stops[k]!.gifts);
+  });
+
+  it('is not over land while parked or at home', () => {
+    expect(at(arrivalUtc(landRoute, Y, 40) + 1000).overLand).toBe(false);
+    expect(at(departureUtc(landRoute, Y) - 1).overLand).toBe(false);
+    expect(at(returnUtc(landRoute, Y)).overLand).toBe(false);
+  });
+
+  it('never decreases, stays whole and moves on > 90% of over-land seconds (SC-002)', () => {
+    const start = departureUtc(landRoute, Y) - 5000;
+    const end = returnUtc(landRoute, Y) + 5000;
+    let previous = at(start);
+    let landSeconds = 0;
+    let moved = 0;
+    for (let t = start + 1000; t <= end; t += 1000) {
+      const current = at(t);
+      expect(Number.isInteger(current.giftsDelivered)).toBe(true);
+      expect(current.giftsDelivered).toBeGreaterThanOrEqual(previous.giftsDelivered);
+      if (previous.overLand && current.overLand && current.stopsVisited === previous.stopsVisited) {
+        landSeconds++;
+        if (current.giftsDelivered > previous.giftsDelivered) moved++;
+      }
+      previous = current;
+    }
+    expect(landSeconds).toBeGreaterThan(1000);
+    expect(moved / landSeconds).toBeGreaterThan(0.9);
+  });
+
+  it('keeps the step-only counter when a route has no in-flight gifts', () => {
+    const k = 40;
+    expect(state(legAt(k, 0.5)).giftsDelivered).toBe(giftsUpTo(k - 1));
+    expect(state(legAt(k, 0.5)).overLand).toBe(false);
+  });
+});

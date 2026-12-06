@@ -11,6 +11,15 @@ journey.
 - Santa turns like a flyer: he lands facing the way he came, and after each stop takes off forward
   and swings onto his new course in a smooth arc, the 3D sleigh leaning into the turn. On the
   quickest hops he turns smoothly in place before take-off instead.
+- One gift for every person on Earth: the counter ends the night at the world population
+  (about 8.3 billion, UN World Population Prospects 2024). Half of the gifts are delivered at the
+  stops and half are dropped on the way while Santa flies over land, so the counter climbs between
+  stops too. On the 3D globe wrapped gifts tumble from the sleigh and fade away below it.
+- Christmas carols play while Santa is out, louder the closer the camera is to him. They start
+  with your first tap or key press, pause when the tab is hidden, and the speaker button turns
+  them off (remembered in the browser).
+- A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
+  that the app remembers your own choices.
 - Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
   EOX: free, no key or account), in both the 2D map and the 3D globe. Borders and place names
   stay on top, and the choice is remembered in the browser.
@@ -205,6 +214,15 @@ pnpm --filter @santa/route-data generate 2027   # needs `unzip`; downloads GeoNa
 pnpm verify                                      # the route is validated by the tests
 ```
 
+Generation ends with the enrichment step, which can also run on its own:
+
+```bash
+pnpm --filter @santa/route-data enrich   # downloads Natural Earth land into .cache/
+```
+
+It sets the world population figure, scales the stop gifts to half of it and marks where each
+flown leg crosses land (from Natural Earth coastlines), which is where gifts are dropped in flight.
+
 Review and commit `packages/route-data/data/route.json` and `route-meta.json` like code, then
 rebuild the image.
 
@@ -216,4 +234,10 @@ rebuild the image.
 - 3D sleigh team: CC0 models by Kenney (sled), Quaternius (stag) and Lyricsz (Santa), listed
   with sources and changes in `apps/web/src/map/model/assets/CREDITS.md`. The model files must
   stay within 1 MB together; a unit test (`credits.test.ts`) enforces the budget and the credits.
+- Land and sea: [Natural Earth](https://www.naturalearthdata.com/) 10m land, public domain
+  (used when generating the route only).
+- World population: UN World Population Prospects 2024, medium variant.
+- Carols: public domain recordings by US military bands (US federal government works) from
+  Wikimedia Commons, listed in `apps/web/src/audio/assets/CREDITS.md`. Together they must stay
+  within 8 MB; `apps/web/src/audio/credits.test.ts` enforces the budget and the credits.
 - The About dialog in the app lists the same attributions.

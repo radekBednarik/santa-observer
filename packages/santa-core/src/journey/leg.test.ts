@@ -43,7 +43,7 @@ function routeOf(points: [number, number][], gapS = 600, dwellSeconds = 20): Rou
   const stops = points.map(([lat, lon], i) => stop(`tl-s${String(i)}`, lat, lon, 600 + i * gapS));
   // Geometry needs no schema checks (the schema requires 200+ stops).
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     routeVersion: 'test',
     home: { lat: 90, lon: 0 },
     departureLocalMidnightOffsetMinutes: 0,
@@ -51,6 +51,8 @@ function routeOf(points: [number, number][], gapS = 600, dwellSeconds = 20): Rou
     returnFlightSeconds: 3600,
     stops,
     attribution: 'test',
+    worldPopulation: { count: stops.length, source: 'test' },
+    landSpans: [...stops, null].map(() => []),
   };
 }
 

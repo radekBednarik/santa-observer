@@ -121,6 +121,28 @@ body,
   background: var(--accent);
 }
 
+/* Carols on/off (specs/007): a round speaker icon beside Follow Santa. Off is shown dimmed. */
+.sound-button {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--text);
+  background: rgb(6 18 43 / 85%);
+  cursor: pointer;
+}
+
+.sound-button[aria-pressed='false'] {
+  opacity: 0.7;
+}
+
+.status-view .sound-button {
+  justify-self: center;
+}
+
 .stop-details {
   position: absolute;
   top: 1rem;
@@ -226,6 +248,16 @@ body,
   .follow-button,
   .chase-button {
     padding: 0.5rem 0.85rem;
+  }
+
+  /* Phones: the speaker shares the compass row (third row, beside the basemap switch), just
+     left of the compass, so it keeps its place whether or not the globe is shown. */
+  .follow-controls .sound-button {
+    position: absolute;
+    top: 5.5rem;
+    right: 3.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 
   .notices {

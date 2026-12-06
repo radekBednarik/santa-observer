@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { departureUtc, getJourneyState, parseRoute } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
@@ -36,5 +36,26 @@ describe('StatusView', () => {
     expect(screen.getByTestId('countdown')).toBeTruthy();
     expect(screen.queryByTestId('status-summary')).toBeNull();
     expect(screen.getByTestId('my-location-open')).toBeTruthy();
+  });
+});
+
+/** Stand-in for the browser's AudioContext: only its presence is checked. */
+function FakeAudioContext() {
+  return undefined;
+}
+
+describe('StatusView sound (specs/007 FR-009)', () => {
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('offers the carols switch when no map can be shown', () => {
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    render(<StatusView />);
+    const button = screen.getByRole('button', { name: 'Sound' });
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button);
+    expect(useAppStore.getState().sound).toBe(false);
   });
 });
