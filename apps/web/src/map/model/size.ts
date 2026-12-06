@@ -5,6 +5,8 @@ const BASE_ZOOM = 1.4;
 const GROWTH = 0.6;
 /** MapLibre's tile size: the world is TILE_SIZE · 2^zoom pixels wide. */
 const TILE_SIZE = 512;
+/** MapLibre's latitude limit for the planet scale. */
+const MAX_VALID_LATITUDE = 85.051129;
 
 export interface Viewport {
   width: number;
@@ -18,10 +20,10 @@ export function sizePx(zoom: number, viewport: Viewport): number {
   return Math.min(cap, Math.max(BASE_PX, grown));
 }
 
-/** CSS pixels → unit-sphere units (MapLibre getGlobeRadiusPixels). */
+/** CSS pixels → unit-sphere units (MapLibre getGlobeRadiusPixels / planetScaleAtLatitude). */
 export function pxToGlobeUnits(px: number, zoom: number, centerLatDeg: number): number {
-  const radiusPx =
-    (TILE_SIZE * 2 ** zoom * Math.cos((centerLatDeg * Math.PI) / 180)) / (2 * Math.PI);
+  const lat = Math.min(Math.abs(centerLatDeg), MAX_VALID_LATITUDE);
+  const radiusPx = (TILE_SIZE * 2 ** zoom) / (2 * Math.PI) / Math.cos((lat * Math.PI) / 180);
   return px / radiusPx;
 }
 

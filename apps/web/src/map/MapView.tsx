@@ -64,7 +64,16 @@ function sleighModel(ctx: {
   const sync = () => {
     if (container.current) container.current.dataset.santaModel = model.current.presentation;
     const view = ctx.shownView.current;
-    if (view) setSantaIconVisible(map, santaIconVisible(model.current.presentation, view));
+    if (!view) return;
+    const iconVisible = santaIconVisible(model.current.presentation, view);
+    try {
+      setSantaIconVisible(map, iconVisible);
+    } catch (error) {
+      // The map was removed (config change) while the model was loading: nothing to update.
+      console.error('Santa picture could not be updated:', error);
+      return;
+    }
+    if (container.current) container.current.dataset.santaIcon = iconVisible ? 'visible' : 'hidden';
   };
   const dispatch = (event: PresentationEvent) => {
     model.current.presentation = nextPresentation(model.current.presentation, event);
@@ -73,9 +82,14 @@ function sleighModel(ctx: {
   const onFrame = ({ shown, animated, placement }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
-    if (shown) element.dataset.santaModelShown = 'true';
-    else delete element.dataset.santaModelShown;
-    element.dataset.modelAnimated = String(animated);
+    // Called every frame: touch the DOM only when something changes.
+    if (shown !== (element.dataset.santaModelShown === 'true')) {
+      if (shown) element.dataset.santaModelShown = 'true';
+      else delete element.dataset.santaModelShown;
+    }
+    if (element.dataset.modelAnimated !== String(animated)) {
+      element.dataset.modelAnimated = String(animated);
+    }
     if (placement) window.__SANTA_MODEL__ = placement;
   };
   const start = () => {
@@ -224,7 +238,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         follow.update(state);
         window.__SANTA_MAP_PITCH__ = map.getPitch();
         // The 3D model redraws (and animates) with every frame while it is shown.
-        if (modelRef.current.layer && shownViewRef.current === '3d') map.triggerRepaint();
+        if (modelRef.current.layer?.animating && shownViewRef.current === '3d')
+          map.triggerRepaint();
       });
       const unbindStops = bindStopClicks(map, (index) => {
         useAppStore.getState().selectStop(index);

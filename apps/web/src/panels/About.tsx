@@ -1,6 +1,7 @@
 // About and attributions (FR-021): route data source and licence, map data credit, route version.
 import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
+import { ASSET_CREDITS } from '../map/model/credits.ts';
 
 /** Links for the map sources the configuration actually uses (FR-021: correct attribution). */
 export function mapSourceLinks(tilesUrl: string, attribution: string) {
@@ -88,6 +89,21 @@ export function About() {
                 .
               </>
             )}
+          </li>
+          <li data-testid="about-model">
+            3D sleigh team on the globe:
+            <ul>
+              {ASSET_CREDITS.map((credit) => (
+                <li key={credit.title}>
+                  {credit.sourceUrl ? (
+                    <ExternalLink href={credit.sourceUrl}>{credit.title}</ExternalLink>
+                  ) : (
+                    credit.title
+                  )}{' '}
+                  by {credit.author} ({credit.licence}).{credit.changes && ` ${credit.changes}`}
+                </li>
+              ))}
+            </ul>
           </li>
           <li>Route version {route.routeVersion}</li>
         </ul>

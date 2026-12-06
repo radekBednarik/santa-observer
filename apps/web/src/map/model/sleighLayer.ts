@@ -5,6 +5,7 @@
 import {
   AdditiveBlending,
   AnimationMixer,
+  BufferGeometry,
   Camera,
   DirectionalLight,
   Group,
@@ -226,7 +227,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     fail(new Error('WebGL context lost'));
   };
 
-  const draw = (args: CustomRenderMethodInput) => {
+  const draw = (gl: WebGL2RenderingContext, args: CustomRenderMethodInput) => {
     if (!map || !renderer || !team) return;
     const state = options.isEnabled() ? options.getState() : null;
     if (!state) {
@@ -290,6 +291,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     camera.projectionMatrix.copy(clip);
     camera.projectionMatrixInverse.copy(clip).invert();
     renderer.resetState();
+    // three.js keeps the canvas size it saw at creation and re-applies it on every render: follow
+    // the live drawing buffer (resizes, devicePixelRatio and low-quality pixel ratio changes).
+    renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     // Own depth: the team's parts sort among themselves and draw over the path and stops.
     renderer.clearDepth();
     renderer.render(scene, camera);
@@ -315,6 +319,8 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       try {
         renderer = new WebGLRenderer({ canvas: added.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
+        // Viewport values are given in drawing-buffer pixels (see draw).
+        renderer.setPixelRatio(1);
       } catch (error) {
         fail(error);
         return;
@@ -329,10 +335,10 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         })
         .catch(fail);
     },
-    render(_gl, args) {
+    render(gl, args) {
       if (failed) return;
       try {
-        draw(args);
+        draw(gl, args);
       } catch (error) {
         fail(error);
       }
@@ -342,7 +348,23 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       map = undefined;
       animating = false;
       // The context belongs to MapLibre: free our GPU resources only, never the context.
+      team?.root.traverse((child) => {
+        if (!(child instanceof Mesh)) return;
+        (child.geometry as BufferGeometry).dispose();
+        const materials: unknown[] = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
+        for (const material of materials) {
+          if (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) {
+            material.map?.dispose();
+            material.dispose();
+          }
+        }
+      });
+      if (team) scene.remove(team.root);
+      team = undefined;
       renderer?.renderLists.dispose();
+      renderer = undefined;
     },
   };
 }

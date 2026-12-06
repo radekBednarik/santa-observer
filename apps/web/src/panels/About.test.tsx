@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parseRoute } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
+import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { About, mapSourceLinks } from './About.tsx';
 
 const route = parseRoute(
@@ -47,6 +48,7 @@ describe('About', () => {
       'https://openfreemap.org/',
       'https://openmaptiles.org/',
       'https://www.openstreetmap.org/copyright',
+      ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
     ]);
     for (const link of links) {
       expect(link.getAttribute('rel')).toBe('noopener noreferrer');
@@ -55,6 +57,18 @@ describe('About', () => {
     const credits = screen.getByTestId('about').textContent;
     expect(credits.match(/CC BY 4\.0/g)).toHaveLength(2); // the data's own credit + the link
     expect(credits).not.toMatch(/\.\./);
+  });
+
+  it('credits every piece of the 3D sleigh team with its licence (specs/003 FR-014)', () => {
+    useAppStore.setState({ route, config: DEFAULT_CONFIG });
+    render(<About />);
+    const text = screen.getByTestId('about-model').textContent;
+    for (const credit of ASSET_CREDITS) {
+      expect(text).toContain(credit.title);
+      expect(text).toContain(credit.author);
+      expect(text).toContain(credit.licence);
+      if (credit.changes) expect(text).toContain(credit.changes);
+    }
   });
 
   it('credits only the map sources the configuration names', () => {

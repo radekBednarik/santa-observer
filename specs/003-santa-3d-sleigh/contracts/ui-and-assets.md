@@ -12,6 +12,7 @@ end-to-end tests and for debugging, like the existing `data-view`, `data-quality
 | ----------------------- | -------------------------------------------- | --------------------------------------------------------- |
 | `data-santa-model`      | `idle` \| `loading` \| `ready` \| `failed`   | Model presentation state (data-model.md).                 |
 | `data-santa-model-shown`| `true` \| absent                             | The 3D model was drawn in the last frame (3D, visible).   |
+| `data-santa-icon`       | `visible` \| `hidden`                         | Whether the flat sleigh picture is shown (FR-006).        |
 | `data-model-animated`   | `true` \| `false`                            | Whether the last drawn frame was animated (quality high). |
 
 Existing attributes (`data-view`, `data-quality`, `data-journey-ready`, `data-next-stop`) keep

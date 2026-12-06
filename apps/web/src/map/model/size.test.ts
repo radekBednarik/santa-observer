@@ -32,9 +32,22 @@ describe('sizePx (FR-004, research R4)', () => {
 });
 
 describe('pixel to model-space units', () => {
-  it('globe: one planet radius is 512 · 2^zoom · cos(centerLat) / 2π pixels', () => {
-    const radiusPx = (512 * 2 ** 3 * Math.cos(Math.PI / 4)) / (2 * Math.PI);
+  it('globe: one planet radius is 512 · 2^zoom / 2π / cos(centerLat) pixels (MapLibre getGlobeRadiusPixels)', () => {
+    const radiusPx = (512 * 2 ** 3) / (2 * Math.PI) / Math.cos(Math.PI / 4);
     expect(pxToGlobeUnits(radiusPx, 3, 45)).toBeCloseTo(1, 12);
+  });
+
+  it('globe and mercator agree on the size at the centre latitude (no jump in the transition)', () => {
+    for (const lat of [0, 30, 55, 70, -64]) {
+      const globe = pxToGlobeUnits(100, 4, lat);
+      const mercator = pxToMercatorUnits(100, 4);
+      // One mercator unit spans 2π·cos(lat) planet radii east-west at that latitude.
+      expect(globe).toBeCloseTo(mercator * 2 * Math.PI * Math.cos((lat * Math.PI) / 180), 12);
+    }
+  });
+
+  it('stays finite at the poles', () => {
+    expect(Number.isFinite(pxToGlobeUnits(48, 2, 90))).toBe(true);
   });
 
   it('mercator: the world is 512 · 2^zoom pixels wide', () => {
