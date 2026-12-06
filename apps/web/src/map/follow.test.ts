@@ -27,13 +27,16 @@ function setup(
   zoom = 1.4,
 ) {
   let following = initiallyFollowing;
+  let nowMs = 0;
   const jumps: [number, number][] = [];
   const cameras: Record<string, unknown>[] = [];
   const listeners = new Map<string, Set<(e: { originalEvent?: unknown }) => void>>();
   let bearing = 0;
   let pitch = 0;
+  let moving = false;
   const map: FollowMap = {
     getZoom: () => zoom,
+    isMoving: () => moving,
     getBearing: () => bearing,
     getPitch: () => pitch,
     jumpTo: (options) => {
@@ -61,9 +64,25 @@ function setup(
       following = false;
     },
     projection: () => projection,
+    now: () => nowMs,
   });
   return {
     controller,
+    /** Advance the injected clock and run one frame. */
+    frame: (dtMs: number, journey = state) => {
+      nowMs += dtMs;
+      controller.update(journey);
+    },
+    camera: () => ({ bearing: map.getBearing(), pitch: map.getPitch() }),
+    setMoving: (next: boolean) => {
+      moving = next;
+    },
+    tiltTo: (deg: number) => {
+      map.jumpTo({ center: [0, 0], pitch: deg });
+    },
+    turnBy: (deg: number) => {
+      map.jumpTo({ center: [0, 0], bearing: map.getBearing() + deg });
+    },
     jumps,
     cameras,
     setFollowing: (next: boolean) => {
@@ -262,6 +281,26 @@ describe('free camera while following on the globe (specs/005)', () => {
     expect(env.cameras.at(-1)).not.toHaveProperty('pitch');
   });
 
+  it('lets a running camera animation finish (keyboard zoom, double-click, Shift + arrows)', () => {
+    const env = setup(true, 'globe');
+    env.controller.update(state);
+    env.setMoving(true);
+    env.controller.update(state);
+    env.controller.update(state);
+    expect(env.jumps).toHaveLength(1);
+    env.setMoving(false);
+    env.controller.update(state);
+    expect(env.jumps).toHaveLength(2);
+  });
+
+  it('still applies the follow start during an animation', () => {
+    const env = setup(false, 'globe');
+    env.setMoving(true);
+    env.setFollowing(true);
+    env.controller.update(state);
+    expect(env.cameras.at(-1)).toMatchObject({ pitch: FOLLOW_PITCH_3D });
+  });
+
   it('lets the visitor zoom out below the close-up while following (Clarification 1)', () => {
     const env = setup(true, 'globe', 1.4);
     env.controller.update(state);
@@ -320,5 +359,51 @@ describe('2D after the 3D close-up (specs/003 SC-006)', () => {
     env.setProjection('mercator');
     env.controller.update(state);
     expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
+  });
+});
+
+describe('compass reset while following (specs/005 FR-008, research R7)', () => {
+  it('turns north up and back to the follow tilt smoothly, frame by frame', () => {
+    const env = setup(true, 'globe');
+    env.frame(16);
+    env.turnBy(90);
+    expect(env.controller.resetView()).toBe(true);
+    env.frame(16);
+    const first = env.camera();
+    expect(first.bearing).toBeGreaterThan(0);
+    expect(first.bearing).toBeLessThan(90);
+    for (let i = 0; i < 200; i += 1) env.frame(16);
+    expect(env.camera().bearing).toBeCloseTo(0, 6);
+    expect(env.camera().pitch).toBeCloseTo(FOLLOW_PITCH_3D, 6);
+  });
+
+  it('brings the tilt back to the follow tilt', () => {
+    const env = setup(true, 'globe');
+    env.frame(16);
+    env.tiltTo(10);
+    expect(env.controller.resetView()).toBe(true);
+    env.frame(16);
+    expect(env.camera().pitch).toBeGreaterThan(10);
+    expect(env.camera().pitch).toBeLessThan(FOLLOW_PITCH_3D);
+    for (let i = 0; i < 200; i += 1) env.frame(16);
+    expect(env.camera().pitch).toBeCloseTo(FOLLOW_PITCH_3D, 6);
+  });
+
+  it('stops resetting as soon as the visitor gestures', () => {
+    const env = setup(true, 'globe');
+    env.frame(16);
+    env.turnBy(90);
+    env.controller.resetView();
+    env.frame(16);
+    env.emit('rotatestart', { originalEvent: new Event('mousedown') });
+    const held = env.camera().bearing;
+    env.frame(16);
+    env.frame(16);
+    expect(env.camera().bearing).toBe(held);
+  });
+
+  it('declines when not following or in 2D, so the caller resets the camera itself', () => {
+    expect(setup(false, 'globe').controller.resetView()).toBe(false);
+    expect(setup(true, 'mercator').controller.resetView()).toBe(false);
   });
 });

@@ -29,15 +29,23 @@ function pointer(
     pointerType?: string;
     button?: number;
     ctrlKey?: boolean;
+    shiftKey?: boolean;
+    timeStamp?: number;
   } = {},
 ) {
-  return Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  // A read-only getter on Event: defined, not assigned.
+  if (init.timeStamp !== undefined) {
+    Object.defineProperty(event, 'timeStamp', { value: init.timeStamp });
+  }
+  return Object.assign(event, {
     pointerId: init.id ?? 1,
     clientX: init.x ?? 0,
     clientY: init.y ?? 0,
     pointerType: init.pointerType ?? 'mouse',
     button: init.button ?? 0,
     ctrlKey: init.ctrlKey ?? false,
+    shiftKey: init.shiftKey ?? false,
     isPrimary: (init.id ?? 1) === 1,
   });
 }
@@ -85,6 +93,7 @@ function setup(
   const fire = (event: Event) => target.dispatchEvent(event);
   return {
     handler,
+    map,
     target,
     fire,
     jumps,
@@ -160,6 +169,28 @@ describe('createOrbitHandler', () => {
     expect(env.jumps).toEqual([]);
   });
 
+  it('leaves Shift-drag to MapLibre’s box zoom', () => {
+    const env = setup();
+    env.fire(pointer('pointerdown', { x: 0, y: 0, shiftKey: true }));
+    env.fire(pointer('pointermove', { x: 50, y: 0, shiftKey: true }));
+    expect(env.jumps).toEqual([]);
+  });
+
+  it('leaves a quick tap-then-drag to MapLibre’s one-finger zoom', () => {
+    const env = setup();
+    const touch = { pointerType: 'touch' };
+    env.fire(pointer('pointerdown', { ...touch, id: 3, x: 0, y: 0, timeStamp: 1000 }));
+    env.fire(pointer('pointerup', { ...touch, id: 3, x: 0, y: 0, timeStamp: 1080 }));
+    env.fire(pointer('pointerdown', { ...touch, id: 4, x: 0, y: 0, timeStamp: 1250 }));
+    env.fire(pointer('pointermove', { ...touch, id: 4, x: 0, y: 60, timeStamp: 1300 }));
+    env.fire(pointer('pointerup', { ...touch, id: 4, x: 0, y: 60, timeStamp: 1350 }));
+    expect(env.jumps).toEqual([]);
+    // A later drag orbits again.
+    env.fire(pointer('pointerdown', { ...touch, id: 5, x: 0, y: 0, timeStamp: 3000 }));
+    env.fire(pointer('pointermove', { ...touch, id: 5, x: 20, y: 0, timeStamp: 3050 }));
+    expect(env.camera().bearing).toBe(10);
+  });
+
   it('hands over to MapLibre’s two-finger gestures when a second finger lands', () => {
     const env = setup();
     env.fire(pointer('pointerdown', { id: 1, x: 0, y: 0, pointerType: 'touch' }));
@@ -172,10 +203,11 @@ describe('createOrbitHandler', () => {
 
   it('forgets a finger lifted outside the map', () => {
     const env = setup();
-    env.fire(pointer('pointerdown', { id: 7, x: 0, y: 0, pointerType: 'touch' }));
-    document.dispatchEvent(pointer('pointerup', { id: 7, pointerType: 'touch' }));
-    env.fire(pointer('pointerdown', { id: 8, x: 0, y: 0, pointerType: 'touch' }));
-    env.fire(pointer('pointermove', { id: 8, x: 20, y: 0, pointerType: 'touch' }));
+    const touch = { pointerType: 'touch' };
+    env.fire(pointer('pointerdown', { ...touch, id: 7, x: 0, y: 0, timeStamp: 1000 }));
+    document.dispatchEvent(pointer('pointerup', { ...touch, id: 7, timeStamp: 1100 }));
+    env.fire(pointer('pointerdown', { ...touch, id: 8, x: 0, y: 0, timeStamp: 2000 }));
+    env.fire(pointer('pointermove', { ...touch, id: 8, x: 20, y: 0, timeStamp: 2050 }));
     expect(env.camera().bearing).toBe(10);
   });
 
@@ -243,6 +275,19 @@ describe('createOrbitHandler', () => {
     env.setActive(false);
     env.handler.sync();
     expect(env.target.style.touchAction).toBe('');
+  });
+
+  it('marks its moves as the visitor’s, so a compass reset in progress stops', () => {
+    const env = setup();
+    const data: unknown[] = [];
+    const jumpTo = env.map.jumpTo.bind(env.map);
+    env.map.jumpTo = (o, eventData) => {
+      data.push(eventData);
+      return jumpTo(o);
+    };
+    const event = key('ArrowLeft');
+    env.fire(event);
+    expect(data).toEqual([{ originalEvent: event }]);
   });
 
   it('removes its listeners on dispose', () => {

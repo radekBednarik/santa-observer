@@ -13,6 +13,8 @@ const KEY_BEARING_STEP = 15;
 const KEY_PITCH_STEP = 10;
 /** Movement (px) before a press becomes a drag, so a tap still clicks a stop. */
 const CLICK_TOLERANCE_PX = 3;
+/** A press this soon after a tap is MapLibre's tap-then-drag zoom, not an orbit. */
+const DOUBLE_TAP_MS = 300;
 
 export interface OrbitChange {
   bearing: number;
@@ -44,7 +46,11 @@ export interface OrbitMap {
   getBearing(): number;
   getPitch(): number;
   getMaxPitch(): number;
-  jumpTo(options: { bearing?: number; pitch?: number }): unknown;
+  /** `eventData.originalEvent` marks the move as the visitor's, like MapLibre's own gestures. */
+  jumpTo(
+    options: { bearing?: number; pitch?: number },
+    eventData?: { originalEvent: Event },
+  ): unknown;
 }
 
 export interface OrbitHandler {
@@ -58,6 +64,7 @@ interface PointerLike extends Event {
   pointerType: string;
   button: number;
   ctrlKey: boolean;
+  shiftKey: boolean;
   clientX: number;
   clientY: number;
 }
@@ -75,6 +82,8 @@ export function createOrbitHandler(options: {
   const { target, map } = options;
   /** Pointers currently down on the map; more than one belongs to MapLibre's two-finger gestures. */
   const down = new Set<number>();
+  /** When the last touch tap (press without a drag) ended. */
+  let lastTapEnd = Number.NEGATIVE_INFINITY;
   let drag: {
     id: number;
     startX: number;
@@ -86,7 +95,7 @@ export function createOrbitHandler(options: {
     pendingTurn: number;
   } | null = null;
 
-  const apply = (change: OrbitChange, pendingTurn = 0): number => {
+  const apply = (event: Event, change: OrbitChange, pendingTurn = 0): number => {
     let bearing = change.bearing;
     let pending = pendingTurn;
     if (options.isChasing()) {
@@ -99,7 +108,7 @@ export function createOrbitHandler(options: {
       }
     }
     const pitch = Math.min(map.getMaxPitch(), Math.max(0, map.getPitch() + change.pitch));
-    map.jumpTo({ bearing: map.getBearing() + bearing, pitch });
+    map.jumpTo({ bearing: map.getBearing() + bearing, pitch }, { originalEvent: event });
     return pending;
   };
 
@@ -116,7 +125,10 @@ export function createOrbitHandler(options: {
       return;
     }
     if (!options.isActive()) return;
+    // Right/Ctrl-drag rotate and Shift-drag box zoom stay MapLibre's.
     if (e.pointerType === 'mouse' && (e.button !== 0 || e.ctrlKey)) return;
+    if (e.shiftKey) return;
+    if (e.pointerType === 'touch' && e.timeStamp - lastTapEnd < DOUBLE_TAP_MS) return;
     drag = {
       id: e.pointerId,
       startX: e.clientX,
@@ -149,13 +161,15 @@ export function createOrbitHandler(options: {
     const change = orbitDelta(e.clientX - drag.lastX, e.clientY - drag.lastY);
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
-    drag.pendingTurn = apply(change, drag.pendingTurn);
+    drag.pendingTurn = apply(event, change, drag.pendingTurn);
   };
 
   const onUp = (event: Event) => {
     const e = event as PointerLike;
     down.delete(e.pointerId);
-    if (drag?.id === e.pointerId) end();
+    if (drag?.id !== e.pointerId) return;
+    if (!drag.moving && e.pointerType === 'touch') lastTapEnd = e.timeStamp;
+    end();
   };
 
   const onKey = (event: KeyboardEvent) => {
@@ -166,7 +180,7 @@ export function createOrbitHandler(options: {
     // Captured on the element MapLibre's keyboard handler listens on, so it never pans.
     event.preventDefault();
     event.stopImmediatePropagation();
-    apply(change);
+    apply(event, change);
   };
 
   target.addEventListener('pointerdown', onDown);

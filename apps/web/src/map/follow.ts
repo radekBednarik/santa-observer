@@ -1,6 +1,7 @@
 // Follow Santa (FR-012): while on, keep Santa centred. In 2D any user-initiated camera change
 // turns it off; on the globe the visitor may turn, tilt and zoom while following (specs/005).
 import type { JourneyState } from '@santa/core';
+import { bearingDiff, stepBearing, stepToward } from './camera.ts';
 import { santaFeature, type Projection } from './layers.ts';
 
 /**
@@ -22,11 +23,17 @@ export const FOLLOW_PITCH_3D = 50;
  * horizon and the team is seen edge-on (specs/003 research R8).
  */
 export const FOLLOW_MIN_ZOOM_3D = 4;
+/** Tilt rate of the compass reset (degrees per second). */
+const RESET_PITCH_DEG_PER_S = 60;
+/** Frame time assumed for the first frame, before there is a previous one. */
+const FIRST_FRAME_MS = 16;
 
 export interface FollowMap {
   getZoom(): number;
   getBearing(): number;
   getPitch(): number;
+  /** A camera animation (easeTo) or a MapLibre gesture is running. */
+  isMoving(): boolean;
   jumpTo(options: {
     center: [number, number];
     pitch?: number;
@@ -48,6 +55,12 @@ export const HOME_VIEW_CENTER: [number, number] = [0, 85];
 export interface FollowController {
   /** Frame listener: re-centre on Santa while following. */
   update(state: JourneyState): void;
+  /**
+   * Compass (specs/005 FR-008): while following on the globe, turn north up and back to the
+   * follow tilt over the next frames (an easeTo would be cut by the per-frame jumpTo). Returns
+   * false when not following on the globe; the caller then resets the camera itself.
+   */
+  resetView(): boolean;
   dispose(): void;
 }
 
@@ -61,8 +74,14 @@ export function createFollowController(options: {
    * zoomstart without originalEvent, so wheel input is detected directly.
    */
   interactionTarget: EventTarget;
+  /** Clock for frame times (ms). */
+  now?: () => number;
 }): FollowController {
   const { map } = options;
+  const now = options.now ?? (() => performance.now());
+  let lastFrameMs: number | null = null;
+  /** A compass reset in progress. */
+  let resetting = false;
   /** The zoom the 3D close-up replaced, given back when following continues in 2D (SC-006). */
   let zoomBeforeCloseUp: number | null = null;
   /** Following and projection of the last frame, to tell when following (re)starts on the globe. */
@@ -75,6 +94,8 @@ export function createFollowController(options: {
   const onUserInput = (zoomed: boolean) => {
     if (options.projection() === 'globe') {
       if (zoomed) zoomBeforeCloseUp = null;
+      // The visitor's gesture wins over a compass reset in progress.
+      resetting = false;
       return;
     }
     if (options.isFollowing()) options.stopFollowing();
@@ -94,7 +115,15 @@ export function createFollowController(options: {
   options.interactionTarget.addEventListener('wheel', onWheel);
 
   return {
+    resetView() {
+      if (!options.isFollowing() || options.projection() !== 'globe') return false;
+      resetting = true;
+      return true;
+    },
     update(state) {
+      const frameMs = now();
+      const dt = lastFrameMs === null ? FIRST_FRAME_MS : frameMs - lastFrameMs;
+      lastFrameMs = frameMs;
       const following = options.isFollowing();
       const projection = options.projection();
       const started = following && (!wasFollowing || lastProjection !== projection);
@@ -103,10 +132,12 @@ export function createFollowController(options: {
       if (!following) {
         // Turned off (button or gesture): the visitor owns the zoom from here on.
         zoomBeforeCloseUp = null;
+        resetting = false;
         return;
       }
       const atHome = state.phase === 'pre-departure' || state.phase === 'returned';
       if (projection === 'mercator') {
+        resetting = false;
         // 2D stays flat (specs/003 FR-007).
         const center = atHome
           ? HOME_VIEW_CENTER
@@ -122,6 +153,16 @@ export function createFollowController(options: {
       }
       const [lon, lat] = santaFeature(state, projection).geometry.coordinates as [number, number];
       if (!started) {
+        // jumpTo would cut a running ease after one frame (keyboard +/-, Shift + arrows,
+        // double-click zoom): let it finish, then catch up with Santa.
+        if (map.isMoving()) return;
+        if (resetting) {
+          const bearing = stepBearing(map.getBearing(), 0, dt);
+          const pitch = stepToward(map.getPitch(), FOLLOW_PITCH_3D, dt, RESET_PITCH_DEG_PER_S);
+          resetting = Math.abs(bearingDiff(bearing, 0)) > 1e-6 || pitch !== FOLLOW_PITCH_3D;
+          map.jumpTo({ center: [lon, lat], bearing, pitch });
+          return;
+        }
         // The visitor's bearing, tilt and zoom stay (specs/005 FR-006).
         map.jumpTo({ center: [lon, lat] });
         return;
