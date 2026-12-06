@@ -30,6 +30,7 @@ export {
   DEFAULT_PREFERENCES,
   parsePreferences,
   serializePreferences,
+  type Basemap,
   type View,
   type ViewPreferences,
 } from './prefs/prefs.ts';

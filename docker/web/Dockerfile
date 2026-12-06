@@ -33,11 +33,14 @@ RUN apk add --no-cache nginx gettext-envsubst \
      || sed -i -E 's/^}$/    model\/gltf-binary glb;\n}/' /etc/nginx/mime.types) \
  && grep -Eq 'model/gltf-binary[[:space:]]+glb;' /etc/nginx/mime.types \
  && adduser -S -D -H -u 10001 -G nginx santa
-# Map settings for config.json and the CSP; values must not contain ", ', \ or $ (checked at start).
+# Map settings for config.json and the CSP (satellite imagery: specs/004); values must not contain ", ', \ or $ (checked at start).
 ENV TILES_URL="https://tiles.openfreemap.org/planet" \
     GLYPHS_URL="https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf" \
     MAP_ATTRIBUTION="OpenFreeMap © OpenMapTiles Data from OpenStreetMap" \
-    MAP_CONNECT_SRC="https://tiles.openfreemap.org" \
+    MAP_CONNECT_SRC="https://tiles.openfreemap.org https://tiles.maps.eox.at" \
+    IMAGERY_URL="https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg" \
+    IMAGERY_ATTRIBUTION="Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)" \
+    IMAGERY_MAX_ZOOM="14" \
     BASE_PATH="$BASE_PATH"
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY docker/nginx/default.conf.template docker/nginx/security-headers.inc.template /etc/nginx/templates/

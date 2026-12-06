@@ -216,14 +216,16 @@ body,
     bottom: calc(var(--sheet-height, 9.5rem) + 3.75rem);
   }
 
+  /* Portrait: below the three control rows (view/follow, My location/About, basemap). */
   .stop-details {
-    top: 6.5rem;
+    top: 9.25rem;
     right: 0.5rem;
     left: 0.5rem;
     width: auto;
-    /* Above notices; leaves room for the button row above and the attribution below. */
+    /* Above notices; leaves room for the button rows above and the attribution below. */
     z-index: 3;
-    max-height: calc(100% - var(--sheet-height, 9.5rem) - 6.5rem - 2.5rem);
+    /* Floor for small landscape phones under 601 px wide (e.g. 568x320). */
+    max-height: max(8rem, calc(100% - var(--sheet-height, 9.5rem) - 9.25rem - 2.5rem));
     overflow-y: auto;
     box-sizing: border-box;
   }
@@ -269,6 +271,40 @@ body,
 
   .view-toggle button {
     padding: 0.45rem 0.7rem;
+  }
+}
+
+/* Basemap switch (specs/004): stacked right above the view toggle. */
+.basemap-toggle {
+  bottom: 8.75rem;
+}
+
+/* Tablets: the centred notice (32rem wide) reaches the right-hand stack below about 60rem, so
+   notices move above the basemap switch. Wider screens keep them lower, clear of the info panel
+   on short windows. */
+@media (min-width: 601px) and (max-width: 60rem) and (min-height: 501px) {
+  .notices {
+    bottom: 12rem;
+  }
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  /* Portrait phones: third row on the left, under My location and About (the rows above are
+     full on a 360 px screen); stop details open below it. The My location panel, a popover the
+     visitor opened, covers it until closed. */
+  .basemap-toggle {
+    top: 6.25rem;
+    right: auto;
+    bottom: auto;
+    left: 0.75rem;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  /* Landscape phones: My location shares the first row, so the second row is free. Stop details
+     (which start on this row to keep their height on a short screen) cover it until closed. */
+  .basemap-toggle {
+    top: 3.5rem;
   }
 }
 
@@ -489,7 +525,7 @@ body,
 
   .app:has(.preview-banner) .stop-details {
     max-height: calc(
-      100% - var(--sheet-height, 9.5rem) - 6.5rem - 1.5rem - var(--banner-height, 0px)
+      100% - var(--sheet-height, 9.5rem) - 9.25rem - 1.5rem - var(--banner-height, 0px)
     );
   }
 }

@@ -3,6 +3,11 @@ export interface AppConfig {
   tilesUrl: string;
   glyphsUrl: string;
   attribution: string;
+  /** Satellite imagery (specs/004): raster XYZ template with {z}, {x} and {y}, 256 px tiles. */
+  imageryUrl: string;
+  imageryAttribution: string;
+  /** Finest zoom the imagery has; deeper zooms show it enlarged. Integer 0-22. */
+  imageryMaxZoom: number;
 }
 
 /** Must match docker/web/Dockerfile, compose.yaml and the Vite dev plugin. */
@@ -10,10 +15,27 @@ export const DEFAULT_CONFIG: Readonly<AppConfig> = Object.freeze({
   tilesUrl: 'https://tiles.openfreemap.org/planet',
   glyphsUrl: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   attribution: 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap',
+  // Free, no key or account; CC BY-NC-SA 4.0 (specs/004 research R1).
+  imageryUrl:
+    'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+  imageryAttribution:
+    'Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
+  imageryMaxZoom: 14,
 });
 
 const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '';
+
+/** An integer zoom 0-22, given as a number or as a plain digit string (env values are text). */
+function zoomLevel(value: unknown): number | undefined {
+  const zoom =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^\d+$/.test(value)
+        ? Number(value)
+        : NaN;
+  return Number.isInteger(zoom) && zoom >= 0 && zoom <= 22 ? zoom : undefined;
+}
 
 /** Load config, falling back to defaults field by field on any missing or invalid value. */
 export async function loadConfig(
@@ -35,5 +57,10 @@ export async function loadConfig(
     attribution: nonEmptyString(record.attribution)
       ? record.attribution
       : DEFAULT_CONFIG.attribution,
+    imageryUrl: nonEmptyString(record.imageryUrl) ? record.imageryUrl : DEFAULT_CONFIG.imageryUrl,
+    imageryAttribution: nonEmptyString(record.imageryAttribution)
+      ? record.imageryAttribution
+      : DEFAULT_CONFIG.imageryAttribution,
+    imageryMaxZoom: zoomLevel(record.imageryMaxZoom) ?? DEFAULT_CONFIG.imageryMaxZoom,
   };
 }

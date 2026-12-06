@@ -13,9 +13,39 @@ describe('loadConfig', () => {
       tilesUrl: 'https://tiles.example/planet',
       glyphsUrl: 'https://tiles.example/fonts/{fontstack}/{range}.pbf',
       attribution: 'Example tiles',
+      imageryUrl: 'https://imagery.example/{z}/{x}/{y}.jpg',
+      imageryAttribution: 'Example imagery',
+      imageryMaxZoom: 19,
     };
     await expect(loadConfig(respond(JSON.stringify(config)))).resolves.toEqual(config);
   });
+
+  it('defaults to the free, key-less EOX Sentinel-2 cloudless imagery (004 FR-009)', () => {
+    expect(DEFAULT_CONFIG.imageryUrl).toBe(
+      'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+    );
+    expect(DEFAULT_CONFIG.imageryAttribution).toBe(
+      'Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
+    );
+    expect(DEFAULT_CONFIG.imageryMaxZoom).toBe(14);
+  });
+
+  it.each([
+    [0, 0],
+    [22, 22],
+    ['17', 17],
+  ])('accepts imagery max zoom %j', async (value, expected) => {
+    const result = await loadConfig(respond(JSON.stringify({ imageryMaxZoom: value })));
+    expect(result.imageryMaxZoom).toBe(expected);
+  });
+
+  it.each([[-1], [23], [12.5], ['abc'], [''], [null], [true], ['1e1'], [' 14']])(
+    'falls back to the default imagery max zoom for %j',
+    async (value) => {
+      const result = await loadConfig(respond(JSON.stringify({ imageryMaxZoom: value })));
+      expect(result.imageryMaxZoom).toBe(DEFAULT_CONFIG.imageryMaxZoom);
+    },
+  );
 
   it('fetches config.json under the base path', async () => {
     const urls: string[] = [];
@@ -32,7 +62,13 @@ describe('loadConfig', () => {
   });
 
   it('treats empty strings and non-string values as missing (unset env vars render as "")', async () => {
-    const body = JSON.stringify({ tilesUrl: '', glyphsUrl: 42, attribution: null });
+    const body = JSON.stringify({
+      tilesUrl: '',
+      glyphsUrl: 42,
+      attribution: null,
+      imageryUrl: '  ',
+      imageryAttribution: '',
+    });
     await expect(loadConfig(respond(body))).resolves.toEqual(DEFAULT_CONFIG);
   });
 

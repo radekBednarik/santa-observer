@@ -10,6 +10,11 @@ const DEFAULT_CONFIG = {
   tilesUrl: 'https://tiles.openfreemap.org/planet',
   glyphsUrl: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   attribution: 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap',
+  imageryUrl:
+    'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+  imageryAttribution:
+    'Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
+  imageryMaxZoom: 14,
 };
 
 /**
@@ -36,6 +41,11 @@ function devApi(): Plugin {
                 tilesUrl: process.env.TILES_URL ?? DEFAULT_CONFIG.tilesUrl,
                 glyphsUrl: process.env.GLYPHS_URL ?? DEFAULT_CONFIG.glyphsUrl,
                 attribution: process.env.MAP_ATTRIBUTION ?? DEFAULT_CONFIG.attribution,
+                imageryUrl: process.env.IMAGERY_URL ?? DEFAULT_CONFIG.imageryUrl,
+                imageryAttribution:
+                  process.env.IMAGERY_ATTRIBUTION ?? DEFAULT_CONFIG.imageryAttribution,
+                // The client validates it (integer 0-22) like the Nginx value.
+                imageryMaxZoom: process.env.IMAGERY_MAX_ZOOM ?? DEFAULT_CONFIG.imageryMaxZoom,
               };
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', path === timePath ? 'no-store' : 'no-cache');

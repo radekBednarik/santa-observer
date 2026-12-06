@@ -21,6 +21,15 @@ export function mapSourceLinks(tilesUrl: string, attribution: string) {
   return links;
 }
 
+/** Links for the default satellite imagery (specs/004), only when the configuration uses it. */
+export function imagerySourceLinks(imageryUrl: string) {
+  if (!/tiles\.maps\.eox\.at\/.*s2cloudless/i.test(imageryUrl)) return [];
+  return [
+    { href: 'https://s2maps.eu/', label: 'Sentinel-2 cloudless' },
+    { href: 'https://creativecommons.org/licenses/by-nc-sa/4.0/', label: 'CC BY-NC-SA 4.0' },
+  ];
+}
+
 function ExternalLink({ href, children }: { href: string; children: string }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
@@ -37,6 +46,7 @@ export function About() {
   const heading = useRef<HTMLHeadingElement>(null);
   if (!route || !config) return null;
   const mapLinks = mapSourceLinks(config.tilesUrl, config.attribution);
+  const imageryLinks = imagerySourceLinks(config.imageryUrl);
 
   return (
     <>
@@ -83,6 +93,22 @@ export function About() {
                 {mapLinks.map((link, i) => (
                   <span key={link.href}>
                     {i > 0 && ', '}
+                    <ExternalLink href={link.href}>{link.label}</ExternalLink>
+                  </span>
+                ))}
+                .
+              </>
+            )}
+          </li>
+          <li data-testid="about-imagery">
+            Satellite imagery: {config.imageryAttribution.replace(/\.\s*$/, '')}.
+            {imageryLinks.length > 0 && (
+              <>
+                {' '}
+                Source:{' '}
+                {imageryLinks.map((link, i) => (
+                  <span key={link.href}>
+                    {i > 0 && ', licence '}
                     <ExternalLink href={link.href}>{link.label}</ExternalLink>
                   </span>
                 ))}

@@ -16,7 +16,12 @@ services:
       TILES_URL: ${TILES_URL:-https://tiles.openfreemap.org/planet}
       GLYPHS_URL: ${GLYPHS_URL:-https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf}
       MAP_ATTRIBUTION: ${MAP_ATTRIBUTION:-OpenFreeMap © OpenMapTiles Data from OpenStreetMap}
-      MAP_CONNECT_SRC: ${MAP_CONNECT_SRC:-https://tiles.openfreemap.org}
+      # Must list the imagery origin too (specs/004).
+      MAP_CONNECT_SRC: ${MAP_CONNECT_SRC:-https://tiles.openfreemap.org https://tiles.maps.eox.at}
+      # Satellite basemap: free, no key (EOX Sentinel-2 cloudless, CC BY-NC-SA 4.0).
+      IMAGERY_URL: ${IMAGERY_URL:-https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg}
+      IMAGERY_ATTRIBUTION: ${IMAGERY_ATTRIBUTION:-Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)}
+      IMAGERY_MAX_ZOOM: ${IMAGERY_MAX_ZOOM:-14}
     restart: unless-stopped
     read_only: true
     tmpfs:

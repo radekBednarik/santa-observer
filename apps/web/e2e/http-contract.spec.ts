@@ -46,8 +46,28 @@ test.describe('HTTP contract', () => {
     expect(response.headers()['cache-control']).toBe('no-cache');
     expectSecurityHeaders(response.headers());
     const body = (await response.json()) as Record<string, unknown>;
-    expect(Object.keys(body).sort()).toEqual(['attribution', 'glyphsUrl', 'tilesUrl']);
-    for (const value of Object.values(body)) expect(typeof value).toBe('string');
+    expect(Object.keys(body).sort()).toEqual([
+      'attribution',
+      'glyphsUrl',
+      'imageryAttribution',
+      'imageryMaxZoom',
+      'imageryUrl',
+      'tilesUrl',
+    ]);
+    const { imageryMaxZoom, ...strings } = body;
+    for (const value of Object.values(strings)) expect(typeof value).toBe('string');
+    // A JSON number (specs/004 contracts/config-and-ui.md), 0-22.
+    expect(Number.isInteger(imageryMaxZoom)).toBe(true);
+    expect(imageryMaxZoom as number).toBeGreaterThanOrEqual(0);
+    expect(imageryMaxZoom as number).toBeLessThanOrEqual(22);
+  });
+
+  test('the default CSP allows the satellite imagery origin and nothing else new (specs/004 FR-015)', async ({
+    request,
+  }) => {
+    const csp = (await request.get('config.json')).headers()['content-security-policy'] ?? '';
+    const origins = csp.slice(CSP_PREFIX.length, csp.length - CSP_SUFFIX.length).split(' ');
+    expect(origins.sort()).toEqual(['https://tiles.maps.eox.at', 'https://tiles.openfreemap.org']);
   });
 
   test('the prefix without its slash redirects to the app, keeping the query', async ({

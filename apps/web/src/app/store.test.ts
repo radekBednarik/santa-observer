@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arrivalUtc, departureUtc, getJourneyState, parseRoute, returnUtc } from '@santa/core';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { initialAppState, useAppStore } from './store.ts';
@@ -156,9 +156,102 @@ describe('app store', () => {
       useAppStore.getState().ready(route, DEFAULT_CONFIG);
       useAppStore.getState().setFollow(false);
       useAppStore.getState().setArea(7);
-      expect(saved()).toEqual({ view: '2d', follow: false, areaStopId: route.stops[7]!.id });
+      expect(saved()).toEqual({
+        view: '2d',
+        follow: false,
+        basemap: 'night',
+        areaStopId: route.stops[7]!.id,
+      });
       useAppStore.getState().setArea(null);
-      expect(saved()).toEqual({ view: '2d', follow: false });
+      expect(saved()).toEqual({ view: '2d', follow: false, basemap: 'night' });
+    });
+  });
+
+  describe('basemap (specs/004)', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('starts on the night map', () => {
+      expect(useAppStore.getState().basemap).toBe('night');
+    });
+
+    it('switches the basemap without touching view, follow, selection, panels or mode (FR-004)', () => {
+      useAppStore.setState({
+        view: '3d',
+        follow: true,
+        selectedStopIndex: 5,
+        locationPanelOpen: false,
+        areaStopIndex: 9,
+        mode: 'preview',
+      });
+      const before = useAppStore.getState();
+      useAppStore.getState().setBasemap('satellite');
+      const after = useAppStore.getState();
+      expect(after.basemap).toBe('satellite');
+      for (const key of [
+        'view',
+        'preferredView',
+        'follow',
+        'selectedStopIndex',
+        'locationPanelOpen',
+        'areaStopIndex',
+        'mode',
+        'previewClock',
+        'notices',
+      ] as const) {
+        expect(after[key]).toBe(before[key]);
+      }
+    });
+
+    it('lets the last choice win when switched quickly', () => {
+      for (const basemap of ['satellite', 'night', 'satellite'] as const) {
+        useAppStore.getState().setBasemap(basemap);
+      }
+      expect(useAppStore.getState().basemap).toBe('satellite');
+    });
+
+    it('persists the basemap choice (FR-008)', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setBasemap('satellite');
+      expect(saved().basemap).toBe('satellite');
+      useAppStore.getState().setBasemap('night');
+      expect(saved().basemap).toBe('night');
+    });
+
+    it('restores a saved satellite basemap when the route is ready (FR-008)', () => {
+      localStorage.setItem(KEY, JSON.stringify({ view: '2d', follow: true, basemap: 'satellite' }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().basemap).toBe('satellite');
+    });
+
+    it('opens on the night map for a first-time visitor (FR-007)', () => {
+      useAppStore.setState({ basemap: 'satellite' });
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().basemap).toBe('night');
+    });
+
+    it('keeps the saved basemap when other preferences change', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setBasemap('satellite');
+      useAppStore.getState().setFollow(false);
+      useAppStore.getState().setArea(3);
+      expect(saved().basemap).toBe('satellite');
+    });
+
+    it('still switches for this visit when storage is unavailable (FR-008)', () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      try {
+        expect(() => {
+          useAppStore.getState().setBasemap('satellite');
+        }).not.toThrow();
+        expect(useAppStore.getState().basemap).toBe('satellite');
+        expect(setItem).toHaveBeenCalled();
+      } finally {
+        setItem.mockRestore();
+      }
     });
   });
 
