@@ -14,8 +14,8 @@ import {
 import { pxToGlobeUnits, pxToMercatorUnits, sizePx, type Viewport } from './size.ts';
 
 /** Gift edge as a share of the sleigh team's length, and its smallest size in CSS px. */
-const GIFT_SHARE = 0.22;
-const MIN_GIFT_PX = 7;
+const GIFT_SHARE = 0.1;
+const MIN_GIFT_PX = 6;
 
 /** Edge length of a city's gift in CSS pixels (FR-006): always smaller than the sleigh. */
 export function giftSizePx(zoom: number, viewport: Viewport): number {
@@ -33,6 +33,11 @@ export interface GiftFrame {
   /** MapLibre's projectionTransition: 1 on the globe, 0 once it has turned into a flat map. */
   transition: number;
   clippingPlane: Vec4;
+  /**
+   * Clip-space depth (w) of the map centre, near Santa (`GiftPlacer.centreW`). Gifts nearer the
+   * camera than this are shrunk by perspective, so none is drawn larger than the sleigh (FR-006).
+   */
+  referenceW?: number;
 }
 
 /** Any writable numeric buffer (a three.js instance attribute array). */
@@ -46,6 +51,8 @@ export interface GiftPlacer {
    * `offset`. Returns false, writing nothing, when the gift is behind the globe.
    */
   place(index: number, frame: GiftFrame, scale: number, out: MatrixBuffer, offset: number): boolean;
+  /** Clip-space w of the surface point at the map centre, for `GiftFrame.referenceW`. */
+  centreW(frame: GiftFrame): number;
 }
 
 /** out = a · b for column-major 4×4 matrices; `out` must not alias a or b. */
@@ -91,33 +98,65 @@ export function createGiftPlacer(points: readonly { lng: number; lat: number }[]
   const mercClip = new Float64Array(16);
   const origin: [number, number, number] = [0, 0, 0];
 
-  return {
-    place(index, frame, scale, out, offset) {
-      const surface = frames[index];
-      const merc = mercator[index];
-      if (!surface || !merc) return false;
-      const t = frame.transition;
-      const mercScale = pxToMercatorUnits(frame.sizePx, frame.zoom) * scale;
-      origin[0] = wrapMercatorX(merc[0], mercatorX(frame.centerLng));
-      origin[1] = merc[1];
-      origin[2] = 0;
-      setModel(model, MERC_EAST, MERC_UP, MERC_NORTH, origin, mercScale);
-      if (t <= 0) {
-        multiplyInto(mercClip, frame.mainMatrix, model);
-        for (let i = 0; i < 16; i++) out[offset + i] = mercClip[i] ?? 0;
-        return true;
-      }
-      // On the globe, hidden like the other markers when behind the planet (FR-007).
-      if (!isAboveHorizon(surface.up, frame.clippingPlane)) return false;
-      multiplyInto(mercClip, frame.fallbackMatrix, model);
-      const globeScale = pxToGlobeUnits(frame.sizePx, frame.zoom, frame.centerLat) * scale;
-      setModel(model, surface.east, surface.up, surface.north, surface.up, globeScale);
-      multiplyInto(globeClip, frame.mainMatrix, model);
-      for (let i = 0; i < 16; i++) {
-        const m = mercClip[i] ?? 0;
-        out[offset + i] = m + ((globeClip[i] ?? 0) - m) * t;
-      }
+  const shrinkNear = (frame: GiftFrame, out: MatrixBuffer, offset: number) => {
+    const w = out[offset + 15] ?? 0;
+    const reference = frame.referenceW;
+    if (reference === undefined || w <= 0 || w >= reference) return;
+    const k = w / reference;
+    for (let i = 0; i < 12; i++) out[offset + i] = (out[offset + i] ?? 0) * k;
+  };
+  const rowW = (m: ArrayLike<number>, x: number, y: number, z: number) =>
+    (m[3] ?? 0) * x + (m[7] ?? 0) * y + (m[11] ?? 0) * z + (m[15] ?? 0);
+
+  const placeRaw = (
+    index: number,
+    frame: GiftFrame,
+    scale: number,
+    out: MatrixBuffer,
+    offset: number,
+  ): boolean => {
+    const surface = frames[index];
+    const merc = mercator[index];
+    if (!surface || !merc) return false;
+    const t = frame.transition;
+    const mercScale = pxToMercatorUnits(frame.sizePx, frame.zoom) * scale;
+    origin[0] = wrapMercatorX(merc[0], mercatorX(frame.centerLng));
+    origin[1] = merc[1];
+    origin[2] = 0;
+    setModel(model, MERC_EAST, MERC_UP, MERC_NORTH, origin, mercScale);
+    if (t <= 0) {
+      multiplyInto(mercClip, frame.mainMatrix, model);
+      for (let i = 0; i < 16; i++) out[offset + i] = mercClip[i] ?? 0;
       return true;
+    }
+    // On the globe, hidden like the other markers when behind the planet (FR-007).
+    if (!isAboveHorizon(surface.up, frame.clippingPlane)) return false;
+    multiplyInto(mercClip, frame.fallbackMatrix, model);
+    const globeScale = pxToGlobeUnits(frame.sizePx, frame.zoom, frame.centerLat) * scale;
+    setModel(model, surface.east, surface.up, surface.north, surface.up, globeScale);
+    multiplyInto(globeClip, frame.mainMatrix, model);
+    for (let i = 0; i < 16; i++) {
+      const m = mercClip[i] ?? 0;
+      out[offset + i] = m + ((globeClip[i] ?? 0) - m) * t;
+    }
+    return true;
+  };
+
+  return {
+    centreW(frame) {
+      const mx = mercatorX(frame.centerLng);
+      const my = mercatorY(frame.centerLat);
+      const t = frame.transition;
+      if (t <= 0) return rowW(frame.mainMatrix, mx, my, 0);
+      const { up } = surfaceFrame(frame.centerLng, frame.centerLat);
+      const globe = rowW(frame.mainMatrix, up[0], up[1], up[2]);
+      const merc = rowW(frame.fallbackMatrix, mx, my, 0);
+      return merc + (globe - merc) * t;
+    },
+    place(index, frame, scale, out, offset) {
+      const placed = placeRaw(index, frame, scale, out, offset);
+      if (placed) shrinkNear(frame, out, offset);
+      return placed;
     },
   };
 }

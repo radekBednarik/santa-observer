@@ -149,6 +149,7 @@ describe('addJourneyLayers', () => {
     await addJourneyLayers(env.map, route, icon);
     expect([...env.sources].sort()).toEqual(['area', 'gift-pops', 'santa', 'stops', 'travelled']);
     expect([...env.layers]).toEqual([
+      'travelled-glow',
       'travelled',
       'stops',
       'visited-gifts',
@@ -163,6 +164,7 @@ describe('addJourneyLayers', () => {
       'gift-3',
       'gift-4',
       'gift-5',
+      'lights',
       'sleigh',
     ]);
   });
@@ -186,11 +188,32 @@ describe('addJourneyLayers', () => {
           rejects.push(r);
         }),
     );
-    expect(env.layers.size).toBe(6);
+    expect(env.layers.size).toBe(7);
+    // The light string's pattern is made in code, so the path never draws without it.
+    expect([...env.images]).toEqual(['lights']);
     for (const reject of rejects) reject(new Error('decode failed'));
     await expect(pending).resolves.toBeUndefined();
-    expect(env.images.size).toBe(0);
+    expect([...env.images]).toEqual(['lights']);
     error.mockRestore();
+  });
+});
+
+describe('Christmas-lights trail (specs/011 US3)', () => {
+  it('draws the flown path as a light string over a soft glow', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const lights = env.specs.get('travelled') as unknown as {
+      source: string;
+      paint: Record<string, unknown>;
+    };
+    const glow = env.specs.get('travelled-glow') as unknown as {
+      source: string;
+      paint: Record<string, unknown>;
+    };
+    expect(lights.source).toBe('travelled');
+    expect(lights.paint['line-pattern']).toBe('lights');
+    expect(glow.source).toBe('travelled');
+    expect(glow.paint['line-blur']).toBeGreaterThan(0);
   });
 });
 

@@ -1,9 +1,19 @@
 /* Base layout. Full responsive layout comes with the panels (T047). */
 :root {
   color-scheme: dark;
-  --sky: #06122b;
-  --text: #e8f0ff;
+  /* Festive palette (specs/011 FR-021): the same values as src/festive/palette.ts, whose test
+     checks every text/background pair against WCAG AA. */
+  --sky: #0b1a2e;
+  --text: #fff8ec;
+  --muted: #d9cdb8;
   --accent: #ffd166;
+  --red: #b3122a;
+  --green: #1d6b35;
+  --panel-solid: #0f2a1d;
+  --panel-bg: rgb(15 42 29 / 93%);
+  --control-bg: rgb(23 61 41 / 92%);
+  --festive-font: 'Mountains of Christmas', Georgia, 'Times New Roman', serif;
+  --candy-stripe: repeating-linear-gradient(135deg, #d62839 0 7px, #fff8ec 7px 14px);
   font-family:
     system-ui,
     -apple-system,
@@ -61,12 +71,12 @@ body,
   max-width: 22rem;
   padding: 1rem 1.25rem;
   border-radius: 0.75rem;
-  background: rgb(6 18 43 / 85%);
+  background: var(--panel-bg);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
 }
 
 .status-view .info-panel {
-  position: static;
+  position: relative;
   margin: 0 auto;
   text-align: left;
 }
@@ -111,14 +121,14 @@ body,
   border-radius: 999px;
   font: inherit;
   color: var(--text);
-  background: rgb(6 18 43 / 85%);
+  background: var(--control-bg);
   cursor: pointer;
 }
 
 .follow-button[aria-pressed='true'],
 .chase-button[aria-pressed='true'] {
-  color: var(--sky);
-  background: var(--accent);
+  color: var(--text);
+  background: var(--red);
 }
 
 /* Sleigh bells on/off (specs/007, specs/008): a round speaker icon beside Follow Santa. Off is shown dimmed. */
@@ -131,7 +141,7 @@ body,
   border: 1px solid var(--accent);
   border-radius: 50%;
   color: var(--text);
-  background: rgb(6 18 43 / 85%);
+  background: var(--control-bg);
   cursor: pointer;
 }
 
@@ -150,7 +160,7 @@ body,
   width: min(20rem, calc(100% - 2rem));
   padding: 1rem 1.25rem;
   border-radius: 0.75rem;
-  background: rgb(6 18 43 / 92%);
+  background: var(--panel-bg);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
 }
 
@@ -201,7 +211,7 @@ body,
   padding: 0.6rem 0.9rem;
   border-left: 3px solid var(--accent);
   border-radius: 0.5rem;
-  background: rgb(6 18 43 / 92%);
+  background: var(--panel-bg);
 }
 
 .notice button {
@@ -292,7 +302,7 @@ body,
   overflow: hidden;
   border: 1px solid var(--accent);
   border-radius: 999px;
-  background: rgb(6 18 43 / 85%);
+  background: var(--control-bg);
 }
 
 .view-toggle button {
@@ -305,8 +315,8 @@ body,
 }
 
 .view-toggle button[aria-pressed='true'] {
-  color: var(--sky);
-  background: var(--accent);
+  color: var(--text);
+  background: var(--red);
 }
 
 @media (max-width: 600px), (max-height: 500px) {
@@ -392,7 +402,7 @@ body,
   border-radius: 999px;
   font: inherit;
   color: var(--text);
-  background: rgb(6 18 43 / 85%);
+  background: var(--control-bg);
   cursor: pointer;
 }
 
@@ -403,7 +413,7 @@ body,
   padding: 0.9rem 1rem;
   border-radius: 0.75rem;
   box-sizing: border-box;
-  background: rgb(6 18 43 / 92%);
+  background: var(--panel-bg);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
 }
 
@@ -488,7 +498,7 @@ body,
   border: 2px solid #7ee0ff;
   border-radius: 0.75rem;
   box-sizing: border-box;
-  background: rgb(6 18 43 / 92%);
+  background: var(--panel-bg);
 }
 
 .app:has(.preview-banner) .info-panel {
@@ -592,7 +602,7 @@ body,
   border: 1px solid rgb(232 240 255 / 20%);
   border-radius: 0.75rem;
   color: var(--text);
-  background: #0b1b3a;
+  background: var(--panel-solid);
 }
 
 .about-dialog::backdrop {
@@ -700,7 +710,7 @@ body,
   border: 1px solid var(--accent);
   border-radius: 50%;
   color: var(--text);
-  background: rgb(6 18 43 / 85%);
+  background: var(--control-bg);
   cursor: pointer;
 }
 
@@ -710,4 +720,213 @@ body,
     top: 6.25rem;
     right: 0.75rem;
   }
+}
+
+/* ------------------------------------------------------------------------------------------
+   Festive theme (specs/011 US4): typeface, panel decoration, buttons, focus and snowfall.
+   Colours and fonts only, plus decorations that never take input: layout rules stay above.
+   ------------------------------------------------------------------------------------------ */
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgb(29 107 53 / 35%), transparent 60%),
+    radial-gradient(ellipse at 100% 120%, rgb(179 18 42 / 25%), transparent 55%), var(--sky);
+}
+
+/* Festive lettering for headings (FR-022); body text stays in the system font. */
+.screen h1,
+.info-headline,
+.stop-details h2,
+.about-dialog h2,
+.area-status h3,
+.countdown-label {
+  font-family: var(--festive-font);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.screen h1 {
+  font-size: 2.4rem;
+  color: var(--accent);
+}
+
+.info-headline {
+  font-size: 1.45rem;
+  line-height: 1.15;
+  color: var(--accent);
+}
+
+.stop-details h2 {
+  font-size: 1.4rem;
+  line-height: 1.15;
+  color: var(--accent);
+}
+
+.about-dialog h2 {
+  font-size: 1.7rem;
+}
+
+.area-status h3 {
+  font-size: 1.25rem;
+}
+
+.countdown-label {
+  font-size: 1.2rem;
+  opacity: 1;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .info-headline {
+    font-size: 1.3rem;
+  }
+}
+
+.info-facts dt,
+.stop-details .hint,
+.info-panel .hint,
+.about-privacy {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Panels: a candy-cane stripe along the top and a holly sprig on it (FR-023). Both are drawn
+   outside the content box and never take input. */
+.info-panel,
+.stop-details,
+.my-location-panel,
+.about-dialog {
+  border: 1px solid rgb(255 209 102 / 35%);
+}
+
+.my-location-panel {
+  position: relative;
+}
+
+.info-panel::before,
+.stop-details::before,
+.my-location-panel::before,
+.about-dialog::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--candy-stripe);
+  pointer-events: none;
+}
+
+.info-panel::after,
+.stop-details::after,
+.about-dialog::after {
+  content: '';
+  position: absolute;
+  top: -0.45rem;
+  right: 0.9rem;
+  width: 2.2rem;
+  height: 1.5rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cg stroke='%230b3d1c' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M22 15 C17 8 9 9 2 6 C5 10 3 13 6 15 C4 18 8 20 7 23 C12 20 17 21 22 15Z' fill='%232f9e4f'/%3E%3Cpath d='M22 15 C27 8 35 9 42 6 C39 10 41 13 38 15 C40 18 36 20 37 23 C32 20 27 21 22 15Z' fill='%23238043'/%3E%3C/g%3E%3Cg fill='%23d62839' stroke='%237a0d1c' stroke-width='0.8'%3E%3Ccircle cx='19' cy='17' r='3.6'/%3E%3Ccircle cx='25' cy='17' r='3.6'/%3E%3Ccircle cx='22' cy='12.5' r='3.6'/%3E%3C/g%3E%3Ccircle cx='21' cy='11.4' r='1' fill='%23fff'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* The stop card has its close button top right: its holly goes top left. */
+.about-dialog::after {
+  top: 0.4rem;
+}
+
+.stop-details::after {
+  right: auto;
+  left: 0.9rem;
+}
+
+/* Buttons: pine with a gold edge, holly red when on (FR-024). */
+.follow-button,
+.chase-button,
+.sound-button,
+.snow-button,
+.compass-button,
+.pill-button,
+.view-toggle {
+  border-color: var(--accent);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 35%);
+}
+
+.follow-button:hover,
+.chase-button:hover,
+.sound-button:hover,
+.snow-button:hover,
+.pill-button:hover,
+.view-toggle button:hover {
+  filter: brightness(1.15);
+}
+
+/* Visible keyboard focus everywhere (FR-028). */
+:where(button, a, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.notice {
+  border-left-color: var(--red);
+}
+
+/* Snowfall switch (specs/011 FR-026): beside the sleigh bells. Off is shown dimmed. */
+.snow-button {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--control-bg);
+  cursor: pointer;
+}
+
+.snow-button[aria-pressed='false'] {
+  opacity: 0.7;
+}
+
+.status-switches {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  /* Phones: left of the speaker on the compass row. Both are a little smaller there so the row
+     (basemap switch, snowflake, speaker, compass) still fits a 360 px screen without overlaps. */
+  .follow-controls .sound-button,
+  .follow-controls .snow-button {
+    position: absolute;
+    top: 5.5rem;
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  /* Offsets from the controls column, which ends 0.75rem from the edge like the compass. */
+  .follow-controls .sound-button {
+    right: 2.9rem;
+  }
+
+  .follow-controls .snow-button {
+    right: 5.75rem;
+  }
+}
+
+/* Snow over the whole page (FR-025): above the panels, below dialogs, never taking input. */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.snowfall-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

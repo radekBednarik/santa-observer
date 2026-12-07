@@ -31,6 +31,7 @@ import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import { createTurnPresenter } from './turnPresenter.ts';
 import { flatGiftsVisible } from './giftMarkers.ts';
+import { cachedLightsFrame, createLightsAnimator, LIGHTS_IMAGE } from './lights.ts';
 import {
   nextPresentation,
   santaIconVisible,
@@ -341,6 +342,27 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           map.triggerRepaint();
         }
       });
+      // Christmas lights on the flown path (specs/011 US3): animated in high quality only.
+      const lights = createLightsAnimator({
+        setFrame: (step, still) => {
+          if (!map.hasImage(LIGHTS_IMAGE)) return;
+          map.updateImage(LIGHTS_IMAGE, cachedLightsFrame(step, still));
+          if (container.current) {
+            container.current.dataset.lightsStep = String(step);
+            container.current.dataset.lightsStill = String(still);
+          }
+        },
+        schedule: (fn, ms) => {
+          const id = window.setInterval(fn, ms);
+          return () => {
+            window.clearInterval(id);
+          };
+        },
+      });
+      lights.setQuality(monitor.quality);
+      const unsubscribeLights = monitor.subscribe((q) => {
+        lights.setQuality(q);
+      });
       const unbindStops = bindStopClicks(map, (index) => {
         useAppStore.getState().selectStop(index);
       });
@@ -350,6 +372,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         follow.dispose();
         if (followRef.current === follow) followRef.current = null;
         unbindStops();
+        unsubscribeLights();
+        lights.dispose();
         delete container.current?.dataset.journeyReady;
         delete container.current?.dataset.nextStop;
       };

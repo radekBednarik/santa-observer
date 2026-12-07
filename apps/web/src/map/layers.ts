@@ -4,6 +4,7 @@ import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from 
 import type { JourneyState, LngLat, Route } from '@santa/core';
 import { GIFT_COLOUR_COUNT } from './giftMarkers.ts';
 import { GIFT_ICON_PREFIX, giftIconSources } from './giftIcons.ts';
+import { LIGHTS_IMAGE, LIGHTS_PIXEL_RATIO, lightsFrame } from './lights.ts';
 
 export const SANTA_SOURCE = 'santa';
 export const TRAVELLED_SOURCE = 'travelled';
@@ -13,6 +14,9 @@ export const SLEIGH_ICON = 'sleigh';
 /** The flat sleigh picture: Santa in 2D, and in 3D until the 3D model is ready. */
 export const SANTA_LAYER = 'santa';
 export const AREA_SOURCE = 'area';
+/** The flown path: a Christmas-lights string over a soft glow (specs/011 US3). */
+export const TRAVELLED_LAYER = 'travelled';
+export const TRAVELLED_GLOW_LAYER = 'travelled-glow';
 /** Flat gifts on visited cities (specs/011 FR-001), and the ones popping right now (FR-005). */
 export const VISITED_GIFTS_LAYER = 'visited-gifts';
 export const GIFT_POPS_SOURCE = 'gift-pops';
@@ -161,13 +165,35 @@ export async function addJourneyLayers(
     map.addSource(GIFT_POPS_SOURCE, { type: 'geojson', data: empty });
   }
 
-  if (!map.getLayer('travelled')) {
+  // The bulbs' pattern is made in code (still frame); MapView animates it in place.
+  if (!map.hasImage(LIGHTS_IMAGE)) {
+    map.addImage(LIGHTS_IMAGE, lightsFrame(0, true), { pixelRatio: LIGHTS_PIXEL_RATIO });
+  }
+  if (!map.getLayer(TRAVELLED_GLOW_LAYER)) {
     map.addLayer({
-      id: 'travelled',
+      id: TRAVELLED_GLOW_LAYER,
       type: 'line',
       source: TRAVELLED_SOURCE,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': colors.path, 'line-width': 2, 'line-opacity': 0.85 },
+      paint: {
+        'line-color': colors.path,
+        'line-width': 14,
+        'line-blur': 9,
+        'line-opacity': 0.35,
+      },
+    });
+  }
+  if (!map.getLayer(TRAVELLED_LAYER)) {
+    map.addLayer({
+      id: TRAVELLED_LAYER,
+      type: 'line',
+      source: TRAVELLED_SOURCE,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      // The pattern is scaled to the line width: bulbs about 17 px apart, a little more zoomed in.
+      paint: {
+        'line-pattern': LIGHTS_IMAGE,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 1, 14, 6, 18],
+      },
     });
   }
   if (!map.getLayer(STOPS_LAYER)) {

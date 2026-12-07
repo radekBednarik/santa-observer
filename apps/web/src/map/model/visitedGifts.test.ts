@@ -37,7 +37,7 @@ const close = (actual: ArrayLike<number>, expected: Mat4) => {
 
 describe('giftSizePx (specs/011 FR-006)', () => {
   it('is small at world zoom, grows when zoomed in, and is always smaller than the sleigh', () => {
-    expect(giftSizePx(1, viewport)).toBeGreaterThanOrEqual(7);
+    expect(giftSizePx(1, viewport)).toBeGreaterThanOrEqual(6);
     expect(giftSizePx(1, viewport)).toBeLessThan(14);
     expect(giftSizePx(8, viewport)).toBeGreaterThan(giftSizePx(1, viewport));
     for (const zoom of [0, 1, 3, 6, 10, 16]) {
@@ -102,6 +102,30 @@ describe('createGiftPlacer (specs/011 FR-002, FR-007)', () => {
 
   it('hides a gift on the far side of the globe', () => {
     expect(placer.place(1, frame(), 1, new Float32Array(16), 0)).toBe(false);
+  });
+
+  it('shrinks gifts nearer the camera than the map centre, so none outgrows the sleigh (FR-006)', () => {
+    const plain = new Float32Array(16);
+    placer.place(0, frame(), 1, plain, 0);
+    const w = plain[15]!; // clip w of the gift's base
+    const near = new Float32Array(16);
+    placer.place(0, frame({ referenceW: w * 2 }), 1, near, 0);
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+      expect(near[i]).toBeCloseTo(plain[i]! * 0.5, 5);
+    }
+    for (const i of [12, 13, 14, 15]) expect(near[i]).toBeCloseTo(plain[i]!, 5);
+    // Farther than the centre: left as it is (perspective already makes it smaller).
+    const far = new Float32Array(16);
+    placer.place(0, frame({ referenceW: w / 2 }), 1, far, 0);
+    close(far, Array.from(plain));
+  });
+
+  it('measures the clip depth of the map centre', () => {
+    const f = frame();
+    const out = new Float32Array(16);
+    const centre = createGiftPlacer([{ lng: f.centerLng, lat: f.centerLat }]);
+    centre.place(0, f, 1, out, 0);
+    expect(placer.centreW(f)).toBeCloseTo(out[15]!, 5);
   });
 
   it('scales a popping gift and writes at the given offset', () => {

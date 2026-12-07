@@ -464,6 +464,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     giftFrame.fallbackMatrix = data.fallbackMatrix;
     giftFrame.transition = data.projectionTransition;
     giftFrame.clippingPlane = data.clippingPlane;
+    giftFrame.referenceW = placer.centreW(giftFrame);
     const visited = Math.min(options.getVisitedCount(), options.stops.length);
     const pops = options.getPops();
     const matrices = cityGifts.paper.instanceMatrix.array;
