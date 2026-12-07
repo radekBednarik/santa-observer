@@ -414,6 +414,9 @@ body,
   margin: 0.5rem 0;
 }
 
+/* Phones: a fourth row on the left, under the basemap switch. Stop details (which start on this
+   row to keep their height on a small screen) cover it until closed, like the rows above them on
+   landscape phones. */
 @media (max-width: 600px), (max-height: 500px) {
   .bringer-toggle {
     top: 9.25rem;

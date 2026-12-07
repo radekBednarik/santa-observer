@@ -184,15 +184,15 @@ export function buildJezisek(): BuiltJezisek {
     return at(group, side * 0.22, 0.02, -0.08);
   };
 
-  // A soft warm glow: three nested, faint, additive spheres (no billboards: the layer draws
-  // with a clip-space camera), never written to depth so nothing hides behind it.
+  // A soft warm glow: nested, very faint additive spheres whose overlap fades smoothly outwards
+  // (no billboards: the layer draws with a clip-space camera), never written to depth so nothing
+  // hides behind it.
   const glow = named('glow');
-  for (const [radius, opacity] of [
-    [0.16, 0.2],
-    [0.24, 0.1],
-    [0.32, 0.05],
-  ] as const) {
-    const geometry = new SphereGeometry(radius, 24, 16);
+  const GLOW_LAYERS = 9;
+  for (let layer = 0; layer < GLOW_LAYERS; layer++) {
+    const radius = 0.07 + (0.25 * (layer + 1)) / GLOW_LAYERS;
+    const opacity = 0.035;
+    const geometry = new SphereGeometry(radius, 32, 20);
     geometries.add(geometry);
     const haze = new MeshBasicMaterial({
       color: COLOUR.glow,

@@ -118,10 +118,10 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T047 Write `apps/web/e2e/jezisek.spec.ts`: first visit Santa; choose Ježíšek → `data-bringer`, texts, `__SANTA_BRINGER__`; reload keeps it; at a fixed injected instant Ježíšek's `__SANTA_STATE__.lastStopIndex` equals Santa's at +6 h; 3D model parts are the Ježíšek parts; `data-trail="stardust"`; sound button reads "Bell on"; switching back restores Santa texts, parts and `data-trail="lights"`
-- [ ] T048 Run `pnpm verify`, `pnpm format:check` and the full e2e suite (`pnpm e2e`); fix regressions so Santa's behaviour is unchanged (FR-022)
-- [ ] T049 Update `README.md` feature list with Ježíšek mode
-- [ ] T050 Walk through `specs/012-jezisek-mode/quickstart.md` with a frame-rate spot check in Ježíšek mode (FR-023, SC-008: no low-quality drop on the laptop) and a forced WebGL context loss/restore with Ježíšek shown;
+- [X] T047 Write `apps/web/e2e/jezisek.spec.ts`: first visit Santa; choose Ježíšek → `data-bringer`, texts, `__SANTA_BRINGER__`; reload keeps it; at a fixed injected instant Ježíšek's `__SANTA_STATE__.lastStopIndex` equals Santa's at +6 h; 3D model parts are the Ježíšek parts; `data-trail="stardust"`; sound button reads "Bell on"; switching back restores Santa texts, parts and `data-trail="lights"`
+- [X] T048 Run `pnpm verify`, `pnpm format:check` and the full e2e suite (`pnpm e2e`); fix regressions so Santa's behaviour is unchanged (FR-022)
+- [X] T049 Update `README.md` feature list with Ježíšek mode
+- [X] T050 Walk through `specs/012-jezisek-mode/quickstart.md` with a frame-rate spot check in Ježíšek mode (FR-023, SC-008: no low-quality drop on the laptop) and a forced WebGL context loss/restore with Ježíšek shown;
   the quickstart (dev server + screenshots of both bringers in 2D and 3D) and fix visual issues
 
 ---

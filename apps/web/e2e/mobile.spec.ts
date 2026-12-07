@@ -151,6 +151,7 @@ for (const viewport of [
       const selectors = [
         '.view-toggle',
         '.basemap-toggle',
+        '.bringer-toggle',
         '.my-location .pill-row',
         '[data-testid="follow-button"]',
         '[data-testid="chase-button"]',
