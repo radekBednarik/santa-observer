@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { useMaplibre } from './useMaplibre.ts';
@@ -11,12 +11,23 @@ type Listener = (event: { error?: unknown; sourceId?: string }) => void;
 let mapsCreated = 0;
 /** Source id of the first map's failure (undefined: a basemap resource such as the TileJSON). */
 let firstErrorSourceId: string | undefined;
-const created: { options: Record<string, unknown>; rotation: string[] }[] = [];
+const created: {
+  options: Record<string, unknown>;
+  rotation: string[];
+  /** Fire a map event, as MapLibre would. */
+  emit: (type: string) => void;
+}[] = [];
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: vi.fn(),
   Map: class {
     private readonly listeners = new Map<string, Set<Listener>>();
-    private readonly record = { options: {} as Record<string, unknown>, rotation: [] as string[] };
+    private readonly record = {
+      options: {} as Record<string, unknown>,
+      rotation: [] as string[],
+      emit: (type: string) => {
+        for (const listener of [...(this.listeners.get(type) ?? [])]) listener({});
+      },
+    };
     touchZoomRotate = {
       disableRotation: () => this.record.rotation.push('touch'),
     };
@@ -112,5 +123,61 @@ describe('useMaplibre', () => {
     const map = created.at(-1);
     expect(map?.options).toMatchObject({ dragRotate: false, touchPitch: false });
     expect(map?.rotation.sort()).toEqual(['keyboard', 'touch']);
+  });
+
+  // specs/010: a lost WebGL context destroys the style; MapLibre rebuilds it on restore and fires
+  // style.load again, which callers must see as a new style.
+  describe('across a WebGL context loss (specs/010)', () => {
+    const open = async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      mapsCreated = 1; // a map that loads fine
+      created.length = 0;
+      const container = { current: document.createElement('div') };
+      const hook = renderHook(() => useMaplibre(container, DEFAULT_CONFIG));
+      await waitFor(() => {
+        expect(hook.result.current.styleReady).toBe(true);
+      });
+      const fake = created.at(-1);
+      if (!fake) throw new Error('no map created');
+      return { ...hook, fake };
+    };
+
+    it('counts the first style load', async () => {
+      const { result } = await open();
+      expect(result.current.styleGeneration).toBe(1);
+    });
+
+    it('reports the style unusable while the context is lost, keeping the map', async () => {
+      const { result, fake } = await open();
+      const map = result.current.map;
+      act(() => {
+        fake.emit('webglcontextlost');
+      });
+      expect(result.current.styleReady).toBe(false);
+      expect(result.current.map).toBe(map);
+    });
+
+    it('reports the rebuilt style as a new generation', async () => {
+      const { result, fake } = await open();
+      act(() => {
+        fake.emit('webglcontextlost');
+      });
+      act(() => {
+        fake.emit('style.load');
+      });
+      expect(result.current.styleReady).toBe(true);
+      expect(result.current.styleGeneration).toBe(2);
+    });
+
+    it('starts a new map at generation 0 until its style loads', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      mapsCreated = 0; // the first map fails and never loads its style
+      const container = { current: document.createElement('div') };
+      const { result } = renderHook(() => useMaplibre(container, DEFAULT_CONFIG));
+      await waitFor(() => {
+        expect(result.current.resourceFailed).toBe(true);
+      });
+      expect(result.current.styleGeneration).toBe(0);
+    });
   });
 });
