@@ -15,8 +15,16 @@ export interface MaplibreState {
    * all addSource/addLayer/setProjection need. Not 'load': that waits for every basemap tile,
    * so a hanging tile server would keep Santa off the map. Not map.isStyleLoaded(): it is false
    * whenever any source (e.g. Santa's GeoJSON, updated every frame) is loading.
+   * False again from a WebGL context loss (the style is destroyed) until MapLibre has rebuilt the
+   * style after the restore (specs/010).
    */
   styleReady: boolean;
+  /**
+   * Counts style loads (0 before the first). A rebuilt style after a context restore is a new
+   * generation: what the app added to the old style (the 3D layer, feature state) must be added
+   * again, even when React batches the lost/ready pair into one render (specs/010).
+   */
+  styleGeneration: number;
   /** Set when the renderer could not start (e.g. GPU initialisation failed). */
   failed: boolean;
   /**
@@ -35,6 +43,7 @@ export function useMaplibre(
   const [state, setState] = useState<MaplibreState>({
     map: null,
     styleReady: false,
+    styleGeneration: 0,
     failed: false,
     resourceFailed: false,
     imageryFailed: false,
@@ -72,15 +81,41 @@ export function useMaplibre(
             kind === 'imagery' ? { ...s, imageryFailed: true } : { ...s, resourceFailed: true },
           );
         });
-        created.once('style.load', () => {
-          if (!cancelled) setState((s) => ({ ...s, map: created, styleReady: true }));
+        // Every style load, not just the first: MapLibre rebuilds the style after a WebGL context
+        // restore (and after its workers restart) and fires style.load again (specs/010).
+        created.on('style.load', () => {
+          if (cancelled) return;
+          setState((s) => ({
+            ...s,
+            map: created,
+            styleReady: true,
+            styleGeneration: s.styleGeneration + 1,
+          }));
+        });
+        // The style (and every layer in it) is destroyed until the context is restored.
+        created.on('webglcontextlost', () => {
+          if (!cancelled) setState((s) => ({ ...s, styleReady: false }));
         });
         // resourceFailed and imageryFailed are not touched here; the cleanup resets it for each new map.
-        setState((s) => ({ ...s, map: created, styleReady: false, failed: false }));
+        setState((s) => ({
+          ...s,
+          map: created,
+          styleReady: false,
+          styleGeneration: 0,
+          failed: false,
+        }));
       })
       .catch((error: unknown) => {
         console.error('Map could not be created:', error);
-        if (!cancelled) setState((s) => ({ ...s, map: null, styleReady: false, failed: true }));
+        if (!cancelled) {
+          setState((s) => ({
+            ...s,
+            map: null,
+            styleReady: false,
+            styleGeneration: 0,
+            failed: true,
+          }));
+        }
       });
 
     return () => {
@@ -90,6 +125,7 @@ export function useMaplibre(
       setState({
         map: null,
         styleReady: false,
+        styleGeneration: 0,
         failed: false,
         resourceFailed: false,
         imageryFailed: false,

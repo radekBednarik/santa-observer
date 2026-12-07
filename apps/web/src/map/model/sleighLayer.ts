@@ -400,9 +400,6 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     options.onFrame?.({ shown: false, animated: false });
     options.onFailed(error);
   };
-  const onContextLost = () => {
-    fail(new Error('WebGL context lost'));
-  };
 
   const draw = (gl: WebGL2RenderingContext, args: CustomRenderMethodInput) => {
     if (!map || !renderer || !team) return;
@@ -501,7 +498,6 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     renderingMode: '3d',
     onAdd(added, gl) {
       map = added;
-      added.getCanvas().addEventListener('webglcontextlost', onContextLost);
       try {
         renderer = new WebGLRenderer({ canvas: added.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
@@ -533,10 +529,12 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         fail(error);
       }
     },
-    onRemove(removed) {
-      removed.getCanvas().removeEventListener('webglcontextlost', onContextLost);
+    onRemove() {
       map = undefined;
       animating = false;
+      // Also called when the WebGL context is lost (MapLibre destroys its style, this layer
+      // included) or MapLibre's workers restart (MapView removes the layer itself); MapView builds
+      // a new team once the style is rebuilt (specs/010). A loss is not a model failure.
       // The context belongs to MapLibre: free our GPU resources only, never the context.
       // renderer.dispose() also removes three.js's context listeners from MapLibre's canvas.
       if (team) {

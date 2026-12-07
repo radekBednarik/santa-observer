@@ -143,7 +143,10 @@ const endChase = () => {
 
 export function MapView({ config, route }: { config: AppConfig; route: Route }) {
   const container = useRef<HTMLDivElement>(null);
-  const { map, styleReady, failed, resourceFailed, imageryFailed } = useMaplibre(container, config);
+  const { map, styleReady, styleGeneration, failed, resourceFailed, imageryFailed } = useMaplibre(
+    container,
+    config,
+  );
   const ticker = useTicker();
   const view = useAppStore((s) => s.view);
   const areaIndex = useAppStore((s) => s.areaStopIndex);
@@ -329,12 +332,22 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     attach().catch((error: unknown) => {
       console.error('Journey layers could not be added:', error);
     });
+    // The style is destroyed the moment the WebGL context is lost: stop updating it right away,
+    // not a React render later, so no frame touches the missing style (specs/010 FR-005). The
+    // rebuilt style re-runs this effect (styleGeneration).
+    const onContextLost = () => {
+      cancelled = true;
+      unsubscribe?.();
+      unsubscribe = undefined;
+    };
+    map.on('webglcontextlost', onContextLost);
 
     return () => {
       cancelled = true;
+      map.off('webglcontextlost', onContextLost);
       unsubscribe?.();
     };
-  }, [map, styleReady, ticker, route, monitor]);
+  }, [map, styleReady, styleGeneration, ticker, route, monitor]);
 
   // 2D/3D: switch the projection once the style is ready; re-draw the path for the new
   // projection (latitude clamping applies to mercator only).
@@ -370,7 +383,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     model.sync();
     model.start();
     updaterRef.current?.invalidate();
-  }, [map, styleReady, view, quality, monitor]);
+  }, [map, styleReady, styleGeneration, view, quality, monitor]);
 
   // Free camera (specs/005): one orbit handler per map, on the element MapLibre listens on.
   useEffect(() => {
@@ -396,20 +409,51 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (!map || !styleReady) return;
     applyCameraControls(map, cameraControlPlan(shownViewRef.current ?? '2d', follow));
     orbitRef.current?.sync();
-  }, [map, styleReady, view, quality, follow]);
+  }, [map, styleReady, styleGeneration, view, quality, follow]);
 
   // Night map / satellite (specs/004): layer visibility and paint only, the same in both views.
   useEffect(() => {
     if (!map || !styleReady) return;
     applyBasemap(map, basemap);
     if (container.current) container.current.dataset.basemap = basemap;
-  }, [map, styleReady, basemap]);
+  }, [map, styleReady, styleGeneration, basemap]);
 
   // Low quality adds no animation: imagery tiles appear without a fade (specs/004 Edge Cases).
   useEffect(() => {
     if (!map || !styleReady) return;
     map.setPaintProperty(SATELLITE_LAYER, 'raster-fade-duration', imageryFadeMs(quality));
-  }, [map, styleReady, quality]);
+  }, [map, styleReady, styleGeneration, quality]);
+
+  // A lost WebGL context destroys the style, the 3D team's layer included (MapLibre cannot restore
+  // custom layers). Forget it, so the rebuilt style gets a new team through the usual first-display
+  // path; a fresh object makes a load still in flight discard its result. A loss is not a model
+  // failure, but a real earlier failure stays (specs/010 FR-001, FR-002).
+  useEffect(() => {
+    if (!map) return;
+    const onContextLost = () => {
+      // A real loss has already destroyed the style (layer onRemove included). A worker restart
+      // reports a loss too, but replaces the style without onRemove: remove the layer from the
+      // old style while it still exists, so its three.js resources are freed.
+      const layerId = modelRef.current.layer?.id;
+      try {
+        // map.style is null after a real loss, despite its declared type.
+        const style = (map as { style: unknown }).style;
+        if (layerId && style && map.getLayer(layerId)) map.removeLayer(layerId);
+      } catch (error) {
+        console.error('3D sleigh layer could not be removed:', error);
+      }
+      const failed = modelRef.current.presentation === 'failed';
+      modelRef.current = { presentation: failed ? 'failed' : 'idle', layer: null };
+      const element = container.current;
+      if (!element) return;
+      element.dataset.santaModel = modelRef.current.presentation;
+      delete element.dataset.santaModelShown;
+    };
+    map.on('webglcontextlost', onContextLost);
+    return () => {
+      map.off('webglcontextlost', onContextLost);
+    };
+  }, [map]);
 
   // A new map (config change) starts without the model.
   useEffect(
@@ -446,7 +490,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
 
   // Highlight the visitor's chosen stop (My location).
   useEffect(() => {
-    if (!map || !layersReady) return;
+    if (!map || !styleReady || !layersReady) return;
     const stop = areaIndex === null ? undefined : route.stops[areaIndex];
     void geojsonSource(map, AREA_SOURCE)?.setData({
       type: 'FeatureCollection',
@@ -460,7 +504,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           ]
         : [],
     });
-  }, [map, layersReady, areaIndex, route]);
+  }, [map, styleReady, styleGeneration, layersReady, areaIndex, route]);
 
   // Compass (FR-008): ends the chase view (FR-011); while following, the follow controller turns
   // the camera back frame by frame, otherwise one ease (instant in low quality).
