@@ -11,6 +11,7 @@ import type { AppConfig } from '../services/config.ts';
 import {
   addJourneyLayers,
   AREA_SOURCE,
+  applyBringerStyle,
   bindStopClicks,
   geojsonSource,
   GIFT_POPS_SOURCE,
@@ -20,6 +21,7 @@ import {
   setSantaIconVisible,
   STOPS_SOURCE,
   TRAVELLED_SOURCE,
+  trailImage,
 } from './layers.ts';
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { IMAGERY_NOTICE } from '../app/notices.ts';
@@ -32,6 +34,7 @@ import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import { createTurnPresenter } from './turnPresenter.ts';
 import { flatGiftsVisible } from './giftMarkers.ts';
 import { cachedLightsFrame, createLightsAnimator, LIGHTS_IMAGE } from './lights.ts';
+import { cachedStardustFrame } from './stardust.ts';
 import {
   nextPresentation,
   santaIconVisible,
@@ -147,6 +150,7 @@ function sleighModel(ctx: {
           onParts: (names) => {
             window.__SANTA_MODEL_PARTS__ = names;
           },
+          getBringer: () => useAppStore.getState().bringer,
         });
         current.layer = layer;
         map.addLayer(layer);
@@ -259,6 +263,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     const attach = async () => {
       await addJourneyLayers(map, route);
       if (cancelled) return;
+      applyBringerStyle(map, useAppStore.getState().bringer);
       const updater = createMapUpdater({
         route,
         projection,
@@ -347,9 +352,18 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       // Christmas lights on the flown path (specs/011 US3): animated in high quality only.
       const lights = createLightsAnimator({
         setFrame: (step, still) => {
-          if (!map.hasImage(LIGHTS_IMAGE)) return;
-          map.updateImage(LIGHTS_IMAGE, cachedLightsFrame(step, still));
+          // The chosen gift-bringer's trail: lights or golden stardust (specs/012 FR-015).
+          const bringer = useAppStore.getState().bringer;
+          const image = trailImage(bringer);
+          if (!map.hasImage(image)) return;
+          map.updateImage(
+            image,
+            bringer === 'jezisek'
+              ? cachedStardustFrame(step, still)
+              : cachedLightsFrame(step, still),
+          );
           if (container.current) {
+            container.current.dataset.trail = image === LIGHTS_IMAGE ? 'lights' : 'stardust';
             container.current.dataset.lightsStep = String(step);
             container.current.dataset.lightsStill = String(still);
           }
@@ -418,10 +432,21 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     };
   }, [map, styleReady, styleGeneration, ticker, route, monitor]);
 
-  // The gift-bringer shown (specs/012), for tests and debugging like data-view.
+  // The gift-bringer shown (specs/012), for tests and debugging like data-view; the journey
+  // layers are dressed for him (picture, trail, gifts) and the globe redraws his figure.
   useEffect(() => {
-    if (container.current) container.current.dataset.bringer = bringer;
-  }, [bringer]);
+    if (container.current) {
+      container.current.dataset.bringer = bringer;
+      container.current.dataset.trail = bringer === 'jezisek' ? 'stardust' : 'lights';
+    }
+    if (!map || !styleReady || !layersReady) return;
+    try {
+      applyBringerStyle(map, bringer);
+      map.triggerRepaint();
+    } catch (error) {
+      console.error('Gift-bringer could not be shown:', error);
+    }
+  }, [map, styleReady, layersReady, bringer]);
 
   // 2D/3D: switch the projection once the style is ready; re-draw the path for the new
   // projection (latitude clamping applies to mercator only).

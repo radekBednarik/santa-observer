@@ -1,0 +1,233 @@
+// Ježíšek, the Christ Child (specs/012 US3, research R3), built from three.js shapes in the same
+// gentle, toy-like style as the sleigh: a small child in a white robe with a gold hem, golden hair
+// and a gold halo, standing on a little white cloud, two small angels with white wings and gold
+// halos beside him, and a soft warm glow around the group. Calm and dignified: no faces drawn, no
+// comic proportions (FR-010).
+//
+// Built in team space (layout.ts: +Z forward, +Y up, +X left, the team one unit long and centred
+// on his position), so the existing placement and size rules apply unchanged.
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  CapsuleGeometry,
+  Group,
+  HemisphereLight,
+  DirectionalLight,
+  LatheGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+  type Material,
+  type Object3D,
+} from 'three';
+
+/** The named parts (tests and debugging read these, contracts/ui-and-prefs.md). */
+export const JEZISEK_PARTS = [
+  'child',
+  'robe',
+  'halo',
+  'cloud',
+  'angel-left',
+  'angel-right',
+  'glow',
+] as const;
+
+/** Self-glow, as a fraction of each colour: he is the brightest thing on the night globe. */
+const SELF_GLOW = 0.55;
+
+const COLOUR = {
+  robe: 0xfbf8f1,
+  hem: 0xe8b93c,
+  skin: 0xf3cfae,
+  hair: 0xe9c25a,
+  halo: 0xffd76a,
+  cloud: 0xf4f6fb,
+  wing: 0xffffff,
+  angelRobe: 0xf1f3fa,
+  glow: 0xffe7a6,
+} as const;
+
+export interface BuiltJezisek {
+  root: Group;
+  /** Part names for `__SANTA_MODEL_PARTS__`. */
+  parts: string[];
+  /** The group that floats (everything but the lights). */
+  body: Group;
+  /** Wing pivots; rotate about Z by `side * angle` to beat. */
+  wings: { pivot: Object3D; side: 1 | -1 }[];
+  dispose(): void;
+}
+
+export function buildJezisek(): BuiltJezisek {
+  const geometries = new Set<BufferGeometry>();
+  const materials = new Set<Material>();
+  const standard = new Map<number, MeshStandardMaterial>();
+
+  const material = (colour: number) => {
+    let found = standard.get(colour);
+    if (!found) {
+      found = new MeshStandardMaterial({ color: colour, roughness: 0.55, metalness: 0.05 });
+      found.emissive.copy(found.color).multiplyScalar(SELF_GLOW);
+      standard.set(colour, found);
+      materials.add(found);
+    }
+    return found;
+  };
+  const mesh = (geometry: BufferGeometry, colour: number) => {
+    geometries.add(geometry);
+    return new Mesh(geometry, material(colour));
+  };
+  const named = (name: string, ...children: Object3D[]) => {
+    const group = new Group();
+    group.name = name;
+    if (children.length > 0) group.add(...children);
+    return group;
+  };
+  const at = <T extends Object3D>(object: T, x: number, y: number, z: number): T => {
+    object.position.set(x, y, z);
+    return object;
+  };
+  /** A bell-shaped robe from `bottom` to `top` (y), widest at the hem. */
+  const robeShape = (bottom: number, top: number, hemRadius: number, neckRadius: number) => {
+    const h = top - bottom;
+    const points = [
+      new Vector2(0, 0),
+      new Vector2(hemRadius, 0),
+      new Vector2(hemRadius * 0.92, h * 0.25),
+      new Vector2(hemRadius * 0.7, h * 0.6),
+      new Vector2(neckRadius * 1.4, h * 0.9),
+      new Vector2(neckRadius, h),
+      new Vector2(0, h),
+    ];
+    const lathe = new LatheGeometry(points, 24);
+    lathe.translate(0, bottom, 0);
+    return lathe;
+  };
+  /** A halo ring facing forward (in the XY plane), behind a head at (x, y, z). */
+  const halo = (radius: number, x: number, y: number, z: number) =>
+    at(mesh(new TorusGeometry(radius, radius * 0.12, 8, 32), COLOUR.halo), x, y, z);
+
+  // The child, standing on the cloud.
+  const feet = 0.12;
+  const robe = named('robe', mesh(robeShape(feet, 0.31, 0.07, 0.03), COLOUR.robe));
+  robe.add(
+    at(
+      mesh(new TorusGeometry(0.068, 0.006, 6, 32).rotateX(Math.PI / 2), COLOUR.hem),
+      0,
+      feet + 0.004,
+      0,
+    ),
+  );
+  const headY = 0.35;
+  const head = at(mesh(new SphereGeometry(0.042, 20, 16), COLOUR.skin), 0, headY, 0.004);
+  // Golden hair: the back and top of the head.
+  const hair = at(
+    mesh(new SphereGeometry(0.046, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), COLOUR.hair),
+    0,
+    headY + 0.004,
+    -0.006,
+  );
+  const arm = (side: 1 | -1) => {
+    const sleeve = mesh(new CapsuleGeometry(0.014, 0.06, 4, 10), COLOUR.robe);
+    sleeve.rotation.x = Math.PI / 2.6;
+    sleeve.rotation.z = side * 0.25;
+    at(sleeve, side * 0.04, 0.255, 0.035);
+    const hand = at(mesh(new SphereGeometry(0.014, 12, 10), COLOUR.skin), side * 0.03, 0.24, 0.07);
+    return [sleeve, hand];
+  };
+  const childHalo = named('halo', halo(0.058, 0, headY + 0.012, -0.03));
+  const child = named('child', robe, head, hair, ...arm(1), ...arm(-1), childHalo);
+
+  // The cloud: soft white puffs under his feet.
+  const puffs: [number, number, number, number][] = [
+    [0, 0.07, 0, 0.075],
+    [0.09, 0.06, 0.02, 0.06],
+    [-0.09, 0.06, 0.02, 0.06],
+    [0.05, 0.05, -0.07, 0.055],
+    [-0.05, 0.05, -0.07, 0.055],
+    [0.15, 0.045, -0.02, 0.045],
+    [-0.15, 0.045, -0.02, 0.045],
+  ];
+  const cloud = named(
+    'cloud',
+    ...puffs.map(([x, y, z, r]) => at(mesh(new SphereGeometry(r, 18, 12), COLOUR.cloud), x, y, z)),
+  );
+
+  // Two small angels, behind and to either side.
+  const wings: BuiltJezisek['wings'] = [];
+  const angel = (side: 1 | -1) => {
+    const group = named(side === 1 ? 'angel-left' : 'angel-right');
+    group.add(mesh(robeShape(0.16, 0.27, 0.045, 0.02), COLOUR.angelRobe));
+    group.add(at(mesh(new SphereGeometry(0.027, 16, 12), COLOUR.skin), 0, 0.295, 0));
+    group.add(
+      at(
+        mesh(new SphereGeometry(0.029, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), COLOUR.hair),
+        0,
+        0.298,
+        -0.004,
+      ),
+    );
+    group.add(halo(0.036, 0, 0.305, -0.02));
+    for (const wingSide of [1, -1] as const) {
+      const pivot = at(new Group(), wingSide * 0.012, 0.25, -0.025);
+      const feather = mesh(new SphereGeometry(1, 16, 10), COLOUR.wing);
+      feather.scale.set(0.055, 0.03, 0.012);
+      feather.position.set(wingSide * 0.05, 0.022, 0);
+      feather.rotation.z = wingSide * 0.45;
+      pivot.add(feather);
+      group.add(pivot);
+      wings.push({ pivot, side: wingSide });
+    }
+    return at(group, side * 0.22, 0.02, -0.08);
+  };
+
+  // A soft warm glow: three nested, faint, additive spheres (no billboards: the layer draws
+  // with a clip-space camera), never written to depth so nothing hides behind it.
+  const glow = named('glow');
+  for (const [radius, opacity] of [
+    [0.16, 0.2],
+    [0.24, 0.1],
+    [0.32, 0.05],
+  ] as const) {
+    const geometry = new SphereGeometry(radius, 24, 16);
+    geometries.add(geometry);
+    const haze = new MeshBasicMaterial({
+      color: COLOUR.glow,
+      transparent: true,
+      opacity,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    materials.add(haze);
+    glow.add(at(new Mesh(geometry, haze), 0, 0.22, 0));
+  }
+
+  const body = new Group();
+  body.add(child, cloud, angel(1), angel(-1), glow);
+
+  const root = new Group();
+  root.add(body);
+  // Soft light from the sky and a warm key light from the front.
+  const sky = new HemisphereLight(0xffffff, 0x445577, 2.2);
+  const key = new DirectionalLight(0xfff2d6, 1.5);
+  key.position.set(0.4, 1, 1);
+  root.add(sky, key);
+  root.traverse((object) => {
+    object.frustumCulled = false;
+  });
+
+  return {
+    root,
+    parts: [...JEZISEK_PARTS],
+    body,
+    wings,
+    dispose() {
+      for (const geometry of geometries) geometry.dispose();
+      for (const m of materials) m.dispose();
+    },
+  };
+}

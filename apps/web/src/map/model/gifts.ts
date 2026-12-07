@@ -7,6 +7,7 @@
 import type { JourneyState } from '@santa/core';
 import { sleighAnchors } from './anchors.ts';
 import { teamLayout, type Triple } from './layout.ts';
+import type { Bringer } from '@santa/core';
 
 /** Gifts per second of simulation time while parked at a stop. */
 export const AT_STOP_RATE = 6;
@@ -30,7 +31,6 @@ const AIR_STREAM = -0.45;
 const BASE_SIZE = 0.045;
 /** Gifts leave from the top of Santa's sack (specs/011 FR-012), in team space. */
 export const RELEASE_POINT: Triple = sleighAnchors(teamLayout()).sackTop;
-const [, RELEASE_Y, RELEASE_Z] = RELEASE_POINT;
 const FADE_FROM = 0.5;
 const SHRINK_FROM = 0.6;
 
@@ -39,6 +39,28 @@ export const WRAPPING = [0xc8102e, 0x1e7b34, 0x1f4fa8, 0xd4a017, 0x7b2d8e, 0xf4f
 const GOLD_RIBBON = 0xffd166;
 const WHITE_RIBBON = 0xffffff;
 const RED_RIBBON = 0xd62839;
+
+/** Ježíšek's softer wrapping (specs/012 FR-013, FR-014): white, cream, gold and ivory. */
+export const SOFT_WRAPPING = [0xfaf7f0, 0xf3e5c0, 0xe0b84a, 0xfff4d6] as const;
+const SOFT_GOLD = 0xe0b84a;
+
+export function wrappingFor(bringer: Bringer): readonly number[] {
+  return bringer === 'jezisek' ? SOFT_WRAPPING : WRAPPING;
+}
+
+/** The ribbon on a given paper: red on Santa's white, otherwise gold or white (by `pick`). */
+export function ribbonFor(bringer: Bringer, paper: number, pick: number): number {
+  if (bringer === 'jezisek') return paper === SOFT_GOLD ? WHITE_RIBBON : GOLD_RIBBON;
+  return paper === 0xf4f4f4 ? RED_RIBBON : pick < 0.6 ? GOLD_RIBBON : WHITE_RIBBON;
+}
+
+/** Ježíšek's gifts float down from inside the cloud under his feet (jezisekModel.ts). */
+export const JEZISEK_RELEASE_POINT: Triple = [0, 0.08, 0];
+
+/** Where gifts leave the gift-bringer, in team space: Santa's sack, or Ježíšek's cloud. */
+export function releasePointFor(bringer: Bringer): Triple {
+  return bringer === 'jezisek' ? JEZISEK_RELEASE_POINT : RELEASE_POINT;
+}
 
 export interface GiftSpec {
   origin: Triple;
@@ -113,12 +135,21 @@ function unitVector(rng: () => number): Triple {
 }
 
 /** A new gift tossed from the sack at the back of the sleigh: a small pop, sideways and backwards. */
-export function spawnGift(rng: () => number, inFlight: boolean, reducedMotion: boolean): GiftSpec {
-  const colour = WRAPPING[Math.floor(rng() * WRAPPING.length)] ?? WRAPPING[0];
-  const ribbon = colour === 0xf4f4f4 ? RED_RIBBON : rng() < 0.6 ? GOLD_RIBBON : WHITE_RIBBON;
+export function spawnGift(
+  rng: () => number,
+  inFlight: boolean,
+  reducedMotion: boolean,
+  bringer: Bringer = 'santa',
+): GiftSpec {
+  const papers = wrappingFor(bringer);
+  const colour = papers[Math.floor(rng() * papers.length)] ?? papers[0];
+  // Santa's white paper takes no extra draw, so his sequence is unchanged (seeded tests).
+  const ribbon =
+    bringer === 'santa' && colour === 0xf4f4f4 ? RED_RIBBON : ribbonFor(bringer, colour, rng());
   const spin = 2 + rng() * 4;
+  const [, releaseY, releaseZ] = releasePointFor(bringer);
   return {
-    origin: [(rng() - 0.5) * 0.06, RELEASE_Y, RELEASE_Z],
+    origin: [(rng() - 0.5) * 0.06, releaseY, releaseZ],
     // Tossed out over the back and sides, so the drop fans out and reads from above too.
     velocity: [(rng() - 0.5) * 0.6, 0.08 + rng() * 0.12, -0.1 - rng() * 0.3],
     wind: inFlight ? [0, 0, AIR_STREAM] : [0, 0, 0],

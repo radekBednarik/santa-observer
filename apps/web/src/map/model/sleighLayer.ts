@@ -38,7 +38,7 @@ import type {
   CustomRenderMethodInput,
   Map as MaplibreMap,
 } from 'maplibre-gl';
-import type { JourneyState } from '@santa/core';
+import type { Bringer, JourneyState } from '@santa/core';
 import type { Quality } from '../quality.ts';
 import { animationFrame } from './animation.ts';
 import {
@@ -56,6 +56,8 @@ import {
 import { giftColourIndex, giftColours } from '../giftMarkers.ts';
 import { teamLayout, type Placement } from './layout.ts';
 import { buildSleigh } from './sleighModel.ts';
+import { buildJezisek, type BuiltJezisek } from './jezisekModel.ts';
+import { jezisekPose } from './jezisekAnimation.ts';
 import { createGiftPlacer, giftSizePx, type GiftFrame } from './visitedGifts.ts';
 import {
   bankRollRad,
@@ -130,8 +132,10 @@ export interface SleighLayerOptions {
   getVisitedCount: () => number;
   /** Gifts popping right now (specs/011 FR-005). */
   getPops: () => readonly { stopIndex: number; scale: number }[];
-  /** The built sleigh's part names, once loaded (specs/011 contracts). */
+  /** The built sleigh's part names, once loaded (specs/011 contracts); again on a switch. */
   onParts?: (names: string[]) => void;
+  /** Who is drawn: Santa's team or Ježíšek with his angels (specs/012); default Santa. */
+  getBringer?: () => Bringer;
 }
 
 export type SleighLayer = CustomLayerInterface;
@@ -431,10 +435,20 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   const identity = new Camera();
   const cityGifts = createVisitedGiftMeshes(options.stops.length);
   const placer = createGiftPlacer(options.stops);
-  const colours = giftColours().map(({ paper, ribbon }) => ({
-    paper: new Color(paper),
-    ribbon: new Color(ribbon),
-  }));
+  const coloursOf = (bringer: Bringer) =>
+    giftColours(bringer).map(({ paper, ribbon }) => ({
+      paper: new Color(paper),
+      ribbon: new Color(ribbon),
+    }));
+  // Santa's colourful wrapping, or Ježíšek's white, cream and gold (specs/012 FR-014).
+  const colours: Record<Bringer, ReturnType<typeof coloursOf>> = {
+    santa: coloursOf('santa'),
+    jezisek: coloursOf('jezisek'),
+  };
+  const bringerNow = (): Bringer => options.getBringer?.() ?? 'santa';
+  // Ježíšek's figure: built the first time he is shown (no download), kept until removed.
+  let figure: BuiltJezisek | undefined;
+  let drawnBringer: Bringer | null = null;
   cityScene.add(cityGifts.root);
   const giftFrame: GiftFrame = {
     zoom: 0,
@@ -467,6 +481,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     giftFrame.referenceW = placer.centreW(giftFrame);
     const visited = Math.min(options.getVisitedCount(), options.stops.length);
     const pops = options.getPops();
+    const bringer = bringerNow();
     const matrices = cityGifts.paper.instanceMatrix.array;
     let shown = 0;
     for (let i = 0; i < visited; i++) {
@@ -474,7 +489,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       for (const pop of pops) if (pop.stopIndex === i) scale = pop.scale;
       if (scale <= 0.001) continue;
       if (!placer.place(i, giftFrame, scale, matrices, shown * 16)) continue;
-      const colour = colours[giftColourIndex(i)];
+      const colour = colours[bringer][giftColourIndex(i, bringer)];
       if (colour) {
         cityGifts.paper.setColorAt(shown, colour.paper);
         cityGifts.ribbon.setColorAt(shown, colour.ribbon);
@@ -535,7 +550,10 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     lastGiftSimMs = nowSim;
     const limit = quality === 'low' ? MAX_GIFTS_LOW : MAX_GIFTS;
     for (let i = 0; i < due && giftPool.count(nowMs) < limit; i++) {
-      giftPool.release(spawnGift(giftRng, state.phase === 'in-flight', reduced), nowMs);
+      giftPool.release(
+        spawnGift(giftRng, state.phase === 'in-flight', reduced, bringerNow()),
+        nowMs,
+      );
     }
     shownGifts = 0;
     giftPool.forEachSlot(nowMs, poseSlot);
@@ -547,6 +565,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     failed = true;
     animating = false;
     if (team) scene.remove(team.root);
+    if (figure) scene.remove(figure.root);
     options.onFrame?.({ shown: false, animated: false, visitedGifts: 0 });
     options.onFailed(error);
   };
@@ -565,6 +584,19 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
 
   const draw = (gl: WebGL2RenderingContext, args: CustomRenderMethodInput) => {
     if (!map || !renderer || !team) return;
+    const bringer = bringerNow();
+    if (bringer !== drawnBringer) {
+      // A switch (specs/012): show the other figure; gifts already falling are cleared.
+      if (drawnBringer !== null) stopGifts();
+      if (bringer === 'jezisek' && !figure) {
+        figure = buildJezisek();
+        scene.add(figure.root);
+      }
+      team.root.visible = bringer === 'santa';
+      if (figure) figure.root.visible = bringer === 'jezisek';
+      drawnBringer = bringer;
+      options.onParts?.(bringer === 'jezisek' && figure ? figure.parts : team.parts);
+    }
     const visitedGifts = options.isEnabled() ? drawCityGifts(gl, args) : 0;
     const state = options.isEnabled() ? options.getState() : null;
     if (!state) {
@@ -619,13 +651,22 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     }
 
     const quality = options.getQuality();
-    const frame = animationFrame(quality, performance.now() - start);
-    for (const { mixer, phase } of team.mixers) {
-      mixer.setTime(quality === 'low' ? 0 : frame.clipTime + phase);
+    const elapsedMs = performance.now() - start;
+    const frame = animationFrame(quality, elapsedMs);
+    if (bringer === 'jezisek' && figure) {
+      const still = quality === 'low' || options.isReducedMotion();
+      const pose = jezisekPose(elapsedMs / 1000, still);
+      figure.body.position.y = pose.bob;
+      for (const { pivot, side } of figure.wings) pivot.rotation.z = side * pose.wingAngle;
+      figure.root.rotation.z = bankRollRad(state.bankDeg);
+    } else {
+      for (const { mixer, phase } of team.mixers) {
+        mixer.setTime(quality === 'low' ? 0 : frame.clipTime + phase);
+      }
+      team.root.position.y = frame.bob * 0.5;
+      team.root.rotation.z = bankRollRad(state.bankDeg);
+      team.noseHalo.opacity = 0.45 * frame.noseGlow;
     }
-    team.root.position.y = frame.bob * 0.5;
-    team.root.rotation.z = bankRollRad(state.bankDeg);
-    team.noseHalo.opacity = 0.45 * frame.noseGlow;
     const activeGifts = updateGifts(state, quality);
 
     clip.fromArray(matrix);
@@ -680,7 +721,8 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
           }
           team = loaded;
           scene.add(loaded.root);
-          options.onParts?.(loaded.parts);
+          // The figure shown is chosen (and its parts reported) on the first frame drawn.
+          drawnBringer = null;
           options.onLoaded();
           added.triggerRepaint();
         })
@@ -706,6 +748,12 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         scene.remove(team.root);
         disposeTeam(team.root);
       }
+      if (figure) {
+        scene.remove(figure.root);
+        figure.dispose();
+        figure = undefined;
+      }
+      drawnBringer = null;
       stopGifts();
       scene.remove(giftMeshes.root);
       giftMeshes.dispose();

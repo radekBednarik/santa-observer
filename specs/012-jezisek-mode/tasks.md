@@ -72,15 +72,15 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 **Independent Test**: zoom in on the globe: child, halo, cloud, two angels, glow; no sleigh; 2D picture.
 
-- [ ] T024 [P] [US3] Write failing tests in `apps/web/src/map/model/jezisekModel.test.ts`: `buildJezisek()` returns a root with named parts `child`, `robe`, `halo`, `cloud`, `angel-left`, `angel-right`, `glow`; halo above/behind the child's head; cloud below the child; angels to either side and behind; bounding box fits inside the team's length from `teamLayout()`; glow extent ≤ 2× the group's extent and uses additive blending with `depthWrite: false`; no part named like a sleigh or reindeer
-- [ ] T025 [US3] Implement `apps/web/src/map/model/jezisekModel.ts` from three.js primitives (white robe with gold hem, skin-tone head, golden hair, gold halo torus, white cloud of merged spheres, angels with white robes, gold halos and two ellipsoid wings each, radial-gradient glow quad)
-- [ ] T026 [P] [US3] Write failing tests in `apps/web/src/map/model/jezisekAnimation.test.ts`: `jezisekPose(tS, still)` returns `{ bob, wingAngle }` with bob within ±3 % at 0.5 Hz and wings within ±25° at 1.6 Hz; `still` → both 0
-- [ ] T027 [US3] Implement `apps/web/src/map/model/jezisekAnimation.ts`
-- [ ] T028 [US3] Write failing tests in `apps/web/src/map/model/gifts.test.ts`: `wrappingFor('santa')` = `WRAPPING`, `wrappingFor('jezisek')` = `SOFT_WRAPPING` (white, cream, gold, ivory) with gold/white ribbons only; `releasePointFor('jezisek')` is below the child (inside the cloud), Santa's unchanged
-- [ ] T029 [US3] Implement `SOFT_WRAPPING`, `wrappingFor`, `releasePointFor` in `apps/web/src/map/model/gifts.ts`
-- [ ] T030 [US3] Extend `apps/web/src/map/model/sleighLayer.ts`: `getBringer()` option; build the Ježíšek group lazily; toggle visibility of team vs group; apply `jezisekPose` (bob, wing rotation) each frame; falling gifts from `releasePointFor`, recoloured from `wrappingFor` on bringer change; report parts through `onParts` on change; rebuild after context restore; pass `getBringer` from `apps/web/src/map/MapView.tsx`
-- [ ] T031 [P] [US3] Draw `apps/web/public/icons/jezisek.svg` (top-down: white cloud, child in white robe, golden hair, gold halo ring, small angels' wings either side, pointing up = direction of travel)
-- [ ] T032 [US3] In `apps/web/src/map/layers.ts` load the `jezisek` icon and add `applyBringerStyle(map, bringer)` that sets the Santa layer's `icon-image` (`sleigh` / `jezisek`); tests in `apps/web/src/map/layers.test.ts`; call it from `MapView.tsx` on attach and on bringer change
+- [X] T024 [P] [US3] Write failing tests in `apps/web/src/map/model/jezisekModel.test.ts`: `buildJezisek()` returns a root with named parts `child`, `robe`, `halo`, `cloud`, `angel-left`, `angel-right`, `glow`; halo above/behind the child's head; cloud below the child; angels to either side and behind; bounding box fits inside the team's length from `teamLayout()`; glow extent ≤ 2× the group's extent and uses additive blending with `depthWrite: false`; no part named like a sleigh or reindeer
+- [X] T025 [US3] Implement `apps/web/src/map/model/jezisekModel.ts` from three.js primitives (white robe with gold hem, skin-tone head, golden hair, gold halo torus, white cloud of merged spheres, angels with white robes, gold halos and two ellipsoid wings each, radial-gradient glow quad)
+- [X] T026 [P] [US3] Write failing tests in `apps/web/src/map/model/jezisekAnimation.test.ts`: `jezisekPose(tS, still)` returns `{ bob, wingAngle }` with bob within ±3 % at 0.5 Hz and wings within ±25° at 1.6 Hz; `still` → both 0
+- [X] T027 [US3] Implement `apps/web/src/map/model/jezisekAnimation.ts`
+- [X] T028 [US3] Write failing tests in `apps/web/src/map/model/gifts.test.ts`: `wrappingFor('santa')` = `WRAPPING`, `wrappingFor('jezisek')` = `SOFT_WRAPPING` (white, cream, gold, ivory) with gold/white ribbons only; `releasePointFor('jezisek')` is below the child (inside the cloud), Santa's unchanged
+- [X] T029 [US3] Implement `SOFT_WRAPPING`, `wrappingFor`, `releasePointFor` in `apps/web/src/map/model/gifts.ts`
+- [X] T030 [US3] Extend `apps/web/src/map/model/sleighLayer.ts`: `getBringer()` option; build the Ježíšek group lazily; toggle visibility of team vs group; apply `jezisekPose` (bob, wing rotation) each frame; falling gifts from `releasePointFor`, recoloured from `wrappingFor` on bringer change; report parts through `onParts` on change; rebuild after context restore; pass `getBringer` from `apps/web/src/map/MapView.tsx`
+- [X] T031 [P] [US3] Draw `apps/web/public/icons/jezisek.svg` (top-down: white cloud, child in white robe, golden hair, gold halo ring, small angels' wings either side, pointing up = direction of travel)
+- [X] T032 [US3] In `apps/web/src/map/layers.ts` load the `jezisek` icon and add `applyBringerStyle(map, bringer)` that sets the Santa layer's `icon-image` (`sleigh` / `jezisek`); tests in `apps/web/src/map/layers.test.ts`; call it from `MapView.tsx` on attach and on bringer change
 
 ---
 
@@ -90,11 +90,11 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 **Independent Test**: mid-night; trail is a white-gold ribbon with drifting sparkles (still under reduced motion); visited gifts white/cream/gold.
 
-- [ ] T033 [P] [US4] Write failing tests in `apps/web/src/map/stardust.test.ts`: `stardustFrame(step, still)` returns `LIGHTS_WIDTH × LIGHTS_HEIGHT` RGBA pixels; the ribbon centre row is warm white, edges gold, outside transparent; no pixel is red, green or blue-dominant; sparkle brightness changes between consecutive steps and the brightest sparkle moves forward; `still` frames are identical for every step; cached variant returns the same object for the same key
-- [ ] T034 [US4] Implement `apps/web/src/map/stardust.ts` (`STARDUST_IMAGE`, `stardustFrame`, `cachedStardustFrame`)
-- [ ] T035 [US4] Extend `apps/web/src/map/giftIcons.ts` with soft icons `gift-soft-N` from `SOFT_WRAPPING` (+ test in `apps/web/src/map/giftIcons.test.ts`)
-- [ ] T036 [US4] Extend `applyBringerStyle` in `apps/web/src/map/layers.ts`: `line-pattern` `lights` ↔ `stardust`, glow colour gold ↔ warm white `#fff1c1`, visited-gift and pop `icon-image` prefix `gift-` ↔ `gift-soft-`; add the stardust image and soft gift images in `addJourneyLayers`; tests in `layers.test.ts`
-- [ ] T037 [US4] In `apps/web/src/map/MapView.tsx` make the trail animator write the active bringer's frames (lights or stardust) and expose `data-trail`; 3D visited gifts recoloured with `wrappingFor(bringer)` in `sleighLayer.ts`
+- [X] T033 [P] [US4] Write failing tests in `apps/web/src/map/stardust.test.ts`: `stardustFrame(step, still)` returns `LIGHTS_WIDTH × LIGHTS_HEIGHT` RGBA pixels; the ribbon centre row is warm white, edges gold, outside transparent; no pixel is red, green or blue-dominant; sparkle brightness changes between consecutive steps and the brightest sparkle moves forward; `still` frames are identical for every step; cached variant returns the same object for the same key
+- [X] T034 [US4] Implement `apps/web/src/map/stardust.ts` (`STARDUST_IMAGE`, `stardustFrame`, `cachedStardustFrame`)
+- [X] T035 [US4] Extend `apps/web/src/map/giftIcons.ts` with soft icons `gift-soft-N` from `SOFT_WRAPPING` (+ test in `apps/web/src/map/giftIcons.test.ts`)
+- [X] T036 [US4] Extend `applyBringerStyle` in `apps/web/src/map/layers.ts`: `line-pattern` `lights` ↔ `stardust`, glow colour gold ↔ warm white `#fff1c1`, visited-gift and pop `icon-image` prefix `gift-` ↔ `gift-soft-`; add the stardust image and soft gift images in `addJourneyLayers`; tests in `layers.test.ts`
+- [X] T037 [US4] In `apps/web/src/map/MapView.tsx` make the trail animator write the active bringer's frames (lights or stardust) and expose `data-trail`; 3D visited gifts recoloured with `wrappingFor(bringer)` in `sleighLayer.ts`
 
 ---
 

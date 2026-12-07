@@ -8,6 +8,7 @@ import {
   POP_DURATION_MS,
   POP_PEAK,
 } from './giftMarkers.ts';
+import { SOFT_WRAPPING } from './model/gifts.ts';
 
 describe('giftColourIndex (specs/011 FR-003)', () => {
   it('picks a fixed colour from the stop place in the route', () => {
@@ -104,5 +105,15 @@ describe('createPopTracker (specs/011 FR-005)', () => {
     expect(pops.ended()).toEqual([0]);
     pops.update(1, POP_DURATION_MS + 20, true);
     expect(pops.ended()).toEqual([]);
+  });
+});
+
+describe('gift colours per gift-bringer (specs/012 FR-014)', () => {
+  it('gives Ježíšek four soft wrappings with gold or white ribbons', () => {
+    const colours = giftColours('jezisek');
+    expect(colours.map((c) => c.paper)).toEqual([...SOFT_WRAPPING]);
+    for (const { ribbon } of colours) expect([0xffd166, 0xffffff]).toContain(ribbon);
+    expect(giftColourIndex(6, 'jezisek')).toBe(2);
+    expect(giftColourIndex(6)).toBe(0);
   });
 });

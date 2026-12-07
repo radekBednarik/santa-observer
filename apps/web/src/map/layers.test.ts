@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
 import {
   addJourneyLayers,
+  applyBringerStyle,
+  trailImage,
   bindStopClicks,
   GIFT_POPS_LAYER,
   GIFT_POPS_SOURCE,
@@ -164,8 +166,14 @@ describe('addJourneyLayers', () => {
       'gift-3',
       'gift-4',
       'gift-5',
+      'gift-soft-0',
+      'gift-soft-1',
+      'gift-soft-2',
+      'gift-soft-3',
+      'jezisek',
       'lights',
       'sleigh',
+      'stardust',
     ]);
   });
 
@@ -189,11 +197,11 @@ describe('addJourneyLayers', () => {
         }),
     );
     expect(env.layers.size).toBe(7);
-    // The light string's pattern is made in code, so the path never draws without it.
-    expect([...env.images]).toEqual(['lights']);
+    // The trail patterns are made in code, so the path never draws without them.
+    expect([...env.images]).toEqual(['lights', 'stardust']);
     for (const reject of rejects) reject(new Error('decode failed'));
     await expect(pending).resolves.toBeUndefined();
-    expect([...env.images]).toEqual(['lights']);
+    expect([...env.images]).toEqual(['lights', 'stardust']);
     error.mockRestore();
   });
 });
@@ -410,5 +418,59 @@ describe('setSantaIconVisible (FR-006: one Santa at a time)', () => {
     const setLayoutProperty = vi.fn();
     setSantaIconVisible({ getLayer: () => undefined, setLayoutProperty }, false);
     expect(setLayoutProperty).not.toHaveBeenCalled();
+  });
+});
+
+describe('applyBringerStyle (specs/012)', () => {
+  const recorder = (present = true) => {
+    const calls: [string, string, string, unknown][] = [];
+    return {
+      calls,
+      map: {
+        getLayer: () => (present ? {} : undefined),
+        setLayoutProperty: (layer: string, name: string, value: unknown) =>
+          calls.push(['layout', layer, name, value]),
+        setPaintProperty: (layer: string, name: string, value: unknown) =>
+          calls.push(['paint', layer, name, value]),
+      },
+    };
+  };
+  const value = (calls: [string, string, string, unknown][], layer: string, name: string) =>
+    calls.find(([, l, n]) => l === layer && n === name)?.[3];
+
+  it('dresses the layers for Ježíšek: his picture, stardust, a warm glow and soft gifts', () => {
+    const { calls, map } = recorder();
+    applyBringerStyle(map, 'jezisek');
+    expect(value(calls, 'santa', 'icon-image')).toBe('jezisek');
+    expect(value(calls, 'travelled', 'line-pattern')).toBe('stardust');
+    expect(value(calls, 'travelled-glow', 'line-color')).toBe('#fff1c1');
+    for (const layer of ['visited-gifts', 'gift-pops']) {
+      expect(value(calls, layer, 'icon-image')).toEqual([
+        'concat',
+        'gift-soft-',
+        ['to-string', ['%', ['get', 'index'], 4]],
+      ]);
+    }
+  });
+
+  it("restores Santa's sleigh, lights and gifts", () => {
+    const { calls, map } = recorder();
+    applyBringerStyle(map, 'santa');
+    expect(value(calls, 'santa', 'icon-image')).toBe('sleigh');
+    expect(value(calls, 'travelled', 'line-pattern')).toBe('lights');
+    expect(value(calls, 'travelled-glow', 'line-color')).toBe('#ffd166');
+    expect(value(calls, 'visited-gifts', 'icon-image')).toEqual([
+      'concat',
+      'gift-',
+      ['to-string', ['%', ['get', 'index'], 6]],
+    ]);
+    expect(trailImage('santa')).toBe('lights');
+    expect(trailImage('jezisek')).toBe('stardust');
+  });
+
+  it('skips layers that are not there yet', () => {
+    const { calls, map } = recorder(false);
+    applyBringerStyle(map, 'jezisek');
+    expect(calls).toEqual([]);
   });
 });
