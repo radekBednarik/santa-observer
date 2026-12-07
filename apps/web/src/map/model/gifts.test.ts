@@ -9,8 +9,13 @@ import {
   MAX_RELEASES_PER_FRAME,
   mulberry32,
   OVER_LAND_RATE,
+  releasePointFor,
+  RELEASE_POINT,
   releasesBetween,
+  SOFT_WRAPPING,
   spawnGift,
+  WRAPPING,
+  wrappingFor,
   type GiftSpec,
 } from './gifts.ts';
 
@@ -194,5 +199,49 @@ describe('createGiftPool (FR-019)', () => {
     pool.forEachSlot(1500, (slot, g, ageS) => seen.push(g ? Math.round(ageS * 10) / 10 : null));
     expect(seen).toEqual([1.5, 0.5, null, null]);
     expect(pool.count(10_000)).toBe(0);
+  });
+});
+
+describe('gifts per gift-bringer (specs/012 FR-013, research R4)', () => {
+  const isColourful = (colour: number) => {
+    const r = (colour >> 16) & 0xff;
+    const g = (colour >> 8) & 0xff;
+    const b = colour & 0xff;
+    // White, cream, ivory and gold: red is the strongest channel or all are bright, blue weakest.
+    return !(b >= r && b >= g) && !(g > r + 10);
+  };
+
+  it("keeps Santa's colourful paper and gives Ježíšek white, cream and gold", () => {
+    expect(wrappingFor('santa')).toBe(WRAPPING);
+    expect(SOFT_WRAPPING).toHaveLength(4);
+    expect(wrappingFor('jezisek')).toBe(SOFT_WRAPPING);
+    for (const paper of SOFT_WRAPPING) expect(isColourful(paper)).toBe(true);
+  });
+
+  it('wraps his falling gifts in the soft papers with gold or white ribbons only', () => {
+    const rng = mulberry32(7);
+    for (let i = 0; i < 60; i++) {
+      const gift = spawnGift(rng, true, false, 'jezisek');
+      expect(SOFT_WRAPPING).toContain(gift.colour);
+      expect([0xffd166, 0xffffff]).toContain(gift.ribbon);
+    }
+  });
+
+  it('drops his gifts from the cloud under his feet, Santa’s from the sack', () => {
+    expect(releasePointFor('santa')).toEqual(RELEASE_POINT);
+    const [x, y, z] = releasePointFor('jezisek');
+    expect(Math.abs(x)).toBeLessThan(0.05);
+    expect(Math.abs(z)).toBeLessThan(0.05);
+    expect(y).toBeLessThan(0.15);
+    const rng = mulberry32(3);
+    const gift = spawnGift(rng, false, false, 'jezisek');
+    expect(gift.origin[1]).toBeCloseTo(y, 6);
+    expect(gift.origin[2]).toBeCloseTo(z, 6);
+  });
+
+  it("keeps Santa's gifts as before when no gift-bringer is given", () => {
+    const a = spawnGift(mulberry32(11), true, false);
+    const b = spawnGift(mulberry32(11), true, false, 'santa');
+    expect(a).toEqual(b);
   });
 });

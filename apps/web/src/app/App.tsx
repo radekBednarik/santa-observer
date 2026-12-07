@@ -1,23 +1,49 @@
 import { useEffect } from 'react';
+import type { Bringer } from '@santa/core';
 import { loadConfig } from '../services/config.ts';
 import { loadAppRoute } from '../services/routeLoader.ts';
 import { useAppStore, type LoadError } from './store.ts';
 import { Main } from './Main.tsx';
+import { BRINGER_TEXT } from '../bringer/bringer.ts';
 
-const ERROR_MESSAGES: Record<LoadError, { title: string; body: string }> = {
-  invalid: {
-    title: "Santa's route got tangled",
-    body: 'The route data could not be read. Please try again later.',
+const ERROR_MESSAGES: Record<Bringer, Record<LoadError, { title: string; body: string }>> = {
+  santa: {
+    invalid: {
+      title: "Santa's route got tangled",
+      body: 'The route data could not be read. Please try again later.',
+    },
+    unavailable: {
+      title: "We can't reach the North Pole",
+      body: 'The route could not be loaded. Check your connection and reload the page.',
+    },
   },
-  unavailable: {
-    title: "We can't reach the North Pole",
-    body: 'The route could not be loaded. Check your connection and reload the page.',
+  jezisek: {
+    invalid: {
+      title: `${BRINGER_TEXT.jezisek.possessive} route got tangled`,
+      body: 'The route data could not be read. Please try again later.',
+    },
+    unavailable: {
+      title: `We can't load ${BRINGER_TEXT.jezisek.possessive} route`,
+      body: 'The route could not be loaded. Check your connection and reload the page.',
+    },
   },
+};
+
+/** What the loading screen says while the route loads (specs/012 SC-006). */
+const LOADING: Record<Bringer, string> = {
+  santa: "Getting Santa's sleigh ready…",
+  jezisek: 'Ježíšek is on his way…',
 };
 
 export function App() {
   const status = useAppStore((s) => s.status);
   const loadError = useAppStore((s) => s.loadError);
+  const bringer = useAppStore((s) => s.bringer);
+
+  // The interface theme follows the chosen gift-bringer from the first paint (specs/012 FR-020).
+  useEffect(() => {
+    document.documentElement.dataset.bringer = bringer;
+  }, [bringer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,13 +66,13 @@ export function App() {
   if (status === 'loading') {
     return (
       <main className="screen" aria-busy="true">
-        <p role="status">Getting Santa&apos;s sleigh ready…</p>
+        <p role="status">{LOADING[bringer]}</p>
       </main>
     );
   }
 
   if (status === 'error') {
-    const message = ERROR_MESSAGES[loadError ?? 'unavailable'];
+    const message = ERROR_MESSAGES[bringer][loadError ?? 'unavailable'];
     return (
       <main className="screen">
         <div role="alert">

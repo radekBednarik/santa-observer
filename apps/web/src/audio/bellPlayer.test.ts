@@ -66,7 +66,7 @@ function fakes() {
   const timers = new Map<number, { due: number; fn: () => void }>();
   let nextId = 1;
   const createContext = vi.fn(() => context);
-  const fetchAudio = vi.fn(() => Promise.resolve(new ArrayBuffer(8)));
+  const fetchAudio = vi.fn((_url: string) => Promise.resolve(new ArrayBuffer(8)));
   const deps: BellDeps = {
     createContext,
     fetchAudio,
@@ -287,5 +287,103 @@ describe('createBellPlayer', () => {
     expect(masterTarget(f)).toBe(1);
     player.setGain(Number.NaN);
     expect(masterTarget(f)).toBe(0);
+  });
+});
+
+describe("Ježíšek's little bell voice (specs/012 FR-016)", () => {
+  const LITTLE = { duration: 1.6 };
+  let f: ReturnType<typeof fakes>;
+  beforeEach(() => {
+    f = fakes();
+    f.fetchAudio.mockImplementation((url: string) =>
+      Promise.resolve(new ArrayBuffer(url === 'little.wav' ? 16 : 8)),
+    );
+    f.context.decodeAudioData = vi.fn((data: ArrayBuffer) =>
+      Promise.resolve(data.byteLength === 16 ? LITTLE : BUFFER),
+    );
+  });
+
+  async function readyWithLittleBell() {
+    const player = createBellPlayer('bells.mp3', f.deps, {
+      littleBellUrl: 'little.wav',
+      rng: () => 0,
+    });
+    player.unlock();
+    await flush();
+    await flush();
+    return player;
+  }
+  const strikes = () => f.sources.filter((s) => s.buffer === LITTLE);
+
+  it('loads both clips on unlock and starts with the sleigh bells', async () => {
+    const player = await readyWithLittleBell();
+    expect(f.fetchAudio).toHaveBeenCalledWith('little.wav');
+    expect(f.fetchAudio).toHaveBeenCalledWith('bells.mp3');
+    expect(player.state.voice).toBe('sleigh');
+    player.setMode('flying');
+    f.advance(1);
+    expect(f.copies().length).toBeGreaterThan(0);
+    expect(strikes()).toHaveLength(0);
+  });
+
+  it('rings single soft strikes in flight instead of the loop', async () => {
+    const player = await readyWithLittleBell();
+    player.setVoice('little-bell');
+    player.setGain(0.6);
+    player.setMode('flying');
+    f.advance(10);
+    expect(f.copies()).toHaveLength(0);
+    // rng 0: a ring at once, then every 4 s.
+    expect(strikes().map((s) => Math.round((s.startedAt ?? 0) * 10) / 10)).toEqual([0.1, 4.1, 8.1]);
+    expect(player.state.strikes).toBe(3);
+    // The master follows distance only; each strike carries its own level.
+    expect(masterTarget(f)).toBe(0.6);
+    expect(f.gains.slice(1).map((g) => g.gain.value)).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  it('rings three strikes on arrival, then stays quiet at the stop', async () => {
+    const player = await readyWithLittleBell();
+    player.setVoice('little-bell');
+    player.setMode('parked');
+    player.arrive();
+    f.advance(0.1);
+    expect(strikes().map((s) => s.startedAt)).toHaveLength(3);
+    f.advance(20);
+    expect(strikes()).toHaveLength(3);
+  });
+
+  it('ignores an arrival while silent', async () => {
+    const player = await readyWithLittleBell();
+    player.setVoice('little-bell');
+    player.arrive();
+    player.setMode('parked');
+    f.advance(1);
+    expect(strikes()).toHaveLength(0);
+  });
+
+  it('goes back to the sleigh-bell loop when Santa is chosen again', async () => {
+    const player = await readyWithLittleBell();
+    player.setVoice('little-bell');
+    player.setMode('flying');
+    f.advance(1);
+    player.setVoice('sleigh');
+    f.advance(1);
+    expect(player.state.voice).toBe('sleigh');
+    expect(f.copies().length).toBeGreaterThan(0);
+    expect(strikes().every((s) => s.stopped)).toBe(true);
+  });
+
+  it('keeps the sleigh bells when only the little bell fails to load', async () => {
+    f.context.decodeAudioData = vi.fn((data: ArrayBuffer) =>
+      data.byteLength === 16 ? Promise.reject(new Error('bad')) : Promise.resolve(BUFFER),
+    );
+    const player = await readyWithLittleBell();
+    expect(player.state.failed).toBe(false);
+    player.setMode('flying');
+    f.advance(1);
+    expect(f.copies().length).toBeGreaterThan(0);
+    player.setVoice('little-bell');
+    f.advance(5);
+    expect(strikes()).toHaveLength(0);
   });
 });

@@ -29,6 +29,12 @@ journey.
   first tap or key press, pause when the tab is hidden, and the speaker button turns them off
   (remembered in the browser).
 - A Santa hat favicon marks the tab, bookmarks and home-screen shortcuts.
+- Choose who to observe: Santa or **Ježíšek**, the Czech Christmas gift-bringer (the Christ
+  Child). Ježíšek flies the same route on Christmas Eve evening, reaching every stop around 18:00
+  local time, from and back to Bethlehem. He is a small child in light on a cloud, with two angels,
+  his flown path is a trail of golden stardust, his gifts are wrapped in white, cream and gold, a
+  little bell rings for him, and the interface turns night blue, white and gold. The choice is
+  remembered in the browser.
 - A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
   that the app remembers your own choices.
 - Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
@@ -257,6 +263,8 @@ rebuild the image.
   [Pixabay Content License](https://pixabay.com/service/license-summary/) (free use in the app, no
   standalone redistribution), listed in `apps/web/src/audio/assets/CREDITS.md`. Shipped audio must
   stay under 1 MB; `apps/web/src/audio/credits.test.ts` enforces the budget and the credit.
+- Ježíšek's little bell: synthesised for this app by `apps/web/scripts/make-little-bell.ts`,
+  dedicated to the public domain (CC0 1.0).
 - Favicon: a hand-drawn Santa hat (`apps/web/public/favicon.svg`); the 180 px touch icon is
   rendered from it with `node scripts/render-touch-icon.mjs`.
 - The About dialog in the app lists the same attributions.

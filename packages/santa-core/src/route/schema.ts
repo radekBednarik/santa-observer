@@ -55,6 +55,11 @@ export const RouteSchema = v.strictObject({
   worldPopulation: WorldPopulationSchema,
   /** One list per leg: leg k flies into stop k; the last list is the flight home. */
   landSpans: v.array(v.array(LandSpanSchema)),
+  /**
+   * Minutes the whole schedule runs earlier than Santa's local-midnight one (specs/012: Ježíšek
+   * comes on Christmas Eve evening). Never in route.json; set by `bringerRoute`.
+   */
+  scheduleShiftMinutes: v.optional(int(0, 720)),
 });
 
 export type GeoPoint = v.InferOutput<typeof GeoPointSchema>;

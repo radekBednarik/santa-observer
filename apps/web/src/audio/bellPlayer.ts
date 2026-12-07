@@ -6,6 +6,14 @@
 // policies). Failures never throw: if the clip cannot be loaded or decoded, the player goes quiet
 // until reload.
 import { modeLevel, nextLoopStart, type BellMode } from './rhythm.ts';
+import { createLittleBell, type LittleBell } from './littleBell.ts';
+import { mulberry32 } from '../map/model/gifts.ts';
+
+/** Which bells ring: Santa's sleigh bells or Ježíšek's little bell (specs/012 FR-016). */
+export type BellVoice = 'sleigh' | 'little-bell';
+
+/** Seed of the little bell's pauses: the same night rings the same way in tests. */
+const LITTLE_BELL_SEED = 1224;
 
 /** Gain time constant in seconds: changes settle in about half a second (specs/007 FR-012). */
 const GAIN_TIME_CONSTANT_S = 0.15;
@@ -73,6 +81,9 @@ export interface BellPlayerState {
   mode: BellMode;
   /** Copies of the clip started so far. */
   loops: number;
+  voice: BellVoice;
+  /** Little-bell strikes started so far (specs/012). */
+  strikes: number;
   /** The clip failed to load or decode: silent until reload. */
   failed: boolean;
 }
@@ -90,6 +101,10 @@ export interface BellPlayer {
   pauseNow(): void;
   /** Target distance gain, applied smoothly while playing. */
   setGain(gain: number): void;
+  /** Ring the sleigh-bell loop or the little bell's strikes (specs/012); silent until loaded. */
+  setVoice(voice: BellVoice): void;
+  /** He has just arrived at a stop: the little bell rings its arrival strikes. */
+  arrive(): void;
   /** Stop everything and close the audio context; the player is dead afterwards. */
   dispose(): void;
   readonly state: Readonly<BellPlayerState>;
@@ -128,10 +143,25 @@ export const browserBellDeps = (): BellDeps => ({
   },
 });
 
-export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()): BellPlayer {
+export interface BellPlayerOptions {
+  /** Ježíšek's little bell clip; without it the little-bell voice stays silent. */
+  littleBellUrl?: string;
+  /** Seeded source of the little bell's pauses (tests inject one). */
+  rng?: () => number;
+}
+
+export function createBellPlayer(
+  url: string,
+  deps: BellDeps = browserBellDeps(),
+  options: BellPlayerOptions = {},
+): BellPlayer {
   let context: BellAudioContext | null = null;
   let master: GainNodeLike | null = null;
   let buffer: unknown = null;
+  let littleBuffer: unknown = null;
+  const rng = options.rng ?? mulberry32(LITTLE_BELL_SEED);
+  let littleBell: LittleBell = createLittleBell(rng);
+  let arrived = false;
   let disposed = false;
   let targetGain = 0;
   let tickTimer: number | null = null;
@@ -152,6 +182,8 @@ export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()
     },
     mode: 'silent',
     loops: 0,
+    voice: 'sleigh',
+    strikes: 0,
     failed: false,
   };
 
@@ -160,9 +192,9 @@ export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()
     master.gain.cancelScheduledValues(context.currentTime);
     master.gain.setTargetAtTime(value, context.currentTime, GAIN_TIME_CONSTANT_S);
   };
-  /** Distance volume times the mode's level. */
+  /** Distance volume times the mode's level; the little bell sets each strike's own level. */
   const applyLevel = () => {
-    rampTo(targetGain * modeLevel(state.mode));
+    rampTo(state.voice === 'little-bell' ? targetGain : targetGain * modeLevel(state.mode));
   };
 
   const release = (source: BufferSourceLike) => {
@@ -199,8 +231,34 @@ export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()
     state.loops++;
   };
 
+  /** One strike of the little bell at `time`, at `level` of the distance volume. */
+  const startStrike = (time: number, level: number) => {
+    if (!context || !master) return;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    gain.gain.value = level;
+    source.buffer = littleBuffer;
+    source.connect(gain);
+    gain.connect(master);
+    source.onended = () => {
+      release(source);
+      gain.disconnect();
+    };
+    voices.add(source);
+    source.start(Math.max(time, context.currentTime));
+    state.strikes++;
+  };
+
   const schedule = () => {
-    if (!context || buffer === null) return;
+    if (!context) return;
+    if (state.voice === 'little-bell') {
+      if (littleBuffer === null) return;
+      const strikes = littleBell.update(context.currentTime, state.mode, arrived);
+      arrived = false;
+      for (const strike of strikes) startStrike(strike.at, strike.level);
+      return;
+    }
+    if (buffer === null) return;
     const now = context.currentTime;
     for (;;) {
       const start = nextLoopStart(lastStart, now);
@@ -243,7 +301,23 @@ export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()
     }
   };
 
+  const loadLittleBell = (littleUrl: string) => {
+    deps
+      .fetchAudio(littleUrl)
+      .then((data) => {
+        if (disposed || !context) throw new Error('disposed');
+        return context.decodeAudioData(data);
+      })
+      .then((decoded) => {
+        if (!disposed) littleBuffer = decoded;
+      })
+      .catch(() => {
+        // Only Ježíšek's bell is missing: the sleigh bells keep ringing for Santa.
+      });
+  };
+
   const load = () => {
+    if (options.littleBellUrl) loadLittleBell(options.littleBellUrl);
     deps
       .fetchAudio(url)
       .then((data) => {
@@ -290,6 +364,7 @@ export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()
       if (disposed || !state.unlocked || state.failed || mode === state.mode) return;
       state.mode = mode;
       if (mode === 'silent') {
+        arrived = false;
         stopTicking();
         rampTo(0);
         cancelTimer(fadeTimer);
@@ -309,6 +384,8 @@ export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()
     },
     pauseNow() {
       if (disposed) return;
+      arrived = false;
+      littleBell = createLittleBell(rng);
       state.mode = 'silent';
       stopTicking();
       cancelTimer(fadeTimer);
@@ -322,6 +399,20 @@ export function createBellPlayer(url: string, deps: BellDeps = browserBellDeps()
       if (clamped === targetGain) return;
       targetGain = clamped;
       if (state.playing) applyLevel();
+    },
+    setVoice(voice) {
+      if (disposed || voice === state.voice) return;
+      // A switch of gift-bringer: the other bells start afresh at the current level.
+      state.voice = voice;
+      stopAll();
+      lastStart = null;
+      arrived = false;
+      littleBell = createLittleBell(rng);
+      if (state.playing) applyLevel();
+    },
+    arrive() {
+      if (disposed || !state.playing) return;
+      arrived = true;
     },
     dispose() {
       if (disposed) return;

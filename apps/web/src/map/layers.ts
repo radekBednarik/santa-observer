@@ -1,9 +1,11 @@
 // Journey layers on the single MapLibre map (FR-007). GeoJSON builders are pure and tested; the
 // add* function only registers sources and layers.
 import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl';
-import type { JourneyState, LngLat, Route } from '@santa/core';
+import type { Bringer, JourneyState, LngLat, Route } from '@santa/core';
 import { GIFT_COLOUR_COUNT } from './giftMarkers.ts';
-import { GIFT_ICON_PREFIX, giftIconSources } from './giftIcons.ts';
+import { giftIconPrefix, giftIconSources } from './giftIcons.ts';
+import { STARDUST_IMAGE, stardustFrame } from './stardust.ts';
+import { SOFT_WRAPPING } from './model/gifts.ts';
 import { LIGHTS_IMAGE, LIGHTS_PIXEL_RATIO, lightsFrame } from './lights.ts';
 
 export const SANTA_SOURCE = 'santa';
@@ -11,6 +13,8 @@ export const TRAVELLED_SOURCE = 'travelled';
 export const STOPS_SOURCE = 'stops';
 export const STOPS_LAYER = 'stops';
 export const SLEIGH_ICON = 'sleigh';
+/** Ježíšek's flat picture (specs/012 FR-012): a child with a halo on a cloud, from above. */
+export const JEZISEK_ICON = 'jezisek';
 /** The flat sleigh picture: Santa in 2D, and in 3D until the 3D model is ready. */
 export const SANTA_LAYER = 'santa';
 export const AREA_SOURCE = 'area';
@@ -103,6 +107,8 @@ const colors = {
   area: '#7ee0ff',
   visited: '#ffd166',
   path: '#ffd166',
+  /** Warm white glow under Ježíšek's stardust (specs/012 FR-015). */
+  stardustGlow: '#fff1c1',
 };
 
 /** Load an image element, preferring decode() but falling back to onload (Safari SVG quirk). */
@@ -128,10 +134,13 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
 /** Gift picture size: about 10 px at world zoom, 22 px zoomed in (64 px image at ratio 2). */
 const GIFT_SIZE_MIN = 0.32;
 const GIFT_SIZE_MAX = 0.7;
-const giftImage: ExpressionSpecification = [
+const giftImage = (bringer: Bringer): ExpressionSpecification => [
   'concat',
-  GIFT_ICON_PREFIX,
-  ['to-string', ['%', ['get', 'index'], GIFT_COLOUR_COUNT]],
+  giftIconPrefix(bringer),
+  [
+    'to-string',
+    ['%', ['get', 'index'], bringer === 'santa' ? GIFT_COLOUR_COUNT : SOFT_WRAPPING.length],
+  ],
 ];
 
 export type JourneyLayerMap = Pick<
@@ -168,6 +177,10 @@ export async function addJourneyLayers(
   // The bulbs' pattern is made in code (still frame); MapView animates it in place.
   if (!map.hasImage(LIGHTS_IMAGE)) {
     map.addImage(LIGHTS_IMAGE, lightsFrame(0, true), { pixelRatio: LIGHTS_PIXEL_RATIO });
+  }
+  // Ježíšek's trail (specs/012), animated in place like the lights.
+  if (!map.hasImage(STARDUST_IMAGE)) {
+    map.addImage(STARDUST_IMAGE, stardustFrame(0, true), { pixelRatio: LIGHTS_PIXEL_RATIO });
   }
   if (!map.getLayer(TRAVELLED_GLOW_LAYER)) {
     map.addLayer({
@@ -222,7 +235,7 @@ export async function addJourneyLayers(
     });
   }
   const giftLayout = {
-    'icon-image': giftImage,
+    'icon-image': giftImage('santa'),
     'icon-anchor': 'bottom',
     'icon-allow-overlap': true,
     'icon-ignore-placement': true,
@@ -301,7 +314,9 @@ export async function addJourneyLayers(
 
   const images = [
     { id: SLEIGH_ICON, url: `${import.meta.env.BASE_URL}icons/sleigh.svg` },
-    ...giftIconSources(),
+    { id: JEZISEK_ICON, url: `${import.meta.env.BASE_URL}icons/jezisek.svg` },
+    ...giftIconSources('santa'),
+    ...giftIconSources('jezisek'),
   ];
   await Promise.all(
     images.map(async ({ id, url }) => {
@@ -314,6 +329,40 @@ export async function addJourneyLayers(
       }
     }),
   );
+}
+
+export interface BringerStyleMap {
+  getLayer(id: string): unknown;
+  setLayoutProperty(layer: string, name: string, value: unknown): unknown;
+  setPaintProperty(layer: string, name: string, value: unknown): unknown;
+}
+
+/** The trail picture of a gift-bringer: Christmas lights or golden stardust (specs/012). */
+export const trailImage = (bringer: Bringer): string =>
+  bringer === 'jezisek' ? STARDUST_IMAGE : LIGHTS_IMAGE;
+
+/**
+ * Dress the journey layers for the chosen gift-bringer (specs/012): his flat picture, his trail
+ * and its glow, and his gift pictures on visited cities. Layers not added yet are skipped.
+ */
+export function applyBringerStyle(map: BringerStyleMap, bringer: Bringer): void {
+  const jezisek = bringer === 'jezisek';
+  if (map.getLayer(SANTA_LAYER)) {
+    map.setLayoutProperty(SANTA_LAYER, 'icon-image', jezisek ? JEZISEK_ICON : SLEIGH_ICON);
+  }
+  if (map.getLayer(TRAVELLED_LAYER)) {
+    map.setPaintProperty(TRAVELLED_LAYER, 'line-pattern', trailImage(bringer));
+  }
+  if (map.getLayer(TRAVELLED_GLOW_LAYER)) {
+    map.setPaintProperty(
+      TRAVELLED_GLOW_LAYER,
+      'line-color',
+      jezisek ? colors.stardustGlow : colors.path,
+    );
+  }
+  for (const id of [VISITED_GIFTS_LAYER, GIFT_POPS_LAYER]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'icon-image', giftImage(bringer));
+  }
 }
 
 /** Show or hide the flat gift pictures (specs/011: hidden in 3D behind the 3D gifts). */

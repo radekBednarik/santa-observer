@@ -1,10 +1,12 @@
 import { useAppStore } from '../app/store.ts';
+import { useBringer } from '../bringer/useBringer.ts';
 
 /**
  * Toggle for Follow Santa (FR-012). In 2D any user camera move also turns it off; on the globe
  * the visitor steers the camera while following and only this button stops it (specs/005).
  */
 export function FollowButton() {
+  const bringer = useBringer();
   const follow = useAppStore((s) => s.follow);
   return (
     <button
@@ -16,7 +18,7 @@ export function FollowButton() {
         useAppStore.getState().setFollow(!follow);
       }}
     >
-      Follow Santa
+      Follow {bringer.name}
     </button>
   );
 }

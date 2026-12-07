@@ -103,3 +103,46 @@ describe('createPreviewClock', () => {
     }
   });
 });
+
+describe('createPreviewClock start options (specs/012 switching bringers)', () => {
+  const make = (extra: { atUtc?: number; speed?: 1 | 60 | 600; paused?: boolean }) => {
+    let real = 5_000;
+    const clock = createPreviewClock({
+      startUtc: START,
+      endUtc: END,
+      realNow: () => real,
+      ...extra,
+    });
+    return { clock, advance: (ms: number) => (real += ms) };
+  };
+
+  it('starts at atUtc with the given speed', () => {
+    const { clock, advance } = make({ atUtc: START + 3_600_000, speed: 600 });
+    expect(clock.now()).toBe(START + 3_600_000);
+    expect(clock.speed).toBe(600);
+    advance(1000);
+    expect(clock.now()).toBe(START + 3_600_000 + 600_000);
+  });
+
+  it('clamps atUtc into the night', () => {
+    expect(make({ atUtc: START - 1 }).clock.now()).toBe(START);
+    expect(make({ atUtc: END + 1 }).clock.now()).toBe(END);
+  });
+
+  it('can start paused, and play from there', () => {
+    const { clock, advance } = make({ atUtc: START + 1000, paused: true });
+    expect(clock.status).toBe('paused');
+    advance(10_000);
+    expect(clock.now()).toBe(START + 1000);
+    clock.play();
+    advance(1000);
+    expect(clock.now()).toBe(START + 1000 + 60_000);
+  });
+
+  it('keeps the defaults without options', () => {
+    const { clock } = make({});
+    expect(clock.now()).toBe(START);
+    expect(clock.speed).toBe(60);
+    expect(clock.status).toBe('playing');
+  });
+});

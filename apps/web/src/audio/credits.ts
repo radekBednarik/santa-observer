@@ -1,6 +1,7 @@
 // The jingle-bell recording and its source (specs/008 FR-002, change of 2026-12-06). Shown in the About dialog; kept in
 // sync with assets/CREDITS.md and the audio file by credits.test.ts.
 import softJingleBellsUrl from './assets/soft-jingle-bells.mp3?url';
+import littleBellUrl from './assets/little-bell.wav?url';
 
 export type AudioLicence = 'Public domain' | 'CC0 1.0' | 'Pixabay Content License';
 
@@ -29,3 +30,18 @@ export const BELL_CREDIT: AudioCredit = {
   licence: 'Pixabay Content License',
   changes: 'Unchanged; looped in the app.',
 };
+
+/** Ježíšek's little bell (specs/012 FR-017): synthesised for this app, dedicated CC0. */
+export const LITTLE_BELL_CREDIT: AudioCredit = {
+  file: 'little-bell.wav',
+  url: littleBellUrl,
+  title: 'Little bell',
+  author: 'Santa Observer (synthesised)',
+  sourceUrl:
+    'https://github.com/radekBednarik/santa-observer/blob/main/apps/web/scripts/make-little-bell.ts',
+  licence: 'CC0 1.0',
+  changes: 'Made for the app; rung in a calm pattern.',
+};
+
+/** Every shipped audio file, in About order. */
+export const AUDIO_CREDITS: readonly AudioCredit[] = [BELL_CREDIT, LITTLE_BELL_CREDIT];

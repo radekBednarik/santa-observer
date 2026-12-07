@@ -1,9 +1,15 @@
 // Flat wrapped-gift pictures for visited cities (specs/011 FR-001): one 64×64 SVG per wrapping
 // colour, seen slightly from above (front face, lighter lid, ribbon cross and a bow), with a dark
 // outline so it reads on the night map and on satellite imagery alike.
+import type { Bringer } from '@santa/core';
 import { giftColours } from './giftMarkers.ts';
 
 export const GIFT_ICON_PREFIX = 'gift-';
+/** Ježíšek's softer gift pictures (specs/012 FR-014). */
+export const SOFT_GIFT_ICON_PREFIX = 'gift-soft-';
+
+export const giftIconPrefix = (bringer: Bringer): string =>
+  bringer === 'jezisek' ? SOFT_GIFT_ICON_PREFIX : GIFT_ICON_PREFIX;
 
 const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`;
 
@@ -45,10 +51,10 @@ export function giftSvg(paper: number, ribbon: number): string {
   ].join('');
 }
 
-/** Image ids and data URLs of every gift picture, in colour index order. */
-export function giftIconSources(): { id: string; url: string }[] {
-  return giftColours().map(({ paper, ribbon }, index) => ({
-    id: GIFT_ICON_PREFIX + String(index),
+/** Image ids and data URLs of every gift picture of a gift-bringer, in colour index order. */
+export function giftIconSources(bringer: Bringer = 'santa'): { id: string; url: string }[] {
+  return giftColours(bringer).map(({ paper, ribbon }, index) => ({
+    id: giftIconPrefix(bringer) + String(index),
     url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftSvg(paper, ribbon))}`,
   }));
 }

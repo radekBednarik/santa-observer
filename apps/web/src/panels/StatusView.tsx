@@ -5,6 +5,8 @@ import { MyLocation } from './MyLocation.tsx';
 import { SoundButton } from './SoundButton.tsx';
 import { SnowButton } from '../festive/SnowButton.tsx';
 import { Summary } from './Summary.tsx';
+import { BringerToggle } from '../bringer/BringerToggle.tsx';
+import { useBringer } from '../bringer/useBringer.ts';
 
 /**
  * Non-blank fallback when no map can be rendered (constitution v1.1.0 Principle II, FR-015):
@@ -12,13 +14,15 @@ import { Summary } from './Summary.tsx';
  */
 export function StatusView() {
   const snapshot = useAppStore((s) => s.snapshot);
+  const bringer = useBringer();
 
   return (
-    <section className="status-view" aria-label="Santa's journey">
+    <section className="status-view" aria-label={`${bringer.possessive} journey`}>
       <p className="notice" role="note">
-        Your device can&apos;t display the map, so Santa&apos;s journey is shown as text.
+        Your device can&apos;t display the map, so {bringer.possessive} journey is shown as text.
       </p>
-      {!snapshot && <p>Checking where Santa is…</p>}
+      {!snapshot && <p>Checking where {bringer.name} is…</p>}
+      <BringerToggle />
       <Countdown />
       <InfoPanel />
       <Summary />

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parseRoute } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
-import { BELL_CREDIT } from '../audio/credits.ts';
+import { BELL_CREDIT, LITTLE_BELL_CREDIT } from '../audio/credits.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { About, mapSourceLinks } from './About.tsx';
 
@@ -54,6 +54,7 @@ describe('About', () => {
       ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
       'https://www.naturalearthdata.com/',
       BELL_CREDIT.sourceUrl,
+      LITTLE_BELL_CREDIT.sourceUrl,
       'https://fonts.google.com/specimen/Mountains+of+Christmas',
     ]);
     for (const link of links) {
@@ -134,5 +135,13 @@ describe('About', () => {
     expect(bells.textContent).toContain(BELL_CREDIT.author);
     expect(bells.textContent).toContain(BELL_CREDIT.licence);
     expect(screen.queryByTestId('about-carols')).toBeNull();
+  });
+
+  it('explains who Ježíšek is when he is chosen (specs/012 FR-019)', () => {
+    useAppStore.setState({ route, config: DEFAULT_CONFIG, bringer: 'jezisek' });
+    render(<About />);
+    expect(screen.getByTestId('about-jezisek').textContent).toMatch(
+      /Ježíšek is the Czech Christmas gift-bringer, the Christ Child, who brings gifts on\s+Christmas Eve evening\./,
+    );
   });
 });

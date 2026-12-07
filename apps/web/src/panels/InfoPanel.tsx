@@ -3,8 +3,10 @@ import { useRef } from 'react';
 import { useSheetHeight } from './useSheetHeight.ts';
 import { useAppStore } from '../app/store.ts';
 import { formatCountdown, formatGifts } from './format.ts';
+import { useBringer } from '../bringer/useBringer.ts';
 
 export function InfoPanel() {
+  const bringer = useBringer();
   const ref = useRef<HTMLElement>(null);
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
@@ -22,7 +24,7 @@ export function InfoPanel() {
       ? `Delivering gifts in ${last?.name ?? 'a town'}`
       : next
         ? `In flight to ${next.name}`
-        : 'Flying home to the North Pole';
+        : `Flying home to ${bringer.home}`;
 
   return (
     <section ref={ref} className="info-panel" data-testid="info-panel" aria-label="Journey summary">
@@ -31,7 +33,7 @@ export function InfoPanel() {
         <div>
           <dt>Next stop</dt>
           <dd data-testid="info-next-stop">
-            {next ? `${next.name}, ${next.country}` : 'North Pole'}
+            {next ? `${next.name}, ${next.country}` : bringer.homeName}
           </dd>
         </div>
         <div>

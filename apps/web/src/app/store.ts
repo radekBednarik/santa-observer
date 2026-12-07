@@ -2,8 +2,10 @@
 // the ticker; the store only holds a once-per-second snapshot for panels.
 import { create } from 'zustand';
 import {
+  bringerRoute,
   createPreviewClock,
   type Basemap,
+  type Bringer,
   departureUtc,
   returnUtc,
   seasonYear,
@@ -12,7 +14,7 @@ import {
   type Route,
 } from '@santa/core';
 import type { AppConfig } from '../services/config.ts';
-import { loadPreferences, savePreferences } from '../services/preferences.ts';
+import { loadPreferences, loadSavedBringer, savePreferences } from '../services/preferences.ts';
 import { GLOBE_NOTICE, PREVIEW_ENDED_NOTICE } from './notices.ts';
 
 export type Mode = 'live' | 'preview';
@@ -29,7 +31,12 @@ export interface Notice {
 export interface AppState {
   status: LoadStatus;
   loadError: LoadError | null;
+  /** The loaded route: Santa's (specs/012). */
+  baseRoute: Route | null;
+  /** The route of the chosen gift-bringer; everything downstream reads this one (specs/012). */
   route: Route | null;
+  /** Santa or Ježíšek (specs/012 FR-002); persisted. */
+  bringer: Bringer;
   config: AppConfig | null;
   mode: Mode;
   /** The running preview clock while mode is 'preview' (FR-023). */
@@ -72,6 +79,8 @@ export interface AppState {
   setBasemap(basemap: Basemap): void;
   setSound(sound: boolean): void;
   setSnow(snow: boolean): void;
+  /** Swap the gift-bringer; a running preview continues at the same point of his night. */
+  setBringer(bringer: Bringer): void;
   setRenderQuality(quality: 'high' | 'low'): void;
   selectStop(index: number | null): void;
   setLocationPanelOpen(open: boolean): void;
@@ -92,7 +101,9 @@ export interface AppState {
 export const initialAppState = {
   status: 'loading',
   loadError: null,
+  baseRoute: null,
   route: null,
+  bringer: 'santa',
   config: null,
   mode: 'live',
   previewClock: null,
@@ -125,6 +136,7 @@ function persist(state: AppState): void {
     chase: state.chase,
     sound: state.sound,
     snow: state.snow,
+    bringer: state.bringer,
     ...(areaStopId === undefined ? {} : { areaStopId }),
   });
 }
@@ -133,6 +145,7 @@ const canShowGlobe = (state: AppState) => state.webgl2Supported !== false && sta
 
 export const useAppStore = create<AppState>()((set, get) => ({
   ...initialAppState,
+  bringer: loadSavedBringer(),
   ready: (route, config) => {
     // Restore the saved view, follow mode and area on load (FR-016).
     const prefs = loadPreferences(route);
@@ -142,7 +155,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set((state) => ({
       status: 'ready',
       loadError: null,
-      route,
+      baseRoute: route,
+      route: bringerRoute(route, prefs.bringer),
+      bringer: prefs.bringer,
       config,
       view: prefs.view === '3d' && canShowGlobe(state) ? '3d' : '2d',
       preferredView: prefs.view,
@@ -188,6 +203,27 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
   setSnow: (snow) => {
     set({ snow });
+    persist(get());
+  },
+  setBringer: (bringer) => {
+    const { bringer: current, baseRoute, route: oldRoute, mode, previewClock } = get();
+    if (bringer === current) return;
+    const route = baseRoute ? bringerRoute(baseRoute, bringer) : null;
+    let nextClock = previewClock;
+    if (mode === 'preview' && previewClock && route && oldRoute) {
+      // Same point of the other night: the same time elapsed since departure (spec edge cases).
+      const now = previewClock.now();
+      const year = seasonYear(now);
+      const start = departureUtc(route, year);
+      nextClock = createPreviewClock({
+        startUtc: start,
+        endUtc: returnUtc(route, year),
+        atUtc: start + (now - departureUtc(oldRoute, year)),
+        speed: previewClock.speed,
+        paused: previewClock.status === 'paused',
+      });
+    }
+    set({ bringer, route, previewClock: nextClock });
     persist(get());
   },
   setRenderQuality: (renderQuality) => {

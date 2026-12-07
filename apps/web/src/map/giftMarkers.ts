@@ -1,8 +1,8 @@
 // Gifts on visited cities (specs/011 US1): which colour each city's gift has, when the flat
 // pictures show, and which arrivals "pop". Pure and display only (FR-029): it reads the visited
 // count the journey already computes and never feeds back into it.
-import type { View } from '@santa/core';
-import { WRAPPING } from './model/gifts.ts';
+import type { Bringer, View } from '@santa/core';
+import { ribbonFor, WRAPPING, wrappingFor } from './model/gifts.ts';
 import { santaIconVisible, type Presentation } from './model/presentation.ts';
 
 export const GIFT_COLOUR_COUNT = WRAPPING.length;
@@ -17,17 +17,23 @@ export interface GiftColour {
   ribbon: number;
 }
 
-/** The wrapping of each colour index: gold ribbon, red on gold or white paper. */
-export function giftColours(): GiftColour[] {
+/**
+ * The wrapping of each colour index. Santa: gold ribbon, red on gold or white paper. Ježíšek
+ * (specs/012 FR-014): white, cream, gold and ivory with gold ribbons, white on the gold paper.
+ */
+export function giftColours(bringer: Bringer = 'santa'): GiftColour[] {
+  if (bringer === 'jezisek') {
+    return wrappingFor(bringer).map((paper) => ({ paper, ribbon: ribbonFor(bringer, paper, 0) }));
+  }
   return WRAPPING.map((paper) => ({
     paper,
     ribbon: paper === GOLD_PAPER || paper === WHITE_PAPER ? RED_RIBBON : GOLD_RIBBON,
   }));
 }
 
-/** Same city, same colour, for every visitor (FR-003). */
-export function giftColourIndex(stopIndex: number): number {
-  return stopIndex % GIFT_COLOUR_COUNT;
+/** Same city, same colour, for every visitor (FR-003), from the gift-bringer's palette. */
+export function giftColourIndex(stopIndex: number, bringer: Bringer = 'santa'): number {
+  return stopIndex % wrappingFor(bringer).length;
 }
 
 /** Flat gift pictures show wherever the flat sleigh does: 2D, and 3D until the model is ready. */

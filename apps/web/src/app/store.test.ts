@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { arrivalUtc, departureUtc, getJourneyState, parseRoute, returnUtc } from '@santa/core';
+import {
+  arrivalUtc,
+  bringerRoute,
+  departureUtc,
+  getJourneyState,
+  parseRoute,
+  returnUtc,
+} from '@santa/core';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { initialAppState, useAppStore } from './store.ts';
 
@@ -164,6 +171,7 @@ describe('app store', () => {
         chase: false,
         sound: true,
         snow: true,
+        bringer: 'santa',
         areaStopId: route.stops[7]!.id,
       });
       useAppStore.getState().setArea(null);
@@ -174,6 +182,7 @@ describe('app store', () => {
         chase: false,
         sound: true,
         snow: true,
+        bringer: 'santa',
       });
     });
   });
@@ -441,6 +450,85 @@ describe('app store', () => {
       useAppStore.getState().endPreviewForLiveDeparture();
       expect(useAppStore.getState().mode).toBe('live');
       expect(useAppStore.getState().notices.map((n) => n.id)).toContain('preview-ended');
+    });
+  });
+
+  describe('gift-bringer (specs/012)', () => {
+    const jezisek = bringerRoute(route, 'jezisek');
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('flies Santa on a first visit', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState()).toMatchObject({ bringer: 'santa', baseRoute: route, route });
+    });
+
+    it('restores a saved Ježíšek and flies his route', () => {
+      localStorage.setItem(KEY, JSON.stringify({ bringer: 'jezisek' }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState()).toMatchObject({ bringer: 'jezisek', baseRoute: route });
+      expect(useAppStore.getState().route).toBe(jezisek);
+    });
+
+    it('switches the route, keeps the view and remembers the choice', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.setState({ view: '3d', follow: true, chase: true });
+      useAppStore.getState().setBringer('jezisek');
+      expect(useAppStore.getState()).toMatchObject({
+        bringer: 'jezisek',
+        route: jezisek,
+        view: '3d',
+        follow: true,
+        chase: true,
+      });
+      expect(saved().bringer).toBe('jezisek');
+      useAppStore.getState().setBringer('santa');
+      expect(useAppStore.getState().route).toBe(route);
+      expect(saved().bringer).toBe('santa');
+    });
+
+    it('does nothing when the choice is unchanged', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      const before = useAppStore.getState();
+      useAppStore.getState().setBringer('santa');
+      expect(useAppStore.getState()).toBe(before);
+    });
+
+    it("starts a preview over Ježíšek's night", () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setBringer('jezisek');
+      const before = departureUtc(route, 2026) - 86_400_000;
+      useAppStore.setState({
+        snapshot: getJourneyState(jezisek, 2026, before),
+        snapshotNowUtc: before,
+      });
+      expect(useAppStore.getState().startPreview()).toBe(true);
+      // The preview plays at 60x from his departure: a few real milliseconds have passed.
+      const now = useAppStore.getState().previewClock!.now();
+      expect(now).toBeGreaterThanOrEqual(departureUtc(jezisek, 2026));
+      expect(now).toBeLessThan(departureUtc(jezisek, 2026) + 60_000);
+    });
+
+    it('carries a running preview over to the same point of the other night', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      const before = departureUtc(route, 2026) - 86_400_000;
+      useAppStore.setState({
+        snapshot: getJourneyState(route, 2026, before),
+        snapshotNowUtc: before,
+      });
+      useAppStore.getState().startPreview();
+      const santaClock = useAppStore.getState().previewClock!;
+      santaClock.setSpeed(600);
+      santaClock.pause();
+      const elapsed = santaClock.now() - departureUtc(route, 2026);
+      useAppStore.getState().setBringer('jezisek');
+      const clock = useAppStore.getState().previewClock!;
+      expect(clock).not.toBe(santaClock);
+      expect(useAppStore.getState().mode).toBe('preview');
+      expect(clock.now()).toBe(departureUtc(jezisek, 2026) + elapsed);
+      expect(clock.speed).toBe(600);
+      expect(clock.status).toBe('paused');
     });
   });
 });
