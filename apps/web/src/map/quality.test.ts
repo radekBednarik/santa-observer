@@ -103,3 +103,110 @@ describe('createQualityMonitor (T074)', () => {
     expect(monitor.quality).toBe('low');
   });
 });
+
+describe('createQualityMonitor: returning to the page (specs/009)', () => {
+  /** A monitor past its load-time warm-up and one judged window, at a healthy 60 fps. */
+  const healthy = () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    const t = run(monitor, 0, 60, 12);
+    expect(monitor.quality).toBe('high');
+    return { monitor, t };
+  };
+  /** A monitor that dropped to low from slow frames. */
+  const slowed = () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    const t = run(monitor, 0, 15, 11);
+    expect(monitor.quality).toBe('low');
+    return { monitor, t };
+  };
+
+  // US1, FR-001: the busy catch-up after a return is a warm-up, like after page load.
+  it('does not judge the first window after a return', () => {
+    const { monitor, t } = healthy();
+    monitor.pause();
+    monitor.resume();
+    run(monitor, t + 3000, 10, 6);
+    expect(monitor.quality).toBe('high');
+  });
+
+  // FR-003, SC-003: after the warm-up, a really slow device is judged as after a page load.
+  it('drops to low again when frames stay slow past the warm-up and one window', () => {
+    const { monitor, t } = healthy();
+    monitor.pause();
+    monitor.resume();
+    run(monitor, t + 3000, 10, 11);
+    expect(monitor.quality).toBe('low');
+  });
+
+  it('restarts the warm-up when the page returns before it finished', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    const t = run(monitor, 0, 60, 2);
+    monitor.pause();
+    monitor.resume();
+    run(monitor, t + 1000, 10, 6);
+    expect(monitor.quality).toBe('high');
+  });
+
+  // US1 scenario 3: every busy return is a warm-up, however many there are.
+  it('stays high across repeated busy returns', () => {
+    const { monitor, t: start } = healthy();
+    let t = start;
+    for (let i = 0; i < 3; i++) {
+      monitor.pause();
+      monitor.resume();
+      t = run(monitor, t + 2000, 10, 6);
+      expect(monitor.quality, `return ${String(i + 1)}`).toBe('high');
+    }
+  });
+
+  it('restarts the warm-up when the page is hidden again during it', () => {
+    const { monitor, t } = healthy();
+    monitor.pause();
+    monitor.resume();
+    const u = run(monitor, t + 2000, 10, 3);
+    monitor.pause();
+    monitor.resume();
+    run(monitor, u + 2000, 10, 6);
+    expect(monitor.quality).toBe('high');
+  });
+
+  // US2, FR-002, SC-002: a return withdraws an earlier slow verdict at once.
+  it('withdraws a slow verdict on return and tells subscribers', () => {
+    const { monitor } = slowed();
+    const onChange = vi.fn();
+    monitor.subscribe(onChange);
+    monitor.pause();
+    monitor.resume();
+    expect(monitor.quality).toBe('high');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('high');
+  });
+
+  // FR-004: the reduced-motion preference is not a verdict and survives a return.
+  it('keeps low quality for reduced motion across a return', () => {
+    const monitor = createQualityMonitor({ reducedMotion: true });
+    run(monitor, 0, 15, 11);
+    const onChange = vi.fn();
+    monitor.subscribe(onChange);
+    monitor.pause();
+    monitor.resume();
+    expect(monitor.quality).toBe('low');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  // FR-005: hiding alone changes nothing; only a return does.
+  it('keeps the slow verdict while the page is hidden', () => {
+    const { monitor } = slowed();
+    monitor.pause();
+    expect(monitor.quality).toBe('low');
+  });
+
+  it('does not notify subscribers when a return changes nothing', () => {
+    const { monitor } = healthy();
+    const onChange = vi.fn();
+    monitor.subscribe(onChange);
+    monitor.pause();
+    monitor.resume();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
