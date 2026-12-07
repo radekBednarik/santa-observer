@@ -69,7 +69,7 @@ No setup: no new dependency, package or configuration.
 
 - [X] T009 Run `pnpm verify` (lint, typecheck, unit tests, audit) and `pnpm format:check` from the repository root; fix findings
 - [X] T010 Independent reviewer sub-agent on the full diff (constitution workflow, at most 3 rounds); fix findings
-- [ ] T011 Run quickstart validation (unit tests; e2e `tab-return` via CI against the composed stack; CI also builds the arm64 image, a merge gate) per specs/009-fix-tab-return-freeze/quickstart.md
+- [X] T011 Run quickstart validation (unit tests; e2e `tab-return` via CI against the composed stack; CI also builds the arm64 image, a merge gate) per specs/009-fix-tab-return-freeze/quickstart.md
 
 ## Dependencies & Execution Order
 
