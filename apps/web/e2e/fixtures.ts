@@ -33,7 +33,15 @@ export interface SantaFixtures {
 
 const PREFERENCES_KEY = 'santa-observer:prefs:v1';
 /** The suite's starting setup (the first-visit defaults before specs/007). */
-const SUITE_PREFERENCES = { view: '2d', follow: true, basemap: 'night', chase: false, sound: true };
+/** Snow off: the overlay would only add drawing load to every other spec (festive.spec.ts). */
+const SUITE_PREFERENCES = {
+  view: '2d',
+  follow: true,
+  basemap: 'night',
+  chase: false,
+  sound: true,
+  snow: false,
+};
 
 const TILES_ORIGIN = 'https://tiles.openfreemap.org';
 /** The default imagery host (allowed by the default MAP_CONNECT_SRC). */

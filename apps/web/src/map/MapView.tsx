@@ -13,6 +13,8 @@ import {
   AREA_SOURCE,
   bindStopClicks,
   geojsonSource,
+  GIFT_POPS_SOURCE,
+  setFlatGiftsVisible,
   SANTA_LAYER,
   SANTA_SOURCE,
   setSantaIconVisible,
@@ -28,6 +30,8 @@ import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import { createTurnPresenter } from './turnPresenter.ts';
+import { flatGiftsVisible } from './giftMarkers.ts';
+import { cachedLightsFrame, createLightsAnimator, LIGHTS_IMAGE } from './lights.ts';
 import {
   nextPresentation,
   santaIconVisible,
@@ -69,6 +73,9 @@ function sleighModel(ctx: {
   /** The instant of `lastState` (UTC ms): falling gifts are timed by it (specs/007). */
   lastNow: RefObject<number | null>;
   quality: () => Quality;
+  /** Gifts on visited cities (specs/011 US1): stops and the updater's running pops. */
+  route: Route;
+  updater: RefObject<MapUpdater | null>;
 }) {
   const { map, container, model } = ctx;
   const sync = () => {
@@ -84,12 +91,17 @@ function sleighModel(ctx: {
       return;
     }
     if (container.current) container.current.dataset.santaIcon = iconVisible ? 'visible' : 'hidden';
+    // The flat gifts follow the same rule: the 3D gifts replace them once drawn (specs/011).
+    const giftsVisible = flatGiftsVisible(model.current.presentation, view);
+    setFlatGiftsVisible(map, giftsVisible);
+    if (container.current)
+      container.current.dataset.flatGifts = giftsVisible ? 'visible' : 'hidden';
   };
   const dispatch = (event: PresentationEvent) => {
     model.current.presentation = nextPresentation(model.current.presentation, event);
     sync();
   };
-  const onFrame = ({ shown, animated, placement, gifts }: SleighFrameInfo) => {
+  const onFrame = ({ shown, animated, placement, gifts, visitedGifts }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
     // Called every frame: touch the DOM only when something changes.
@@ -102,6 +114,7 @@ function sleighModel(ctx: {
     }
     if (placement) window.__SANTA_MODEL__ = placement;
     window.__SANTA_GIFTS__ = gifts ?? { active: 0, released: 0 };
+    window.__SANTA_GIFTS_3D__ = { shown: visitedGifts };
   };
   const start = () => {
     if (model.current.presentation !== 'idle' || ctx.shownView.current !== '3d') return;
@@ -127,6 +140,12 @@ function sleighModel(ctx: {
           },
           onFailed: fail,
           onFrame,
+          stops: ctx.route.stops.map((stop) => ({ lng: stop.lon, lat: stop.lat })),
+          getVisitedCount: () => ctx.lastState.current?.stopsVisited ?? 0,
+          getPops: () => ctx.updater.current?.pops() ?? [],
+          onParts: (names) => {
+            window.__SANTA_MODEL_PARTS__ = names;
+          },
         });
         current.layer = layer;
         map.addLayer(layer);
@@ -195,6 +214,17 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     };
   }, [monitor]);
 
+  // Snowfall follows the map's rendering quality (specs/011 R6); without a map it is high.
+  useEffect(() => {
+    useAppStore.getState().setRenderQuality(quality);
+  }, [quality]);
+  useEffect(
+    () => () => {
+      useAppStore.getState().setRenderQuality('high');
+    },
+    [],
+  );
+
   useEffect(() => {
     if (failed) useAppStore.getState().setWebgl2Supported(false);
   }, [failed]);
@@ -231,7 +261,14 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         route,
         projection,
         pathStepKm: () => (monitor.quality === 'low' ? LOW_QUALITY_STEP_KM : DEFAULT_PATH_STEP_KM),
+        animate: () => monitor.quality === 'high',
         sink: {
+          setPopping: (stopIndex, popping) => {
+            map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { popping });
+          },
+          setPops: (collection) => {
+            void geojsonSource(map, GIFT_POPS_SOURCE)?.setData(collection);
+          },
           // setData resolves when the worker has applied the data; nothing waits for it.
           setSanta: (feature) => {
             const source = geojsonSource(map, SANTA_SOURCE);
@@ -281,6 +318,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         lastStateRef.current = state;
         lastNowRef.current = nowUtc;
         updater.update(state, nowUtc);
+        // Exposed for tests: how many cities carry a gift (specs/011 US1).
+        const giftCount = String(state.stopsVisited);
+        if (container.current && container.current.dataset.visitedGifts !== giftCount) {
+          container.current.dataset.visitedGifts = giftCount;
+        }
         follow.update(state);
         window.__SANTA_MAP_PITCH__ = map.getPitch();
         window.__SANTA_MAP_BEARING__ = map.getBearing();
@@ -300,6 +342,27 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           map.triggerRepaint();
         }
       });
+      // Christmas lights on the flown path (specs/011 US3): animated in high quality only.
+      const lights = createLightsAnimator({
+        setFrame: (step, still) => {
+          if (!map.hasImage(LIGHTS_IMAGE)) return;
+          map.updateImage(LIGHTS_IMAGE, cachedLightsFrame(step, still));
+          if (container.current) {
+            container.current.dataset.lightsStep = String(step);
+            container.current.dataset.lightsStill = String(still);
+          }
+        },
+        schedule: (fn, ms) => {
+          const id = window.setInterval(fn, ms);
+          return () => {
+            window.clearInterval(id);
+          };
+        },
+      });
+      lights.setQuality(monitor.quality);
+      const unsubscribeLights = monitor.subscribe((q) => {
+        lights.setQuality(q);
+      });
       const unbindStops = bindStopClicks(map, (index) => {
         useAppStore.getState().selectStop(index);
       });
@@ -309,6 +372,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         follow.dispose();
         if (followRef.current === follow) followRef.current = null;
         unbindStops();
+        unsubscribeLights();
+        lights.dispose();
         delete container.current?.dataset.journeyReady;
         delete container.current?.dataset.nextStop;
       };
@@ -328,6 +393,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       lastState: lastStateRef,
       lastNow: lastNowRef,
       quality: () => monitor.quality,
+      route,
+      updater: updaterRef,
     });
     attach().catch((error: unknown) => {
       console.error('Journey layers could not be added:', error);
@@ -379,11 +446,13 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       lastState: lastStateRef,
       lastNow: lastNowRef,
       quality: () => monitor.quality,
+      route,
+      updater: updaterRef,
     });
     model.sync();
     model.start();
     updaterRef.current?.invalidate();
-  }, [map, styleReady, styleGeneration, view, quality, monitor]);
+  }, [map, styleReady, styleGeneration, view, quality, monitor, route]);
 
   // Free camera (specs/005): one orbit handler per map, on the element MapLibre listens on.
   useEffect(() => {

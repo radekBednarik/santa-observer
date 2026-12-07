@@ -163,6 +163,7 @@ describe('app store', () => {
         basemap: 'satellite',
         chase: false,
         sound: true,
+        snow: true,
         areaStopId: route.stops[7]!.id,
       });
       useAppStore.getState().setArea(null);
@@ -172,6 +173,7 @@ describe('app store', () => {
         basemap: 'satellite',
         chase: false,
         sound: true,
+        snow: true,
       });
     });
   });
@@ -193,6 +195,29 @@ describe('app store', () => {
       localStorage.setItem(KEY, JSON.stringify({ sound: false }));
       useAppStore.getState().ready(route, DEFAULT_CONFIG);
       expect(useAppStore.getState().sound).toBe(false);
+    });
+  });
+
+  describe('snow (specs/011 FR-026)', () => {
+    it('starts on, and turning it off is saved', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().snow).toBe(true);
+      useAppStore.getState().setSnow(false);
+      expect(useAppStore.getState().snow).toBe(false);
+      expect(saved().snow).toBe(false);
+    });
+
+    it('restores a saved choice on load', () => {
+      localStorage.setItem(KEY, JSON.stringify({ snow: false }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().snow).toBe(false);
+    });
+
+    it('mirrors the rendering quality without persisting it', () => {
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      useAppStore.getState().setRenderQuality('low');
+      expect(useAppStore.getState().renderQuality).toBe('low');
+      expect(saved()).not.toHaveProperty('renderQuality');
     });
   });
 

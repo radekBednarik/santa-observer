@@ -45,6 +45,10 @@ export interface AppState {
   basemap: Basemap;
   /** Sleigh bells on or off (specs/007 FR-009, specs/008 FR-007); on by default; persisted. */
   sound: boolean;
+  /** Snowfall switch (specs/011 FR-026); on by default; persisted. */
+  snow: boolean;
+  /** The map's rendering quality (specs/011 R6): snowfall stops in low quality. Not persisted. */
+  renderQuality: 'high' | 'low';
   selectedStopIndex: number | null;
   areaStopIndex: number | null;
   /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
@@ -67,6 +71,8 @@ export interface AppState {
   setChase(chase: boolean): void;
   setBasemap(basemap: Basemap): void;
   setSound(sound: boolean): void;
+  setSnow(snow: boolean): void;
+  setRenderQuality(quality: 'high' | 'low'): void;
   selectStop(index: number | null): void;
   setLocationPanelOpen(open: boolean): void;
   setArea(index: number | null): void;
@@ -96,6 +102,8 @@ export const initialAppState = {
   chase: false,
   basemap: 'night',
   sound: true,
+  snow: true,
+  renderQuality: 'high',
   selectedStopIndex: null,
   areaStopIndex: null,
   locationPanelOpen: false,
@@ -116,6 +124,7 @@ function persist(state: AppState): void {
     basemap: state.basemap,
     chase: state.chase,
     sound: state.sound,
+    snow: state.snow,
     ...(areaStopId === undefined ? {} : { areaStopId }),
   });
 }
@@ -142,6 +151,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       chase: prefs.chase && prefs.follow,
       basemap: prefs.basemap,
       sound: prefs.sound,
+      snow: prefs.snow,
       areaStopIndex: areaIndex >= 0 ? areaIndex : null,
     }));
   },
@@ -175,6 +185,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
   setSound: (sound) => {
     set({ sound });
     persist(get());
+  },
+  setSnow: (snow) => {
+    set({ snow });
+    persist(get());
+  },
+  setRenderQuality: (renderQuality) => {
+    if (get().renderQuality !== renderQuality) set({ renderQuality });
   },
   selectStop: (selectedStopIndex) => {
     set(

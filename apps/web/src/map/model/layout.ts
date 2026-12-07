@@ -1,5 +1,5 @@
-// The sleigh team's arrangement (FR-001, data-model.md "TeamLayout"): the sleigh with Santa at the
-// back, four pairs of reindeer, and Rudolph alone in front. Team space is the model space of
+// The sleigh team's arrangement (FR-001, data-model.md "TeamLayout"): the sleigh (built by
+// sleighModel.ts, specs/011) at the back, four pairs of reindeer, and Rudolph alone in front. Team space is the model space of
 // placement.ts (+Z forward, +Y up, +X left), one unit long from the back of the sleigh to
 // Rudolph's nose and centred on the origin, which is Santa's position on the map.
 export type Triple = readonly [number, number, number];
@@ -13,8 +13,10 @@ export interface Placement {
 }
 
 export interface TeamLayout {
+  /** The built sleigh: centred at `position`, `scale` = its length in team units, facing +Z. */
   sleigh: Placement;
-  santa: Placement;
+  /** Where the reins meet the harness of the pair nearest the sleigh (specs/011 FR-010). */
+  harness: { left: Triple; right: Triple };
   /** Index 0 is Rudolph; 1..8 are the four pairs, front pair first. */
   reindeer: readonly Placement[];
   reindeerScale: number;
@@ -23,30 +25,26 @@ export interface TeamLayout {
 }
 
 /**
- * Source geometry of the asset files (specs/003-santa-3d-sleigh/assets.md): extent along the
- * forward axis, width and height, in each file's own units. All three stand on y = 0.
+ * Source geometry of the reindeer file (specs/003-santa-3d-sleigh/assets.md): extent along the
+ * forward axis, width and height in its own units, standing on y = 0. `withers` is the top of
+ * its shoulders, where the harness sits.
  */
 export const SOURCE = {
-  sleigh: { back: -0.5, front: 0.5, width: 0.625, floor: 0.08 },
-  reindeer: { back: -1.8, front: 3.04, width: 2.56, height: 5.38 },
-  santa: { height: 2.77 },
+  reindeer: { back: -1.8, front: 3.04, width: 2.56, height: 5.38, withers: { z: 1.0, y: 3.0 } },
 } as const;
 
 // Proportions before normalising to a total length of 1.
 const SLEIGH_LENGTH = 0.27;
 const REINDEER_LENGTH = 0.13;
-const SANTA_HEIGHT = 0.15;
 const HARNESS_GAP = 0.04;
 const ROW_GAP = 0.02;
 const PAIR_SPACING = 0.085;
 
 export function teamLayout(): TeamLayout {
-  const sleighScale = SLEIGH_LENGTH / (SOURCE.sleigh.front - SOURCE.sleigh.back);
   const reindeerScale = REINDEER_LENGTH / (SOURCE.reindeer.front - SOURCE.reindeer.back);
-  const santaScale = SANTA_HEIGHT / SOURCE.santa.height;
 
   // Lay out from the back of the sleigh at z = 0, then centre and normalise.
-  const sleighZ = -SOURCE.sleigh.back * sleighScale;
+  const sleighZ = SLEIGH_LENGTH / 2;
   let rowBack = SLEIGH_LENGTH + HARNESS_GAP;
   const rowZ: number[] = [];
   for (let row = 0; row < 5; row++) {
@@ -66,13 +64,17 @@ export function teamLayout(): TeamLayout {
     ]),
   ];
 
+  const deer = reindeerScale * k;
+  const rearRow = rowZ[0] ?? 0;
+  const harnessZ = z(rearRow) + SOURCE.reindeer.withers.z * deer;
+  const harnessY = SOURCE.reindeer.withers.y * deer;
+  const harnessX = (PAIR_SPACING / 2) * k;
+
   return {
-    sleigh: { position: [0, 0, z(sleighZ)], scale: sleighScale * k, yawRad: 0 },
-    santa: {
-      position: [0, SOURCE.sleigh.floor * sleighScale * k, z(sleighZ - 0.02)],
-      scale: santaScale * k,
-      // santa.glb faces +X; turn it to face +Z.
-      yawRad: -Math.PI / 2,
+    sleigh: { position: [0, 0, z(sleighZ)], scale: SLEIGH_LENGTH * k, yawRad: 0 },
+    harness: {
+      left: [harnessX, harnessY, harnessZ],
+      right: [-harnessX, harnessY, harnessZ],
     },
     reindeer,
     reindeerScale: reindeerScale * k,

@@ -3,6 +3,7 @@ import { Countdown } from './Countdown.tsx';
 import { InfoPanel } from './InfoPanel.tsx';
 import { MyLocation } from './MyLocation.tsx';
 import { SoundButton } from './SoundButton.tsx';
+import { SnowButton } from '../festive/SnowButton.tsx';
 import { Summary } from './Summary.tsx';
 
 /**
@@ -22,7 +23,10 @@ export function StatusView() {
       <InfoPanel />
       <Summary />
       <MyLocation />
-      <SoundButton />
+      <div className="status-switches">
+        <SoundButton />
+        <SnowButton />
+      </div>
     </section>
   );
 }

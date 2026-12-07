@@ -5,9 +5,18 @@ shows where he is, where he goes next, how many gifts he has delivered and when 
 city. Outside Christmas Eve it counts down to departure and offers a sped-up preview of the whole
 journey.
 
-- On the 3D globe Santa flies as an animated 3D sleigh team: eight reindeer in four pairs and
-  Rudolph in front with his glowing red nose. Follow Santa tilts the globe to watch it in
-  perspective. The 2D map keeps the flat sleigh picture.
+- On the 3D globe Santa flies as an animated 3D sleigh team: a classic red sleigh with a scrolled
+  front and curled gold runners, Santa seated on the front bench holding the reins, a big sack of
+  presents behind him, eight reindeer in four pairs and Rudolph in front with his glowing red
+  nose. Follow Santa tilts the globe to watch it in perspective. The 2D map shows a matching flat
+  sleigh picture.
+- Every city Santa has visited gets a wrapped gift: a gift picture on the 2D map and a 3D gift
+  box on the globe, which pops into place when he arrives.
+- The path he has flown is a string of Christmas lights whose red, green, gold and blue bulbs
+  twinkle and chase towards him (held still for visitors who prefer reduced motion).
+- A Christmas look throughout: red, green and gold colours, festive lettering, holly and
+  candy-cane panels, and gentle snowfall that the snowflake button switches off (remembered;
+  no snow with reduced motion or on slow devices).
 - Santa turns like a flyer: he lands facing the way he came, and after each stop takes off forward
   and swings onto his new course in a smooth arc, the 3D sleigh leaning into the turn. On the
   quickest hops he turns smoothly in place before take-off instead.
@@ -233,9 +242,12 @@ rebuild the image.
 - Places: [GeoNames](https://www.geonames.org/) cities1000 and country info, CC BY 4.0.
 - Map: [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/),
   data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
-- 3D sleigh team: CC0 models by Kenney (sled), Quaternius (stag) and Lyricsz (Santa), listed
-  with sources and changes in `apps/web/src/map/model/assets/CREDITS.md`. The model files must
+- 3D sleigh team: the reindeer is a CC0 model by Quaternius (stag), listed with its source and
+  changes in `apps/web/src/map/model/assets/CREDITS.md`; the sleigh, Santa, reins and sack are
+  built by the app. The model files must
   stay within 1 MB together; a unit test (`credits.test.ts`) enforces the budget and the credits.
+- Festive lettering: [Mountains of Christmas](https://fonts.google.com/specimen/Mountains+of+Christmas)
+  by Tart Workshop, Apache License 2.0, bundled with the app.
 - Land and sea: [Natural Earth](https://www.naturalearthdata.com/) 10m land, public domain
   (used when generating the route only).
 - World population: UN World Population Prospects 2024, medium variant.

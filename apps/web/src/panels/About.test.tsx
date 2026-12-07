@@ -54,6 +54,7 @@ describe('About', () => {
       ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
       'https://www.naturalearthdata.com/',
       BELL_CREDIT.sourceUrl,
+      'https://fonts.google.com/specimen/Mountains+of+Christmas',
     ]);
     for (const link of links) {
       expect(link.getAttribute('rel')).toBe('noopener noreferrer');
@@ -98,6 +99,14 @@ describe('About', () => {
       expect(text).toContain(credit.licence);
       if (credit.changes) expect(text).toContain(credit.changes);
     }
+  });
+
+  it('credits the festive typeface (specs/011 FR-031)', () => {
+    useAppStore.setState({ route, config: DEFAULT_CONFIG });
+    render(<About />);
+    const font = screen.getByTestId('about-font');
+    expect(font.textContent).toContain('Mountains of Christmas');
+    expect(font.textContent).toContain('Apache License 2.0');
   });
 
   it('credits only the map sources the configuration names', () => {

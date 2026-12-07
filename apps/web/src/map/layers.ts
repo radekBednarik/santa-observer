@@ -2,6 +2,9 @@
 // add* function only registers sources and layers.
 import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl';
 import type { JourneyState, LngLat, Route } from '@santa/core';
+import { GIFT_COLOUR_COUNT } from './giftMarkers.ts';
+import { GIFT_ICON_PREFIX, giftIconSources } from './giftIcons.ts';
+import { LIGHTS_IMAGE, LIGHTS_PIXEL_RATIO, lightsFrame } from './lights.ts';
 
 export const SANTA_SOURCE = 'santa';
 export const TRAVELLED_SOURCE = 'travelled';
@@ -11,6 +14,13 @@ export const SLEIGH_ICON = 'sleigh';
 /** The flat sleigh picture: Santa in 2D, and in 3D until the 3D model is ready. */
 export const SANTA_LAYER = 'santa';
 export const AREA_SOURCE = 'area';
+/** The flown path: a Christmas-lights string over a soft glow (specs/011 US3). */
+export const TRAVELLED_LAYER = 'travelled';
+export const TRAVELLED_GLOW_LAYER = 'travelled-glow';
+/** Flat gifts on visited cities (specs/011 FR-001), and the ones popping right now (FR-005). */
+export const VISITED_GIFTS_LAYER = 'visited-gifts';
+export const GIFT_POPS_SOURCE = 'gift-pops';
+export const GIFT_POPS_LAYER = 'gift-pops';
 
 /**
  * 2D display limit for Santa's marker and his travelled path (data-model.md "Path geometry").
@@ -50,6 +60,26 @@ export function travelledFeature(path: LngLat[], projection: Projection): Line {
       coordinates: path.map(([lon, lat]) => [lon, clampLat(lat, projection)]),
     },
   };
+}
+
+type Pops = GeoJSON.FeatureCollection<GeoJSON.Point, { index: number; scale: number }>;
+
+/** Gifts popping right now, each at its stop with its current size factor. */
+export function giftPopsCollection(
+  route: Route,
+  pops: readonly { stopIndex: number; scale: number }[],
+): Pops {
+  const features: Pops['features'] = [];
+  for (const { stopIndex, scale } of pops) {
+    const stop = route.stops[stopIndex];
+    if (!stop) continue;
+    features.push({
+      type: 'Feature',
+      properties: { index: stopIndex, scale },
+      geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
+    });
+  }
+  return { type: 'FeatureCollection', features };
 }
 
 /** Stops with numeric feature ids (their index) so visited state can be set per feature. */
@@ -95,6 +125,15 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
   return image;
 }
 
+/** Gift picture size: about 10 px at world zoom, 22 px zoomed in (64 px image at ratio 2). */
+const GIFT_SIZE_MIN = 0.32;
+const GIFT_SIZE_MAX = 0.7;
+const giftImage: ExpressionSpecification = [
+  'concat',
+  GIFT_ICON_PREFIX,
+  ['to-string', ['%', ['get', 'index'], GIFT_COLOUR_COUNT]],
+];
+
 export type JourneyLayerMap = Pick<
   MaplibreMap,
   'getSource' | 'addSource' | 'getLayer' | 'addLayer' | 'hasImage' | 'addImage'
@@ -122,14 +161,39 @@ export async function addJourneyLayers(
   }
   if (!map.getSource(SANTA_SOURCE)) map.addSource(SANTA_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(AREA_SOURCE)) map.addSource(AREA_SOURCE, { type: 'geojson', data: empty });
+  if (!map.getSource(GIFT_POPS_SOURCE)) {
+    map.addSource(GIFT_POPS_SOURCE, { type: 'geojson', data: empty });
+  }
 
-  if (!map.getLayer('travelled')) {
+  // The bulbs' pattern is made in code (still frame); MapView animates it in place.
+  if (!map.hasImage(LIGHTS_IMAGE)) {
+    map.addImage(LIGHTS_IMAGE, lightsFrame(0, true), { pixelRatio: LIGHTS_PIXEL_RATIO });
+  }
+  if (!map.getLayer(TRAVELLED_GLOW_LAYER)) {
     map.addLayer({
-      id: 'travelled',
+      id: TRAVELLED_GLOW_LAYER,
       type: 'line',
       source: TRAVELLED_SOURCE,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': colors.path, 'line-width': 2, 'line-opacity': 0.85 },
+      paint: {
+        'line-color': colors.path,
+        'line-width': 14,
+        'line-blur': 9,
+        'line-opacity': 0.35,
+      },
+    });
+  }
+  if (!map.getLayer(TRAVELLED_LAYER)) {
+    map.addLayer({
+      id: TRAVELLED_LAYER,
+      type: 'line',
+      source: TRAVELLED_SOURCE,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      // The pattern is scaled to the line width: bulbs about 17 px apart, a little more zoomed in.
+      paint: {
+        'line-pattern': LIGHTS_IMAGE,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 1, 14, 6, 18],
+      },
     });
   }
   if (!map.getLayer(STOPS_LAYER)) {
@@ -150,9 +214,57 @@ export async function addJourneyLayers(
           ['case', next, 9, visited, 7, 5],
         ],
         'circle-color': ['case', next, colors.next, visited, colors.visited, colors.upcoming],
-        'circle-opacity': ['case', next, 1, visited, 0.95, 0.6],
+        // A visited stop is shown by its gift (specs/011 FR-001): the dot stays for clicks only.
+        'circle-opacity': ['case', next, 1, visited, 0, 0.6],
         'circle-stroke-color': ['case', next, colors.nextRing, '#06122b'],
-        'circle-stroke-width': ['case', next, 2, 0.5],
+        'circle-stroke-width': ['case', next, 2, visited, 0, 0.5],
+      },
+    });
+  }
+  const giftLayout = {
+    'icon-image': giftImage,
+    'icon-anchor': 'bottom',
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+  } as const;
+  if (!map.getLayer(VISITED_GIFTS_LAYER)) {
+    map.addLayer({
+      id: VISITED_GIFTS_LAYER,
+      type: 'symbol',
+      source: STOPS_SOURCE,
+      layout: {
+        ...giftLayout,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, GIFT_SIZE_MIN, 6, GIFT_SIZE_MAX],
+      },
+      paint: {
+        // Hidden while its pop is drawn by the gift-pops layer.
+        'icon-opacity': [
+          'case',
+          ['boolean', ['feature-state', 'popping'], false],
+          0,
+          visited,
+          1,
+          0,
+        ],
+      },
+    });
+  }
+  if (!map.getLayer(GIFT_POPS_LAYER)) {
+    map.addLayer({
+      id: GIFT_POPS_LAYER,
+      type: 'symbol',
+      source: GIFT_POPS_SOURCE,
+      layout: {
+        ...giftLayout,
+        'icon-size': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          1,
+          ['*', GIFT_SIZE_MIN, ['get', 'scale']],
+          6,
+          ['*', GIFT_SIZE_MAX, ['get', 'scale']],
+        ],
       },
     });
   }
@@ -187,12 +299,33 @@ export async function addJourneyLayers(
     });
   }
 
-  if (map.hasImage(SLEIGH_ICON)) return;
-  try {
-    const image = await loadIcon(`${import.meta.env.BASE_URL}icons/sleigh.svg`);
-    if (!map.hasImage(SLEIGH_ICON)) map.addImage(SLEIGH_ICON, image, { pixelRatio: 2 });
-  } catch (error) {
-    console.error('Sleigh icon could not be loaded:', error);
+  const images = [
+    { id: SLEIGH_ICON, url: `${import.meta.env.BASE_URL}icons/sleigh.svg` },
+    ...giftIconSources(),
+  ];
+  await Promise.all(
+    images.map(async ({ id, url }) => {
+      if (map.hasImage(id)) return;
+      try {
+        const image = await loadIcon(url);
+        if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio: 2 });
+      } catch (error) {
+        console.error(`Map picture "${id}" could not be loaded:`, error);
+      }
+    }),
+  );
+}
+
+/** Show or hide the flat gift pictures (specs/011: hidden in 3D behind the 3D gifts). */
+export function setFlatGiftsVisible(
+  map: {
+    getLayer(id: string): unknown;
+    setLayoutProperty(id: string, name: string, value: string): unknown;
+  },
+  visible: boolean,
+): void {
+  for (const id of [VISITED_GIFTS_LAYER, GIFT_POPS_LAYER]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
   }
 }
 

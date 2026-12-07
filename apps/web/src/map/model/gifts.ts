@@ -5,7 +5,8 @@
 // Team space (layout.ts): one unit from the back of the sleigh to Rudolph's nose, +Z forward,
 // +Y up, +X left; gifts stay in proportion to the sleigh at any zoom.
 import type { JourneyState } from '@santa/core';
-import type { Triple } from './layout.ts';
+import { sleighAnchors } from './anchors.ts';
+import { teamLayout, type Triple } from './layout.ts';
 
 /** Gifts per second of simulation time while parked at a stop. */
 export const AT_STOP_RATE = 6;
@@ -27,9 +28,9 @@ const GRAVITY = 0.9;
 /** Air streaming back past the flying sleigh, team lengths per second. */
 const AIR_STREAM = -0.45;
 const BASE_SIZE = 0.045;
-/** Back of the sleigh (team space z = -0.5) and its load height. */
-const RELEASE_Z = -0.47;
-const RELEASE_Y = 0.07;
+/** Gifts leave from the top of Santa's sack (specs/011 FR-012), in team space. */
+export const RELEASE_POINT: Triple = sleighAnchors(teamLayout()).sackTop;
+const [, RELEASE_Y, RELEASE_Z] = RELEASE_POINT;
 const FADE_FROM = 0.5;
 const SHRINK_FROM = 0.6;
 
@@ -111,7 +112,7 @@ function unitVector(rng: () => number): Triple {
   return [r * Math.cos(angle), r * Math.sin(angle), z];
 }
 
-/** A new gift tossed from the back of the sleigh: a small pop, sideways and backwards. */
+/** A new gift tossed from the sack at the back of the sleigh: a small pop, sideways and backwards. */
 export function spawnGift(rng: () => number, inFlight: boolean, reducedMotion: boolean): GiftSpec {
   const colour = WRAPPING[Math.floor(rng() * WRAPPING.length)] ?? WRAPPING[0];
   const ribbon = colour === 0xf4f4f4 ? RED_RIBBON : rng() < 0.6 ? GOLD_RIBBON : WHITE_RIBBON;

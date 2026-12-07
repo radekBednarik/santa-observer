@@ -4,6 +4,8 @@ import { detectWebGL2 } from '../map/webgl.ts';
 import { useSleighBells } from '../audio/useSleighBells.ts';
 import { ChaseButton } from '../panels/ChaseButton.tsx';
 import { SoundButton } from '../panels/SoundButton.tsx';
+import { SnowButton } from '../festive/SnowButton.tsx';
+import { Snowfall } from '../festive/Snowfall.tsx';
 import { FollowButton } from '../panels/FollowButton.tsx';
 import { Countdown } from '../panels/Countdown.tsx';
 import { InfoPanel } from '../panels/InfoPanel.tsx';
@@ -104,6 +106,7 @@ export function Main() {
   return (
     <TickerContext value={runtime?.ticker ?? null}>
       <main className="app" data-testid="app-ready">
+        <Snowfall />
         <Notices />
         <PreviewControls />
         {webgl2Supported === false && <StatusView />}
@@ -118,11 +121,12 @@ export function Main() {
             <BasemapToggle />
             <MyLocation />
             {/* Follow Santa with "Behind Santa" beside it on the globe (specs/005), then the
-                sleigh-bells switch (specs/008). */}
+                sleigh-bells and snowfall switches (specs/008, specs/011). */}
             <div className="follow-controls">
               <FollowButton />
               <ChaseButton />
               <SoundButton />
+              <SnowButton />
             </div>
           </>
         )}

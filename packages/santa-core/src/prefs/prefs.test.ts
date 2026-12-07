@@ -6,7 +6,14 @@ import { buildRouteFixture } from '../test-utils/route-fixture.ts';
 const route = parseRoute(buildRouteFixture());
 const knownId = route.stops[10]!.id;
 /** What a saved record falls back to field by field (earlier behaviour, not first-visit). */
-const FALLBACKS = { view: '2d', follow: true, basemap: 'night', chase: false, sound: true };
+const FALLBACKS = {
+  view: '2d',
+  follow: true,
+  basemap: 'night',
+  chase: false,
+  sound: true,
+  snow: true,
+};
 
 describe('parsePreferences', () => {
   it('opens a first visit on the satellite globe, following Santa from behind (specs/007 FR-023)', () => {
@@ -16,6 +23,7 @@ describe('parsePreferences', () => {
       basemap: 'satellite',
       chase: true,
       sound: true,
+      snow: true,
     });
   });
 
@@ -27,6 +35,7 @@ describe('parsePreferences', () => {
       basemap: 'night',
       chase: false,
       sound: true,
+      snow: true,
     });
     expect(parsePreferences(JSON.stringify({ follow: false }), route).view).toBe('2d');
   });
@@ -56,6 +65,7 @@ describe('parsePreferences', () => {
       basemap: 'night',
       chase: false,
       sound: true,
+      snow: true,
       areaStopId: knownId,
     });
   });
@@ -68,6 +78,7 @@ describe('parsePreferences', () => {
       basemap: 'satellite',
       chase: false,
       sound: true,
+      snow: true,
     });
   });
 
@@ -108,6 +119,7 @@ describe('parsePreferences', () => {
       basemap: 'night',
       chase: false,
       sound: true,
+      snow: true,
     });
   });
 
@@ -130,6 +142,7 @@ describe('serializePreferences', () => {
       basemap: 'satellite',
       chase: true,
       sound: true,
+      snow: true,
       areaStopId: knownId,
     } as const;
     expect(parsePreferences(serializePreferences(prefs), route)).toEqual(prefs);
@@ -147,9 +160,17 @@ describe('serializePreferences', () => {
           basemap: 'night',
           chase: false,
           sound: true,
+          snow: true,
         }),
       ),
-    ).toEqual({ view: '2d', follow: true, basemap: 'night', chase: false, sound: true });
+    ).toEqual({
+      view: '2d',
+      follow: true,
+      basemap: 'night',
+      chase: false,
+      sound: true,
+      snow: true,
+    });
   });
 });
 
@@ -161,7 +182,7 @@ describe('sound preference (specs/007 FR-009)', () => {
 
   it('reads a saved choice', () => {
     expect(parsePreferences(JSON.stringify({ sound: false }), route).sound).toBe(false);
-    expect(parsePreferences(JSON.stringify({ sound: true }), route).sound).toBe(true);
+    expect(parsePreferences(JSON.stringify({ sound: true, snow: true }), route).sound).toBe(true);
   });
 
   it.each([['off'], [0], [null], [{}]])('falls back to sound on for %j', (sound) => {
@@ -171,5 +192,28 @@ describe('sound preference (specs/007 FR-009)', () => {
   it('round-trips through serialization', () => {
     const prefs = { ...DEFAULT_PREFERENCES, sound: false };
     expect(parsePreferences(serializePreferences(prefs), route)).toEqual(prefs);
+  });
+});
+
+describe('snow preference (specs/011 FR-026)', () => {
+  it('is on for a first visit and for preferences saved before it existed', () => {
+    expect(DEFAULT_PREFERENCES.snow).toBe(true);
+    expect(parsePreferences(JSON.stringify({ view: '2d', sound: false }), route).snow).toBe(true);
+  });
+
+  it('keeps a saved choice', () => {
+    expect(parsePreferences(JSON.stringify({ snow: false }), route).snow).toBe(false);
+    expect(parsePreferences(JSON.stringify({ snow: true }), route).snow).toBe(true);
+  });
+
+  it.each([['off'], [0], [null], [{}]])('falls back to snow on for %j', (snow) => {
+    expect(parsePreferences(JSON.stringify({ snow }), route).snow).toBe(true);
+  });
+
+  it('always writes the field and round-trips it', () => {
+    const prefs = { ...DEFAULT_PREFERENCES, snow: false };
+    const raw = serializePreferences(prefs);
+    expect(JSON.parse(raw)).toHaveProperty('snow', false);
+    expect(parsePreferences(raw, route)).toEqual(prefs);
   });
 });

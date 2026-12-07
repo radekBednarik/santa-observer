@@ -7,8 +7,8 @@ const assetsDir = join(import.meta.dirname, 'assets');
 const glbFiles = readdirSync(assetsDir).filter((name) => name.endsWith('.glb'));
 
 describe('3D model assets (FR-013, FR-014, SC-004, SC-007)', () => {
-  it('ships at least the sleigh, reindeer and Santa', () => {
-    expect(glbFiles.sort()).toEqual(['reindeer.glb', 'santa.glb', 'sleigh.glb']);
+  it('ships only the reindeer: the sleigh and Santa are built by the app (specs/011 FR-016)', () => {
+    expect(glbFiles.sort()).toEqual(['reindeer.glb']);
   });
 
   it('credits every model file exactly once, and no file that does not exist', () => {

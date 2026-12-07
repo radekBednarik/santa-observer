@@ -6,7 +6,7 @@ const front = (z: number, scale: number) => z + SOURCE.reindeer.front * scale;
 const back = (z: number, scale: number) => z + SOURCE.reindeer.back * scale;
 
 describe('teamLayout (FR-001, data-model.md "TeamLayout")', () => {
-  it('has a sleigh, Santa and exactly nine reindeer', () => {
+  it('has a sleigh and exactly nine reindeer', () => {
     expect(layout.reindeer).toHaveLength(9);
   });
 
@@ -38,25 +38,32 @@ describe('teamLayout (FR-001, data-model.md "TeamLayout")', () => {
   });
 
   it('keeps every reindeer ahead of the sleigh', () => {
-    const sleighFront = layout.sleigh.position[2] + SOURCE.sleigh.front * layout.sleigh.scale;
+    const sleighFront = layout.sleigh.position[2] + layout.sleigh.scale / 2;
     for (const r of layout.reindeer)
       expect(back(r.position[2], r.scale)).toBeGreaterThan(sleighFront);
   });
 
   it('is one unit long, from the back of the sleigh to Rudolph, centred on the origin', () => {
-    const sleighBack = layout.sleigh.position[2] + SOURCE.sleigh.back * layout.sleigh.scale;
+    const sleighBack = layout.sleigh.position[2] - layout.sleigh.scale / 2;
     const rudolph = layout.reindeer[0];
     const rudolphFront = front(rudolph?.position[2] ?? 0, rudolph?.scale ?? 0);
     expect(sleighBack).toBeCloseTo(-0.5, 12);
     expect(rudolphFront).toBeCloseTo(0.5, 12);
   });
 
-  it('seats Santa in the sleigh, turned to face forward', () => {
-    const s = layout.santa.position;
-    const half = (SOURCE.sleigh.front - SOURCE.sleigh.back) / 2;
-    expect(Math.abs(s[2] - layout.sleigh.position[2])).toBeLessThan(half * layout.sleigh.scale);
-    expect(s[0]).toBe(0);
-    expect(layout.santa.yawRad).toBeCloseTo(-Math.PI / 2, 12); // santa.glb faces +X
+  it('ties the reins to the harness of the pair nearest the sleigh (specs/011 FR-010)', () => {
+    const rearPair = layout.reindeer.slice(1).sort((a, b) => a.position[2] - b.position[2]);
+    const [left, right] = [layout.harness.left, layout.harness.right];
+    // +X is the team's left (layout.ts).
+    const leftDeer = Math.max(rearPair[0]?.position[0] ?? 0, rearPair[1]?.position[0] ?? 0);
+    expect(left[0]).toBeCloseTo(leftDeer, 12);
+    expect(rearPair[0]?.position[2]).toBe(rearPair[1]?.position[2]);
+    expect(right[0]).toBeCloseTo(-left[0], 12);
+    expect(left[1]).toBeGreaterThan(0);
+    // On the deer's back, between its tail and its nose.
+    const deer = rearPair[0]!;
+    expect(left[2]).toBeGreaterThan(back(deer.position[2], deer.scale));
+    expect(left[2]).toBeLessThan(front(deer.position[2], deer.scale));
   });
 
   it('places the nose at the front of the reindeer head (source units)', () => {

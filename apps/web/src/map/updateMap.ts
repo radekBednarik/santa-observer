@@ -1,7 +1,8 @@
 // Drives the journey layers from the frame ticker (research.md R9): Santa every frame, the
 // travelled path on leg changes and at most 4x per second, visited flags only when they change.
 import { seasonYear, travelledPath, type JourneyState, type Route } from '@santa/core';
-import { santaFeature, travelledFeature, type Projection } from './layers.ts';
+import { createPopTracker } from './giftMarkers.ts';
+import { giftPopsCollection, santaFeature, travelledFeature, type Projection } from './layers.ts';
 
 /** The map operations the updater needs; MapView backs this with MapLibre sources. */
 export interface MapSink {
@@ -10,6 +11,14 @@ export interface MapSink {
   setVisited(stopIndex: number, visited: boolean): void;
   /** Mark (or unmark) the stop Santa is heading to next (FR-007). */
   setNext(stopIndex: number, next: boolean): void;
+  /** A visited city's gift is (or no longer is) drawn by the pop layer (specs/011 FR-005). */
+  setPopping(stopIndex: number, popping: boolean): void;
+  setPops(collection: ReturnType<typeof giftPopsCollection>): void;
+}
+
+export interface GiftPop {
+  stopIndex: number;
+  scale: number;
 }
 
 export interface MapUpdater {
@@ -17,6 +26,8 @@ export interface MapUpdater {
   update(state: JourneyState, nowUtc: number): void;
   /** Force the next frame to redraw everything (e.g. after a projection change). */
   invalidate(): void;
+  /** Gifts popping as of the last update, for the 3D gifts. */
+  pops(): readonly GiftPop[];
 }
 
 export interface MapUpdaterOptions {
@@ -27,6 +38,8 @@ export interface MapUpdaterOptions {
   /** Spacing of path points (larger is cheaper to draw); read on every path redraw. */
   pathStepKm?: () => number;
   monotonicNow?: () => number;
+  /** False under reduced motion or low quality: gifts appear without a pop. */
+  animate?: () => boolean;
 }
 
 export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
@@ -40,6 +53,8 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
   let lastPathAt = Number.NEGATIVE_INFINITY;
   let markedNext: number | null = null;
   let dirty = true;
+  const tracker = createPopTracker();
+  let currentPops: GiftPop[] = [];
 
   return {
     update(state, nowUtc) {
@@ -72,6 +87,15 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
       }
       visitedCount = state.stopsVisited;
 
+      const started = tracker.update(state.stopsVisited, mono, options.animate?.() ?? true);
+      for (const index of tracker.ended()) sink.setPopping(index, false);
+      for (const index of started) sink.setPopping(index, true);
+      const hadPops = currentPops.length > 0;
+      currentPops = tracker
+        .active()
+        .map(({ stopIndex }) => ({ stopIndex, scale: tracker.scale(stopIndex, mono) }));
+      if (currentPops.length > 0 || hadPops) sink.setPops(giftPopsCollection(route, currentPops));
+
       const next = state.nextStopIndex;
       if (dirty || next !== markedNext) {
         if (markedNext !== null && markedNext !== next) sink.setNext(markedNext, false);
@@ -83,5 +107,6 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
     invalidate() {
       dirty = true;
     },
+    pops: () => currentPops,
   };
 }

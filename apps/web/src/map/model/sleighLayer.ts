@@ -15,7 +15,11 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   BoxGeometry,
+  BufferAttribute,
+  Color,
+  DynamicDrawUsage,
   Euler,
+  InstancedMesh,
   Object3D,
   Quaternion,
   Scene,
@@ -49,7 +53,10 @@ import {
   spawnGift,
   type GiftSpec,
 } from './gifts.ts';
+import { giftColourIndex, giftColours } from '../giftMarkers.ts';
 import { teamLayout, type Placement } from './layout.ts';
+import { buildSleigh } from './sleighModel.ts';
+import { createGiftPlacer, giftSizePx, type GiftFrame } from './visitedGifts.ts';
 import {
   bankRollRad,
   blendMatrices,
@@ -63,8 +70,6 @@ import {
 } from './placement.ts';
 import { pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
 import reindeerUrl from './assets/reindeer.glb?url';
-import santaUrl from './assets/santa.glb?url';
-import sleighUrl from './assets/sleigh.glb?url';
 
 export const SLEIGH_LAYER_ID = 'santa-model';
 
@@ -103,6 +108,8 @@ export interface SleighFrameInfo {
   };
   /** Falling gifts (specs/007), reported while the team is drawn. */
   gifts?: { active: number; released: number };
+  /** 3D gifts on visited cities drawn this frame (specs/011 US1). */
+  visitedGifts: number;
 }
 
 export interface SleighLayerOptions {
@@ -117,6 +124,14 @@ export interface SleighLayerOptions {
   /** Called at most once; the layer draws nothing afterwards. */
   onFailed: (error: unknown) => void;
   onFrame?: (info: SleighFrameInfo) => void;
+  /** Route stops, in order: each visited one gets a 3D gift (specs/011 FR-002). */
+  stops: readonly { lng: number; lat: number }[];
+  /** Number of stops visited (the first `n` of `stops`). */
+  getVisitedCount: () => number;
+  /** Gifts popping right now (specs/011 FR-005). */
+  getPops: () => readonly { stopIndex: number; scale: number }[];
+  /** The built sleigh's part names, once loaded (specs/011 contracts). */
+  onParts?: (names: string[]) => void;
 }
 
 export type SleighLayer = CustomLayerInterface;
@@ -125,6 +140,7 @@ interface Team {
   root: Group;
   mixers: { mixer: AnimationMixer; phase: number }[];
   noseHalo: MeshBasicMaterial;
+  parts: string[];
 }
 
 function place(object: Object3D, placement: Placement) {
@@ -175,20 +191,14 @@ function noCulling(object: Object3D) {
 
 async function loadTeam(): Promise<Team> {
   const loader = new GLTFLoader();
-  const [sleigh, reindeer, santa] = await Promise.all([
-    loader.loadAsync(sleighUrl),
-    loader.loadAsync(reindeerUrl),
-    loader.loadAsync(santaUrl),
-  ]);
+  const reindeer = await loader.loadAsync(reindeerUrl);
   const layout = teamLayout();
   const root = new Group();
 
   recolour(reindeer.scene, REINDEER_COLOURS);
-  recolour(sleigh.scene, {});
-  recolour(santa.scene, {});
-  place(sleigh.scene, layout.sleigh);
-  place(santa.scene, layout.santa);
-  root.add(sleigh.scene, santa.scene);
+  // The sleigh, seated Santa, reins and sack are built, not downloaded (specs/011 US2).
+  const sleigh = buildSleigh(layout);
+  root.add(sleigh.root);
 
   const gallop: AnimationClip | undefined =
     reindeer.animations.find((clip) => clip.name === 'Gallop') ?? reindeer.animations[0];
@@ -214,7 +224,13 @@ async function loadTeam(): Promise<Team> {
   key.position.set(0.6, 1, 0.8);
   root.add(hemi, key);
   noCulling(root);
-  return { root, mixers, noseHalo };
+  return {
+    root,
+    mixers,
+    noseHalo,
+    // disposeTeam frees the built sleigh's geometries and materials with the rest.
+    parts: sleigh.root.children.map((child) => child.name),
+  };
 }
 
 /**
@@ -312,6 +328,78 @@ function createGiftMeshes(count: number): GiftMeshes {
   };
 }
 
+/** Light from above baked into the vertex colours: lid brightest, sides shaded, base dark. */
+function bakeShade(geometry: BufferGeometry) {
+  const normals = geometry.getAttribute('normal');
+  const shades = new Float32Array(normals.count * 3);
+  for (let i = 0; i < normals.count; i++) {
+    const ny = normals.getY(i);
+    const nx = normals.getX(i);
+    const shade = ny > 0.5 ? 1 : ny < -0.5 ? 0.45 : nx > 0.5 || nx < -0.5 ? 0.72 : 0.84;
+    shades.fill(shade, i * 3, i * 3 + 3);
+  }
+  geometry.setAttribute('color', new BufferAttribute(shades, 3));
+}
+
+interface VisitedGiftMeshes {
+  root: Group;
+  paper: InstancedMesh;
+  ribbon: InstancedMesh;
+  dispose(): void;
+}
+
+/**
+ * Gifts standing on visited cities (specs/011 FR-002, research R2): a paper box and a ribbon with
+ * a bow, one instance per stop. Each instance matrix is a full model-to-clip matrix, so they are
+ * drawn unlit (shade baked in) with an identity camera.
+ */
+function createVisitedGiftMeshes(count: number): VisitedGiftMeshes {
+  const box = new BoxGeometry(1, 1, 1);
+  box.translate(0, 0.5, 0);
+  bakeShade(box);
+  const bowLoop = (side: number) => {
+    const loop = new TorusGeometry(0.17, 0.06, 6, 14);
+    loop.rotateY(Math.PI / 2);
+    loop.rotateZ(side * 0.6);
+    loop.translate(side * 0.14, 1.1, 0);
+    return loop;
+  };
+  const parts = [
+    new BoxGeometry(1.05, 1.03, 0.2).translate(0, 0.5, 0),
+    new BoxGeometry(0.2, 1.03, 1.05).translate(0, 0.5, 0),
+    bowLoop(1),
+    bowLoop(-1),
+  ];
+  const ribbonGeometry = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  bakeShade(ribbonGeometry);
+  const paperMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const ribbonMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const paper = new InstancedMesh(box, paperMaterial, count);
+  const ribbon = new InstancedMesh(ribbonGeometry, ribbonMaterial, count);
+  paper.instanceMatrix.setUsage(DynamicDrawUsage);
+  // Both meshes read the same instance matrices.
+  ribbon.instanceMatrix = paper.instanceMatrix;
+  paper.count = 0;
+  ribbon.count = 0;
+  const root = new Group();
+  root.add(paper, ribbon);
+  noCulling(root);
+  return {
+    root,
+    paper,
+    ribbon,
+    dispose() {
+      box.dispose();
+      ribbonGeometry.dispose();
+      paperMaterial.dispose();
+      ribbonMaterial.dispose();
+      paper.dispose();
+      ribbon.dispose();
+    },
+  };
+}
+
 function paint(material: MeshStandardMaterial, colour: number) {
   material.color.set(colour);
   material.emissive.copy(material.color).multiplyScalar(SELF_GLOW);
@@ -338,6 +426,68 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   const euler = new Euler();
   const axis = new Vector3();
   scene.add(giftMeshes.root);
+  // Gifts on visited cities (specs/011 US1): their own scene, drawn with an identity camera.
+  const cityScene = new Scene();
+  const identity = new Camera();
+  const cityGifts = createVisitedGiftMeshes(options.stops.length);
+  const placer = createGiftPlacer(options.stops);
+  const colours = giftColours().map(({ paper, ribbon }) => ({
+    paper: new Color(paper),
+    ribbon: new Color(ribbon),
+  }));
+  cityScene.add(cityGifts.root);
+  const giftFrame: GiftFrame = {
+    zoom: 0,
+    centerLat: 0,
+    centerLng: 0,
+    sizePx: 0,
+    mainMatrix: [],
+    fallbackMatrix: [],
+    transition: 0,
+    clippingPlane: [0, 0, 0, 0],
+  };
+
+  /** Place every visited city's gift for this frame; returns how many are drawn. */
+  const updateCityGifts = (args: CustomRenderMethodInput): number => {
+    if (!map) return 0;
+    const data = args.defaultProjectionData;
+    const canvas = map.getCanvas();
+    const center = map.getCenter();
+    giftFrame.zoom = map.getZoom();
+    giftFrame.centerLat = center.lat;
+    giftFrame.centerLng = center.lng;
+    giftFrame.sizePx = giftSizePx(giftFrame.zoom, {
+      width: canvas.clientWidth,
+      height: canvas.clientHeight,
+    });
+    giftFrame.mainMatrix = data.mainMatrix;
+    giftFrame.fallbackMatrix = data.fallbackMatrix;
+    giftFrame.transition = data.projectionTransition;
+    giftFrame.clippingPlane = data.clippingPlane;
+    giftFrame.referenceW = placer.centreW(giftFrame);
+    const visited = Math.min(options.getVisitedCount(), options.stops.length);
+    const pops = options.getPops();
+    const matrices = cityGifts.paper.instanceMatrix.array;
+    let shown = 0;
+    for (let i = 0; i < visited; i++) {
+      let scale = 1;
+      for (const pop of pops) if (pop.stopIndex === i) scale = pop.scale;
+      if (scale <= 0.001) continue;
+      if (!placer.place(i, giftFrame, scale, matrices, shown * 16)) continue;
+      const colour = colours[giftColourIndex(i)];
+      if (colour) {
+        cityGifts.paper.setColorAt(shown, colour.paper);
+        cityGifts.ribbon.setColorAt(shown, colour.ribbon);
+      }
+      shown++;
+    }
+    cityGifts.paper.count = shown;
+    cityGifts.ribbon.count = shown;
+    cityGifts.paper.instanceMatrix.needsUpdate = true;
+    if (cityGifts.paper.instanceColor) cityGifts.paper.instanceColor.needsUpdate = true;
+    if (cityGifts.ribbon.instanceColor) cityGifts.ribbon.instanceColor.needsUpdate = true;
+    return shown;
+  };
 
   const stopGifts = () => {
     lastGiftSimMs = null;
@@ -397,17 +547,30 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     failed = true;
     animating = false;
     if (team) scene.remove(team.root);
-    options.onFrame?.({ shown: false, animated: false });
+    options.onFrame?.({ shown: false, animated: false, visitedGifts: 0 });
     options.onFailed(error);
+  };
+
+  /** Draw the gifts on visited cities (specs/011 US1) under the team; returns how many. */
+  const drawCityGifts = (gl: WebGL2RenderingContext, args: CustomRenderMethodInput): number => {
+    if (!renderer) return 0;
+    const shown = updateCityGifts(args);
+    if (shown === 0) return 0;
+    renderer.resetState();
+    renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    renderer.clearDepth();
+    renderer.render(cityScene, identity);
+    return shown;
   };
 
   const draw = (gl: WebGL2RenderingContext, args: CustomRenderMethodInput) => {
     if (!map || !renderer || !team) return;
+    const visitedGifts = options.isEnabled() ? drawCityGifts(gl, args) : 0;
     const state = options.isEnabled() ? options.getState() : null;
     if (!state) {
       stopGifts();
       animating = false;
-      options.onFrame?.({ shown: false, animated: false });
+      options.onFrame?.({ shown: false, animated: false, visitedGifts });
       return;
     }
     const { lat, lon: lng } = state.position;
@@ -442,7 +605,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       if (!isAboveHorizon(lifted, data.clippingPlane)) {
         stopGifts();
         animating = false;
-        options.onFrame?.({ shown: false, animated: false });
+        options.onFrame?.({ shown: false, animated: false, visitedGifts });
         return;
       }
       const globeClip = multiply(
@@ -489,6 +652,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         pose: frame.clipTime,
       },
       gifts: { active: activeGifts, released: giftPool.released },
+      visitedGifts,
     });
   };
 
@@ -516,6 +680,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
           }
           team = loaded;
           scene.add(loaded.root);
+          options.onParts?.(loaded.parts);
           options.onLoaded();
           added.triggerRepaint();
         })
@@ -544,6 +709,8 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       stopGifts();
       scene.remove(giftMeshes.root);
       giftMeshes.dispose();
+      cityScene.remove(cityGifts.root);
+      cityGifts.dispose();
       team = undefined;
       renderer?.dispose();
       renderer = undefined;
