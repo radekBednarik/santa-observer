@@ -14,6 +14,8 @@
   --control-bg: rgb(23 61 41 / 92%);
   --festive-font: 'Mountains of Christmas', Georgia, 'Times New Roman', serif;
   --candy-stripe: repeating-linear-gradient(135deg, #d62839 0 7px, #fff8ec 7px 14px);
+  /* Two holly leaves and three berries. */
+  --holly: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cg stroke='%230b3d1c' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M22 15 C17 8 9 9 2 6 C5 10 3 13 6 15 C4 18 8 20 7 23 C12 20 17 21 22 15Z' fill='%232f9e4f'/%3E%3Cpath d='M22 15 C27 8 35 9 42 6 C39 10 41 13 38 15 C40 18 36 20 37 23 C32 20 27 21 22 15Z' fill='%23238043'/%3E%3C/g%3E%3Cg fill='%23d62839' stroke='%237a0d1c' stroke-width='0.8'%3E%3Ccircle cx='19' cy='17' r='3.6'/%3E%3Ccircle cx='25' cy='17' r='3.6'/%3E%3Ccircle cx='22' cy='12.5' r='3.6'/%3E%3C/g%3E%3Ccircle cx='21' cy='11.4' r='1' fill='%23fff'/%3E%3C/svg%3E");
   font-family:
     system-ui,
     -apple-system,
@@ -826,9 +828,43 @@ body {
   right: 0.9rem;
   width: 2.2rem;
   height: 1.5rem;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cg stroke='%230b3d1c' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M22 15 C17 8 9 9 2 6 C5 10 3 13 6 15 C4 18 8 20 7 23 C12 20 17 21 22 15Z' fill='%232f9e4f'/%3E%3Cpath d='M22 15 C27 8 35 9 42 6 C39 10 41 13 38 15 C40 18 36 20 37 23 C32 20 27 21 22 15Z' fill='%23238043'/%3E%3C/g%3E%3Cg fill='%23d62839' stroke='%237a0d1c' stroke-width='0.8'%3E%3Ccircle cx='19' cy='17' r='3.6'/%3E%3Ccircle cx='25' cy='17' r='3.6'/%3E%3Ccircle cx='22' cy='12.5' r='3.6'/%3E%3C/g%3E%3Ccircle cx='21' cy='11.4' r='1' fill='%23fff'/%3E%3C/svg%3E")
-    center / contain no-repeat;
+  background: var(--holly) center / contain no-repeat;
   pointer-events: none;
+}
+
+/* Loading and error screens (SC-005): a candy stripe along the top and holly above the text. */
+.screen {
+  position: relative;
+}
+
+.screen::before {
+  content: '';
+  justify-self: center;
+  width: 3.5rem;
+  height: 2.4rem;
+  background: var(--holly) center / contain no-repeat;
+}
+
+.screen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: var(--candy-stripe);
+  pointer-events: none;
+}
+
+.screen > button {
+  justify-self: center;
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font: inherit;
+  color: var(--text);
+  background: var(--red);
+  cursor: pointer;
 }
 
 /* The stop card has its close button top right: its holly goes top left. */

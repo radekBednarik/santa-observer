@@ -125,3 +125,7 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 MVP = Phase 1-3 (gifts on visited cities). Then US2 (sleigh), US3 (lights), US4 (interface), each
 verified by its independent test before moving on; polish and full CI run at the end.
+
+## Phase 8: Convergence
+
+- [X] T046 Give the loading and error screens a festive decoration (candy-cane stripe and holly sprig around their content) in `apps/web/src/styles/app.css` so every screen shows one per SC-005, US4/AC1 (partial)
