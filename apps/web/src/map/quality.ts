@@ -1,7 +1,8 @@
 // Rendering quality (T074, SC-004): 'low' draws the travelled path with coarser steps, turns the
 // globe's atmosphere off and caps the pixel ratio. It applies while the visitor prefers reduced
-// motion, or for good once frames have been consistently slow for a whole measuring window
-// (one-way, so it never flaps).
+// motion, or once frames have been consistently slow for a whole measuring window. That verdict is
+// one-way while the page stays visible, so it never flaps; a return to the page (after it was
+// hidden) judges afresh, after a new warm-up, so a tab switch never leaves the animations frozen.
 //
 // A window is judged on its median frame interval, not its average rate: a single stall (garbage
 // collection, a tile burst, a quick app switch) cannot drag a healthy device down, while frames
@@ -14,6 +15,8 @@ export interface QualityMonitor {
   frame(nowMs: number): void;
   /** The page was hidden: time until the next frame is not measured. */
   pause(): void;
+  /** The page is visible again: withdraw a slow-frame verdict and judge afresh after a warm-up. */
+  resume(): void;
   setReducedMotion(reduced: boolean): void;
   subscribe(listener: (quality: Quality) => void): () => void;
 }
@@ -36,7 +39,8 @@ export function createQualityMonitor(options: {
   let lastFrame: number | undefined;
   let intervals: number[] = [];
   // The first full window covers map start-up (tiles, symbols), so it is not judged: the switch
-  // is one-way and must not be decided by loading jank.
+  // is one-way while visible and must not be decided by loading jank (nor by the catch-up
+  // after a return to the page, see resume).
   let warmedUp = false;
   const listeners = new Set<(quality: Quality) => void>();
 
@@ -81,6 +85,15 @@ export function createQualityMonitor(options: {
       restart(nowMs);
     },
     pause() {
+      restart(undefined);
+    },
+    resume() {
+      // A return is judged like a page load (specs/009): the catch-up after it (camera jump, new
+      // tiles) is warm-up, and a verdict from before the page was hidden no longer holds.
+      update(() => {
+        slow = false;
+      });
+      warmedUp = false;
       restart(undefined);
     },
     setReducedMotion(reduced) {

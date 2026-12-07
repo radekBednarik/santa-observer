@@ -179,9 +179,10 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     query?.addEventListener('change', onChange);
     // The preference may have changed between the first render and this effect.
     if (query) monitor.setReducedMotion(query.matches);
-    // Time spent hidden is not rendering time.
+    // Time spent hidden is not rendering time; a return is judged afresh (specs/009).
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') monitor.pause();
+      else monitor.resume();
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
