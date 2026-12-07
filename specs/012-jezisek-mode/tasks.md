@@ -143,3 +143,9 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 MVP = Phases 1–3 (switch + schedule + texts). Then US2 checks, US3 figure, US4 trail/gifts,
 US5 sound/theme, each a shippable increment; one PR at the end per the user's instruction.
+
+---
+
+## Phase 9: Convergence
+
+- [X] T051 Set `document.documentElement.dataset.bringer` from `loadSavedBringer()` in `apps/web/src/main.tsx` before the first render, so a returning Ježíšek visitor never sees one frame of Santa's theme per FR-020 (partial)
