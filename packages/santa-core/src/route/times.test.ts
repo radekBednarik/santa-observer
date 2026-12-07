@@ -67,3 +67,34 @@ describe('seasonYear', () => {
     expect(seasonYear(Date.parse(instant))).toBe(year);
   });
 });
+
+describe('schedule shift (specs/012 Ježíšek)', () => {
+  const shifted = { ...route, scheduleShiftMinutes: 360 };
+  const SIX_HOURS = 6 * 3_600_000;
+
+  it('moves departure, every arrival, every take-off and the return 6 h earlier', () => {
+    expect(departureUtc(shifted, 2026)).toBe(departureUtc(route, 2026) - SIX_HOURS);
+    expect(returnUtc(shifted, 2026)).toBe(returnUtc(route, 2026) - SIX_HOURS);
+    route.stops.forEach((_, i) => {
+      expect(arrivalUtc(shifted, 2026, i)).toBe(arrivalUtc(route, 2026, i) - SIX_HOURS);
+      expect(departFromStopUtc(shifted, 2026, i)).toBe(
+        departFromStopUtc(route, 2026, i) - SIX_HOURS,
+      );
+    });
+  });
+
+  it.each([840, -660])('reaches the stop at offset %i around 18:00 local on 24 Dec', (offset) => {
+    const index = indexOfOffset(offset);
+    const stop = route.stops[index]!;
+    const local = new Date(arrivalUtc(shifted, 2026, index) + offset * 60_000);
+    expect(local.getUTCDate()).toBe(24);
+    expect(local.getUTCHours()).toBe(18);
+    expect(local.getUTCMinutes()).toBe(Math.floor(stop.arrivalOffsetSeconds / 60) % 60);
+  });
+
+  it('treats an absent shift as zero', () => {
+    expect(departureUtc({ ...route, scheduleShiftMinutes: 0 }, 2026)).toBe(
+      departureUtc(route, 2026),
+    );
+  });
+});

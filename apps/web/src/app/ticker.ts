@@ -49,6 +49,8 @@ declare global {
     __SANTA_MAP_BEARING__?: number;
     /** Map centre `[lon, lat]` after each frame (specs/005). */
     __SANTA_MAP_CENTER__?: [number, number];
+    /** The gift-bringer shown (specs/012). */
+    __SANTA_BRINGER__?: 'santa' | 'jezisek';
     /** Santa's direction of travel in degrees, each frame (specs/005). */
     __SANTA_HEADING__?: number;
   }
@@ -81,6 +83,8 @@ export interface Ticker {
   stop(): void;
   /** Swap the time source (live vs preview); takes effect immediately. */
   setClock(clock: Clock): void;
+  /** Swap the route flown (Santa or Ježíšek, specs/012); takes effect immediately. */
+  setRoute(route: Route): void;
   subscribe(listener: FrameListener): () => void;
   /**
    * Compute and publish right now. A no-op until start(): nothing may be shown before the
@@ -103,6 +107,7 @@ export function createTicker(options: TickerOptions): Ticker {
 
   const listeners = new Set<FrameListener>();
   let clock = options.clock;
+  let route = options.route;
   let handle: number | undefined;
   let running = false;
   let lastSnapshotAt = Number.NEGATIVE_INFINITY;
@@ -124,7 +129,7 @@ export function createTicker(options: TickerOptions): Ticker {
     options.onTick?.();
     const nowUtc = clock.now();
     const year = seasonYear(nowUtc);
-    const state = getJourneyState(options.route, year, nowUtc);
+    const state = getJourneyState(route, year, nowUtc);
     // One failing listener (e.g. a map update) must not starve the others or the loop.
     for (const listener of listeners) {
       try {
@@ -192,6 +197,11 @@ export function createTicker(options: TickerOptions): Ticker {
     },
     setClock(next) {
       clock = next;
+      if (running) safeCompute(true);
+    },
+    setRoute(next) {
+      if (next === route) return;
+      route = next;
       if (running) safeCompute(true);
     },
     subscribe(listener) {

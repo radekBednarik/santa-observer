@@ -1,7 +1,9 @@
 // Derived journey times per season year (data-model.md "Derived times"). All values are UTC ms.
 import type { Route, Stop } from './schema.ts';
 
-const christmasMidnightUtc = (year: number): number => Date.UTC(year, 11, 25);
+/** Local midnight of 25 Dec at UTC+0, moved earlier by the route's schedule shift (specs/012). */
+const christmasMidnightUtc = (route: Route, year: number): number =>
+  Date.UTC(year, 11, 25) - (route.scheduleShiftMinutes ?? 0) * 60_000;
 
 function stopAt(route: Route, stopIndex: number): Stop {
   const stop = route.stops[stopIndex];
@@ -19,13 +21,15 @@ export function seasonYear(nowUtc: number): number {
 }
 
 export function departureUtc(route: Route, year: number): number {
-  return christmasMidnightUtc(year) - route.departureLocalMidnightOffsetMinutes * 60_000;
+  return christmasMidnightUtc(route, year) - route.departureLocalMidnightOffsetMinutes * 60_000;
 }
 
 export function arrivalUtc(route: Route, year: number, stopIndex: number): number {
   const stop = stopAt(route, stopIndex);
   return (
-    christmasMidnightUtc(year) - stop.utcOffsetMinutes * 60_000 + stop.arrivalOffsetSeconds * 1000
+    christmasMidnightUtc(route, year) -
+    stop.utcOffsetMinutes * 60_000 +
+    stop.arrivalOffsetSeconds * 1000
   );
 }
 

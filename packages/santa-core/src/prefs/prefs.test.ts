@@ -13,6 +13,7 @@ const FALLBACKS = {
   chase: false,
   sound: true,
   snow: true,
+  bringer: 'santa',
 };
 
 describe('parsePreferences', () => {
@@ -24,6 +25,7 @@ describe('parsePreferences', () => {
       chase: true,
       sound: true,
       snow: true,
+      bringer: 'santa',
     });
   });
 
@@ -36,6 +38,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      bringer: 'santa',
     });
     expect(parsePreferences(JSON.stringify({ follow: false }), route).view).toBe('2d');
   });
@@ -66,6 +69,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      bringer: 'santa',
       areaStopId: knownId,
     });
   });
@@ -79,6 +83,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      bringer: 'santa',
     });
   });
 
@@ -120,6 +125,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      bringer: 'santa',
     });
   });
 
@@ -143,6 +149,7 @@ describe('serializePreferences', () => {
       chase: true,
       sound: true,
       snow: true,
+      bringer: 'santa',
       areaStopId: knownId,
     } as const;
     expect(parsePreferences(serializePreferences(prefs), route)).toEqual(prefs);
@@ -161,6 +168,7 @@ describe('serializePreferences', () => {
           chase: false,
           sound: true,
           snow: true,
+          bringer: 'santa',
         }),
       ),
     ).toEqual({
@@ -170,6 +178,7 @@ describe('serializePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      bringer: 'santa',
     });
   });
 });
@@ -215,5 +224,26 @@ describe('snow preference (specs/011 FR-026)', () => {
     const raw = serializePreferences(prefs);
     expect(JSON.parse(raw)).toHaveProperty('snow', false);
     expect(parsePreferences(raw, route)).toEqual(prefs);
+  });
+});
+
+describe('bringer preference (specs/012 FR-002)', () => {
+  it('shows Santa on a first visit and when nothing valid is saved', () => {
+    expect(DEFAULT_PREFERENCES.bringer).toBe('santa');
+    expect(parsePreferences(JSON.stringify({ view: '2d' }), route).bringer).toBe('santa');
+  });
+
+  it.each([['santa'], ['jezisek']] as const)('keeps a saved %s', (bringer) => {
+    expect(parsePreferences(JSON.stringify({ bringer }), route).bringer).toBe(bringer);
+  });
+
+  it.each([['Ježíšek'], ['baby'], [1], [null], [{}]])('falls back to Santa for %j', (bringer) => {
+    expect(parsePreferences(JSON.stringify({ bringer }), route).bringer).toBe('santa');
+  });
+
+  it('always writes the choice', () => {
+    const raw = serializePreferences({ ...DEFAULT_PREFERENCES, bringer: 'jezisek' });
+    expect(JSON.parse(raw)).toHaveProperty('bringer', 'jezisek');
+    expect(parsePreferences(raw, route).bringer).toBe('jezisek');
   });
 });

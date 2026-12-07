@@ -1,11 +1,13 @@
 import { useAppStore } from '../app/store.ts';
 import { isAudioSupported } from '../audio/bellPlayer.ts';
+import { useBringer } from '../bringer/useBringer.ts';
 
 /**
  * Sleigh bells on or off (specs/007 FR-009, specs/008 FR-007). A speaker icon: sound waves when on, a cross when off.
  * Hidden when the browser cannot play audio at all.
  */
 export function SoundButton() {
+  const bringer = useBringer();
   const sound = useAppStore((s) => s.sound);
   if (!isAudioSupported()) return null;
   return (
@@ -14,7 +16,7 @@ export function SoundButton() {
       className="sound-button"
       aria-pressed={sound}
       aria-label="Sound"
-      title={sound ? 'Sleigh bells on' : 'Sleigh bells off'}
+      title={`${bringer.soundName} ${sound ? 'on' : 'off'}`}
       data-testid="sound-button"
       onClick={() => {
         useAppStore.getState().setSound(!sound);

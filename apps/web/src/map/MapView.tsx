@@ -41,6 +41,7 @@ import {
 import type { SleighFrameInfo, SleighLayer } from './model/sleighLayer.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
+import { BRINGER_TEXT } from '../bringer/bringer.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
 const LOW_QUALITY_STEP_KM = 300;
@@ -162,6 +163,7 @@ const endChase = () => {
 
 export function MapView({ config, route }: { config: AppConfig; route: Route }) {
   const container = useRef<HTMLDivElement>(null);
+  const bringer = useAppStore((s) => s.bringer);
   const { map, styleReady, styleGeneration, failed, resourceFailed, imageryFailed } = useMaplibre(
     container,
     config,
@@ -416,6 +418,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     };
   }, [map, styleReady, styleGeneration, ticker, route, monitor]);
 
+  // The gift-bringer shown (specs/012), for tests and debugging like data-view.
+  useEffect(() => {
+    if (container.current) container.current.dataset.bringer = bringer;
+  }, [bringer]);
+
   // 2D/3D: switch the projection once the style is ready; re-draw the path for the new
   // projection (latitude clamping applies to mercator only).
   useEffect(() => {
@@ -591,7 +598,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         className="map"
         data-testid="map"
         role="region"
-        aria-label="Map of Santa's journey"
+        aria-label={`Map of ${BRINGER_TEXT[bringer].possessive} journey`}
       />
       {map && styleReady && shownView === '3d' && <CompassButton map={map} onReset={resetCamera} />}
     </>

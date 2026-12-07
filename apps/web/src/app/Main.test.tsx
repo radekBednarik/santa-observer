@@ -62,7 +62,13 @@ beforeEach(() => {
   control.now = createFixedClock(T0).now();
   control.syncListeners = [];
   delete window.__SANTA_STATE__;
-  useAppStore.setState({ ...initialAppState, status: 'ready', route, config: DEFAULT_CONFIG });
+  useAppStore.setState({
+    ...initialAppState,
+    status: 'ready',
+    baseRoute: route,
+    route,
+    config: DEFAULT_CONFIG,
+  });
 });
 
 afterEach(() => {

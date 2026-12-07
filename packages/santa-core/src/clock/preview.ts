@@ -19,14 +19,20 @@ export function createPreviewClock(options: {
   startUtc: number;
   endUtc: number;
   realNow?: () => number;
+  /** Where to start (clamped into the night); default `startUtc` (specs/012 bringer switch). */
+  atUtc?: number;
+  /** Initial speed; default 60. */
+  speed?: PreviewSpeed;
+  /** Start paused; default playing. */
+  paused?: boolean;
 }): PreviewClock {
   const { startUtc, endUtc } = options;
   const realNow = options.realNow ?? (() => performance.now());
 
   // Journey time = anchorJourney + (realNow - anchorReal) * speed while playing.
-  let speed: PreviewSpeed = 60;
-  let playing = true;
-  let anchorJourney = startUtc;
+  let speed: PreviewSpeed = options.speed ?? 60;
+  let playing = options.paused !== true;
+  let anchorJourney = Math.min(endUtc, Math.max(startUtc, options.atUtc ?? startUtc));
   let anchorReal = realNow();
 
   const current = () => {

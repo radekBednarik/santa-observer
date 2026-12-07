@@ -11,27 +11,27 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create folders `packages/santa-core/src/bringer/` and `apps/web/src/bringer/`; no new dependencies (confirm `pnpm audit --audit-level=critical` still passes at the end)
+- [X] T001 Create folders `packages/santa-core/src/bringer/` and `apps/web/src/bringer/`; no new dependencies (confirm `pnpm audit --audit-level=critical` still passes at the end)
 
 ---
 
 ## Phase 2: Foundational (blocking)
 
-- [ ] T002 [P] Write failing tests in `packages/santa-core/src/route/times.test.ts`: with `scheduleShiftMinutes: 360` on a fixture route, `departureUtc`, `arrivalUtc` (every stop, incl. +14:00 and -11:00 offsets), `departFromStopUtc` and `returnUtc` are exactly 6 h earlier than with the field absent; absent field = unchanged values
-- [ ] T003 Add optional `scheduleShiftMinutes` ("optional integer 0..720") to `RouteSchema` in `packages/santa-core/src/route/schema.ts` and apply it in `christmasMidnightUtc` usage in `packages/santa-core/src/route/times.ts` (base = `Date.UTC(year, 11, 25) - shift * 60_000`)
-- [ ] T004 [P] Write failing tests in `packages/santa-core/src/bringer/bringer.test.ts`: `bringerRoute(r, 'santa') === r`; `bringerRoute(r, 'jezisek')` is frozen, memoised (same object twice), has `home` = `BETHLEHEM` `{ lat: 31.7054, lon: 35.2024 }`, `scheduleShiftMinutes` 360, same `stops`/`worldPopulation`, `landSpans[0]` and last `[]` with others unchanged; `getJourneyState(j, y, t)` at sampled instants between first arrival and last take-off has the same `lastStopIndex`, `nextStopIndex` and position as Santa at `t + 6 h`; pre-departure position is Bethlehem, `returned` position is Bethlehem with `giftsDelivered === worldPopulation.count`; gifts never decrease over a sampled night; `travelledPath` starts at Bethlehem; fixture route only (core must not depend on `@santa/route-data`)
-- [ ] T005 Implement `packages/santa-core/src/bringer/bringer.ts` (`Bringer`, `BRINGERS`, `BETHLEHEM`, `JEZISEK_SHIFT_MINUTES = 360`, `bringerRoute` with WeakMap memo and deep freeze) and export from `packages/santa-core/src/index.ts`
-- [ ] T006 [P] Write failing tests in `packages/santa-core/src/prefs/prefs.test.ts`: first visit `bringer: 'santa'`; missing/invalid `bringer` → `'santa'`; `'jezisek'` round-trips; serialize always writes `bringer`
-- [ ] T007 Implement `bringer` in `ViewPreferences`, `DEFAULT_PREFERENCES`, `FIELD_FALLBACKS`, `parsePreferences`, `serializePreferences` in `packages/santa-core/src/prefs/prefs.ts`
-- [ ] T008 [P] Write failing tests in `packages/santa-core/src/clock/preview.test.ts` for new `createPreviewClock` options `atUtc` (clamped into `[startUtc, endUtc]`), `speed`, `paused`; defaults unchanged
-- [ ] T009 Implement the options in `packages/santa-core/src/clock/preview.ts`
-- [ ] T010 Write failing tests in `apps/web/src/app/ticker.test.ts` for `ticker.setRoute(route)`: the next frame and a forced snapshot use the new route
-- [ ] T011 Implement `setRoute` in `apps/web/src/app/ticker.ts` (publishes a snapshot immediately)
-- [ ] T012 Write failing tests in `apps/web/src/app/store.test.ts`: `ready()` keeps `baseRoute`, loads `bringer`, sets `route = bringerRoute(base, bringer)`; `setBringer` swaps `route`, persists `bringer`, is a no-op when unchanged; during preview it replaces `previewClock` with one over the new route's departure→return at the same elapsed time since departure, keeping speed and paused state; `startPreview` uses the active route
-- [ ] T013 Implement `baseRoute`, `bringer`, `setBringer` and persistence in `apps/web/src/app/store.ts`
-- [ ] T013a Add a real-route check in `packages/route-data/src/route-data.test.ts`: for the committed route, Ježíšek's first arrival is 6 h before Santa's, every arrival is 24 Dec between 16:00 and 20:00 local time (stop `utcOffsetMinutes`), departure stays in the same UTC year, and his journey ends with `giftsDelivered === worldPopulation.count`
-- [ ] T013b Add `loadSavedBringer()` in `apps/web/src/services/preferences.ts` (+ test): reads only the `bringer` field from stored prefs without needing the route (`'santa'` when missing/invalid/unreadable); `apps/web/src/app/store.ts` initial `bringer` uses it so the loading and error screens and the theme attribute are right from the first paint
-- [ ] T014 Wire `apps/web/src/app/Main.tsx`: runtime `useMemo` keyed on `baseRoute`; effect calling `ticker.setRoute(route)` when the active route changes; pass the active route to `MapView`; expose `window.__SANTA_BRINGER__`
+- [X] T002 [P] Write failing tests in `packages/santa-core/src/route/times.test.ts`: with `scheduleShiftMinutes: 360` on a fixture route, `departureUtc`, `arrivalUtc` (every stop, incl. +14:00 and -11:00 offsets), `departFromStopUtc` and `returnUtc` are exactly 6 h earlier than with the field absent; absent field = unchanged values
+- [X] T003 Add optional `scheduleShiftMinutes` ("optional integer 0..720") to `RouteSchema` in `packages/santa-core/src/route/schema.ts` and apply it in `christmasMidnightUtc` usage in `packages/santa-core/src/route/times.ts` (base = `Date.UTC(year, 11, 25) - shift * 60_000`)
+- [X] T004 [P] Write failing tests in `packages/santa-core/src/bringer/bringer.test.ts`: `bringerRoute(r, 'santa') === r`; `bringerRoute(r, 'jezisek')` is frozen, memoised (same object twice), has `home` = `BETHLEHEM` `{ lat: 31.7054, lon: 35.2024 }`, `scheduleShiftMinutes` 360, same `stops`/`worldPopulation`, `landSpans[0]` and last `[]` with others unchanged; `getJourneyState(j, y, t)` at sampled instants between first arrival and last take-off has the same `lastStopIndex`, `nextStopIndex` and position as Santa at `t + 6 h`; pre-departure position is Bethlehem, `returned` position is Bethlehem with `giftsDelivered === worldPopulation.count`; gifts never decrease over a sampled night; `travelledPath` starts at Bethlehem; fixture route only (core must not depend on `@santa/route-data`)
+- [X] T005 Implement `packages/santa-core/src/bringer/bringer.ts` (`Bringer`, `BRINGERS`, `BETHLEHEM`, `JEZISEK_SHIFT_MINUTES = 360`, `bringerRoute` with WeakMap memo and deep freeze) and export from `packages/santa-core/src/index.ts`
+- [X] T006 [P] Write failing tests in `packages/santa-core/src/prefs/prefs.test.ts`: first visit `bringer: 'santa'`; missing/invalid `bringer` → `'santa'`; `'jezisek'` round-trips; serialize always writes `bringer`
+- [X] T007 Implement `bringer` in `ViewPreferences`, `DEFAULT_PREFERENCES`, `FIELD_FALLBACKS`, `parsePreferences`, `serializePreferences` in `packages/santa-core/src/prefs/prefs.ts`
+- [X] T008 [P] Write failing tests in `packages/santa-core/src/clock/preview.test.ts` for new `createPreviewClock` options `atUtc` (clamped into `[startUtc, endUtc]`), `speed`, `paused`; defaults unchanged
+- [X] T009 Implement the options in `packages/santa-core/src/clock/preview.ts`
+- [X] T010 Write failing tests in `apps/web/src/app/ticker.test.ts` for `ticker.setRoute(route)`: the next frame and a forced snapshot use the new route
+- [X] T011 Implement `setRoute` in `apps/web/src/app/ticker.ts` (publishes a snapshot immediately)
+- [X] T012 Write failing tests in `apps/web/src/app/store.test.ts`: `ready()` keeps `baseRoute`, loads `bringer`, sets `route = bringerRoute(base, bringer)`; `setBringer` swaps `route`, persists `bringer`, is a no-op when unchanged; during preview it replaces `previewClock` with one over the new route's departure→return at the same elapsed time since departure, keeping speed and paused state; `startPreview` uses the active route
+- [X] T013 Implement `baseRoute`, `bringer`, `setBringer` and persistence in `apps/web/src/app/store.ts`
+- [X] T013a Add a real-route check in `packages/route-data/src/route-data.test.ts`: for the committed route, Ježíšek's first arrival is 6 h before Santa's, every arrival is 24 Dec between 16:00 and 20:00 local time (stop `utcOffsetMinutes`), departure stays in the same UTC year, and his journey ends with `giftsDelivered === worldPopulation.count`
+- [X] T013b Add `loadSavedBringer()` in `apps/web/src/services/preferences.ts` (+ test): reads only the `bringer` field from stored prefs without needing the route (`'santa'` when missing/invalid/unreadable); `apps/web/src/app/store.ts` initial `bringer` uses it so the loading and error screens and the theme attribute are right from the first paint
+- [X] T014 Wire `apps/web/src/app/Main.tsx`: runtime `useMemo` keyed on `baseRoute`; effect calling `ticker.setRoute(route)` when the active route changes; pass the active route to `MapView`; expose `window.__SANTA_BRINGER__`
 
 **Checkpoint**: switching the store's bringer moves the whole simulation to Ježíšek's schedule.
 
@@ -43,13 +43,13 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 **Independent Test**: first visit shows Santa; choose Ježíšek; texts change; reload keeps it; switch back.
 
-- [ ] T015 [P] [US1] Write failing tests in `apps/web/src/bringer/bringer.test.ts` for `BRINGER_TEXT`: santa `{ name: 'Santa', possessive: "Santa's", home: 'the North Pole', soundName: 'Sleigh bells' }`, jezisek `{ name: 'Ježíšek', possessive: "Ježíšek's", home: 'Bethlehem', soundName: 'Bell' }` and the home phrases "at the North Pole" / "in Bethlehem"
-- [ ] T016 [US1] Implement `apps/web/src/bringer/bringer.ts` and the `useBringer()` hook in `apps/web/src/bringer/useBringer.ts`
-- [ ] T017 [P] [US1] Write failing tests in `apps/web/src/bringer/BringerToggle.test.tsx`: `role="radiogroup"` named "Gift-bringer", two radios "Santa"/"Ježíšek" with `aria-checked` following the store, click and Space/Enter select, ArrowLeft/ArrowRight move the selection, `data-testid`s per contract
-- [ ] T018 [US1] Implement `apps/web/src/bringer/BringerToggle.tsx` (gold fill + check mark on the chosen option) and mount it in `apps/web/src/app/Main.tsx` (top controls next to view/basemap toggles) and `apps/web/src/panels/StatusView.tsx`; style in `apps/web/src/styles/app.css`
-- [ ] T019 [US1] Replace gift-bringer names via `useBringer()` in `apps/web/src/panels/Countdown.tsx`, `Summary.tsx`, `InfoPanel.tsx`, `StopDetails.tsx`, `MyLocation.tsx`, `StatusView.tsx`, `FollowButton.tsx`, `ChaseButton.tsx`, `SoundButton.tsx` (label `${soundName} on/off`), `Notices.tsx`/`apps/web/src/app/notices.ts` where a notice names Santa, the loading and error screens in `apps/web/src/app/App.tsx` ("Getting Santa's sleigh ready…" → Ježíšek: "Ježíšek is on his way…"; "Santa's route got tangled" → "Ježíšek's route got tangled"), and the map's aria-label in `apps/web/src/map/MapView.tsx` ("Map of {possessive} journey"); update the affected component tests so Santa texts stay identical and add one Ježíšek case each where the text changes
-- [ ] T020 [US1] Add the About sentence "Ježíšek is the Czech Christmas gift-bringer, the Christ Child, who brings gifts on Christmas Eve evening." in `apps/web/src/panels/About.tsx` (+ test)
-- [ ] T021 [US1] Set `data-bringer` on `document.documentElement` (effect in `apps/web/src/app/App.tsx`) and on the map container in `apps/web/src/map/MapView.tsx`
+- [X] T015 [P] [US1] Write failing tests in `apps/web/src/bringer/bringer.test.ts` for `BRINGER_TEXT`: santa `{ name: 'Santa', possessive: "Santa's", home: 'the North Pole', soundName: 'Sleigh bells' }`, jezisek `{ name: 'Ježíšek', possessive: "Ježíšek's", home: 'Bethlehem', soundName: 'Bell' }` and the home phrases "at the North Pole" / "in Bethlehem"
+- [X] T016 [US1] Implement `apps/web/src/bringer/bringer.ts` and the `useBringer()` hook in `apps/web/src/bringer/useBringer.ts`
+- [X] T017 [P] [US1] Write failing tests in `apps/web/src/bringer/BringerToggle.test.tsx`: `role="radiogroup"` named "Gift-bringer", two radios "Santa"/"Ježíšek" with `aria-checked` following the store, click and Space/Enter select, ArrowLeft/ArrowRight move the selection, `data-testid`s per contract
+- [X] T018 [US1] Implement `apps/web/src/bringer/BringerToggle.tsx` (gold fill + check mark on the chosen option) and mount it in `apps/web/src/app/Main.tsx` (top controls next to view/basemap toggles) and `apps/web/src/panels/StatusView.tsx`; style in `apps/web/src/styles/app.css`
+- [X] T019 [US1] Replace gift-bringer names via `useBringer()` in `apps/web/src/panels/Countdown.tsx`, `Summary.tsx`, `InfoPanel.tsx`, `StopDetails.tsx`, `MyLocation.tsx`, `StatusView.tsx`, `FollowButton.tsx`, `ChaseButton.tsx`, `SoundButton.tsx` (label `${soundName} on/off`), `Notices.tsx`/`apps/web/src/app/notices.ts` where a notice names Santa, the loading and error screens in `apps/web/src/app/App.tsx` ("Getting Santa's sleigh ready…" → Ježíšek: "Ježíšek is on his way…"; "Santa's route got tangled" → "Ježíšek's route got tangled"), and the map's aria-label in `apps/web/src/map/MapView.tsx` ("Map of {possessive} journey"); update the affected component tests so Santa texts stay identical and add one Ježíšek case each where the text changes
+- [X] T020 [US1] Add the About sentence "Ježíšek is the Czech Christmas gift-bringer, the Christ Child, who brings gifts on Christmas Eve evening." in `apps/web/src/panels/About.tsx` (+ test)
+- [X] T021 [US1] Set `data-bringer` on `document.documentElement` (effect in `apps/web/src/app/App.tsx`) and on the map container in `apps/web/src/map/MapView.tsx`
 
 **Checkpoint**: MVP – the choice works end to end (Santa visuals still shown for both until US3/US4).
 
@@ -61,8 +61,8 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 **Independent Test**: preview mid-night; Ježíšek's stop at T equals Santa's at T + 6 h; arrival times ~18:00 local.
 
-- [ ] T022 [US2] Verify and, where needed, fix every time consumer to read the active route from the store (no direct `baseRoute` use): `apps/web/src/panels/Countdown.tsx`, `StopDetails.tsx`, `MyLocation.tsx`, `Summary.tsx`, `apps/web/src/app/previewGuard.ts`; add a StopDetails test that shows Ježíšek's arrival time 6 h earlier
-- [ ] T023 [US2] Make `apps/web/src/map/MapView.tsx` re-attach journey layers on route change without stale state (fresh updater writes every visited flag; area ring kept); confirm `updateMap.test.ts` covers the first-frame full write
+- [X] T022 [US2] Verify and, where needed, fix every time consumer to read the active route from the store (no direct `baseRoute` use): `apps/web/src/panels/Countdown.tsx`, `StopDetails.tsx`, `MyLocation.tsx`, `Summary.tsx`, `apps/web/src/app/previewGuard.ts`; add a StopDetails test that shows Ježíšek's arrival time 6 h earlier
+- [X] T023 [US2] Make `apps/web/src/map/MapView.tsx` re-attach journey layers on route change without stale state (fresh updater writes every visited flag; area ring kept); confirm `updateMap.test.ts` covers the first-frame full write
 
 ---
 

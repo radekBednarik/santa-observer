@@ -42,6 +42,7 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
 }
 
 export function About() {
+  const bringer = useAppStore((s) => s.bringer);
   const route = useAppStore((s) => s.route);
   const config = useAppStore((s) => s.config);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -73,10 +74,19 @@ export function About() {
         <h2 id="about-title" ref={heading} tabIndex={-1}>
           About Santa Observer
         </h2>
-        <p>
-          Follow Santa&apos;s Christmas Eve journey around the world, live on a 2D map or a 3D
-          globe. Santa visits every place around its local midnight.
-        </p>
+        {bringer === 'santa' ? (
+          <p>
+            Follow Santa&apos;s Christmas Eve journey around the world, live on a 2D map or a 3D
+            globe. Santa visits every place around its local midnight.
+          </p>
+        ) : (
+          <p data-testid="about-jezisek">
+            Ježíšek is the Czech Christmas gift-bringer, the Christ Child, who brings gifts on
+            Christmas Eve evening. Follow his journey around the world, live on a 2D map or a 3D
+            globe: he visits every place around 6 in the evening local time, setting out from
+            Bethlehem.
+          </p>
+        )}
         <h3>Data and credits</h3>
         <ul>
           <li data-testid="about-route">

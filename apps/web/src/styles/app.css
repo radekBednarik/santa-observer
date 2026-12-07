@@ -368,6 +368,42 @@ body,
   }
 }
 
+/* Gift-bringer switch (specs/012): stacked right above the basemap switch. The chosen option
+   carries a check mark, so the choice is not shown by colour alone (FR-004). */
+.bringer-toggle {
+  bottom: 11.75rem;
+}
+
+.bringer-toggle button[aria-checked='true'] {
+  color: var(--text);
+  background: var(--red);
+}
+
+.bringer-toggle button[aria-checked='true']::before {
+  content: '✓ ';
+}
+
+.status-view .bringer-toggle {
+  position: static;
+  align-self: flex-start;
+  margin: 0.5rem 0;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .bringer-toggle {
+    top: 9.25rem;
+    right: auto;
+    bottom: auto;
+    left: 0.75rem;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  .bringer-toggle {
+    top: 6.25rem;
+  }
+}
+
 .countdown-label {
   margin: 0;
   opacity: 0.8;

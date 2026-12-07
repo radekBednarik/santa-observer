@@ -7,6 +7,7 @@ import { useAppStore } from '../app/store.ts';
 import { browserGeolocation, createGeolocation, type AreaResult } from '../services/geolocation.ts';
 import { About } from './About.tsx';
 import { formatLocalTime } from './format.ts';
+import { useBringer } from '../bringer/useBringer.ts';
 
 const MESSAGES: Record<Exclude<AreaResult, { ok: true }>['reason'], string> = {
   denied: 'Location access was not allowed. You can search for your city instead.',
@@ -19,6 +20,7 @@ const km = (value: number) =>
   `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)} km`;
 
 export function MyLocation() {
+  const bringer = useBringer();
   const route = useAppStore((s) => s.route);
   const areaIndex = useAppStore((s) => s.areaStopIndex);
   const snapshot = useAppStore((s) => s.snapshot);
@@ -69,7 +71,7 @@ export function MyLocation() {
       {/* Announce the chosen area once (not the live distance, which changes every second). */}
       <p className="sr-only" role="status">
         {announce && area && status
-          ? `${area.name}: Santa ${status.status === 'upcoming' ? 'arrives' : 'visited'} ${formatLocalTime(status.arrivalUtc)}`
+          ? `${area.name}: ${bringer.name} ${status.status === 'upcoming' ? 'arrives' : 'visited'} ${formatLocalTime(status.arrivalUtc)}`
           : ''}
       </p>
     </div>
@@ -89,6 +91,7 @@ function LocationPanel({
   toggleRef: RefObject<HTMLButtonElement | null>;
   onChosen: () => void;
 }) {
+  const bringer = useBringer();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
   const [message, setMessage] = useState<string | null>(null);
@@ -241,11 +244,15 @@ function LocationPanel({
           </h3>
           {status.status === 'upcoming' ? (
             <>
-              <p data-testid="area-eta">Santa arrives {formatLocalTime(status.arrivalUtc)}</p>
+              <p data-testid="area-eta">
+                {bringer.name} arrives {formatLocalTime(status.arrivalUtc)}
+              </p>
               <p data-testid="area-distance">He is {km(status.distanceKm)} away</p>
             </>
           ) : (
-            <p data-testid="area-eta">Santa visited {formatLocalTime(status.arrivalUtc)}</p>
+            <p data-testid="area-eta">
+              {bringer.name} visited {formatLocalTime(status.arrivalUtc)}
+            </p>
           )}
           <button
             type="button"

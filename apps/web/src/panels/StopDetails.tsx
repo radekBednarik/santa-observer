@@ -3,8 +3,10 @@ import { useEffect } from 'react';
 import { arrivalUtc, seasonYear } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { formatGifts, formatLocalTime } from './format.ts';
+import { useBringer } from '../bringer/useBringer.ts';
 
 export function StopDetails() {
+  const bringer = useBringer();
   const index = useAppStore((s) => s.selectedStopIndex);
   const route = useAppStore((s) => s.route);
   const snapshot = useAppStore((s) => s.snapshot);
@@ -46,7 +48,7 @@ export function StopDetails() {
       </h2>
       <dl className="info-facts">
         <div>
-          <dt>{visited ? 'Santa visited at' : 'Santa arrives at'}</dt>
+          <dt>{visited ? `${bringer.name} visited at` : `${bringer.name} arrives at`}</dt>
           <dd data-testid="stop-arrival">{formatLocalTime(arrival)}</dd>
         </div>
         <div>

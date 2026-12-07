@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  bringerRoute,
   createFixedClock,
+  getJourneyState,
   departureUtc,
   parseRoute,
   type Clock,
@@ -257,5 +259,27 @@ describe('createTicker', () => {
     env.ticker.refresh();
     expect(listener).toHaveBeenCalledTimes(2);
     env.ticker.stop();
+  });
+});
+
+describe('setRoute (specs/012 bringer switch)', () => {
+  it("publishes the new route's state at once and uses it for later frames", () => {
+    const { ticker, snapshots, step, debugTarget } = setup();
+    ticker.start();
+    const santa = snapshots.at(-1)!;
+    const jezisek = bringerRoute(route, 'jezisek');
+    ticker.setRoute(jezisek);
+    const now = snapshots.at(-1)!;
+    expect(snapshots).toHaveLength(2);
+    expect(now).toEqual(getJourneyState(jezisek, 2026, T0));
+    expect(now.lastStopIndex).not.toBe(santa.lastStopIndex);
+    step();
+    expect(debugTarget.__SANTA_STATE__?.lastStopIndex).toBe(now.lastStopIndex);
+  });
+
+  it('does not compute before start', () => {
+    const { ticker, snapshots } = setup();
+    ticker.setRoute(bringerRoute(route, 'jezisek'));
+    expect(snapshots).toHaveLength(0);
   });
 });

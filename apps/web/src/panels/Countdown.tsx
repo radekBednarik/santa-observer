@@ -5,8 +5,10 @@ import { useAppStore } from '../app/store.ts';
 import { useSheetHeight } from './useSheetHeight.ts';
 import { formatCountdown, formatLocalTime } from './format.ts';
 import { WatchPreviewButton } from './PreviewControls.tsx';
+import { useBringer } from '../bringer/useBringer.ts';
 
 export function Countdown() {
+  const bringer = useBringer();
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
   const ref = useRef<HTMLElement>(null);
@@ -22,7 +24,9 @@ export function Countdown() {
       data-testid="countdown"
       aria-label="Countdown to departure"
     >
-      <h2 className="info-headline">Santa is getting ready at the North Pole</h2>
+      <h2 className="info-headline">
+        {bringer.name} is getting ready {bringer.atHome}
+      </h2>
       <p className="countdown-label">He sets off in</p>
       <p className="countdown-time" data-testid="countdown-time">
         {formatCountdown(remaining)}

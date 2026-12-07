@@ -16,6 +16,7 @@ import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
 import { ViewToggle } from '../panels/ViewToggle.tsx';
 import { BasemapToggle } from '../panels/BasemapToggle.tsx';
+import { BringerToggle } from '../bringer/BringerToggle.tsx';
 import { StatusView } from '../panels/StatusView.tsx';
 import { createTimeSync } from '../services/timeSync.ts';
 import { previewAction } from './previewGuard.ts';
@@ -25,16 +26,21 @@ import { useAppStore } from './store.ts';
 
 // Ready state: trusted clock, frame ticker, and either the map or the text status view.
 export function Main() {
+  // The loaded route (Santa's) keys the runtime; the chosen gift-bringer's route is swapped into
+  // the running ticker, so switching never restarts the time sync (specs/012 R2).
+  const baseRoute = useAppStore((s) => s.baseRoute);
   const route = useAppStore((s) => s.route);
+  const bringer = useAppStore((s) => s.bringer);
   const config = useAppStore((s) => s.config);
   const webgl2Supported = useAppStore((s) => s.webgl2Supported);
 
   // Creating these has no side effects; the effect below starts and stops them.
   const runtime = useMemo(() => {
-    if (!route) return null;
+    const initialRoute = baseRoute && useAppStore.getState().route;
+    if (!initialRoute) return null;
     const timeSync = createTimeSync();
     const ticker = createTicker({
-      route,
+      route: initialRoute,
       clock: timeSync.clock,
       isTrusted: () => timeSync.clock.isTrusted,
       onTick: () => {
@@ -55,7 +61,15 @@ export function Main() {
       },
     });
     return { timeSync, ticker };
-  }, [route]);
+  }, [baseRoute]);
+
+  useEffect(() => {
+    if (runtime && route) runtime.ticker.setRoute(route);
+  }, [runtime, route]);
+
+  useEffect(() => {
+    window.__SANTA_BRINGER__ = bringer;
+  }, [bringer]);
 
   useEffect(() => {
     useAppStore.getState().setWebgl2Supported(detectWebGL2());
@@ -119,6 +133,7 @@ export function Main() {
             <StopDetails />
             <ViewToggle />
             <BasemapToggle />
+            <BringerToggle />
             <MyLocation />
             {/* Follow Santa with "Behind Santa" beside it on the globe (specs/005), then the
                 sleigh-bells and snowfall switches (specs/008, specs/011). */}
