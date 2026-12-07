@@ -59,7 +59,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['packages/route-data/scripts/**/*.ts'],
+    files: ['packages/route-data/scripts/**/*.ts', 'apps/web/scripts/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
 );

@@ -8,6 +8,7 @@
   "include": [
     "src",
     "e2e",
+    "scripts",
     "basePath.ts",
     "basePath.test.ts",
     "vite.config.ts",

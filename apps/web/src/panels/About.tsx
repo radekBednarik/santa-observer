@@ -1,7 +1,7 @@
 // About and attributions (FR-021): route data source and licence, map data credit, route version.
 import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
-import { BELL_CREDIT } from '../audio/credits.ts';
+import { BELL_CREDIT, LITTLE_BELL_CREDIT } from '../audio/credits.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { formatGifts } from './format.ts';
 
@@ -153,6 +153,14 @@ export function About() {
             Jingle bells:{' '}
             <ExternalLink href={BELL_CREDIT.sourceUrl}>{BELL_CREDIT.title}</ExternalLink> by{' '}
             {BELL_CREDIT.author} ({BELL_CREDIT.licence}). {BELL_CREDIT.changes}
+          </li>
+          <li data-testid="about-little-bell">
+            Ježíšek&apos;s bell:{' '}
+            <ExternalLink href={LITTLE_BELL_CREDIT.sourceUrl}>
+              {LITTLE_BELL_CREDIT.title}
+            </ExternalLink>{' '}
+            by {LITTLE_BELL_CREDIT.author} ({LITTLE_BELL_CREDIT.licence}).{' '}
+            {LITTLE_BELL_CREDIT.changes}
           </li>
           <li data-testid="about-font">
             Festive lettering:{' '}

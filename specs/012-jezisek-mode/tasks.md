@@ -104,15 +104,15 @@ implementation. Pure styling and three.js/MapLibre wiring are not unit-tested.
 
 **Independent Test**: choose Ježíšek; soft rings in flight, 3 strikes on arrival; "Bell on"; star ornaments, no holly.
 
-- [ ] T038 [P] [US5] Write `apps/web/scripts/make-little-bell.ts` (additive synthesis: fundamental 1568 Hz, partial ratios 1, 2.32, 4.25, 6.63, decays 1.2, 0.6, 0.35, 0.2 s, 3 ms attack, 1.6 s, mono 22.05 kHz 16-bit WAV) and generate `apps/web/src/audio/assets/little-bell.wav`
-- [ ] T039 [US5] Add `LITTLE_BELL_CREDIT` (title "Little bell", author "Santa Observer (synthesised)", licence `CC0 1.0`, sourceUrl the script's repo path) in `apps/web/src/audio/credits.ts`, entry in `apps/web/src/audio/assets/CREDITS.md`, About credit list; keep `credits.test.ts` passing (budget, every file credited)
-- [ ] T040 [P] [US5] Write failing tests in `apps/web/src/audio/littleBell.test.ts` per data-model "Little-bell schedule": flying rings every 4–7 s from the seeded rng at level 0.5; arrival → strikes at now, +0.4, +0.8 (level 1); a second arrival within 8 s rings nothing; parked rings nothing after the arrival ring; silent resets; no strike is ever before `now` after a long gap (no burst)
-- [ ] T041 [US5] Implement `apps/web/src/audio/littleBell.ts`
-- [ ] T042 [US5] Write failing tests in `apps/web/src/audio/bellPlayer.test.ts` for `setVoice('little-bell')` (loop stops, single copies start at strike times with level × distance gain, `state.strikes` counts them), `arrive()`, both clips loaded on unlock, switching back to `'sleigh'` resumes the loop; sleigh behaviour unchanged
-- [ ] T043 [US5] Implement the second voice in `apps/web/src/audio/bellPlayer.ts`
-- [ ] T044 [US5] In `apps/web/src/audio/useSleighBells.ts` select the voice from the store's bringer, call `arrive()` when `stopsVisited` grows while the phase is `at-stop`, expose `voice` and `strikes` in `window.__SANTA_AUDIO__`
-- [ ] T045 [P] [US5] Write failing tests in `apps/web/src/festive/palette.test.ts` that every `TEXT_PAIRS` pair meets WCAG AA (4.5:1) in `SACRAL_PALETTE` as well as `PALETTE`
-- [ ] T046 [US5] Add `SACRAL_PALETTE` in `apps/web/src/festive/palette.ts` and `:root[data-bringer='jezisek']` overrides in `apps/web/src/styles/app.css` (night-blue/white/gold tokens, gold-white stripe instead of candy stripe, 8-point gold star SVG instead of holly; move Santa-specific hard-coded colours behind tokens)
+- [X] T038 [P] [US5] Write `apps/web/scripts/make-little-bell.ts` (additive synthesis: fundamental 1568 Hz, partial ratios 1, 2.32, 4.25, 6.63, decays 1.2, 0.6, 0.35, 0.2 s, 3 ms attack, 1.6 s, mono 22.05 kHz 16-bit WAV) and generate `apps/web/src/audio/assets/little-bell.wav`
+- [X] T039 [US5] Add `LITTLE_BELL_CREDIT` (title "Little bell", author "Santa Observer (synthesised)", licence `CC0 1.0`, sourceUrl the script's repo path) in `apps/web/src/audio/credits.ts`, entry in `apps/web/src/audio/assets/CREDITS.md`, About credit list; keep `credits.test.ts` passing (budget, every file credited)
+- [X] T040 [P] [US5] Write failing tests in `apps/web/src/audio/littleBell.test.ts` per data-model "Little-bell schedule": flying rings every 4–7 s from the seeded rng at level 0.5; arrival → strikes at now, +0.4, +0.8 (level 1); a second arrival within 8 s rings nothing; parked rings nothing after the arrival ring; silent resets; no strike is ever before `now` after a long gap (no burst)
+- [X] T041 [US5] Implement `apps/web/src/audio/littleBell.ts`
+- [X] T042 [US5] Write failing tests in `apps/web/src/audio/bellPlayer.test.ts` for `setVoice('little-bell')` (loop stops, single copies start at strike times with level × distance gain, `state.strikes` counts them), `arrive()`, both clips loaded on unlock, switching back to `'sleigh'` resumes the loop; sleigh behaviour unchanged
+- [X] T043 [US5] Implement the second voice in `apps/web/src/audio/bellPlayer.ts`
+- [X] T044 [US5] In `apps/web/src/audio/useSleighBells.ts` select the voice from the store's bringer, call `arrive()` when `stopsVisited` grows while the phase is `at-stop`, expose `voice` and `strikes` in `window.__SANTA_AUDIO__`
+- [X] T045 [P] [US5] Write failing tests in `apps/web/src/festive/palette.test.ts` that every `TEXT_PAIRS` pair meets WCAG AA (4.5:1) in `SACRAL_PALETTE` as well as `PALETTE`
+- [X] T046 [US5] Add `SACRAL_PALETTE` in `apps/web/src/festive/palette.ts` and `:root[data-bringer='jezisek']` overrides in `apps/web/src/styles/app.css` (night-blue/white/gold tokens, gold-white stripe instead of candy stripe, 8-point gold star SVG instead of holly; move Santa-specific hard-coded colours behind tokens)
 
 ---
 

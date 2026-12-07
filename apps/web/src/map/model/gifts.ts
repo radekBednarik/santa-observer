@@ -142,7 +142,7 @@ export function spawnGift(
   bringer: Bringer = 'santa',
 ): GiftSpec {
   const papers = wrappingFor(bringer);
-  const colour = papers[Math.floor(rng() * papers.length)] ?? papers[0];
+  const colour = papers[Math.floor(rng() * papers.length)] ?? WRAPPING[0];
   // Santa's white paper takes no extra draw, so his sequence is unchanged (seeded tests).
   const ribbon =
     bringer === 'santa' && colour === 0xf4f4f4 ? RED_RIBBON : ribbonFor(bringer, colour, rng());

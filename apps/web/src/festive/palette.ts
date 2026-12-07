@@ -19,6 +19,24 @@ export const PALETTE = {
 
 export type PaletteKey = keyof typeof PALETTE;
 
+/**
+ * Ježíšek's gentle sacral palette (specs/012 FR-020): deep night blue, white and gold. Same keys
+ * as PALETTE, so the same text pairs are checked; `red` is the pressed-button colour (deep gold
+ * brown) and `green` the second accent (dusk blue). The values are the
+ * `:root[data-bringer='jezisek']` overrides in styles/app.css.
+ */
+export const SACRAL_PALETTE: Readonly<Record<PaletteKey, string>> = {
+  night: '#0a1430',
+  panel: '#12204a',
+  control: '#1b2d63',
+  text: '#fffdf6',
+  muted: '#d8dcef',
+  gold: '#ffd166',
+  red: '#7a4e00',
+  green: '#2a3f7a',
+  snow: '#ffffff',
+};
+
 /** Foreground/background pairs that carry text in the interface. */
 export const TEXT_PAIRS: readonly (readonly [PaletteKey, PaletteKey])[] = [
   ['text', 'night'],

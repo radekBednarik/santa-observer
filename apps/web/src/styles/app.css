@@ -14,6 +14,10 @@
   --control-bg: rgb(23 61 41 / 92%);
   --festive-font: 'Mountains of Christmas', Georgia, 'Times New Roman', serif;
   --candy-stripe: repeating-linear-gradient(135deg, #d62839 0 7px, #fff8ec 7px 14px);
+  /* Soft colour washes in the page background. */
+  --wash-top: rgb(29 107 53 / 35%);
+  --wash-bottom: rgb(179 18 42 / 25%);
+  --panel-edge: rgb(255 209 102 / 35%);
   /* Two holly leaves and three berries. */
   --holly: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cg stroke='%230b3d1c' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M22 15 C17 8 9 9 2 6 C5 10 3 13 6 15 C4 18 8 20 7 23 C12 20 17 21 22 15Z' fill='%232f9e4f'/%3E%3Cpath d='M22 15 C27 8 35 9 42 6 C39 10 41 13 38 15 C40 18 36 20 37 23 C32 20 27 21 22 15Z' fill='%23238043'/%3E%3C/g%3E%3Cg fill='%23d62839' stroke='%237a0d1c' stroke-width='0.8'%3E%3Ccircle cx='19' cy='17' r='3.6'/%3E%3Ccircle cx='25' cy='17' r='3.6'/%3E%3Ccircle cx='22' cy='12.5' r='3.6'/%3E%3C/g%3E%3Ccircle cx='21' cy='11.4' r='1' fill='%23fff'/%3E%3C/svg%3E");
   font-family:
@@ -24,6 +28,27 @@
     sans-serif;
   color: var(--text);
   background: var(--sky);
+}
+
+/* Ježíšek's gentle sacral theme (specs/012 FR-020): deep night blue, white and gold, with a gold
+   star instead of the holly and a gold-and-white stripe instead of the candy cane. The values
+   match SACRAL_PALETTE in src/festive/palette.ts (WCAG AA checked there). */
+:root[data-bringer='jezisek'] {
+  --sky: #0a1430;
+  --text: #fffdf6;
+  --muted: #d8dcef;
+  --accent: #ffd166;
+  --red: #7a4e00;
+  --green: #2a3f7a;
+  --panel-solid: #12204a;
+  --panel-bg: rgb(18 32 74 / 93%);
+  --control-bg: rgb(27 45 99 / 92%);
+  --candy-stripe: repeating-linear-gradient(135deg, #ffd166 0 7px, #fffdf6 7px 14px);
+  --wash-top: rgb(255 209 102 / 18%);
+  --wash-bottom: rgb(74 104 196 / 28%);
+  --panel-edge: rgb(255 241 193 / 45%);
+  /* An eight-pointed gold star with a soft glow. */
+  --holly: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Ccircle cx='22' cy='15' r='11' fill='%23ffd166' opacity='0.25'/%3E%3Cpolygon points='22.0 2.0 24.0 10.2 28.4 8.6 26.8 13.0 35.0 15.0 26.8 17.0 28.4 21.4 24.0 19.8 22.0 28.0 20.0 19.8 15.6 21.4 17.2 17.0 9.0 15.0 17.2 13.0 15.6 8.6 20.0 10.2' fill='%23ffd166' stroke='%238a5a00' stroke-width='0.9' stroke-linejoin='round'/%3E%3Ccircle cx='22' cy='15' r='2.2' fill='%23fffdf6'/%3E%3C/svg%3E");
 }
 
 html,
@@ -767,8 +792,8 @@ body,
 
 body {
   background:
-    radial-gradient(ellipse at 50% -20%, rgb(29 107 53 / 35%), transparent 60%),
-    radial-gradient(ellipse at 100% 120%, rgb(179 18 42 / 25%), transparent 55%), var(--sky);
+    radial-gradient(ellipse at 50% -20%, var(--wash-top), transparent 60%),
+    radial-gradient(ellipse at 100% 120%, var(--wash-bottom), transparent 55%), var(--sky);
 }
 
 /* Festive lettering for headings (FR-022); body text stays in the system font. */
@@ -833,7 +858,7 @@ body {
 .stop-details,
 .my-location-panel,
 .about-dialog {
-  border: 1px solid rgb(255 209 102 / 35%);
+  border: 1px solid var(--panel-edge);
 }
 
 .my-location-panel {
