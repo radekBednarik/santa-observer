@@ -144,6 +144,13 @@ export function About() {
             <ExternalLink href={BELL_CREDIT.sourceUrl}>{BELL_CREDIT.title}</ExternalLink> by{' '}
             {BELL_CREDIT.author} ({BELL_CREDIT.licence}). {BELL_CREDIT.changes}
           </li>
+          <li data-testid="about-font">
+            Festive lettering:{' '}
+            <ExternalLink href="https://fonts.google.com/specimen/Mountains+of+Christmas">
+              Mountains of Christmas
+            </ExternalLink>{' '}
+            by Tart Workshop (Apache License 2.0), bundled with the app.
+          </li>
           <li>Route version {route.routeVersion}</li>
         </ul>
         <p className="about-privacy">

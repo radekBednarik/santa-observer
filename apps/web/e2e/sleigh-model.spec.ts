@@ -79,7 +79,8 @@ test.describe('3D sleigh team', () => {
 
     await page.getByTestId('view-3d').click();
     await expect(map).toHaveAttribute('data-santa-model', 'ready');
-    expect(modelRequests.filter((url) => url.endsWith('.glb'))).toHaveLength(3);
+    // Only the reindeer: the sleigh and Santa are built by the app (specs/011 FR-016).
+    expect(modelRequests.filter((url) => url.endsWith('.glb'))).toHaveLength(1);
     expect(modelRequests.some((url) => url.endsWith('.js'))).toBe(true); // the lazy chunk
     for (const url of modelRequests) expect(url.startsWith(baseURL ?? '')).toBe(true);
   });

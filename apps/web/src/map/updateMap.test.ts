@@ -14,25 +14,31 @@ const route = parseRoute(
 );
 const Y = 2026;
 
-function setup() {
+function setup(animate = true) {
   let mono = 0;
   const calls = {
     santa: 0,
     travelled: 0,
     visited: [] as [number, boolean][],
     next: [] as [number, boolean][],
+    popping: [] as [number, boolean][],
+    pops: [] as number[][],
   };
   const sink: MapSink = {
     setSanta: () => calls.santa++,
     setTravelled: () => calls.travelled++,
     setVisited: (i, v) => calls.visited.push([i, v]),
     setNext: (i, v) => calls.next.push([i, v]),
+    setPopping: (i, v) => calls.popping.push([i, v]),
+    setPops: (collection) =>
+      calls.pops.push(collection.features.map((feature) => feature.properties.index)),
   };
   const updater = createMapUpdater({
     route,
     sink,
     projection: () => 'mercator',
     monotonicNow: () => mono,
+    animate: () => animate,
   });
   const frame = (t: number, advanceMs = 16) => {
     mono += advanceMs;
@@ -45,6 +51,44 @@ function setup() {
 const legStart = departFromStopUtc(route, Y, 100);
 const legEnd = arrivalUtc(route, Y, 101);
 const mid = (legStart + legEnd) / 2;
+
+describe('gift pops (specs/011 FR-005)', () => {
+  const beforeArrival = arrivalUtc(route, Y, 101) - 1000;
+  const afterArrival = arrivalUtc(route, Y, 101) + 1;
+
+  it('pops the gift of a city Santa just reached, then settles it', () => {
+    const env = setup();
+    env.frame(beforeArrival);
+    expect(env.calls.popping).toEqual([]);
+    env.frame(afterArrival);
+    expect(env.calls.popping).toEqual([[101, true]]);
+    expect(env.calls.pops.at(-1)).toEqual([101]);
+    expect(env.updater.pops().map((p) => p.stopIndex)).toEqual([101]);
+    env.frame(afterArrival + 100, 400);
+    expect(env.calls.pops.at(-1)).toEqual([101]);
+    env.frame(afterArrival + 200, 400);
+    expect(env.calls.popping.at(-1)).toEqual([101, false]);
+    expect(env.calls.pops.at(-1)).toEqual([]);
+    const sent = env.calls.pops.length;
+    env.frame(afterArrival + 300);
+    expect(env.calls.pops).toHaveLength(sent); // nothing re-sent once empty
+    expect(env.updater.pops()).toEqual([]);
+  });
+
+  it('does not pop after a time jump over many arrivals', () => {
+    const env = setup();
+    env.frame(mid);
+    env.frame(arrivalUtc(route, Y, 150) + 1);
+    expect(env.calls.popping).toEqual([]);
+  });
+
+  it('does not pop when animations are off', () => {
+    const env = setup(false);
+    env.frame(beforeArrival);
+    env.frame(afterArrival);
+    expect(env.calls.popping).toEqual([]);
+  });
+});
 
 describe('createMapUpdater', () => {
   it('marks the next stop, and moves the mark when Santa reaches it (FR-007)', () => {
@@ -72,6 +116,8 @@ describe('createMapUpdater', () => {
         setTravelled: (feature) => points.push(feature.geometry.coordinates.length),
         setVisited: () => undefined,
         setNext: () => undefined,
+        setPopping: () => undefined,
+        setPops: () => undefined,
       },
     });
     updater.update(getJourneyState(route, Y, mid), mid);

@@ -5,6 +5,11 @@ import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
 import {
   addJourneyLayers,
   bindStopClicks,
+  GIFT_POPS_LAYER,
+  GIFT_POPS_SOURCE,
+  giftPopsCollection,
+  setFlatGiftsVisible,
+  VISITED_GIFTS_LAYER,
   SANTA_LAYER,
   SANTA_MARKER_MAX_LAT,
   setSantaIconVisible,
@@ -142,9 +147,24 @@ describe('addJourneyLayers', () => {
       addJourneyLayers(env.map, route, icon),
     ]);
     await addJourneyLayers(env.map, route, icon);
-    expect([...env.sources].sort()).toEqual(['area', 'santa', 'stops', 'travelled']);
-    expect([...env.layers]).toEqual(['travelled', 'stops', 'area', 'santa']);
-    expect([...env.images]).toEqual(['sleigh']);
+    expect([...env.sources].sort()).toEqual(['area', 'gift-pops', 'santa', 'stops', 'travelled']);
+    expect([...env.layers]).toEqual([
+      'travelled',
+      'stops',
+      'visited-gifts',
+      'gift-pops',
+      'area',
+      'santa',
+    ]);
+    expect([...env.images].sort()).toEqual([
+      'gift-0',
+      'gift-1',
+      'gift-2',
+      'gift-3',
+      'gift-4',
+      'gift-5',
+      'sleigh',
+    ]);
   });
 
   it('loads the sleigh icon under the base path', async () => {
@@ -157,20 +177,86 @@ describe('addJourneyLayers', () => {
   it('adds sources and layers before the icon loads, and survives an icon failure', async () => {
     const env = fakeMap();
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    let reject: (e: Error) => void = () => undefined;
+    const rejects: ((e: Error) => void)[] = [];
     const pending = addJourneyLayers(
       env.map,
       route,
       () =>
         new Promise<HTMLImageElement>((_, r) => {
-          reject = r;
+          rejects.push(r);
         }),
     );
-    expect(env.layers.size).toBe(4);
-    reject(new Error('decode failed'));
+    expect(env.layers.size).toBe(6);
+    for (const reject of rejects) reject(new Error('decode failed'));
     await expect(pending).resolves.toBeUndefined();
     expect(env.images.size).toBe(0);
     error.mockRestore();
+  });
+});
+
+describe('visited-city gifts (specs/011 US1)', () => {
+  it('draws a gift picture on visited stops only, coloured by the stop place', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const gifts = env.specs.get(VISITED_GIFTS_LAYER) as unknown as {
+      source: string;
+      type: string;
+      layout: Record<string, unknown>;
+      paint: Record<string, unknown>;
+    };
+    expect(gifts.type).toBe('symbol');
+    expect(gifts.source).toBe('stops');
+    expect(JSON.stringify(gifts.layout['icon-image'])).toContain('"%"');
+    expect(gifts.layout['icon-allow-overlap']).toBe(true);
+    expect(gifts.layout['icon-ignore-placement']).toBe(true);
+    const opacity = JSON.stringify(gifts.paint['icon-opacity']);
+    expect(opacity).toContain('visited');
+    expect(opacity).toContain('popping');
+  });
+
+  it('hides the dot of a visited stop under its gift', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const opacity = env.specs.get('stops')?.paint?.['circle-opacity'] as unknown[];
+    // ['case', next, 1, visited, 0, upcoming]
+    expect(opacity[4]).toBe(0);
+  });
+
+  it('draws popping gifts from their own source, sized by the pop', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const pops = env.specs.get(GIFT_POPS_LAYER) as unknown as {
+      source: string;
+      layout: Record<string, unknown>;
+    };
+    expect(pops.source).toBe(GIFT_POPS_SOURCE);
+    expect(JSON.stringify(pops.layout['icon-size'])).toContain('"scale"');
+  });
+
+  it('builds pop features at their stops', () => {
+    const collection = giftPopsCollection(route, [{ stopIndex: 7, scale: 1.2 }]);
+    expect(collection.features).toEqual([
+      {
+        type: 'Feature',
+        properties: { index: 7, scale: 1.2 },
+        geometry: { type: 'Point', coordinates: [route.stops[7]!.lon, route.stops[7]!.lat] },
+      },
+    ]);
+  });
+
+  it('shows or hides both gift layers together', () => {
+    const calls: [string, string][] = [];
+    const map = {
+      getLayer: () => ({}),
+      setLayoutProperty: (id: string, _name: string, value: string) => {
+        calls.push([id, value]);
+      },
+    };
+    setFlatGiftsVisible(map, false);
+    expect(calls).toEqual([
+      [VISITED_GIFTS_LAYER, 'none'],
+      [GIFT_POPS_LAYER, 'none'],
+    ]);
   });
 });
 

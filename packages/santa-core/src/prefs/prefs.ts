@@ -14,6 +14,8 @@ export interface ViewPreferences {
   chase: boolean;
   /** Carols on or off (specs/007 FR-009); on by default. */
   sound: boolean;
+  /** Snowfall over the page (specs/011 FR-026); on by default, also for earlier visitors. */
+  snow: boolean;
   /** A route stop id, never coordinates (FR-030). */
   areaStopId?: string;
 }
@@ -28,6 +30,7 @@ export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
   basemap: 'satellite',
   chase: true,
   sound: true,
+  snow: true,
 });
 
 /**
@@ -41,6 +44,7 @@ const FIELD_FALLBACKS: Readonly<ViewPreferences> = Object.freeze({
   basemap: 'night',
   chase: false,
   sound: true,
+  snow: true,
 });
 
 /** Parse stored preferences field by field; unknown or invalid values fall back. Never throws. */
@@ -64,6 +68,7 @@ export function parsePreferences(raw: string | null, route: Route): ViewPreferen
         : FIELD_FALLBACKS.basemap,
     chase: typeof record.chase === 'boolean' ? record.chase : FIELD_FALLBACKS.chase,
     sound: typeof record.sound === 'boolean' ? record.sound : FIELD_FALLBACKS.sound,
+    snow: typeof record.snow === 'boolean' ? record.snow : FIELD_FALLBACKS.snow,
   };
   const area = record.areaStopId;
   if (typeof area === 'string' && route.stops.some((stop) => stop.id === area)) {
@@ -80,6 +85,7 @@ export function serializePreferences(prefs: ViewPreferences): string {
     basemap: prefs.basemap,
     chase: prefs.chase,
     sound: prefs.sound,
+    snow: prefs.snow,
     ...(prefs.areaStopId === undefined ? {} : { areaStopId: prefs.areaStopId }),
   });
 }

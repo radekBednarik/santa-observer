@@ -39,6 +39,10 @@ declare global {
     };
     /** Falling gifts in the 3D view as last drawn (specs/007); 0 active in 2D. */
     __SANTA_GIFTS__?: { active: number; released: number };
+    /** Parts of the built 3D sleigh (specs/011 contracts/ui-and-prefs.md). */
+    __SANTA_MODEL_PARTS__?: string[];
+    /** 3D gifts on visited cities drawn last frame (specs/011); 0 in 2D. */
+    __SANTA_GIFTS_3D__?: { shown: number };
     /** Map pitch in degrees after each follow update or view switch. */
     __SANTA_MAP_PITCH__?: number;
     /** Map bearing in degrees after each frame or view switch (specs/005). */
