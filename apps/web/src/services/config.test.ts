@@ -16,6 +16,8 @@ describe('loadConfig', () => {
       imageryUrl: 'https://imagery.example/{z}/{x}/{y}.jpg',
       imageryAttribution: 'Example imagery',
       imageryMaxZoom: 19,
+      nightLightsUrl: 'https://lights.example/night.jpg',
+      nightLightsAttribution: 'Example night lights',
     };
     await expect(loadConfig(respond(JSON.stringify(config)))).resolves.toEqual(config);
   });
@@ -44,6 +46,22 @@ describe('loadConfig', () => {
     async (value) => {
       const result = await loadConfig(respond(JSON.stringify({ imageryMaxZoom: value })));
       expect(result.imageryMaxZoom).toBe(DEFAULT_CONFIG.imageryMaxZoom);
+    },
+  );
+
+  it('defaults to the bundled NASA Black Marble city lights (specs/015 FR-019)', () => {
+    expect(DEFAULT_CONFIG.nightLightsUrl).toBe('/test-base/textures/night-lights.jpg');
+    expect(DEFAULT_CONFIG.nightLightsAttribution).toBe('Night lights: NASA Black Marble');
+  });
+
+  it.each([[''], ['   '], [null], [3]])(
+    'falls back to the bundled city lights for %j',
+    async (value) => {
+      const result = await loadConfig(
+        respond(JSON.stringify({ nightLightsUrl: value, nightLightsAttribution: value })),
+      );
+      expect(result.nightLightsUrl).toBe(DEFAULT_CONFIG.nightLightsUrl);
+      expect(result.nightLightsAttribution).toBe(DEFAULT_CONFIG.nightLightsAttribution);
     },
   );
 

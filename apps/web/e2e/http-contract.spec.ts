@@ -52,6 +52,8 @@ test.describe('HTTP contract', () => {
       'imageryAttribution',
       'imageryMaxZoom',
       'imageryUrl',
+      'nightLightsAttribution',
+      'nightLightsUrl',
       'tilesUrl',
     ]);
     const { imageryMaxZoom, ...strings } = body;

@@ -10,11 +10,9 @@ import {
   Color,
   ConeGeometry,
   CylinderGeometry,
-  DirectionalLight,
   DodecahedronGeometry,
   ExtrudeGeometry,
   Group,
-  HemisphereLight,
   InstancedMesh,
   LatheGeometry,
   Matrix4,
@@ -433,10 +431,6 @@ export function buildHome(layout: SantaHomeLayout): BuiltHomeModel {
     lightsPart.done(),
     elvesPart.done(),
   );
-  const sky = new HemisphereLight(0xffffff, 0x334466, 2.2);
-  const key = new DirectionalLight(0xffffff, 1.6);
-  key.position.set(0.6, 1, 0.8);
-  root.add(sky, key);
   root.traverse((object: Object3D) => {
     object.frustumCulled = false;
   });

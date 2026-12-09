@@ -11,8 +11,6 @@ import {
   BufferGeometry,
   CapsuleGeometry,
   Group,
-  HemisphereLight,
-  DirectionalLight,
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
@@ -211,11 +209,6 @@ export function buildJezisek(): BuiltJezisek {
 
   const root = new Group();
   root.add(body);
-  // Soft light from the sky and a warm key light from the front.
-  const sky = new HemisphereLight(0xffffff, 0x445577, 2.2);
-  const key = new DirectionalLight(0xfff2d6, 1.5);
-  key.position.set(0.4, 1, 1);
-  root.add(sky, key);
   root.traverse((object) => {
     object.frustumCulled = false;
   });

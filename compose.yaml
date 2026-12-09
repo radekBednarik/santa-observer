@@ -22,6 +22,10 @@ services:
       IMAGERY_URL: ${IMAGERY_URL:-https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg}
       IMAGERY_ATTRIBUTION: ${IMAGERY_ATTRIBUTION:-Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)}
       IMAGERY_MAX_ZOOM: ${IMAGERY_MAX_ZOOM:-14}
+      # Night-side city lights (specs/015); empty = the bundled NASA Black Marble image. Another
+      # host must also be listed in MAP_CONNECT_SRC.
+      NIGHT_LIGHTS_URL: ${NIGHT_LIGHTS_URL:-}
+      NIGHT_LIGHTS_ATTRIBUTION: ${NIGHT_LIGHTS_ATTRIBUTION:-}
     restart: unless-stopped
     read_only: true
     tmpfs:

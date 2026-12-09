@@ -72,3 +72,11 @@ export {
   JEZISEK_SHIFT_MINUTES,
   type Bringer,
 } from './bringer/bringer.ts';
+export {
+  daylight,
+  daylightAt,
+  NIGHT_ELEVATION_DEG,
+  sunElevationDeg,
+  sunPosition,
+  type SunPosition,
+} from './sun/sun.ts';

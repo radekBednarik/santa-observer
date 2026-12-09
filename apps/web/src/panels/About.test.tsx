@@ -51,6 +51,7 @@ describe('About', () => {
       'https://www.openstreetmap.org/copyright',
       'https://s2maps.eu/',
       'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+      'https://earthobservatory.nasa.gov/features/NightLights',
       ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
       'https://www.naturalearthdata.com/',
       BELL_CREDIT.sourceUrl,
@@ -88,6 +89,26 @@ describe('About', () => {
       'Satellite imagery: My own imagery.',
     );
     expect(screen.queryByRole('link', { name: /Sentinel-2/, hidden: true })).toBeNull();
+  });
+
+  it('credits the city lights on the night side (specs/015 FR-019)', () => {
+    useAppStore.setState({ route, config: DEFAULT_CONFIG });
+    render(<About />);
+    const text = screen.getByTestId('about-night-lights').textContent;
+    expect(text).toContain('NASA Black Marble');
+    expect(text).toContain('public domain');
+    expect(text).not.toMatch(/\.\./);
+  });
+
+  it('credits replacement city lights by their own attribution', () => {
+    useAppStore.setState({
+      route,
+      config: { ...DEFAULT_CONFIG, nightLightsAttribution: 'My own lights' },
+    });
+    render(<About />);
+    const text = screen.getByTestId('about-night-lights').textContent;
+    expect(text).toContain('My own lights.');
+    expect(text).not.toContain('NASA');
   });
 
   it('credits every piece of the 3D sleigh team with its licence (specs/003 FR-014)', () => {

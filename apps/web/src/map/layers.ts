@@ -3,6 +3,8 @@
 import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl';
 import {
   bringerRoute,
+  daylightAt,
+  type SunPosition,
   type Bringer,
   type JourneyState,
   type LngLat,
@@ -13,9 +15,15 @@ import { giftIconPrefix, giftIconSources } from './giftIcons.ts';
 import { STARDUST_IMAGE, stardustFrame } from './stardust.ts';
 import { SOFT_WRAPPING } from './model/gifts.ts';
 import { LIGHTS_IMAGE, LIGHTS_PIXEL_RATIO, lightsFrame } from './lights.ts';
+import { glowGradient } from './daynight/glow.ts';
 
 export const SANTA_SOURCE = 'santa';
 export const TRAVELLED_SOURCE = 'travelled';
+/**
+ * The same path for its glow, with line metrics for the glow's day/night line-gradient (specs/015
+ * R7). Its own source: line metrics on the bulbs' source stretch their line-pattern into streaks.
+ */
+export const TRAVELLED_GLOW_SOURCE = 'travelled-glow';
 export const STOPS_SOURCE = 'stops';
 export const STOPS_LAYER = 'stops';
 export const SLEIGH_ICON = 'sleigh';
@@ -51,27 +59,57 @@ const clampLat = (lat: number, projection: Projection) =>
     ? Math.max(-SANTA_MARKER_MAX_LAT, Math.min(SANTA_MARKER_MAX_LAT, lat))
     : lat;
 
-type Point = GeoJSON.Feature<GeoJSON.Point, { heading: number }>;
+type Point = GeoJSON.Feature<GeoJSON.Point, { heading: number; daylight: number }>;
+
+/** Daylight at a place (specs/015 R6), or full day when no sun is known yet. */
+const daylightOf = (sun: SunPosition | undefined, lat: number, lon: number) =>
+  sun ? daylightAt(sun, lat, lon) : 1;
+
+/**
+ * Night-side dimming of flat pictures (specs/015 FR-014, FR-015) as icon opacity, which reads as
+ * dimmer over the dark map: `floor` at full night, 1 by day.
+ */
+const dimmedBy = (daylight: ExpressionSpecification, floor: number): ExpressionSpecification => [
+  '+',
+  floor,
+  ['*', 1 - floor, daylight],
+];
+const DAYLIGHT: ExpressionSpecification = ['coalesce', ['get', 'daylight'], 1];
+/** The gift-giver and his home keep at least 75% (FR-014), gifts at least 55% (FR-015). */
+const MARKER_FLOOR = 0.75;
+const GIFT_FLOOR = 0.55;
 type Line = GeoJSON.Feature<GeoJSON.LineString>;
 type Stops = GeoJSON.FeatureCollection<GeoJSON.Point, { index: number; name: string }>;
 
-/** Santa's marker; in 2D held at or below SANTA_MARKER_MAX_LAT so it stays visible at home. */
-export function santaFeature(state: JourneyState, projection: Projection): Point {
+/**
+ * Santa's marker; in 2D held at or below SANTA_MARKER_MAX_LAT so it stays visible at home. Its
+ * daylight is the one at his true position (specs/015 FR-014).
+ */
+export function santaFeature(
+  state: JourneyState,
+  projection: Projection,
+  sun?: SunPosition,
+): Point {
   const { lat, lon } = state.position;
   const shownLat = clampLat(lat, projection);
   return {
     type: 'Feature',
-    properties: { heading: state.headingDeg },
+    properties: { heading: state.headingDeg, daylight: daylightOf(sun, lat, lon) },
     geometry: { type: 'Point', coordinates: [lon, shownLat] },
   };
 }
 
 /** The chosen gift-bringer's home, held inside the 2D map like his marker (specs/014). */
-export function homeFeature(route: Route, bringer: Bringer, projection: Projection) {
+export function homeFeature(
+  route: Route,
+  bringer: Bringer,
+  projection: Projection,
+  sun?: SunPosition,
+) {
   const { lat, lon } = bringerRoute(route, bringer).home;
   return {
     type: 'Feature' as const,
-    properties: {},
+    properties: { daylight: daylightOf(sun, lat, lon) },
     geometry: { type: 'Point' as const, coordinates: [lon, clampLat(lat, projection)] },
   };
 }
@@ -87,12 +125,16 @@ export function travelledFeature(path: LngLat[], projection: Projection): Line {
   };
 }
 
-type Pops = GeoJSON.FeatureCollection<GeoJSON.Point, { index: number; scale: number }>;
+type Pops = GeoJSON.FeatureCollection<
+  GeoJSON.Point,
+  { index: number; scale: number; daylight: number }
+>;
 
 /** Gifts popping right now, each at its stop with its current size factor. */
 export function giftPopsCollection(
   route: Route,
   pops: readonly { stopIndex: number; scale: number }[],
+  sun?: SunPosition,
 ): Pops {
   const features: Pops['features'] = [];
   for (const { stopIndex, scale } of pops) {
@@ -100,11 +142,29 @@ export function giftPopsCollection(
     if (!stop) continue;
     features.push({
       type: 'Feature',
-      properties: { index: stopIndex, scale },
+      properties: { index: stopIndex, scale, daylight: daylightOf(sun, stop.lat, stop.lon) },
       geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
     });
   }
   return { type: 'FeatureCollection', features };
+}
+
+/**
+ * Daylight of every visited stop, as [stop index, daylight], for the `daylight` feature-state of
+ * the flat gifts and the dimming of the 3D gifts (specs/015 FR-015).
+ */
+export function giftDaylightStates(
+  route: Route,
+  visitedCount: number,
+  sun: SunPosition,
+): [number, number][] {
+  const count = Math.min(Math.max(0, visitedCount), route.stops.length);
+  const states: [number, number][] = [];
+  for (let index = 0; index < count; index++) {
+    const stop = route.stops[index];
+    if (stop) states.push([index, daylightAt(sun, stop.lat, stop.lon)]);
+  }
+  return states;
 }
 
 /** Stops with numeric feature ids (their index) so visited state can be set per feature. */
@@ -131,6 +191,10 @@ const colors = {
   /** Warm white glow under Ježíšek's stardust (specs/012 FR-015). */
   stardustGlow: '#fff1c1',
 };
+
+/** The colour of the glow under the chosen gift-bringer's trail (specs/011, specs/012 FR-015). */
+export const glowColour = (bringer: Bringer): string =>
+  bringer === 'jezisek' ? colors.stardustGlow : colors.path;
 
 /** Load an image element, preferring decode() but falling back to onload (Safari SVG quirk). */
 async function loadImage(src: string): Promise<HTMLImageElement> {
@@ -189,6 +253,9 @@ export async function addJourneyLayers(
   if (!map.getSource(TRAVELLED_SOURCE)) {
     map.addSource(TRAVELLED_SOURCE, { type: 'geojson', data: empty });
   }
+  if (!map.getSource(TRAVELLED_GLOW_SOURCE)) {
+    map.addSource(TRAVELLED_GLOW_SOURCE, { type: 'geojson', data: empty, lineMetrics: true });
+  }
   if (!map.getSource(SANTA_SOURCE)) map.addSource(SANTA_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(HOME_SOURCE)) map.addSource(HOME_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(AREA_SOURCE)) map.addSource(AREA_SOURCE, { type: 'geojson', data: empty });
@@ -208,13 +275,15 @@ export async function addJourneyLayers(
     map.addLayer({
       id: TRAVELLED_GLOW_LAYER,
       type: 'line',
-      source: TRAVELLED_SOURCE,
+      source: TRAVELLED_GLOW_SOURCE,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
+      // The colour and its strength come from the line-gradient that MapView rebuilds on each
+      // daylight tick (specs/015 FR-016); until then, the day glow.
       paint: {
         'line-color': colors.path,
+        'line-gradient': glowGradient([], null, colors.path),
         'line-width': 14,
         'line-blur': 9,
-        'line-opacity': 0.35,
       },
     });
   }
@@ -273,12 +342,13 @@ export async function addJourneyLayers(
       },
       paint: {
         // Hidden while its pop is drawn by the gift-pops layer.
+        // Dimmed on the night side (specs/015 FR-015): feature-state set on each daylight tick.
         'icon-opacity': [
           'case',
           ['boolean', ['feature-state', 'popping'], false],
           0,
           visited,
-          1,
+          dimmedBy(['number', ['feature-state', 'daylight'], 1], GIFT_FLOOR),
           0,
         ],
       },
@@ -301,6 +371,7 @@ export async function addJourneyLayers(
           ['*', GIFT_SIZE_MAX, ['get', 'scale']],
         ],
       },
+      paint: { 'icon-opacity': dimmedBy(DAYLIGHT, GIFT_FLOOR) },
     });
   }
   if (!map.getLayer('area')) {
@@ -331,6 +402,7 @@ export async function addJourneyLayers(
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
       },
+      paint: { 'icon-opacity': dimmedBy(DAYLIGHT, MARKER_FLOOR) },
     });
   }
   if (!map.getLayer(SANTA_LAYER)) {
@@ -346,6 +418,7 @@ export async function addJourneyLayers(
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
       },
+      paint: { 'icon-opacity': dimmedBy(DAYLIGHT, MARKER_FLOOR) },
     });
   }
 
@@ -396,11 +469,7 @@ export function applyBringerStyle(map: BringerStyleMap, bringer: Bringer): void 
     map.setPaintProperty(TRAVELLED_LAYER, 'line-pattern', trailImage(bringer));
   }
   if (map.getLayer(TRAVELLED_GLOW_LAYER)) {
-    map.setPaintProperty(
-      TRAVELLED_GLOW_LAYER,
-      'line-color',
-      jezisek ? colors.stardustGlow : colors.path,
-    );
+    map.setPaintProperty(TRAVELLED_GLOW_LAYER, 'line-color', glowColour(bringer));
   }
   for (const id of [VISITED_GIFTS_LAYER, GIFT_POPS_LAYER]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'icon-image', giftImage(bringer));

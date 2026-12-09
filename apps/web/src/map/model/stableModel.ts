@@ -5,10 +5,8 @@
 import {
   BoxGeometry,
   CylinderGeometry,
-  DirectionalLight,
   ExtrudeGeometry,
   Group,
-  HemisphereLight,
   Mesh,
   Shape,
   SphereGeometry,
@@ -176,10 +174,6 @@ export function buildStable(layout: JezisekHomeLayout): BuiltHomeModel {
 
   const root = new Group();
   root.add(cloudPart.done(), stablePart.done(), glowPart.done(), starPart.done());
-  const sky = new HemisphereLight(0xffffff, 0x445577, 2.2);
-  const key = new DirectionalLight(0xfff2d6, 1.5);
-  key.position.set(0.4, 1, 1);
-  root.add(sky, key);
   root.traverse((object: Object3D) => {
     object.frustumCulled = false;
   });

@@ -1,6 +1,6 @@
 // Drives the journey layers from the frame ticker (research.md R9): Santa every frame, the
 // travelled path on leg changes and at most 4x per second, visited flags only when they change.
-import { seasonYear, travelledPath, type JourneyState, type Route } from '@santa/core';
+import { seasonYear, sunPosition, travelledPath, type JourneyState, type Route } from '@santa/core';
 import { createPopTracker } from './giftMarkers.ts';
 import { giftPopsCollection, santaFeature, travelledFeature, type Projection } from './layers.ts';
 
@@ -59,7 +59,9 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
   return {
     update(state, nowUtc) {
       const projection = options.projection();
-      sink.setSanta(santaFeature(state, projection));
+      // The marker dims on the night side (specs/015 FR-014): the sun of the shown instant.
+      const sun = sunPosition(nowUtc);
+      sink.setSanta(santaFeature(state, projection, sun));
 
       const mono = monotonicNow();
       const legChanged = state.lastStopIndex !== lastLeg || state.phase !== lastPhase;
@@ -94,7 +96,8 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
       currentPops = tracker
         .active()
         .map(({ stopIndex }) => ({ stopIndex, scale: tracker.scale(stopIndex, mono) }));
-      if (currentPops.length > 0 || hadPops) sink.setPops(giftPopsCollection(route, currentPops));
+      if (currentPops.length > 0 || hadPops)
+        sink.setPops(giftPopsCollection(route, currentPops, sun));
 
       const next = state.nextStopIndex;
       if (dirty || next !== markedNext) {

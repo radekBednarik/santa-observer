@@ -85,6 +85,9 @@ import { homeLayout, type HomeLayout } from '../home/homeLayout.ts';
 import { homePhase, type HomePhase } from '../home/homePhase.ts';
 import { buildHome, type BuiltHomeModel } from './homeModel.ts';
 import { buildStable } from './stableModel.ts';
+import { daylightAt, sunPosition } from '@santa/core';
+import { daylightBucket } from '../daynight/tick.ts';
+import { modelLighting, type LitKind } from '../daynight/modelLighting.ts';
 
 export const SLEIGH_LAYER_ID = 'santa-model';
 
@@ -119,6 +122,8 @@ const HOME_LAYOUTS: Record<Bringer, HomeLayout> = {
 };
 const AWAY_PHASE: HomePhase = { kind: 'away', progress: 0 };
 const NO_SWAY = { yawRad: 0, nodRad: 0 };
+/** Delivered 3D gifts keep 55% of their colour at full night (specs/015 FR-015). */
+const GIFT_NIGHT_FLOOR = 0.55;
 /**
  * Where a home-frame point stands on the ground, as [lng, lat] (the follow camera's target while
  * the team is at home, specs/014).
@@ -202,6 +207,13 @@ export interface SleighFrameInfo {
   visitedGifts: number;
   /** The home, once a home is known (specs/014). */
   home?: HomeFrameInfo;
+  /** Sunlight on the team and the home this frame (specs/015 FR-011), for tests. */
+  lighting?: FrameLighting;
+}
+
+export interface FrameLighting {
+  team?: { keyIntensity: number; skyIntensity: number };
+  home?: { keyIntensity: number; skyIntensity: number };
 }
 
 export interface SleighLayerOptions {
@@ -333,11 +345,6 @@ async function loadTeam(): Promise<Team> {
     if (index === 0) noseHalo = addNose(deer, layout.noseOffset);
   });
 
-  // Unlit-looking scene lighting: soft sky light plus a key light from the front-left.
-  const hemi = new HemisphereLight(0xffffff, 0x334466, 2.2);
-  const key = new DirectionalLight(0xffffff, 1.6);
-  key.position.set(0.6, 1, 0.8);
-  root.add(hemi, key);
   noCulling(root);
   return {
     root,
@@ -566,9 +573,39 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   // The team (or Ježíšek's group) hangs from a carrier that the home choreography moves (specs/014).
   const carrier = new Group();
   scene.add(carrier);
+  // Sunlight (specs/015 R8): one sky + key pair per scene, in model space (the scenes' world), so
+  // the key light points at the real sun whatever the team's yaw and bank.
+  const sceneLights = (target: Scene) => {
+    const sky = new HemisphereLight(0xffffff, 0x334466, 2.2);
+    const key = new DirectionalLight(0xffffff, 1.6);
+    key.position.set(0.6, 1, 0.8);
+    target.add(sky, key, key.target);
+    return { sky, key };
+  };
+  const teamLights = sceneLights(scene);
   let angels: (Object3D | undefined)[] = [];
   // The homes (specs/014): their own scene, built for a gift-bringer the first time he is shown.
   const homeScene = new Scene();
+  const homeLights = sceneLights(homeScene);
+  const lighting: FrameLighting = {};
+  /** Light a scene for a model at (lat, lng) facing `heading`, by the sun of the shown instant. */
+  const light = (
+    lights: ReturnType<typeof sceneLights>,
+    sun: ReturnType<typeof sunPosition>,
+    at: { lat: number; lng: number; heading: number },
+    kind: LitKind,
+  ) => {
+    const lit = modelLighting(sun, at.lat, at.lng, at.heading, kind);
+    const report = { keyIntensity: lit.keyIntensity, skyIntensity: lit.skyIntensity };
+    if (lights === homeLights) lighting.home = report;
+    else lighting.team = report;
+    lights.key.position.set(...lit.keyDir);
+    lights.key.intensity = lit.keyIntensity;
+    lights.key.color.setHex(lit.keyColor);
+    lights.sky.intensity = lit.skyIntensity;
+    lights.sky.color.setHex(lit.skyColor);
+    lights.sky.groundColor.setHex(lit.groundColor);
+  };
   let homes: Partial<Record<Bringer, BuiltHomeModel>> = {};
   let shownHome: Bringer | null = null;
   const homeFor = (bringer: Bringer): BuiltHomeModel => {
@@ -591,6 +628,20 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     fallbackMatrix: [],
     transition: 0,
     clippingPlane: [0, 0, 0, 0],
+  };
+
+  // Daylight per stop for the gifts' dimming, refreshed once per daylight tick (specs/015 R10).
+  const giftDaylight = new Float32Array(options.stops.length).fill(1);
+  let giftDaylightAt: number | null = null;
+  const shade = new Color();
+  const refreshGiftDaylight = (nowUtc: number, quality: Quality) => {
+    const bucket = daylightBucket(nowUtc, quality);
+    if (bucket === giftDaylightAt) return;
+    giftDaylightAt = bucket;
+    const sun = sunPosition(nowUtc);
+    options.stops.forEach((stop, i) => {
+      giftDaylight[i] = daylightAt(sun, stop.lat, stop.lng);
+    });
   };
 
   /** Place every visited city's gift for this frame; returns how many are drawn. */
@@ -623,8 +674,10 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       if (!placer.place(i, giftFrame, scale, matrices, shown * 16)) continue;
       const colour = colours[bringer][giftColourIndex(i, bringer)];
       if (colour) {
-        cityGifts.paper.setColorAt(shown, colour.paper);
-        cityGifts.ribbon.setColorAt(shown, colour.ribbon);
+        // Dimmed on the night side (specs/015 FR-015): 55% at full night.
+        const dim = GIFT_NIGHT_FLOOR + (1 - GIFT_NIGHT_FLOOR) * (giftDaylight[i] ?? 1);
+        cityGifts.paper.setColorAt(shown, shade.copy(colour.paper).multiplyScalar(dim));
+        cityGifts.ribbon.setColorAt(shown, shade.copy(colour.ribbon).multiplyScalar(dim));
       }
       shown++;
     }
@@ -705,6 +758,8 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   /** Draw the gifts on visited cities (specs/011 US1) under the team; returns how many. */
   const drawCityGifts = (gl: WebGL2RenderingContext, args: CustomRenderMethodInput): number => {
     if (!renderer) return 0;
+    const nowUtc = options.getNowUtc();
+    if (nowUtc !== null) refreshGiftDaylight(nowUtc, options.getQuality());
     const shown = updateCityGifts(args);
     if (shown === 0) return 0;
     renderer.resetState();
@@ -895,6 +950,22 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       homeModel.setDoors(pose.doors);
       homeModel.animate(elapsedMs / 1000, still);
     }
+    // Sunlight of the shown instant at the model's place (specs/015 FR-011): the home and the team
+    // parked in it light like the home (cosy in polar night, US4).
+    if (nowSim !== null) {
+      const sun = sunPosition(nowSim);
+      if (home) {
+        light(homeLights, sun, { lat: home.lat, lng: home.lng, heading: home.headingDeg }, 'home');
+      }
+      light(
+        teamLights,
+        sun,
+        home && atHome
+          ? { lat: home.lat, lng: home.lng, heading: home.headingDeg }
+          : { lat, lng, heading },
+        atHome ? 'home' : 'team',
+      );
+    }
     const activeGifts = teamMatrix ? updateGifts(state, quality) : 0;
     if (!teamMatrix) stopGifts();
 
@@ -924,7 +995,13 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     animating = quality === 'high';
     const homeShown = homeInfo(homeMatrix !== null && homeModel !== undefined);
     if (!teamMatrix) {
-      options.onFrame?.({ shown: false, animated: animating, visitedGifts, home: homeShown });
+      options.onFrame?.({
+        shown: false,
+        animated: animating,
+        visitedGifts,
+        home: homeShown,
+        lighting,
+      });
       return;
     }
     options.onFrame?.({
@@ -941,6 +1018,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       gifts: { active: activeGifts, released: giftPool.released },
       visitedGifts,
       home: homeShown,
+      lighting,
     });
   };
 

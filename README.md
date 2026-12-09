@@ -42,6 +42,12 @@ journey.
   and the team lifts off, and after the last stop it lands and parks again. Ježíšek's home is a
   small stable on a floating cloud above Bethlehem under the Star of Bethlehem. The 2D map marks
   the home with a picture. The homes have a real-world size: zoom right in to see the elves.
+- Day and night are shown as they really are at the shown moment, on the 2D map and the 3D globe:
+  the night side is darkened (with city lights in high quality), a soft twilight band follows the
+  terminator westward, and the globe's atmosphere glows on the sunlit edge. The 3D sleigh team,
+  Ježíšek and the homes are lit from the real sun direction where they are, moonlit at night;
+  markers, gifts and labels dim on the night side, while the Christmas lights glow brighter. In
+  preview mode it follows the preview's time.
 - A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
   that the app remembers your own choices.
 - A short step-by-step guide explains every control on a first visit, in the words of your
@@ -183,17 +189,19 @@ All values are optional. The map settings are served to the browser as `<BASE_PA
 `docker compose up -d` to recreate the container with the new environment. Values are inserted
 into the Nginx configuration verbatim: don't use double or single quotes, backslashes or `$`.
 
-| Variable              | Default                                                                                          | Purpose                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `BASE_PATH`           | `/santa`                                                                                         | URL prefix of the app (build time: change with `docker compose up -d --build`)                   |
-| `WEB_PORT`            | `8080`                                                                                           | Host port for the app (plain HTTP); one no other app uses                                        |
-| `TILES_URL`           | `https://tiles.openfreemap.org/planet`                                                           | TileJSON URL of OpenMapTiles-schema vector tiles                                                 |
-| `GLYPHS_URL`          | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf`                                    | Font glyphs for map labels                                                                       |
-| `MAP_ATTRIBUTION`     | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`                                             | Attribution shown on the map                                                                     |
-| `MAP_CONNECT_SRC`     | `https://tiles.openfreemap.org https://tiles.maps.eox.at`                                        | Origins the browser may load tiles, glyphs and imagery from (CSP `connect-src`, space separated) |
-| `IMAGERY_URL`         | EOX Sentinel-2 cloudless 2024 (`https://tiles.maps.eox.at/...`)                                  | Satellite imagery: raster XYZ tile template (`{z}`, `{x}`, `{y}`), 256 px tiles                  |
-| `IMAGERY_ATTRIBUTION` | `Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)` | Shown on the map while the satellite basemap is on                                               |
-| `IMAGERY_MAX_ZOOM`    | `14`                                                                                             | Finest zoom the imagery has (integer 0-22); closer zooms show it enlarged                        |
+| Variable                   | Default                                                                                          | Purpose                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `BASE_PATH`                | `/santa`                                                                                         | URL prefix of the app (build time: change with `docker compose up -d --build`)                           |
+| `WEB_PORT`                 | `8080`                                                                                           | Host port for the app (plain HTTP); one no other app uses                                                |
+| `TILES_URL`                | `https://tiles.openfreemap.org/planet`                                                           | TileJSON URL of OpenMapTiles-schema vector tiles                                                         |
+| `GLYPHS_URL`               | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf`                                    | Font glyphs for map labels                                                                               |
+| `MAP_ATTRIBUTION`          | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`                                             | Attribution shown on the map                                                                             |
+| `MAP_CONNECT_SRC`          | `https://tiles.openfreemap.org https://tiles.maps.eox.at`                                        | Origins the browser may load tiles, glyphs and imagery from (CSP `connect-src`, space separated)         |
+| `IMAGERY_URL`              | EOX Sentinel-2 cloudless 2024 (`https://tiles.maps.eox.at/...`)                                  | Satellite imagery: raster XYZ tile template (`{z}`, `{x}`, `{y}`), 256 px tiles                          |
+| `IMAGERY_ATTRIBUTION`      | `Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)` | Shown on the map while the satellite basemap is on                                                       |
+| `IMAGERY_MAX_ZOOM`         | `14`                                                                                             | Finest zoom the imagery has (integer 0-22); closer zooms show it enlarged                                |
+| `NIGHT_LIGHTS_URL`         | empty (the bundled NASA Black Marble image)                                                      | City lights on the night side: one equirectangular grayscale image; another host needs `MAP_CONNECT_SRC` |
+| `NIGHT_LIGHTS_ATTRIBUTION` | empty (`Night lights: NASA Black Marble`)                                                        | Shown on the map for the city lights                                                                     |
 
 ### Using self-hosted map tiles
 
@@ -265,6 +273,9 @@ rebuild the image.
   stay within 1 MB together; a unit test (`credits.test.ts`) enforces the budget and the credits.
 - Festive lettering: [Mountains of Christmas](https://fonts.google.com/specimen/Mountains+of+Christmas)
   by Tart Workshop, Apache License 2.0, bundled with the app.
+- City lights: NASA Black Marble 2016 (VIIRS) from
+  [NASA GIBS](https://earthdata.nasa.gov/gibs), public domain, reduced to a city-lights mask
+  (`apps/web/public/textures/README.md`). The sun's position is computed in the app.
 - Land and sea: [Natural Earth](https://www.naturalearthdata.com/) 10m land, public domain
   (used when generating the route only).
 - World population: UN World Population Prospects 2024, medium variant.

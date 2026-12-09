@@ -48,6 +48,14 @@ declare global {
     __SANTA_HOME__?: HomeFrameInfo;
     /** The built home's part names (specs/014). */
     __SANTA_HOME_PARTS__?: string[];
+    /** Sunlight on the 3D team and home, last frame (specs/015 contracts/daynight.md). */
+    __SANTA_LIGHTING__?: import('../map/model/sleighLayer.ts').FrameLighting;
+    /** What the last daylight tick applied (specs/015 contracts/daynight.md). */
+    __SANTA_DAYNIGHT__?: {
+      glow: unknown;
+      light: [number, number, number] | null;
+      giftDaylight: Record<number, number>;
+    };
     /** Map pitch in degrees after each follow update or view switch. */
     __SANTA_MAP_PITCH__?: number;
     /** Map bearing in degrees after each frame or view switch (specs/005). */

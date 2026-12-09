@@ -6,8 +6,11 @@ import { applyBasemap, imageryFadeMs } from './basemap.ts';
 import { applyView } from './projection.ts';
 import {
   bringerRoute,
+  daylightAt,
   DEFAULT_PATH_STEP_KM,
   type JourneyState,
+  type LngLat as LngLatPair,
+  type SunPosition,
   type Route,
   type View,
 } from '@santa/core';
@@ -20,6 +23,8 @@ import {
   applyBringerStyle,
   bindStopClicks,
   geojsonSource,
+  giftDaylightStates,
+  glowColour,
   GIFT_POPS_SOURCE,
   setFlatGiftsVisible,
   SANTA_LAYER,
@@ -29,9 +34,17 @@ import {
   setHomeIconVisible,
   setSantaIconVisible,
   STOPS_SOURCE,
+  TRAVELLED_GLOW_LAYER,
+  TRAVELLED_GLOW_SOURCE,
   TRAVELLED_SOURCE,
   trailImage,
 } from './layers.ts';
+import {
+  createDayNightController,
+  type DayNightController,
+} from './daynight/dayNightController.ts';
+import { glowGradient } from './daynight/glow.ts';
+import { lightPositionForSun } from './daynight/atmosphere.ts';
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { IMAGERY_NOTICE } from '../app/notices.ts';
 import { applyCameraControls, cameraControlPlan } from './cameraControls.ts';
@@ -123,7 +136,15 @@ function sleighModel(ctx: {
     model.current.presentation = nextPresentation(model.current.presentation, event);
     sync();
   };
-  const onFrame = ({ shown, animated, placement, gifts, visitedGifts, home }: SleighFrameInfo) => {
+  const onFrame = ({
+    shown,
+    animated,
+    placement,
+    gifts,
+    visitedGifts,
+    home,
+    lighting,
+  }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
     // Called every frame: touch the DOM only when something changes.
@@ -137,6 +158,7 @@ function sleighModel(ctx: {
     if (placement) window.__SANTA_MODEL__ = placement;
     window.__SANTA_GIFTS__ = gifts ?? { active: 0, released: 0 };
     window.__SANTA_GIFTS_3D__ = { shown: visitedGifts };
+    if (lighting) window.__SANTA_LIGHTING__ = lighting;
     // The home (specs/014 contracts/home-ui.md).
     if (home) window.__SANTA_HOME__ = home;
     homeTarget.current = home?.view ?? null;
@@ -243,6 +265,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const lastStateRef = useRef<JourneyState | null>(null);
   const lastNowRef = useRef<number | null>(null);
   const homeTarget = useRef<HomeView | null>(null);
+  // Day and night (specs/015): the shading layers and the daylight tick, per attached style.
+  const dayNightRef = useRef<DayNightController | null>(null);
 
   useEffect(() => {
     const unsubscribe = monitor.subscribe(setQuality);
@@ -307,10 +331,69 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         : 'mercator';
 
     let shownHomeKey = '';
+    // The sun of the last daylight tick (specs/015 R10): per-feature dimming uses it.
+    let tickSun: SunPosition | null = null;
+    // The halo's last light azimuth: the next one turns the short way from it (specs/015 R9).
+    let lightAzimuthal: number | null = null;
+    // What the last daylight tick applied, for tests (contracts/daynight.md).
+    const dayNightDebug: NonNullable<Window['__SANTA_DAYNIGHT__']> = {
+      glow: null,
+      light: null,
+      giftDaylight: {},
+    };
+    window.__SANTA_DAYNIGHT__ = dayNightDebug;
+    // The flown path as drawn, and its glow: stronger on the night side (specs/015 FR-016).
+    let travelledPath: LngLatPair[] = [];
+    const setGlow = () => {
+      if (!map.getLayer(TRAVELLED_GLOW_LAYER)) return;
+      const colour = glowColour(useAppStore.getState().bringer);
+      const gradient = glowGradient(travelledPath, tickSun, colour);
+      map.setPaintProperty(TRAVELLED_GLOW_LAYER, 'line-gradient', gradient);
+      dayNightDebug.glow = gradient;
+    };
     const attach = async () => {
       await addJourneyLayers(map, route);
       if (cancelled) return;
       applyBringerStyle(map, useAppStore.getState().bringer);
+      const dayNight = createDayNightController({
+        map,
+        nightLightsUrl: config.nightLightsUrl,
+        getNowUtc: () => lastNowRef.current,
+        onTick: (sun) => {
+          tickSun = sun;
+          setGlow();
+          // The globe's atmosphere is brighter on the sunlit limb (specs/015 FR-017). The light
+          // only affects the halo here (the style has no extrusions or hillshade).
+          // A re-attach on the same style (gift-bringer switch) keeps the map's light: turn from
+          // the light it has, not from scratch (independent review of f6a43fc).
+          const live = map.getLight().position;
+          const liveAzimuthal = Array.isArray(live) ? Number(live[1]) : Number.NaN;
+          const near =
+            lightAzimuthal ?? (Number.isFinite(liveAzimuthal) ? liveAzimuthal : undefined);
+          const position = lightPositionForSun(sun, near);
+          lightAzimuthal = position[1];
+          map.setLight({ anchor: 'map', position });
+          dayNightDebug.light = position;
+          // Delivered gifts dim on the night side (specs/015 FR-015).
+          // The stops source is built from this route (addJourneyLayers).
+          const visited = lastStateRef.current?.stopsVisited ?? 0;
+          for (const [id, daylight] of giftDaylightStates(route, visited, sun)) {
+            map.setFeatureState({ source: STOPS_SOURCE, id }, { daylight });
+            dayNightDebug.giftDaylight[id] = daylight;
+          }
+          if (container.current) {
+            container.current.dataset.subsolar = `${sun.lat.toFixed(1)},${sun.lng.toFixed(1)}`;
+          }
+          // The terminator has moved: redraw even if nothing else on the map changed.
+          map.triggerRepaint();
+        },
+      });
+      dayNight.setPlan(useAppStore.getState().basemap, monitor.quality);
+      // Under the journey layers: the gift-bringer, his trail and gifts are never darkened.
+      dayNight.add(TRAVELLED_GLOW_LAYER);
+      dayNightRef.current = dayNight;
+      // The style's drawing order (custom layers included), for tests (contracts/daynight.md).
+      if (container.current) container.current.dataset.layerOrder = map.getLayersOrder().join(',');
       const updater = createMapUpdater({
         route,
         projection,
@@ -328,13 +411,16 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             const source = geojsonSource(map, SANTA_SOURCE);
             void source?.setData(feature);
             // The flat home (specs/014): set again only when the gift-bringer or view changes.
-            const homeKey = `${useAppStore.getState().bringer}/${projection()}`;
+            // And on each daylight tick, for its night-side dimming (specs/015 FR-014).
+            const homeKey = `${useAppStore.getState().bringer}/${projection()}/${String(tickSun?.lng)}`;
             if (homeKey !== shownHomeKey) {
               const homeSource = geojsonSource(map, HOME_SOURCE);
               if (homeSource) {
                 shownHomeKey = homeKey;
                 const { baseRoute, bringer } = useAppStore.getState();
-                void homeSource.setData(homeFeature(baseRoute ?? route, bringer, projection()));
+                void homeSource.setData(
+                  homeFeature(baseRoute ?? route, bringer, projection(), tickSun ?? undefined),
+                );
               }
             }
             if (source) {
@@ -344,9 +430,20 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           },
           setTravelled: (feature) => {
             void geojsonSource(map, TRAVELLED_SOURCE)?.setData(feature);
+            void geojsonSource(map, TRAVELLED_GLOW_SOURCE)?.setData(feature);
+            travelledPath = feature.geometry.coordinates as LngLatPair[];
+            setGlow();
           },
           setVisited: (stopIndex, visited) => {
             map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { visited });
+            // A gift delivered between daylight ticks is dimmed right away (specs/015 FR-015).
+            const stop = route.stops[stopIndex];
+            if (visited && tickSun && stop) {
+              map.setFeatureState(
+                { source: STOPS_SOURCE, id: stopIndex },
+                { daylight: daylightAt(tickSun, stop.lat, stop.lon) },
+              );
+            }
           },
           setNext: (stopIndex, next) => {
             map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { next });
@@ -384,6 +481,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         lastStateRef.current = state;
         lastNowRef.current = nowUtc;
         updater.update(state, nowUtc);
+        dayNight.frame(nowUtc, monitor.quality);
         // Exposed for tests: how many cities carry a gift (specs/011 US1).
         const giftCount = String(state.stopsVisited);
         if (container.current && container.current.dataset.visitedGifts !== giftCount) {
@@ -450,6 +548,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         unbindStops();
         unsubscribeLights();
         lights.dispose();
+        if (dayNightRef.current === dayNight) dayNightRef.current = null;
         delete container.current?.dataset.journeyReady;
         delete container.current?.dataset.nextStop;
       };
@@ -491,7 +590,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       map.off('webglcontextlost', onContextLost);
       unsubscribe?.();
     };
-  }, [map, styleReady, styleGeneration, ticker, route, monitor]);
+  }, [map, styleReady, styleGeneration, ticker, route, monitor, config.nightLightsUrl]);
 
   // The gift-bringer shown (specs/012), for tests and debugging like data-view; the journey
   // layers are dressed for him (picture, trail, gifts) and the globe redraws his figure.
@@ -503,6 +602,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (!map || !styleReady || !layersReady) return;
     try {
       applyBringerStyle(map, bringer);
+      // The glow colour and the home's daylight belong to the gift-bringer (specs/015).
+      dayNightRef.current?.invalidate();
       map.triggerRepaint();
     } catch (error) {
       console.error('Gift-bringer could not be shown:', error);
@@ -563,6 +664,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     model.sync();
     model.start();
     updaterRef.current?.invalidate();
+    dayNightRef.current?.invalidate();
   }, [map, styleReady, styleGeneration, view, quality, monitor, route]);
 
   // Free camera (specs/005): one orbit handler per map, on the element MapLibre listens on.
@@ -597,6 +699,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     applyBasemap(map, basemap);
     if (container.current) container.current.dataset.basemap = basemap;
   }, [map, styleReady, styleGeneration, basemap]);
+
+  // Day and night follow the basemap and the rendering quality (specs/015 R5, R11).
+  useEffect(() => {
+    if (!layersReady) return;
+    dayNightRef.current?.setPlan(basemap, quality);
+  }, [layersReady, styleGeneration, basemap, quality]);
 
   // Low quality adds no animation: imagery tiles appear without a fade (specs/004 Edge Cases).
   useEffect(() => {
