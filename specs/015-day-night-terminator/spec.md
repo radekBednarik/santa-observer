@@ -48,8 +48,9 @@ Resolved by the agent with the recommended option (the user delegated all post-i
   markers keep at least 75% of their day brightness; gift markers, labels and borders keep at least
   55%. Dimming scales with the daylight level.
 - Q: How strong is the full-night darkening and the day-side lift on the night map basemap? → A:
-  Full night darkens the satellite imagery to about 25-35% of its day brightness with a slight
-  blue tint; on the night map the day side is lifted so the day side is clearly lighter (at least
+  Full night darkens the satellite imagery to about 15-25% of its day brightness with a slight
+  blue tint (first set to 25-35%; tightened after the visual check, as bright desert at 30% still read
+  as day); on the night map the day side is lifted so the day side is clearly lighter (at least
   15% luminance difference) while staying a "night map" style.
 - Q: What happens if the city-lights imagery cannot be loaded? → A: The night side is shown
   darkened without city lights; no error notice is shown; nothing else is affected.
@@ -211,7 +212,7 @@ night.
 - **FR-005**: The transition MUST be a soft gradient from sun elevation 0° (no darkening) to −18°
   (full night darkening), without a drawn line.
 - **FR-006**: On the night map basemap the day side MUST be visibly lighter than the night side (at
-  least 15% luminance difference). On satellite, full night shows the imagery at about 25-35% of
+  least 15% luminance difference). On satellite, full night shows the imagery at about 15-25% of
   its day brightness with a slight blue tint.
 - **FR-007**: In high quality the night side MUST show a city-lights layer whose strength follows
   the darkening (absent by day, fading in through twilight, full at night).

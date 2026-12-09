@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { getJourneyState, parseRoute, type JourneyState } from '@santa/core';
+import {
+  daylightAt,
+  getJourneyState,
+  parseRoute,
+  sunPosition,
+  type JourneyState,
+} from '@santa/core';
 import {
   addJourneyLayers,
   applyBringerStyle,
@@ -9,6 +15,7 @@ import {
   bindStopClicks,
   GIFT_POPS_LAYER,
   GIFT_POPS_SOURCE,
+  giftDaylightStates,
   giftPopsCollection,
   setFlatGiftsVisible,
   VISITED_GIFTS_LAYER,
@@ -48,7 +55,7 @@ describe('santaFeature', () => {
     };
     expect(santaFeature(state, 'globe')).toEqual({
       type: 'Feature',
-      properties: { heading: 271 },
+      properties: { heading: 271, daylight: 1 },
       geometry: { type: 'Point', coordinates: [14.44, 50.08] },
     });
   });
@@ -122,11 +129,13 @@ function fakeMap() {
   const layers = new Set<string>();
   const images = new Set<string>();
   const specs = new Map<string, { id: string; paint?: Record<string, unknown> }>();
+  const sourceSpecs = new Map<string, unknown>();
   const map = {
     getSource: (id: string) => (sources.has(id) ? {} : undefined),
-    addSource: (id: string) => {
+    addSource: (id: string, spec: unknown) => {
       if (sources.has(id)) throw new Error(`Source "${id}" already exists`);
       sources.add(id);
+      sourceSpecs.set(id, spec);
     },
     getLayer: (id: string) => (layers.has(id) ? {} : undefined),
     addLayer: (layer: { id: string }) => {
@@ -139,7 +148,7 @@ function fakeMap() {
       images.add(id);
     },
   } as unknown as JourneyLayerMap;
-  return { map, sources, layers, images, specs };
+  return { map, sources, layers, images, specs, sourceSpecs };
 }
 
 const icon = () => Promise.resolve({} as HTMLImageElement);
@@ -159,6 +168,7 @@ describe('addJourneyLayers', () => {
       'santa',
       'stops',
       'travelled',
+      'travelled-glow',
     ]);
     expect([...env.layers]).toEqual([
       'travelled-glow',
@@ -233,8 +243,12 @@ describe('Christmas-lights trail (specs/011 US3)', () => {
     };
     expect(lights.source).toBe('travelled');
     expect(lights.paint['line-pattern']).toBe('lights');
-    expect(glow.source).toBe('travelled');
+    // Its own source with line metrics: they would stretch the bulbs' pattern (specs/015 R7).
+    expect(glow.source).toBe('travelled-glow');
+    expect(env.sourceSpecs.get('travelled-glow')).toMatchObject({ lineMetrics: true });
+    expect(env.sourceSpecs.get('travelled')).not.toHaveProperty('lineMetrics');
     expect(glow.paint['line-blur']).toBeGreaterThan(0);
+    expect(JSON.stringify(glow.paint['line-gradient'])).toContain('line-progress');
   });
 });
 
@@ -282,7 +296,7 @@ describe('visited-city gifts (specs/011 US1)', () => {
     expect(collection.features).toEqual([
       {
         type: 'Feature',
-        properties: { index: 7, scale: 1.2 },
+        properties: { index: 7, scale: 1.2, daylight: 1 },
         geometry: { type: 'Point', coordinates: [route.stops[7]!.lon, route.stops[7]!.lat] },
       },
     ]);
@@ -526,5 +540,65 @@ describe('setHomeIconVisible (specs/014 contracts/home-ui.md)', () => {
     const setLayoutProperty = vi.fn();
     setHomeIconVisible({ getLayer: () => undefined, setLayoutProperty }, false);
     expect(setLayoutProperty).not.toHaveBeenCalled();
+  });
+});
+
+describe('daylight on the markers (specs/015 FR-014, FR-015, research R6)', () => {
+  // Christmas Eve 22:00 UTC: Prague in night, New York in daylight.
+  const sun = sunPosition(Date.parse('2026-12-24T22:00:00Z'));
+  const prague = { lat: 50.08, lon: 14.44 };
+
+  it("gives Santa's marker the daylight at his true position, also when drawn clamped", () => {
+    const state: JourneyState = { ...atPole, position: prague, headingDeg: 10 };
+    expect(santaFeature(state, 'mercator', sun).properties.daylight).toBe(
+      daylightAt(sun, prague.lat, prague.lon),
+    );
+    expect(santaFeature(atPole, 'mercator', sun).properties.daylight).toBe(daylightAt(sun, 90, 0));
+    expect(santaFeature(state, 'globe').properties.daylight).toBe(1);
+  });
+
+  it('gives the home marker the daylight at the home', () => {
+    const homeRoute = {
+      home: { lat: 90, lon: 0 },
+      landSpans: [[], []],
+    } as unknown as Parameters<typeof homeFeature>[0];
+    expect(homeFeature(homeRoute, 'santa', 'mercator', sun).properties.daylight).toBe(0);
+    expect(homeFeature(homeRoute, 'santa', 'mercator').properties.daylight).toBe(1);
+  });
+
+  it('gives popping gifts the daylight at their stop', () => {
+    const stop = route.stops[7]!;
+    const [feature] = giftPopsCollection(route, [{ stopIndex: 7, scale: 1 }], sun).features;
+    expect(feature?.properties.daylight).toBe(daylightAt(sun, stop.lat, stop.lon));
+  });
+
+  it('lists the daylight of every visited stop, and only those', () => {
+    const states = giftDaylightStates(route, 3, sun);
+    expect(states.map(([index]) => index)).toEqual([0, 1, 2]);
+    states.forEach(([index, value]) => {
+      const stop = route.stops[index]!;
+      expect(value).toBe(daylightAt(sun, stop.lat, stop.lon));
+    });
+    expect(giftDaylightStates(route, route.stops.length + 5, sun)).toHaveLength(route.stops.length);
+    expect(giftDaylightStates(route, 0, sun)).toEqual([]);
+  });
+
+  it('dims the gift-giver, home and gift pictures by daylight', () => {
+    const layers: { id: string; paint?: Record<string, unknown> }[] = [];
+    const map = {
+      getSource: () => undefined,
+      addSource: () => undefined,
+      getLayer: () => undefined,
+      addLayer: (layer: { id: string; paint?: Record<string, unknown> }) => layers.push(layer),
+      hasImage: () => true,
+      addImage: () => undefined,
+    } as unknown as JourneyLayerMap;
+    void addJourneyLayers(map, route);
+    const opacity = (id: string) =>
+      JSON.stringify(layers.find((l) => l.id === id)?.paint?.['icon-opacity']);
+    expect(opacity(SANTA_LAYER)).toContain('"daylight"');
+    expect(opacity(HOME_LAYER)).toContain('"daylight"');
+    expect(opacity(VISITED_GIFTS_LAYER)).toContain('"feature-state","daylight"');
+    expect(opacity(GIFT_POPS_LAYER)).toContain('"daylight"');
   });
 });

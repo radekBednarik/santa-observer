@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { layerUniforms, shadingPlan } from './shading.ts';
 
 describe('shadingPlan (specs/015 data-model ShadingPlan, research R5)', () => {
-  it('darkens satellite imagery to 25-35% of its day brightness at full night', () => {
+  it('darkens satellite imagery to 15-25% of its day brightness at full night', () => {
     const plan = shadingPlan('satellite', 'high');
-    expect(plan.baseNightAlpha).toBe(0.5);
+    expect(plan.baseNightAlpha).toBe(0.65);
     expect(plan.topNightAlpha).toBe(0.4);
     expect(plan.dayLift).toBe(0);
     const remaining = (1 - plan.baseNightAlpha) * (1 - plan.topNightAlpha);
-    expect(remaining).toBeGreaterThanOrEqual(0.25);
-    expect(remaining).toBeLessThanOrEqual(0.35);
+    expect(remaining).toBeGreaterThanOrEqual(0.15);
+    expect(remaining).toBeLessThanOrEqual(0.25);
   });
 
   it('lifts the day side of the night map and darkens its night side gently', () => {
@@ -37,7 +37,7 @@ describe('shadingPlan (specs/015 data-model ShadingPlan, research R5)', () => {
   });
 
   it('keeps the shading itself in low quality', () => {
-    expect(shadingPlan('satellite', 'low').baseNightAlpha).toBe(0.5);
+    expect(shadingPlan('satellite', 'low').baseNightAlpha).toBe(0.65);
     expect(shadingPlan('night', 'low').dayLift).toBe(shadingPlan('night', 'high').dayLift);
   });
 });

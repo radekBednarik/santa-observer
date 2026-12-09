@@ -23,15 +23,15 @@ export interface ShadingPlan {
   readonly cityLightsStrength: number;
 }
 
-const NIGHT_COLOR: Rgb = [0.01, 0.02, 0.07];
+const NIGHT_COLOR: Rgb = [0.02, 0.04, 0.12];
 /** #5a7fb8: a moonlit blue a little lighter than the night map's ocean and land. */
 const DAY_LIFT_COLOR: Rgb = [0x5a / 255, 0x7f / 255, 0xb8 / 255];
 
 export function shadingPlan(basemap: Basemap, quality: Quality): ShadingPlan {
   const satellite = basemap === 'satellite';
   return {
-    // Full-night satellite imagery keeps (1 − 0.5)(1 − 0.4) = 30% of its brightness (Q2).
-    baseNightAlpha: satellite ? 0.5 : 0.25,
+    // Full-night satellite imagery keeps (1 − 0.65)(1 − 0.4) = 21% of its brightness (Q2).
+    baseNightAlpha: satellite ? 0.65 : 0.25,
     topNightAlpha: 0.4,
     dayLift: satellite ? 0 : 0.2,
     dayLiftColor: DAY_LIFT_COLOR,

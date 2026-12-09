@@ -6,8 +6,11 @@ import { applyBasemap, imageryFadeMs } from './basemap.ts';
 import { applyView } from './projection.ts';
 import {
   bringerRoute,
+  daylightAt,
   DEFAULT_PATH_STEP_KM,
   type JourneyState,
+  type LngLat as LngLatPair,
+  type SunPosition,
   type Route,
   type View,
 } from '@santa/core';
@@ -20,6 +23,8 @@ import {
   applyBringerStyle,
   bindStopClicks,
   geojsonSource,
+  giftDaylightStates,
+  glowColour,
   GIFT_POPS_SOURCE,
   setFlatGiftsVisible,
   SANTA_LAYER,
@@ -30,6 +35,7 @@ import {
   setSantaIconVisible,
   STOPS_SOURCE,
   TRAVELLED_GLOW_LAYER,
+  TRAVELLED_GLOW_SOURCE,
   TRAVELLED_SOURCE,
   trailImage,
 } from './layers.ts';
@@ -37,6 +43,8 @@ import {
   createDayNightController,
   type DayNightController,
 } from './daynight/dayNightController.ts';
+import { glowGradient } from './daynight/glow.ts';
+import { lightPositionForSun } from './daynight/atmosphere.ts';
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { IMAGERY_NOTICE } from '../app/notices.ts';
 import { applyCameraControls, cameraControlPlan } from './cameraControls.ts';
@@ -314,6 +322,19 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         : 'mercator';
 
     let shownHomeKey = '';
+    // The sun of the last daylight tick (specs/015 R10): per-feature dimming uses it.
+    let tickSun: SunPosition | null = null;
+    // The flown path as drawn, and its glow: stronger on the night side (specs/015 FR-016).
+    let travelledPath: LngLatPair[] = [];
+    const setGlow = () => {
+      if (!map.getLayer(TRAVELLED_GLOW_LAYER)) return;
+      const colour = glowColour(useAppStore.getState().bringer);
+      map.setPaintProperty(
+        TRAVELLED_GLOW_LAYER,
+        'line-gradient',
+        glowGradient(travelledPath, tickSun, colour),
+      );
+    };
     const attach = async () => {
       await addJourneyLayers(map, route);
       if (cancelled) return;
@@ -323,6 +344,17 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         nightLightsUrl: config.nightLightsUrl,
         getNowUtc: () => lastNowRef.current,
         onTick: (sun) => {
+          tickSun = sun;
+          setGlow();
+          // The globe's atmosphere is brighter on the sunlit limb (specs/015 FR-017). The light
+          // only affects the halo here (the style has no extrusions or hillshade).
+          map.setLight({ anchor: 'map', position: lightPositionForSun(sun) });
+          // Delivered gifts dim on the night side (specs/015 FR-015).
+          // The stops source is built from this route (addJourneyLayers).
+          const visited = lastStateRef.current?.stopsVisited ?? 0;
+          for (const [id, daylight] of giftDaylightStates(route, visited, sun)) {
+            map.setFeatureState({ source: STOPS_SOURCE, id }, { daylight });
+          }
           if (container.current) {
             container.current.dataset.subsolar = `${sun.lat.toFixed(1)},${sun.lng.toFixed(1)}`;
           }
@@ -334,6 +366,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       // Under the journey layers: the gift-bringer, his trail and gifts are never darkened.
       dayNight.add(TRAVELLED_GLOW_LAYER);
       dayNightRef.current = dayNight;
+      // The style's drawing order (custom layers included), for tests (contracts/daynight.md).
+      if (container.current) container.current.dataset.layerOrder = map.getLayersOrder().join(',');
       const updater = createMapUpdater({
         route,
         projection,
@@ -351,13 +385,16 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             const source = geojsonSource(map, SANTA_SOURCE);
             void source?.setData(feature);
             // The flat home (specs/014): set again only when the gift-bringer or view changes.
-            const homeKey = `${useAppStore.getState().bringer}/${projection()}`;
+            // And on each daylight tick, for its night-side dimming (specs/015 FR-014).
+            const homeKey = `${useAppStore.getState().bringer}/${projection()}/${String(tickSun?.lng)}`;
             if (homeKey !== shownHomeKey) {
               const homeSource = geojsonSource(map, HOME_SOURCE);
               if (homeSource) {
                 shownHomeKey = homeKey;
                 const { baseRoute, bringer } = useAppStore.getState();
-                void homeSource.setData(homeFeature(baseRoute ?? route, bringer, projection()));
+                void homeSource.setData(
+                  homeFeature(baseRoute ?? route, bringer, projection(), tickSun ?? undefined),
+                );
               }
             }
             if (source) {
@@ -367,9 +404,20 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           },
           setTravelled: (feature) => {
             void geojsonSource(map, TRAVELLED_SOURCE)?.setData(feature);
+            void geojsonSource(map, TRAVELLED_GLOW_SOURCE)?.setData(feature);
+            travelledPath = feature.geometry.coordinates as LngLatPair[];
+            setGlow();
           },
           setVisited: (stopIndex, visited) => {
             map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { visited });
+            // A gift delivered between daylight ticks is dimmed right away (specs/015 FR-015).
+            const stop = route.stops[stopIndex];
+            if (visited && tickSun && stop) {
+              map.setFeatureState(
+                { source: STOPS_SOURCE, id: stopIndex },
+                { daylight: daylightAt(tickSun, stop.lat, stop.lon) },
+              );
+            }
           },
           setNext: (stopIndex, next) => {
             map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { next });
@@ -528,6 +576,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (!map || !styleReady || !layersReady) return;
     try {
       applyBringerStyle(map, bringer);
+      // The glow colour and the home's daylight belong to the gift-bringer (specs/015).
+      dayNightRef.current?.invalidate();
       map.triggerRepaint();
     } catch (error) {
       console.error('Gift-bringer could not be shown:', error);

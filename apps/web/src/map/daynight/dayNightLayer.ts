@@ -261,6 +261,10 @@ export function createDayNightLayer(options: DayNightLayerOptions): DayNightLaye
       import('maplibre-gl')
         .then(({ createTileMesh }) => {
           if (map !== added || gl !== webgl) return;
+          // Between frames MapLibre leaves its last vertex array bound, and an element-array
+          // binding belongs to the bound vertex array: unbind it so ours cannot replace its index
+          // buffer (independent review of 659845f).
+          webgl.bindVertexArray(null);
           const mesh: TileMesh = createTileMesh(
             {
               granularity: GRANULARITY,

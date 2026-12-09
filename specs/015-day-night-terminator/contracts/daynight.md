@@ -40,7 +40,7 @@ function createDayNightLayer(options: {
 ## Observable hooks (e2e)
 
 - Map container `data-subsolar="<lat>,<lng>"` (1 decimal), updated on each daylight tick.
-- Layers `daynight-base` and `daynight-top` exist in both views (`map.getLayer`).
+- Map container `data-layer-order`: the style's drawing order, custom layers included (set on attach).
 - In low quality no request is made for `textures/night-lights.jpg`.
 
 ## Config (`GET <BASE_PATH>/config.json`)

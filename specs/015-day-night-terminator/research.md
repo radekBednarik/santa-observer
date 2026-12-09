@@ -109,7 +109,7 @@ bounds):
 
 | Basemap | base night alpha | top night alpha | day lift (night map) | resulting full-night imagery |
 |---------|------------------|-----------------|----------------------|------------------------------|
-| satellite | 0.50 | 0.40 | 0 | (1 − 0.5)(1 − 0.4) = 0.30 (spec: 25–35%) |
+| satellite | 0.65 | 0.40 | 0 | (1 − 0.65)(1 − 0.4) = 0.21 (spec: 15–25%) |
 | night map | 0.25 | 0.40 | 0.20 of `#5a7fb8` | night side slightly darker, day side ≥ 15% lighter |
 
 The journey layers (glow, lights, stops, gifts, area, home, Santa) and the 3D sleigh layer are all
