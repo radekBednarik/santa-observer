@@ -41,7 +41,7 @@ journey.
   the last 12 seconds of the countdown the doors open, the reindeer line up, the sleigh rolls out
   and the team lifts off, and after the last stop it lands and parks again. Ježíšek's home is a
   small stable on a floating cloud above Bethlehem under the Star of Bethlehem. The 2D map marks
-  the home with a picture.
+  the home with a picture. The homes have a real-world size: zoom right in to see the elves.
 - A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
   that the app remembers your own choices.
 - A short step-by-step guide explains every control on a first visit, in the words of your

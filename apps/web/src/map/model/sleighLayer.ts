@@ -142,6 +142,9 @@ function groundPoint(
  * island is raised, and tilted views show raised things higher up the screen.
  */
 const HOME_AIM_BACK: Record<HomeLayout['kind'], number> = { santa: 1.6, jezisek: 1.0 };
+/** The aim moves behind the team only as the home grows on screen (team length in px). */
+const AIM_FROM_PX = 30;
+const AIM_FULL_PX = 120;
 
 /** Where the follow camera looks at home, and the bearing that faces the home's front. */
 function homeView(
@@ -153,8 +156,10 @@ function homeView(
   centerLat: number,
 ) {
   const [x, , z] = pose.carrier.position;
-  // Blends to the team itself through the glide, so following is seamless at departure.
-  const aimZ = z - HOME_AIM_BACK[kind] * (1 - pose.flight);
+  // Blends to the team itself through the glide, so following is seamless at departure; and only
+  // when the home is big on screen (zoomed out, the offset would swing the view across the map).
+  const big = Math.min(1, Math.max(0, (homeLength - AIM_FROM_PX) / (AIM_FULL_PX - AIM_FROM_PX)));
+  const aimZ = z - HOME_AIM_BACK[kind] * (1 - pose.flight) * big;
   const aim = groundPoint(home, homeLength, [x, 0, aimZ], zoom, centerLat);
   const beyond = groundPoint(home, homeLength, [x, 0, aimZ - 1], zoom, centerLat);
   return { key: kind, center: aim, bearing: initialBearing(aim, beyond) };
@@ -800,9 +805,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     const layout = HOME_LAYOUTS[bringer];
     const pose = choreography(layout, phase, returnYaw);
     const homeModel = home ? homeFor(bringer) : undefined;
-    // The home grows faster than the team when zoomed in (specs/014): at home the team is drawn
-    // at the home's size, shrinking back to its own size through the glide.
-    const homeLength = homeSizePx(zoom, viewport);
+    // The home is map-sized (specs/014 R13): at home the team is drawn at the home's size and
+    // turns into its own size through the glide.
+    const homeLength = homeSizePx(zoom, viewport, center.lat);
     const homeMatrix = home ? clipAt(home.lng, home.lat, home.headingDeg, homeLength) : null;
     const atHome = pose.teamAtHome && home !== null;
     const teamMatrix = atHome ? homeMatrix : clipAt(lng, lat, heading, length);
