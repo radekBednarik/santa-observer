@@ -103,9 +103,9 @@ stronger at night, the atmosphere halo follows the sun.
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T034 [P] Update `README.md` (feature list, NIGHT_LIGHTS_* configuration, NASA Black Marble attribution)
-- [ ] T035 Run `pnpm verify`, `pnpm format:check`, `docker compose up -d --build`, then the full `pnpm e2e` alone (memory gotcha: no concurrent Playwright runs); fix regressions in existing specs (e.g. pixel-based basemap/sleigh checks affected by the shading)
-- [ ] T036 Visual review: screenshots of 2D/3D on both basemaps at day, twilight and night for Santa and Ježíšek; tune `shadingPlan` / `modelLighting` constants within the spec bounds; check the frame rate stays smooth (FR-020): in an e2e run with day/night on, the map's `data-quality` stays `high` after the quality monitor's warm-up and judging windows (SC-006)
+- [X] T034 [P] Update `README.md` (feature list, NIGHT_LIGHTS_* configuration, NASA Black Marble attribution)
+- [X] T035 Run `pnpm verify`, `pnpm format:check`, `docker compose up -d --build`, then the full `pnpm e2e` alone (memory gotcha: no concurrent Playwright runs); fix regressions in existing specs (e.g. pixel-based basemap/sleigh checks affected by the shading)
+- [X] T036 Visual review: screenshots of 2D/3D on both basemaps at day, twilight and night for Santa and Ježíšek; tune `shadingPlan` / `modelLighting` constants within the spec bounds; check the frame rate stays smooth (FR-020): in an e2e run with day/night on, the map's `data-quality` stays `high` after the quality monitor's warm-up and judging windows (SC-006)
 - [ ] T037 Run quickstart.md validation end to end
 
 ---

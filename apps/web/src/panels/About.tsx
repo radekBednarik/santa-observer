@@ -4,6 +4,9 @@ import { useAppStore } from '../app/store.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from '../audio/credits.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { formatGifts } from './format.ts';
+import { DEFAULT_CONFIG } from '../services/config.ts';
+
+const DEFAULT_NIGHT_LIGHTS_ATTRIBUTION = DEFAULT_CONFIG.nightLightsAttribution;
 
 /** Links for the map sources the configuration actually uses (FR-021: correct attribution). */
 export function mapSourceLinks(tilesUrl: string, attribution: string) {
@@ -127,6 +130,21 @@ export function About() {
                 .
               </>
             )}
+          </li>
+          <li data-testid="about-night-lights">
+            Day and night: sun position computed in the app; city lights on the night side:{' '}
+            {config.nightLightsAttribution.replace(/^Night lights:\s*/i, '').replace(/\.\s*$/, '')}
+            {config.nightLightsAttribution === DEFAULT_NIGHT_LIGHTS_ATTRIBUTION && (
+              <>
+                {' '}
+                (
+                <ExternalLink href="https://earthobservatory.nasa.gov/features/NightLights">
+                  NASA Earth Observatory
+                </ExternalLink>
+                , public domain)
+              </>
+            )}
+            .
           </li>
           <li data-testid="about-model">
             3D sleigh team on the globe:
