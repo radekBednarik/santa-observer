@@ -60,6 +60,10 @@ export interface AppState {
   areaStopIndex: number | null;
   /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
   locationPanelOpen: boolean;
+  /** The how-to-use guide is shown (specs/013); its "seen" version is stored on its own. */
+  guideOpen: boolean;
+  /** How the guide was opened: by itself on a first visit or by the button (focus return). */
+  guideTrigger: 'auto' | 'button' | null;
   notices: Notice[];
   /** null until detected. */
   webgl2Supported: boolean | null;
@@ -84,6 +88,8 @@ export interface AppState {
   setRenderQuality(quality: 'high' | 'low'): void;
   selectStop(index: number | null): void;
   setLocationPanelOpen(open: boolean): void;
+  openGuide(trigger: 'auto' | 'button'): void;
+  closeGuide(): void;
   setArea(index: number | null): void;
   setWebgl2Supported(supported: boolean): void;
   /** The globe projection could not be enabled: fall back to 2D for good and explain why. */
@@ -118,6 +124,8 @@ export const initialAppState = {
   selectedStopIndex: null,
   areaStopIndex: null,
   locationPanelOpen: false,
+  guideOpen: false,
+  guideTrigger: null,
   notices: [],
   webgl2Supported: null,
   globeSupported: true,
@@ -235,6 +243,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
         ? { selectedStopIndex }
         : { selectedStopIndex, locationPanelOpen: false },
     );
+  },
+  openGuide: (guideTrigger) => {
+    set({ guideOpen: true, guideTrigger });
+  },
+  closeGuide: () => {
+    set({ guideOpen: false });
   },
   setLocationPanelOpen: (locationPanelOpen) => {
     set(locationPanelOpen ? { locationPanelOpen, selectedStopIndex: null } : { locationPanelOpen });
