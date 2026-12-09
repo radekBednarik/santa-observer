@@ -106,7 +106,7 @@ stronger at night, the atmosphere halo follows the sun.
 - [X] T034 [P] Update `README.md` (feature list, NIGHT_LIGHTS_* configuration, NASA Black Marble attribution)
 - [X] T035 Run `pnpm verify`, `pnpm format:check`, `docker compose up -d --build`, then the full `pnpm e2e` alone (memory gotcha: no concurrent Playwright runs); fix regressions in existing specs (e.g. pixel-based basemap/sleigh checks affected by the shading)
 - [X] T036 Visual review: screenshots of 2D/3D on both basemaps at day, twilight and night for Santa and Ježíšek; tune `shadingPlan` / `modelLighting` constants within the spec bounds; check the frame rate stays smooth (FR-020): in an e2e run with day/night on, the map's `data-quality` stays `high` after the quality monitor's warm-up and judging windows (SC-006)
-- [ ] T037 Run quickstart.md validation end to end
+- [X] T037 Run quickstart.md validation end to end
 
 ---
 
@@ -132,3 +132,7 @@ stronger at night, the atmosphere halo follows the sun.
 MVP = Phases 1–3 (day/night on the map). Then US2 (model lighting, also P1), US3 polish layers,
 US4 home readability, then Polish. Each task: failing test → implementation → lint/typecheck/test
 → independent review (Constitution workflow).
+
+## Phase 8: Convergence
+
+- [X] T038 Add an e2e check to `apps/web/e2e/daynight.spec.ts` that, on the 3D globe with day and night drawn (high quality, satellite), the map's `data-quality` stays `high` after the quality monitor's warm-up and judging windows per FR-020, SC-006 (partial)
