@@ -127,3 +127,8 @@ landing (US3) and Ježíšek's stable (US4); polish last.
 - [X] T041 Follow the home at home on the globe and frame it from the front once per home: `homeTarget` / `HomeView` in `apps/web/src/map/follow.ts` (+tests), `view` in the frame info and `__SANTA_MAP_ZOOM__` (spec Edge Cases "Follow mode at home")
 - [X] T042 Show Ježíšek under the eave: rest just inside the open front (`apps/web/src/map/home/homeLayout.ts`), higher stable walls and a lantern haze clear of the floor (`apps/web/src/map/model/stableModel.ts`)
 - [X] T043 E2E: zooming in at the home is kept while following (`apps/web/e2e/home.spec.ts`)
+
+## Phase 10: Map-sized home (user feedback)
+
+- [X] T044 Give the home a real-world size with a small minimum and a screen cap: `homeSizePx(zoom, viewport, centerLat)`, `HOME_UNIT_KM`, `HOME_MIN_UNIT_PX` in `apps/web/src/map/model/size.ts` (+tests) (FR-010, research R13)
+- [X] T045 Fade the follow aim offset out as the home gets small on screen in `apps/web/src/map/model/sleighLayer.ts` (research R13)
