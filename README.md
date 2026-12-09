@@ -37,6 +37,10 @@ journey.
   remembered in the browser.
 - A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
   that the app remembers your own choices.
+- A short step-by-step guide explains every control on a first visit, in the words of your
+  device (touch or mouse and keyboard), for the chosen gift-bringer and only for what you can use
+  right now. Closing it is remembered; the "How to use" button next to About (a "?" on phones)
+  opens it again.
 - Switch the map between the dark night map and real satellite imagery (Sentinel-2 cloudless by
   EOX: free, no key or account), in both the 2D map and the 3D globe. Borders and place names
   stay on top, and the choice is remembered in the browser.

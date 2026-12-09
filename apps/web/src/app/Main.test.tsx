@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFixedClock, departureUtc, parseRoute, type TrustedClock } from '@santa/core';
 import { initialAppState, useAppStore } from './store.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
+import { GUIDE_KEY, GUIDE_VERSION } from '../guide/guideStorage.ts';
 
 const route = parseRoute(
   JSON.parse(
@@ -146,5 +147,29 @@ describe('Main time gating', () => {
     fire();
     fire();
     expect(useAppStore.getState().notices.map((n) => n.id)).not.toContain('time');
+  });
+});
+
+describe('Main first-visit guide (specs/013)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('opens the guide by itself once the view is decided, when it was never seen (FR-001)', () => {
+    render(<Main />);
+    expect(useAppStore.getState().webgl2Supported).toBe(false);
+    expect(useAppStore.getState()).toMatchObject({ guideOpen: true, guideTrigger: 'auto' });
+  });
+
+  it('opens it again for an older remembered version', () => {
+    localStorage.setItem(GUIDE_KEY, String(GUIDE_VERSION - 1));
+    render(<Main />);
+    expect(useAppStore.getState().guideOpen).toBe(true);
+  });
+
+  it('does not open it when the current version was seen (FR-004)', () => {
+    localStorage.setItem(GUIDE_KEY, String(GUIDE_VERSION));
+    render(<Main />);
+    expect(useAppStore.getState().guideOpen).toBe(false);
   });
 });

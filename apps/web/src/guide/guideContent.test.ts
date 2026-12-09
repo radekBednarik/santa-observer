@@ -184,48 +184,66 @@ describe('what the device can show (FR-011)', () => {
   });
 });
 
-describe('nothing is left out (SC-002, research R1)', () => {
-  const FEATURES: [string, RegExp][] = [
-    ['pan', /move the map/],
-    ['zoom', /zoom/],
-    ['view switch', /2D map \/ 3D globe/],
-    ['turn and tilt', /turns? and tilts?/],
-    ['compass', /compass/],
-    ['stop details', /a city for its details/],
-    ['close details', /×/],
-    ['follow', /Follow Santa/],
-    ['orbit', /circle around Santa/],
-    ['behind', /Behind Santa/],
-    ['search', /My location/],
-    ['geolocation', /Use my location/],
-    ['arrival and distance', /arrives.*how far/],
-    ['clear', /Clear/],
-    ['basemap', /Night map \/ Satellite/],
-    ['gift-bringer', /Gift-bringer.*Santa.*Ježíšek/],
-    ['sound', /speaker/i],
-    ['snowfall', /snowfall/i],
-    ['notices', /notice/i],
-    ['about', /About/],
-    ['how to use', /How to use/],
-    ['remembered', /remembered/],
-  ];
+describe('nothing is left out, nothing unusable shown (SC-002, FR-011, research R1)', () => {
+  type Feature = [name: string, pattern: RegExp, applies: (s: GuideSituation) => boolean];
+  const always = () => true;
+  const map = (s: GuideSituation) => s.mapView;
+  const globe = (s: GuideSituation) => s.mapView && s.globe;
+  const mouse = (s: GuideSituation) => s.pointer === 'mouse';
 
-  for (const pointer of ['mouse', 'touch'] as const) {
-    it.each(FEATURES)(`${pointer}: mentions %s`, (_, pattern) => {
-      expect(text(guide({ pointer }))).toMatch(pattern);
-    });
+  /** The feature inventory, each with the situations in which it is usable. */
+  function features(s: GuideSituation): Feature[] {
+    const name = s.bringer === 'santa' ? 'Santa' : 'Ježíšek';
+    return [
+      ['what the app shows', new RegExp(`Watch ${name} fly around the world`), always],
+      ['text view', /shown as text/, (x) => !x.mapView],
+      ['countdown', /countdown/i, (x) => x.phase === 'before'],
+      ['journey details', /next stop/, (x) => x.phase === 'live'],
+      ['summary', /summary/, (x) => x.phase === 'after'],
+      [
+        'Watch preview',
+        /Watch preview/,
+        (x) => !x.preview && (x.phase === 'before' || x.phase === 'after'),
+      ],
+      ['pan', /move the map/, map],
+      ['zoom', /zoom/, map],
+      ['map keys', /arrow keys move it and \+ \/ − zoom/, (x) => map(x) && mouse(x)],
+      ['zoom out', /Shift \+ double-click/, (x) => map(x) && mouse(x)],
+      ['view switch', /2D map \/ 3D globe/, map],
+      ['turn and tilt', /turns and tilts/, globe],
+      ['compass', /compass/, globe],
+      ['stop details', /a city for its details/, map],
+      ['follow', new RegExp(`Follow ${name}`), map],
+      ['orbit', new RegExp(`circle around ${name}`), globe],
+      ['behind', new RegExp(`Behind ${name}`), globe],
+      ['search', /My location: type your city/, always],
+      ['geolocation', /Use my location/, always],
+      ['arrival and distance', new RegExp(`${name} arrives.*how far`), always],
+      ['marked on the map', /marked on the map/, map],
+      ['clear', /Clear removes it/, always],
+      ['basemap', /Night map \/ Satellite/, map],
+      ['gift-bringer', /Gift-bringer: Santa or Ježíšek/, always],
+      ['sound', /Speaker button/, (x) => x.audio],
+      ['louder when zoomed', /louder/, (x) => x.audio && x.mapView],
+      ['snowfall', /snowfall/, always],
+      ['notices', /× on a notice/, always],
+      ['about', /About shows/, always],
+      ['how to use', /How to use opens this guide again/, always],
+      ['remembered', /remembered/, always],
+      ['preview speeds', /1x, 60x and 600x/, (x) => x.preview],
+      ['pause and restart', /Pause \/ Resume.*Restart/, (x) => x.preview],
+      ['exit preview', /Exit preview/, (x) => x.preview],
+    ];
   }
 
-  it('mentions the phase panels and Watch preview across the phases', () => {
-    const all = ['before', 'live', 'after'].map((phase) =>
-      text(guide({ phase: phase as GuideSituation['phase'] })),
-    );
-    expect(all.join('\n')).toMatch(/countdown[\s\S]*next stop[\s\S]*summary/i);
-  });
-
-  it('keyboard users learn the map keys', () => {
-    expect(text(guide())).toMatch(/arrow keys move it/);
-    expect(text(guide())).toMatch(/Shift \+ double-click/);
-    expect(text(guide())).toMatch(/\+ \/ − zoom/);
-  });
+  it.each(SITUATIONS.map((s) => [JSON.stringify(s), s] as const))(
+    'covers exactly the usable features for %s',
+    (_, situation) => {
+      const all = text(buildGuide(situation));
+      for (const [feature, pattern, applies] of features(situation)) {
+        if (applies(situation)) expect(all, `missing: ${feature}`).toMatch(pattern);
+        else expect(all, `not usable here: ${feature}`).not.toMatch(pattern);
+      }
+    },
+  );
 });

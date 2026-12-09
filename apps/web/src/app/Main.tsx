@@ -18,6 +18,8 @@ import { ViewToggle } from '../panels/ViewToggle.tsx';
 import { BasemapToggle } from '../panels/BasemapToggle.tsx';
 import { BringerToggle } from '../bringer/BringerToggle.tsx';
 import { StatusView } from '../panels/StatusView.tsx';
+import { GuideDialog } from '../guide/Guide.tsx';
+import { shouldAutoOpenGuide } from '../guide/guideStorage.ts';
 import { createTimeSync } from '../services/timeSync.ts';
 import { previewAction } from './previewGuard.ts';
 import { createTicker } from './ticker.ts';
@@ -75,6 +77,13 @@ export function Main() {
     useAppStore.getState().setWebgl2Supported(detectWebGL2());
   }, []);
 
+  // A first visit (or a new guide version) opens the how-to-use guide as soon as the map or the
+  // text view is decided, never over the loading or error screens (specs/013 FR-001).
+  const viewDecided = webgl2Supported !== null;
+  useEffect(() => {
+    if (viewDecided && shouldAutoOpenGuide()) useAppStore.getState().openGuide('auto');
+  }, [viewDecided]);
+
   // Sleigh bells while Santa is out, louder near him (specs/008).
   useSleighBells(runtime?.ticker ?? null);
 
@@ -123,6 +132,7 @@ export function Main() {
         <Snowfall />
         <Notices />
         <PreviewControls />
+        <GuideDialog />
         {webgl2Supported === false && <StatusView />}
         {webgl2Supported === true && config && route && (
           <>

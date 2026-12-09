@@ -55,7 +55,9 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
       `The panel shows where ${name} is, the next stop and when he arrives, stops visited and gifts delivered.`,
     );
   if (s.phase === 'after')
-    welcome.push(`After the journey a summary shows every stop and all the gifts delivered.`);
+    welcome.push(
+      `After the journey a summary shows the stops visited and all the gifts delivered.`,
+    );
   if (!s.preview && (s.phase === 'before' || s.phase === 'after'))
     welcome.push('Watch preview plays the whole journey sped up, any day of the year.');
 
@@ -107,22 +109,24 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
       ? 'My location: type your city and tap it in the list.'
       : 'My location: type your city and pick it from the list (arrow keys and Enter, or click).',
     'Use my location finds the nearest stop; your position never leaves your device.',
-    `You then see when ${name} arrives there and how far away he is${
-      s.mapView ? ', and the stop is marked on the map' : ''
+    `You then see when ${name} arrives there (or visited) and how far away he is${
+      s.mapView ? '; the stop is marked on the map' : ''
     }. Clear removes it.`,
   ];
 
   const settings: string[] = [];
   if (s.mapView) settings.push('Night map / Satellite switch the look of the map.');
   settings.push(
-    'Gift-bringer: watch Santa or Ježíšek, the Czech Christ Child who comes on Christmas Eve evening.',
+    'Gift-bringer: Santa or Ježíšek, the Czech Christ Child: same route on Christmas Eve evening, his own look, bell and colours.',
   );
-  if (s.audio)
+  if (s.audio) {
+    const first = touch ? 'tap' : 'click or key press';
+    // The volume follows the camera's distance to him; the text view plays at a fixed level.
+    const louder = s.mapView ? ', louder as you zoom in on him' : '';
     settings.push(
-      `The speaker button turns the ${sound.what} on or off: ${sound.pronoun} ${sound.verb} while ${name} is out, after your first ${
-        touch ? 'tap' : 'click or key press'
-      }, louder when you are close.`,
+      `Speaker button: ${sound.what} on or off. ${cap(sound.pronoun)} ${sound.verb} while ${name} is out, after your first ${first}${louder}.`,
     );
+  }
   settings.push('The snowflake button turns snowfall on or off.');
   settings.push('× on a notice dismisses it.');
   settings.push('About shows credits and privacy; How to use opens this guide again.');
@@ -145,4 +149,8 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
     { id: 'preview', title: 'Preview', items: preview },
   ];
   return pages.filter((page) => page.items.length > 0);
+}
+
+function cap(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }
