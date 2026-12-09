@@ -113,3 +113,9 @@ three.js builders (as `sleighModel.test.ts`); one e2e spec on the compose stack.
 
 MVP = Phases 1–3 (Santa parked at home, 2D picture). Then the departure roll-out (US2), the
 landing (US3) and Ježíšek's stable (US4); polish last.
+
+## Phase 8: Convergence
+
+- [X] T036 Describe the landing as built in `specs/014-floating-home/data-model.md` "Choreography" and `research.md` R4 (team turns to face the buildings, reindeer walk in head first and turn round in their stalls; not a literal `leaving(1 - p)`) per data-model "Choreography" / T008 (contradicts)
+- [X] T037 Record in `specs/014-floating-home/research.md` R6 that the idle nod is a small body pitch, not a `Head` bone rotation (the gallop clip owns the bone) per research R6 (partial)
+- [X] T038 Correct the allocation claim in `specs/014-floating-home/plan.md` Performance Goals: small per-frame objects (pose, elf poses, clip matrices) as in the existing draw path; only the gift pool is allocation-free per plan Technical Context / T032 (contradicts)

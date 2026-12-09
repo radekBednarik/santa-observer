@@ -45,8 +45,12 @@ All unknowns were resolved from the existing code (specs/003, 011, 012) and the 
   pose relative to the carrier, door openness (0..1) and a `walking` flag. Leaving phases:
   doors open 0–0.12; reindeer walk 0.12–0.5 (staggered, Rudolph last so he leads); sleigh rolls
   0.3–0.55; team waits 0.55–0.62; lift and glide 0.62–1 (eased, carrier yard pose → identity);
-  doors close 0.8–1. Landing is the time-mirror (`leaving(1 - p)`), with the carrier's yaw blended
-  from the return heading (`returnYawRad`) to 0 during the glide.
+  doors close 0.8–1. Landing mirrors it without flying backwards: from the
+  flight pose facing the return heading (`returnYawRad`) the team turns to face the buildings
+  while gliding up onto the yard (0–0.38), the doors open, the sleigh (0.45–0.7) and reindeer
+  (0.5–0.88) walk in head first and turn round in the garage and stalls, the doors close
+  (0.88–1). Part paths are worked out in the home frame, so the carrier's facing does not matter
+  once everyone is parked.
 - **Rationale**: the continuity and monotonic properties are unit-testable without WebGL
   (Constitution III); the three.js code only copies numbers onto objects.
 - **Heading convention**: model space is +Z forward, +X left, +Y up; a heading turned clockwise by
@@ -72,7 +76,8 @@ All unknowns were resolved from the existing code (specs/003, 011, 012) and the 
   tiny built groups. Self-glow like the team so it reads on the night globe. No downloaded assets
   (FR-016), no new dependency.
 - **Idle reindeer**: gallop clip frozen at `t = 0` (as under low quality) plus a small per-deer yaw
-  sway and head nod (`Head` bone rotation), each with its own phase. Walking: gallop clip at 40 %
+  sway and a slight body pitch as the "nod", each with its own phase. (Not a `Head` bone rotation:
+  the gallop clip sets the bones each frame and would overwrite or accumulate it.) Walking: gallop clip at 40 %
   speed.
 
 ## R7 – Ambient animation as pure functions

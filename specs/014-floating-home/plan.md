@@ -32,7 +32,7 @@ builders only copy numbers onto objects.
 
 **Project Type**: web application (pnpm + Turborepo monorepo; `apps/web`, `packages/santa-core`)
 
-**Performance Goals**: 60 fps laptop, 30 fps mid-range phone with the home in view (FR-017); < 40 extra draw calls; no per-frame allocation in the draw loop
+**Performance Goals**: 60 fps laptop, 30 fps mid-range phone with the home in view (FR-017); ≤ 40 extra draw calls for Santa's home (≤ 20 for Ježíšek's), guarded by unit tests; per frame only small pose objects and clip matrices are allocated, as in the existing draw path (the gift pool stays allocation-free, specs/007 FR-019)
 
 **Constraints**: time-driven (Constitution I); no downloaded models (FR-016); 3D modules never imported from the 2D bundle (memory gotcha)
 

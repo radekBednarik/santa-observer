@@ -57,8 +57,10 @@ team on the island; the home point (origin) is at the island's front edge.
 | `teamAtHome` | true unless `away` (team drawn in the home frame) |
 
 Rules (tested): `leaving(0)` = parked; `leaving(→1)` → carrier identity and parts = flight layout;
-`landing(p)` = `leaving(1 - p)` except the carrier yaw starts at `returnYawRad` and reaches 0 by the
-end of the glide; the carrier's height never drops below the flight pose before reaching it;
+`landing(0)` = the flight pose facing `returnYawRad`; the team turns to face the buildings (yaw π)
+during the first part of the glide, flies forward onto the yard, then the sleigh and reindeer walk
+in head first and turn round in the garage and stalls, so `landing(→1)` = parked (same home-frame
+poses); the carrier's height never drops below the flight pose before reaching it;
 progress-monotonic distance to the flight pose during the glide; away → `teamAtHome = false`.
 
 ## Ambient (`home/homeAnimation.ts`)
