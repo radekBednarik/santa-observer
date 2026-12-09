@@ -816,11 +816,24 @@ body,
   }
 }
 
-/* Narrow portrait phones: "Behind Santa" shares the second row with My location and About,
-   which leave about 130 px on a 360 px screen: show "Behind" only (the full name stays). */
+/* Narrow portrait phones: "Behind Santa" shares the second row with My location, About and the
+   guide's "?" (specs/013): show "Behind" only (the full name stays) and tighten the pills, which
+   leaves about 100 px for it on a 360 px screen. */
 @media (max-width: 400px) {
   .chase-label-rest {
     display: none;
+  }
+
+  .my-location .pill-row {
+    gap: 0.4rem;
+  }
+
+  .my-location .pill-row .pill-button {
+    padding-inline: 0.7rem;
+  }
+
+  .my-location .pill-row .guide-button {
+    padding-inline: 0.6rem;
   }
 }
 
