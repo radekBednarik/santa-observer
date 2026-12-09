@@ -3,11 +3,11 @@
 # Only these variables are substituted, so Nginx's own $variables stay as they are.
 set -eu
 
-VARS='${BASE_PATH} ${TILES_URL} ${GLYPHS_URL} ${MAP_ATTRIBUTION} ${MAP_CONNECT_SRC} ${IMAGERY_URL} ${IMAGERY_ATTRIBUTION} ${IMAGERY_MAX_ZOOM}'
+VARS='${BASE_PATH} ${TILES_URL} ${GLYPHS_URL} ${MAP_ATTRIBUTION} ${MAP_CONNECT_SRC} ${IMAGERY_URL} ${IMAGERY_ATTRIBUTION} ${IMAGERY_MAX_ZOOM} ${NIGHT_LIGHTS_URL} ${NIGHT_LIGHTS_ATTRIBUTION}'
 
 # Values are inserted verbatim into the configuration (inside quotes) and into config.json:
 # refuse ones that would break either or be read as Nginx variables.
-for name in BASE_PATH TILES_URL GLYPHS_URL MAP_ATTRIBUTION MAP_CONNECT_SRC IMAGERY_URL IMAGERY_ATTRIBUTION IMAGERY_MAX_ZOOM; do
+for name in BASE_PATH TILES_URL GLYPHS_URL MAP_ATTRIBUTION MAP_CONNECT_SRC IMAGERY_URL IMAGERY_ATTRIBUTION IMAGERY_MAX_ZOOM NIGHT_LIGHTS_URL NIGHT_LIGHTS_ATTRIBUTION; do
   eval "value=\${$name:-}"
   case "$value" in
     *\"* | *\'* | *\\* | *\$* | *[[:cntrl:]]*)

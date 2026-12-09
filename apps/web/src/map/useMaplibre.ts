@@ -66,7 +66,8 @@ export function useMaplibre(
           style: buildStyle(config),
           center: [0, 25],
           zoom: 1.4,
-          attributionControl: { compact: true },
+          // The city lights' credit (specs/015 FR-019) joins the sources MapLibre credits itself.
+          attributionControl: { compact: true, customAttribution: config.nightLightsAttribution },
           // Starts flat and north-up like the 2D map (FR-010). On the globe, rotation and tilt
           // are switched on by cameraControls.ts (specs/005), which also owns these handlers.
           dragRotate: false,

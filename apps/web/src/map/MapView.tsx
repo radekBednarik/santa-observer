@@ -29,9 +29,14 @@ import {
   setHomeIconVisible,
   setSantaIconVisible,
   STOPS_SOURCE,
+  TRAVELLED_GLOW_LAYER,
   TRAVELLED_SOURCE,
   trailImage,
 } from './layers.ts';
+import {
+  createDayNightController,
+  type DayNightController,
+} from './daynight/dayNightController.ts';
 import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { IMAGERY_NOTICE } from '../app/notices.ts';
 import { applyCameraControls, cameraControlPlan } from './cameraControls.ts';
@@ -243,6 +248,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const lastStateRef = useRef<JourneyState | null>(null);
   const lastNowRef = useRef<number | null>(null);
   const homeTarget = useRef<HomeView | null>(null);
+  // Day and night (specs/015): the shading layers and the daylight tick, per attached style.
+  const dayNightRef = useRef<DayNightController | null>(null);
 
   useEffect(() => {
     const unsubscribe = monitor.subscribe(setQuality);
@@ -311,6 +318,22 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       await addJourneyLayers(map, route);
       if (cancelled) return;
       applyBringerStyle(map, useAppStore.getState().bringer);
+      const dayNight = createDayNightController({
+        map,
+        nightLightsUrl: config.nightLightsUrl,
+        getNowUtc: () => lastNowRef.current,
+        onTick: (sun) => {
+          if (container.current) {
+            container.current.dataset.subsolar = `${sun.lat.toFixed(1)},${sun.lng.toFixed(1)}`;
+          }
+          // The terminator has moved: redraw even if nothing else on the map changed.
+          map.triggerRepaint();
+        },
+      });
+      dayNight.setPlan(useAppStore.getState().basemap, monitor.quality);
+      // Under the journey layers: the gift-bringer, his trail and gifts are never darkened.
+      dayNight.add(TRAVELLED_GLOW_LAYER);
+      dayNightRef.current = dayNight;
       const updater = createMapUpdater({
         route,
         projection,
@@ -384,6 +407,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         lastStateRef.current = state;
         lastNowRef.current = nowUtc;
         updater.update(state, nowUtc);
+        dayNight.frame(nowUtc, monitor.quality);
         // Exposed for tests: how many cities carry a gift (specs/011 US1).
         const giftCount = String(state.stopsVisited);
         if (container.current && container.current.dataset.visitedGifts !== giftCount) {
@@ -450,6 +474,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         unbindStops();
         unsubscribeLights();
         lights.dispose();
+        if (dayNightRef.current === dayNight) dayNightRef.current = null;
         delete container.current?.dataset.journeyReady;
         delete container.current?.dataset.nextStop;
       };
@@ -491,7 +516,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       map.off('webglcontextlost', onContextLost);
       unsubscribe?.();
     };
-  }, [map, styleReady, styleGeneration, ticker, route, monitor]);
+  }, [map, styleReady, styleGeneration, ticker, route, monitor, config.nightLightsUrl]);
 
   // The gift-bringer shown (specs/012), for tests and debugging like data-view; the journey
   // layers are dressed for him (picture, trail, gifts) and the globe redraws his figure.
@@ -563,6 +588,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     model.sync();
     model.start();
     updaterRef.current?.invalidate();
+    dayNightRef.current?.invalidate();
   }, [map, styleReady, styleGeneration, view, quality, monitor, route]);
 
   // Free camera (specs/005): one orbit handler per map, on the element MapLibre listens on.
@@ -597,6 +623,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     applyBasemap(map, basemap);
     if (container.current) container.current.dataset.basemap = basemap;
   }, [map, styleReady, styleGeneration, basemap]);
+
+  // Day and night follow the basemap and the rendering quality (specs/015 R5, R11).
+  useEffect(() => {
+    if (!layersReady) return;
+    dayNightRef.current?.setPlan(basemap, quality);
+  }, [layersReady, styleGeneration, basemap, quality]);
 
   // Low quality adds no animation: imagery tiles appear without a fade (specs/004 Edge Cases).
   useEffect(() => {

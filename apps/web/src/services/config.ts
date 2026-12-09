@@ -8,6 +8,12 @@ export interface AppConfig {
   imageryAttribution: string;
   /** Finest zoom the imagery has; deeper zooms show it enlarged. Integer 0-22. */
   imageryMaxZoom: number;
+  /**
+   * City lights on the night side (specs/015 R4): one equirectangular grayscale image, fetched
+   * (so the CSP's connect-src applies, like the imagery). Empty in config.json = the bundled one.
+   */
+  nightLightsUrl: string;
+  nightLightsAttribution: string;
 }
 
 /** Must match docker/web/Dockerfile, compose.yaml and the Vite dev plugin. */
@@ -21,6 +27,9 @@ export const DEFAULT_CONFIG: Readonly<AppConfig> = Object.freeze({
   imageryAttribution:
     'Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
   imageryMaxZoom: 14,
+  // NASA Black Marble 2016 (public domain), reduced to a city-lights mask (specs/015 R4).
+  nightLightsUrl: `${import.meta.env.BASE_URL}textures/night-lights.jpg`,
+  nightLightsAttribution: 'Night lights: NASA Black Marble',
 });
 
 const nonEmptyString = (value: unknown): value is string =>
@@ -62,5 +71,11 @@ export async function loadConfig(
       ? record.imageryAttribution
       : DEFAULT_CONFIG.imageryAttribution,
     imageryMaxZoom: zoomLevel(record.imageryMaxZoom) ?? DEFAULT_CONFIG.imageryMaxZoom,
+    nightLightsUrl: nonEmptyString(record.nightLightsUrl)
+      ? record.nightLightsUrl
+      : DEFAULT_CONFIG.nightLightsUrl,
+    nightLightsAttribution: nonEmptyString(record.nightLightsAttribution)
+      ? record.nightLightsAttribution
+      : DEFAULT_CONFIG.nightLightsAttribution,
   };
 }

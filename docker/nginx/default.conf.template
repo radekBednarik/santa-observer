@@ -59,7 +59,7 @@ server {
         include /tmp/nginx/security-headers.inc;
         add_header Cache-Control "no-cache" always;
         default_type application/json;
-        return 200 '{"tilesUrl": "${TILES_URL}", "glyphsUrl": "${GLYPHS_URL}", "attribution": "${MAP_ATTRIBUTION}", "imageryUrl": "${IMAGERY_URL}", "imageryAttribution": "${IMAGERY_ATTRIBUTION}", "imageryMaxZoom": ${IMAGERY_MAX_ZOOM}}';
+        return 200 '{"tilesUrl": "${TILES_URL}", "glyphsUrl": "${GLYPHS_URL}", "attribution": "${MAP_ATTRIBUTION}", "imageryUrl": "${IMAGERY_URL}", "imageryAttribution": "${IMAGERY_ATTRIBUTION}", "imageryMaxZoom": ${IMAGERY_MAX_ZOOM}, "nightLightsUrl": "${NIGHT_LIGHTS_URL}", "nightLightsAttribution": "${NIGHT_LIGHTS_ATTRIBUTION}"}';
     }
 
     location = ${BASE_PATH}/healthz {

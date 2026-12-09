@@ -15,6 +15,9 @@ const DEFAULT_CONFIG = {
   imageryAttribution:
     'Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
   imageryMaxZoom: 14,
+  // Empty: the client uses its bundled city lights (specs/015).
+  nightLightsUrl: '',
+  nightLightsAttribution: '',
 };
 
 /**
@@ -46,6 +49,9 @@ function devApi(): Plugin {
                   process.env.IMAGERY_ATTRIBUTION ?? DEFAULT_CONFIG.imageryAttribution,
                 // The client validates it (integer 0-22) like the Nginx value.
                 imageryMaxZoom: process.env.IMAGERY_MAX_ZOOM ?? DEFAULT_CONFIG.imageryMaxZoom,
+                nightLightsUrl: process.env.NIGHT_LIGHTS_URL ?? DEFAULT_CONFIG.nightLightsUrl,
+                nightLightsAttribution:
+                  process.env.NIGHT_LIGHTS_ATTRIBUTION ?? DEFAULT_CONFIG.nightLightsAttribution,
               };
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', path === timePath ? 'no-store' : 'no-cache');

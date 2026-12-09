@@ -41,6 +41,8 @@ ENV TILES_URL="https://tiles.openfreemap.org/planet" \
     IMAGERY_URL="https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg" \
     IMAGERY_ATTRIBUTION="Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)" \
     IMAGERY_MAX_ZOOM="14" \
+    NIGHT_LIGHTS_URL="" \
+    NIGHT_LIGHTS_ATTRIBUTION="" \
     BASE_PATH="$BASE_PATH"
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY docker/nginx/default.conf.template docker/nginx/security-headers.inc.template /etc/nginx/templates/
