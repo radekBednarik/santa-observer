@@ -74,6 +74,11 @@ recommended option and recorded here.
   his glow; the two angels sit on the stable roof and the yard, wings folded. At departure they
   rise and glide out with him on the same 12 s schedule; on return they come back the same way.
   Respectful and gentle, as in specs/012.
+- Q: (Follow-up, 2026-12-09) The home is too small to see the elves, and zooming in at the North
+  Pole snaps back. → A: The home grows faster than the team when zoomed in (up to about a third
+  of the screen's shorter side per team length), the globe camera may centre on the North Pole
+  and keeps the visitor's zoom there, and while following at home the camera looks at the home
+  and turns once to show it from the front (again after a gift-bringer switch).
 - Q: Exactly how many elves? → A: **Three**, each on its own short loop in the yard.
 - Q: Does the home add anything for screen readers or keyboard users? → A: No. The home is
   decoration inside the map picture, like the sleigh; no new controls, announcements or texts.
@@ -199,10 +204,10 @@ departure; check the stable, star, glow, the resting group, the lift-off and the
   catch-up replay.
 - **Camera far away**: the home and the parked team are only drawn when the home is on the
   visible side of the globe, as the team is today.
-- **Follow mode at home**: following still centres on the home point as today; the parked team
-  and home are in view. The globe camera cannot centre beyond about 85° N, so while following a
-  target closer to the North Pole the zoom is held low enough (about zoom 1.1 at the pole) that
-  the home stays on screen.
+- **Follow mode at home**: following looks at the home (just behind the team on its island) and,
+  once, turns to show it from the front; the visitor may then turn and zoom freely, and the zoom
+  is kept. The globe camera may centre on the North Pole (MapLibre's own limit would not allow it
+  when zoomed in); near the pole the zoom stops before the globe is drawn flat.
 - **3D view lost or failed**: the fallback behaviour of specs/003 and specs/010 is unchanged; the
   home is part of the same 3D layer and is restored with it.
 - **Gift-bringer switch during the roll-out**: the newly chosen home shows the newly chosen
@@ -241,8 +246,9 @@ departure; check the stable, star, glow, the resting group, the lift-off and the
   gently.
 - **FR-009**: Ježíšek's home MUST show the Star of Bethlehem glowing above the stable and a warm
   lantern glow from its open front, in the gentle, respectful style of specs/012.
-- **FR-010**: The home MUST scale with the team's on-screen size, so the parked team fits inside it
-  at every zoom.
+- **FR-010**: The home MUST be at least the team's on-screen size, so the parked team fits inside
+  it at every zoom, and MUST grow further when the visitor zooms in, so the house, elves and
+  parked team can be seen closely; the team returns to its own size through the lift-off.
 - **FR-011**: With reduced motion requested, the roll-out and landing MUST be skipped (parked
   before departure and from the return on, in flight between), and smoke, twinkling, idle movement
   and elves MUST be still.

@@ -23,28 +23,6 @@ export const FOLLOW_PITCH_3D = 50;
  * horizon and the team is seen edge-on (specs/003 research R8).
  */
 export const FOLLOW_MIN_ZOOM_3D = 4;
-/**
- * The globe camera cannot centre beyond MapLibre's latitude limit, so a target closer to the pole
- * sits off-centre by the difference; and the globe's scale there grows as 1 / cos(latitude).
- */
-const GLOBE_CENTRE_MAX_LAT = 85.051129;
-/** How far above the centre the target may sit while following, in CSS pixels. */
-const POLE_OFFSET_BUDGET_PX = 180;
-const TILE_SIZE = 512;
-
-/**
- * Highest zoom at which a followed target at `lat` stays on screen (specs/014: Santa's home at
- * the North Pole). Infinity where the camera can centre on it.
- */
-export function poleZoomCap(lat: number): number {
-  const offsetDeg = Math.abs(lat) - GLOBE_CENTRE_MAX_LAT;
-  if (offsetDeg <= 0) return Infinity;
-  const offsetRad = (offsetDeg * Math.PI) / 180;
-  const cosLimit = Math.cos((GLOBE_CENTRE_MAX_LAT * Math.PI) / 180);
-  // offset px = offsetRad · TILE_SIZE · 2^z / (2π) / cos(limit)
-  return Math.log2((POLE_OFFSET_BUDGET_PX * 2 * Math.PI * cosLimit) / (TILE_SIZE * offsetRad));
-}
-
 /** Tilt rate of the compass reset (degrees per second). */
 const RESET_PITCH_DEG_PER_S = 60;
 /** Frame time assumed for the first frame, before there is a previous one. */
@@ -76,6 +54,15 @@ export interface FollowMap {
  */
 export const HOME_VIEW_CENTER: [number, number] = [0, 85];
 
+/** Where to look while the team is at home on the globe (specs/014). */
+export interface HomeView {
+  /** Which home: a new one (the gift-bringer switched) is framed from the front again. */
+  key: string;
+  center: [number, number];
+  /** Compass bearing that shows the home from the front. */
+  bearing: number;
+}
+
 export interface FollowController {
   /** Frame listener: re-centre on Santa while following. */
   update(state: JourneyState): void;
@@ -104,6 +91,11 @@ export function createFollowController(options: {
   isChasing?: () => boolean;
   /** A deliberate hand turn while chasing: the caller turns "Behind Santa" off (FR-011). */
   onHandTurn?: () => void;
+  /**
+   * On the globe while he is at home: where the 3D team stands on its floating home island
+   * (specs/014), followed instead of the bare home point so the home stays in view when zoomed in.
+   */
+  homeTarget?: () => HomeView | null;
 }): FollowController {
   const { map } = options;
   const now = options.now ?? (() => performance.now());
@@ -115,6 +107,8 @@ export function createFollowController(options: {
   let handTurnFrom: number | null = null;
   /** The zoom the 3D close-up replaced, given back when following continues in 2D (SC-006). */
   let zoomBeforeCloseUp: number | null = null;
+  /** The home framed from the front since following (re)started (specs/014). */
+  let framedHome: string | null = null;
   /** Following and projection of the last frame, to tell when following (re)starts on the globe. */
   let wasFollowing = false;
   let lastProjection: Projection | null = null;
@@ -178,6 +172,7 @@ export function createFollowController(options: {
       const started = following && (!wasFollowing || lastProjection !== projection);
       wasFollowing = following;
       lastProjection = projection;
+      if (started) framedHome = null;
       if (!following) {
         // Turned off (button or gesture): the visitor owns the zoom from here on.
         zoomBeforeCloseUp = null;
@@ -200,10 +195,13 @@ export function createFollowController(options: {
         map.jumpTo({ center, pitch: 0 });
         return;
       }
-      const [lon, lat] = santaFeature(state, projection).geometry.coordinates as [number, number];
-      // Near the pole the globe cannot centre on him: keep him (and his home) on screen.
-      const cap = poleZoomCap(lat);
-      const capped = map.getZoom() > cap ? { zoom: cap } : {};
+      const home = atHome ? (options.homeTarget?.() ?? null) : null;
+      const [lon, lat] =
+        home?.center ?? (santaFeature(state, projection).geometry.coordinates as [number, number]);
+      // Look at the home from the front once, as soon as it is known after following starts
+      // (the 3D home may arrive a few frames later); the visitor may turn away afterwards.
+      const homeBearing = home && framedHome !== home.key ? { bearing: home.bearing } : {};
+      if (home) framedHome = home.key;
       if (!started) {
         // jumpTo would cut a running ease after one frame (keyboard +/-, Shift + arrows,
         // double-click zoom): let it finish, then catch up with Santa.
@@ -212,18 +210,18 @@ export function createFollowController(options: {
           const bearing = stepBearing(map.getBearing(), 0, dt);
           const pitch = stepToward(map.getPitch(), FOLLOW_PITCH_3D, dt, RESET_PITCH_DEG_PER_S);
           resetting = Math.abs(bearingDiff(bearing, 0)) > 1e-6 || pitch !== FOLLOW_PITCH_3D;
-          map.jumpTo({ center: [lon, lat], bearing, pitch, ...capped });
+          map.jumpTo({ center: [lon, lat], bearing, pitch });
           return;
         }
         if (isChasing() && !atHome) {
           // Behind Santa: his direction of travel up the screen, turned a little each frame.
           const bearing = stepBearing(map.getBearing(), state.headingDeg, dt);
-          map.jumpTo({ center: [lon, lat], bearing, ...capped });
+          map.jumpTo({ center: [lon, lat], bearing });
           return;
         }
-        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006), up to the pole cap; at
-        // the North Pole the chase view keeps its last direction (no heading to follow).
-        map.jumpTo({ center: [lon, lat], ...capped });
+        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006); at the North Pole the
+        // chase view keeps its last direction (no heading to follow).
+        map.jumpTo({ center: [lon, lat], ...homeBearing });
         return;
       }
       // Following starts on the globe: tilt (specs/003 FR-007) and close-up (research R8).
@@ -232,11 +230,12 @@ export function createFollowController(options: {
         map.jumpTo({
           center: [lon, lat],
           pitch: FOLLOW_PITCH_3D,
-          zoom: Math.min(FOLLOW_MIN_ZOOM_3D, cap),
+          zoom: FOLLOW_MIN_ZOOM_3D,
+          ...homeBearing,
         });
         return;
       }
-      map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D, ...capped });
+      map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D, ...homeBearing });
     },
     dispose() {
       for (const [type, listener] of listeners) map.off(type, listener);

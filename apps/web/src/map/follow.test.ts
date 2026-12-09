@@ -5,9 +5,9 @@ import { getJourneyState, parseRoute, departureUtc } from '@santa/core';
 import {
   createFollowController,
   FOLLOW_MIN_ZOOM_3D,
-  poleZoomCap,
   FOLLOW_PITCH_3D,
   HOME_VIEW_CENTER,
+  type HomeView,
   type FollowMap,
 } from './follow.ts';
 import { SANTA_MARKER_MAX_LAT } from './layers.ts';
@@ -26,6 +26,7 @@ function setup(
   initiallyFollowing = true,
   projection: 'mercator' | 'globe' = 'mercator',
   zoom = 1.4,
+  homeTarget?: () => HomeView | null,
 ) {
   let following = initiallyFollowing;
   let chasing = false;
@@ -69,6 +70,7 @@ function setup(
     projection: () => projection,
     now: () => nowMs,
     isChasing: () => chasing,
+    ...(homeTarget ? { homeTarget } : {}),
     onHandTurn: () => {
       handTurns += 1;
       chasing = false;
@@ -160,6 +162,40 @@ describe('createFollowController', () => {
     expect(env.jumps).toEqual([[0, 90]]);
   });
 
+  it('follows the team on its home island on the globe while at home (specs/014)', () => {
+    const env = setup(true, 'globe', 6, () => ({
+      key: 'santa',
+      center: [180, 88.5],
+      bearing: 200,
+    }));
+    env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
+    expect(env.jumps).toEqual([[180, 88.5]]);
+    // It starts by facing the home's front; afterwards the visitor's bearing stays.
+    expect(env.cameras[0]?.bearing).toBe(200);
+    env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
+    expect(env.cameras.at(-1)).not.toHaveProperty('bearing');
+    // In flight, Santa himself again.
+    env.controller.update({ ...state, position: { lat: 89.5, lon: 10 } });
+    expect(env.jumps.at(-1)).toEqual([10, 89.5]);
+  });
+
+  it('frames the home from the front once it becomes known after following started', () => {
+    let view: HomeView | null = null;
+    const env = setup(true, 'globe', 6, () => view);
+    const home = { ...state, phase: 'pre-departure' as const, position: { lat: 90, lon: 0 } };
+    env.controller.update(home);
+    expect(env.cameras[0]).not.toHaveProperty('bearing');
+    view = { key: 'santa', center: [180, 88.5], bearing: 200 };
+    env.controller.update(home);
+    expect(env.cameras.at(-1)?.bearing).toBe(200);
+    env.controller.update(home);
+    expect(env.cameras.at(-1)).not.toHaveProperty('bearing');
+    // Another home (the gift-bringer switched): framed from its front again.
+    view = { key: 'jezisek', center: [35, 31], bearing: 120 };
+    env.controller.update(home);
+    expect(env.cameras.at(-1)?.bearing).toBe(120);
+  });
+
   it('centres on the true latitude near the pole on the globe (no Mercator clamp)', () => {
     const env = setup(true, 'globe');
     env.controller.update({ ...state, position: { lat: 89.5, lon: 10 } });
@@ -231,36 +267,6 @@ describe('follow tilt (specs/003 FR-007, FR-008, research R8)', () => {
     env.controller.update(state);
     expect(FOLLOW_MIN_ZOOM_3D).toBe(4);
     expect(env.cameras[0]?.zoom).toBe(4);
-  });
-
-  describe('near the North Pole (specs/014: the home stays in view)', () => {
-    it('has no cap where the globe can centre on the target', () => {
-      expect(poleZoomCap(85)).toBe(Infinity);
-      expect(poleZoomCap(-60)).toBe(Infinity);
-    });
-
-    it('lowers the cap the closer the target is to the pole', () => {
-      expect(poleZoomCap(86)).toBeGreaterThan(poleZoomCap(88));
-      expect(poleZoomCap(88)).toBeGreaterThan(poleZoomCap(90));
-      expect(poleZoomCap(90)).toBeGreaterThan(0.5);
-      expect(poleZoomCap(90)).toBeLessThan(FOLLOW_MIN_ZOOM_3D);
-      expect(poleZoomCap(-90)).toBe(poleZoomCap(90));
-    });
-
-    it('closes up only as far as the cap when following starts at the home', () => {
-      const env = setup(true, 'globe', 0.5);
-      env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
-      expect(env.cameras[0]?.zoom).toBeCloseTo(poleZoomCap(90), 9);
-    });
-
-    it('zooms out to the cap while following, so the home does not leave the screen', () => {
-      const env = setup(true, 'globe', 6);
-      env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
-      expect(env.cameras[0]?.zoom).toBeCloseTo(poleZoomCap(90), 9);
-      // Already at the cap: later frames leave the zoom alone.
-      env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
-      expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
-    });
   });
 
   it('keeps a closer zoom the visitor already has on the globe', () => {

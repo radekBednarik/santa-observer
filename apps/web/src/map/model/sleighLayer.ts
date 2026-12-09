@@ -68,11 +68,17 @@ import {
   mercatorX,
   multiply,
   surfaceFrame,
+  transformPoint,
   type Mat4,
 } from './placement.ts';
-import { pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
+import { homeSizePx, pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
 import reindeerUrl from './assets/reindeer.glb?url';
-import { ANGEL_FLIGHT, choreography, headingToYawRad } from '../home/choreography.ts';
+import {
+  ANGEL_FLIGHT,
+  choreography,
+  headingToYawRad,
+  type HomePose,
+} from '../home/choreography.ts';
 import { idleSway } from '../home/homeAnimation.ts';
 import type { HomeFrame, HomeFrameInfo } from '../home/homeFrame.ts';
 import { homeLayout, type HomeLayout } from '../home/homeLayout.ts';
@@ -113,6 +119,57 @@ const HOME_LAYOUTS: Record<Bringer, HomeLayout> = {
 };
 const AWAY_PHASE: HomePhase = { kind: 'away', progress: 0 };
 const NO_SWAY = { yawRad: 0, nodRad: 0 };
+/**
+ * Where a home-frame point stands on the ground, as [lng, lat] (the follow camera's target while
+ * the team is at home, specs/014).
+ */
+function groundPoint(
+  home: HomeFrame,
+  homeLength: number,
+  point: readonly number[],
+  zoom: number,
+  centerLat: number,
+): [number, number] {
+  const scale = pxToGlobeUnits(homeLength, zoom, centerLat);
+  const model = globeModelMatrix(home.lng, home.lat, home.headingDeg, scale, 0);
+  const [x, y, z] = transformPoint(model, [point[0] ?? 0, 0, point[2] ?? 0]);
+  const r = Math.hypot(x, y, z);
+  return [(Math.atan2(x, z) * 180) / Math.PI, (Math.asin(y / r) * 180) / Math.PI];
+}
+
+/**
+ * How far behind the team (team lengths, -Z) the follow camera looks while it is at home: the
+ * island is raised, and tilted views show raised things higher up the screen.
+ */
+const HOME_AIM_BACK: Record<HomeLayout['kind'], number> = { santa: 1.6, jezisek: 1.0 };
+
+/** Where the follow camera looks at home, and the bearing that faces the home's front. */
+function homeView(
+  kind: HomeLayout['kind'],
+  home: HomeFrame,
+  homeLength: number,
+  pose: HomePose,
+  zoom: number,
+  centerLat: number,
+) {
+  const [x, , z] = pose.carrier.position;
+  // Blends to the team itself through the glide, so following is seamless at departure.
+  const aimZ = z - HOME_AIM_BACK[kind] * (1 - pose.flight);
+  const aim = groundPoint(home, homeLength, [x, 0, aimZ], zoom, centerLat);
+  const beyond = groundPoint(home, homeLength, [x, 0, aimZ - 1], zoom, centerLat);
+  return { key: kind, center: aim, bearing: initialBearing(aim, beyond) };
+}
+
+/** Compass bearing from one [lng, lat] to another, degrees. */
+function initialBearing(from: [number, number], to: [number, number]): number {
+  const rad = Math.PI / 180;
+  const [l1, p1] = [from[0] * rad, from[1] * rad];
+  const [l2, p2] = [to[0] * rad, to[1] * rad];
+  const y = Math.sin(l2 - l1) * Math.cos(p2);
+  const xx = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(l2 - l1);
+  return (Math.atan2(y, xx) / rad + 360) % 360;
+}
+
 /** The carrier's resting place: Santa's team lined up on the yard, Ježíšek in the stable. */
 const restOf = (layout: HomeLayout) =>
   layout.kind === 'santa' ? layout.yard.position : layout.figureRest.position;
@@ -688,13 +745,17 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     const zoom = map.getZoom();
     const center = map.getCenter();
     const canvas = map.getCanvas();
-    const length = sizePx(zoom, { width: canvas.clientWidth, height: canvas.clientHeight });
+    const viewport = { width: canvas.clientWidth, height: canvas.clientHeight };
+    const length = sizePx(zoom, viewport);
     const data = args.defaultProjectionData;
     const transition = data.projectionTransition;
 
-    /** Model-to-clip matrix of the team's model space at a point and heading; null behind the planet. */
-    const clipAt = (atLng: number, atLat: number, atHeading: number): Mat4 | null => {
-      const mercScale = pxToMercatorUnits(length, zoom);
+    /**
+     * Model-to-clip matrix of a model space one `size` px long at a point and heading; null behind
+     * the planet.
+     */
+    const clipAt = (atLng: number, atLat: number, atHeading: number, size: number): Mat4 | null => {
+      const mercScale = pxToMercatorUnits(size, zoom);
       const mercModel = mercatorModelMatrix(
         atLng,
         atLat,
@@ -704,7 +765,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         ALTITUDE * mercScale,
       );
       if (transition <= 0) return multiply(Array.from(data.mainMatrix), mercModel);
-      const globeScale = pxToGlobeUnits(length, zoom, center.lat);
+      const globeScale = pxToGlobeUnits(size, zoom, center.lat);
       const altitude = ALTITUDE * globeScale;
       const up = surfaceFrame(atLng, atLat).up;
       const lifted = [
@@ -739,9 +800,13 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     const layout = HOME_LAYOUTS[bringer];
     const pose = choreography(layout, phase, returnYaw);
     const homeModel = home ? homeFor(bringer) : undefined;
-    const homeMatrix = home ? clipAt(home.lng, home.lat, home.headingDeg) : null;
+    // The home grows faster than the team when zoomed in (specs/014): at home the team is drawn
+    // at the home's size, shrinking back to its own size through the glide.
+    const homeLength = homeSizePx(zoom, viewport);
+    const homeMatrix = home ? clipAt(home.lng, home.lat, home.headingDeg, homeLength) : null;
     const atHome = pose.teamAtHome && home !== null;
-    const teamMatrix = atHome ? homeMatrix : clipAt(lng, lat, heading);
+    const teamMatrix = atHome ? homeMatrix : clipAt(lng, lat, heading, length);
+    const carrierScale = atHome ? 1 + (length / homeLength - 1) * pose.flight : 1;
     const homeInfo = (shown: boolean): HomeFrameInfo => ({
       shown,
       bringer,
@@ -753,6 +818,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         z: pose.carrier.position[2],
         yawRad: pose.carrier.yawRad,
       },
+      ...(home && atHome
+        ? { view: homeView(layout.kind, home, homeLength, pose, zoom, center.lat) }
+        : {}),
     });
 
     if (!teamMatrix && !homeMatrix) {
@@ -762,8 +830,15 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       return;
     }
 
-    carrier.position.set(...pose.carrier.position);
+    // At the team's own size its origin hovers ALTITUDE of its own length above the ground: in
+    // the home frame that is ALTITUDE · (scale - 1) lower.
+    carrier.position.set(
+      pose.carrier.position[0],
+      pose.carrier.position[1] + ALTITUDE * (carrierScale - 1),
+      pose.carrier.position[2],
+    );
     carrier.rotation.set(0, pose.carrier.yawRad, 0);
+    carrier.scale.setScalar(carrierScale);
     const airborne = !atHome || !nearly(pose.carrier.position, restOf(layout));
     const frame = animationFrame(quality, elapsedMs);
     if (bringer === 'jezisek' && figure) {

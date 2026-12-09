@@ -32,6 +32,11 @@ export interface HomePose {
   angels: [Vec, Vec];
   /** Angel wings: 0 spread (flying), 1 folded (resting). */
   wingsFolded: number;
+  /**
+   * How far the carrier is through the glide between home and flight: 0 on the island, 1 in the
+   * flight pose. The layer blends the home's size into the team's own with it.
+   */
+  flight: number;
 }
 
 /** Where the angels fly beside Ježíšek (jezisekModel.ts places them here). */
@@ -136,15 +141,15 @@ function santaPose(layout: SantaHomeLayout, phase: HomePhase, returnYaw: number)
   const landing = phase.kind === 'landing';
 
   let carrier: { position: Vec; yawRad: number };
+  let flight = 0;
   if (!landing) {
-    carrier =
-      p < 0.62
-        ? { position: [...yard], yawRad: 0 }
-        : { position: glide(yard, SANTA_DESCEND_Z, smooth((p - 0.62) / 0.38)), yawRad: 0 };
+    flight = p < 0.62 ? 0 : smooth((p - 0.62) / 0.38);
+    carrier = { position: p < 0.62 ? [...yard] : glide(yard, SANTA_DESCEND_Z, flight), yawRad: 0 };
   } else if (p < 0.38) {
     const u = p / 0.38;
+    flight = 1 - smooth(u);
     carrier = {
-      position: glide(yard, SANTA_DESCEND_Z, 1 - smooth(u)),
+      position: glide(yard, SANTA_DESCEND_Z, flight),
       yawRad: lerpAngle(returnYaw, Math.PI, smooth(u / 0.3)),
     };
   } else {
@@ -188,6 +193,7 @@ function santaPose(layout: SantaHomeLayout, phase: HomePhase, returnYaw: number)
     reindeer,
     angels: [[...ZERO], [...ZERO]],
     wingsFolded: 0,
+    flight,
   };
 }
 
@@ -208,10 +214,11 @@ function jezisekPose(layout: JezisekHomeLayout, phase: HomePhase, returnYaw: num
 
   if (phase.kind === 'landing') {
     let carrier: { position: Vec; yawRad: number };
+    const flight = p < 0.35 ? 1 - smooth(p / 0.35) : 0;
     if (p < 0.35) {
       const u = p / 0.35;
       carrier = {
-        position: glide(door, JEZISEK_DESCEND_Z, 1 - smooth(u)),
+        position: glide(door, JEZISEK_DESCEND_Z, flight),
         yawRad: lerpAngle(returnYaw, Math.PI, smooth(u / 0.3)),
       };
     } else if (p < 0.55) {
@@ -227,13 +234,15 @@ function jezisekPose(layout: JezisekHomeLayout, phase: HomePhase, returnYaw: num
       reindeer: [],
       angels: angelsAt(span(p, 0.65, 0.95)),
       wingsFolded: span(p, 0.8, 1),
+      flight,
     };
   }
 
   let position: Vec;
+  const flight = p < 0.65 ? 0 : smooth((p - 0.65) / 0.35);
   if (p < 0.5) position = [...rest];
   else if (p < 0.65) position = lerp(rest, door, span(p, 0.5, 0.65));
-  else position = glide(door, JEZISEK_DESCEND_Z, smooth((p - 0.65) / 0.35));
+  else position = glide(door, JEZISEK_DESCEND_Z, flight);
   return {
     teamAtHome: true,
     carrier: { position, yawRad: 0 },
@@ -242,6 +251,7 @@ function jezisekPose(layout: JezisekHomeLayout, phase: HomePhase, returnYaw: num
     reindeer: [],
     angels: angelsAt(1 - span(p, 0.1, 0.5)),
     wingsFolded: 1 - span(p, 0.1, 0.3),
+    flight,
   };
 }
 
@@ -254,6 +264,7 @@ function awayPose(layout: HomeLayout): HomePose {
     reindeer: layout.kind === 'santa' ? TEAM.reindeer.map((deer) => flying(deer.position)) : [],
     angels: [[...ZERO], [...ZERO]],
     wingsFolded: 0,
+    flight: 1,
   };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_PX, pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
+import { BASE_PX, homeSizePx, pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
 
 const laptop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
@@ -52,5 +52,26 @@ describe('pixel to model-space units', () => {
 
   it('mercator: the world is 512 · 2^zoom pixels wide', () => {
     expect(pxToMercatorUnits(512 * 2 ** 4, 4)).toBeCloseTo(1, 12);
+  });
+});
+
+describe('homeSizePx (specs/014: zoom in to the home)', () => {
+  it('matches the team when zoomed out, so the parked team fits', () => {
+    expect(homeSizePx(0, laptop)).toBe(sizePx(0, laptop));
+    expect(homeSizePx(1.4, laptop)).toBeCloseTo(sizePx(1.4, laptop), 9);
+  });
+
+  it('is never smaller than the team, and grows with the map when zoomed in', () => {
+    for (const zoom of [0, 2, 3, 4, 6, 9]) {
+      expect(homeSizePx(zoom, laptop)).toBeGreaterThanOrEqual(sizePx(zoom, laptop));
+    }
+    expect(homeSizePx(4, laptop)).toBe(sizePx(4, laptop)); // the follow close-up
+    expect(homeSizePx(7.3, laptop) / homeSizePx(7, laptop)).toBeCloseTo(2 ** 0.3, 9);
+  });
+
+  it('is capped above the team, so the elves can be seen up close', () => {
+    expect(homeSizePx(12, laptop)).toBe(900 * 0.36);
+    expect(homeSizePx(12, phone)).toBe(390 * 0.36);
+    expect(homeSizePx(12, laptop)).toBeGreaterThan(1.7 * sizePx(12, laptop));
   });
 });

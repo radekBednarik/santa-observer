@@ -23,4 +23,9 @@ export interface HomeFrameInfo {
   progress: number;
   /** The team's pose in the home frame; the identity is the flight pose. */
   carrier: { x: number; y: number; z: number; yawRad: number };
+  /**
+   * While the team is at home: where the follow camera looks ([lng, lat], just behind the team
+   * so the raised island sits mid-screen) and the bearing that shows the home from the front.
+   */
+  view?: { key: string; center: [number, number]; bearing: number };
 }

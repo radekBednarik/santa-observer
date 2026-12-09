@@ -86,7 +86,7 @@ export function buildStable(layout: JezisekHomeLayout): BuiltHomeModel {
   const stablePart = kit.part('stable');
   const [sx, , sz] = stable.centre;
   const [w, h, d] = stable.size;
-  const wall = 0.42;
+  const wall = 0.56;
   for (const [px, pz] of [
     [w / 2 - 0.02, d / 2 - 0.02],
     [-w / 2 + 0.02, d / 2 - 0.02],
@@ -140,12 +140,13 @@ export function buildStable(layout: JezisekHomeLayout): BuiltHomeModel {
   const flame = new Mesh(kit.keep(new SphereGeometry(0.014, 10, 8)), kit.glowing(COLOUR.flame));
   flame.position.set(lanternX, lanternY, lanternZ + 0.02);
   glowPart.group.add(flame);
+  // A soft haze round the lantern, clear of the floor and walls (no hard edges where it cuts them).
   const haze: MeshBasicMaterial[] = [];
-  for (let layer = 0; layer < 6; layer++) {
-    const material = kit.glowing(COLOUR.glow, 0.05, true);
+  for (let layer = 0; layer < 4; layer++) {
+    const material = kit.glowing(COLOUR.glow, 0.08, true);
     haze.push(material);
-    const sphere = new Mesh(kit.keep(new SphereGeometry(0.08 + layer * 0.05, 20, 12)), material);
-    sphere.position.set(sx, top + 0.15, sz);
+    const sphere = new Mesh(kit.keep(new SphereGeometry(0.03 + layer * 0.02, 16, 10)), material);
+    sphere.position.copy(flame.position);
     glowPart.group.add(sphere);
   }
 
@@ -194,7 +195,7 @@ export function buildStable(layout: JezisekHomeLayout): BuiltHomeModel {
       star.rotation.z = still ? 0 : tS * 0.15;
       halo.forEach((ring, i) => ring.scale.setScalar(1 + 0.06 * pulse * (i + 1) * 0.3));
       const flicker = still ? 0 : 0.012 * Math.sin(tS * 7.1) * Math.sin(tS * 3.3);
-      for (const material of haze) material.opacity = 0.05 + flicker;
+      for (const material of haze) material.opacity = 0.08 + flicker;
     },
     dispose: kit.dispose,
   };

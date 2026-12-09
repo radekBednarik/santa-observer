@@ -158,6 +158,26 @@ describe('choreography: Santa (specs/014 data-model "Choreography")', () => {
   });
 });
 
+describe('choreography: flight blend (specs/014: home and flight sizes)', () => {
+  it.each([
+    ['santa', santa],
+    ['jezisek', jezisek],
+  ] as const)('%s: 0 at home, 1 in flight, rising through the glide', (_, layout) => {
+    expect(choreography(layout, PARKED, 0).flight).toBe(0);
+    expect(choreography(layout, AWAY, 0).flight).toBe(1);
+    expect(choreography(layout, leaving(0.6), 0).flight).toBe(0);
+    expect(choreography(layout, leaving(END), 0).flight).toBeCloseTo(1, 6);
+    expect(choreography(layout, landing(0), 0.5).flight).toBe(1);
+    expect(choreography(layout, landing(END), 0.5).flight).toBe(0);
+    let last = 0;
+    for (let p = 0; p < 1; p += 0.01) {
+      const blend = choreography(layout, leaving(p), 0).flight;
+      expect(blend).toBeGreaterThanOrEqual(last);
+      last = blend;
+    }
+  });
+});
+
 describe('choreography: Ježíšek', () => {
   it('rests him in the stable with the angels on the roof and in the yard, wings folded', () => {
     const pose = choreography(jezisek, PARKED, 0);
