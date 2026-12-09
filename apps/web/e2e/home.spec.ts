@@ -83,6 +83,30 @@ test.describe('floating home', () => {
     await expect(map).toHaveAttribute('data-home-phase', 'parked');
   });
 
+  test('lets the visitor zoom in close to the home, and stays there (follow on)', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await open3d(page, setJourneyTime, DEP - 3_600_000);
+    await expect.poll(() => page.evaluate(() => window.__SANTA_HOME__?.view?.bearing)).toBe(180);
+    const before = (await page.evaluate(() => window.__SANTA_MAP_ZOOM__)) ?? 0;
+    await page.mouse.move(480, 300);
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.wheel(0, -400);
+      await page.waitForTimeout(200);
+    }
+    await page.waitForTimeout(1500);
+    const after = (await page.evaluate(() => window.__SANTA_MAP_ZOOM__)) ?? 0;
+    expect(after).toBeGreaterThan(before + 2);
+    // Still following, still centred on the home, which is still drawn.
+    await expect(page.getByTestId('map')).toHaveAttribute('data-home', 'drawn');
+    const [centre, view] = await page.evaluate(() => [
+      window.__SANTA_MAP_CENTER__,
+      window.__SANTA_HOME__?.view?.center,
+    ]);
+    expect(centre?.[1]).toBeCloseTo(view?.[1] ?? 0, 3);
+  });
+
   test.describe('reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 

@@ -131,7 +131,7 @@ function jezisekLayout(): JezisekHomeLayout {
     kind: 'jezisek',
     island: { centre: at(0, -1.5), radius: 1.0, top, bottom: 0.15 },
     stable,
-    figureRest: { position: at(0, -1.8), yawRad: 0 },
+    figureRest: { position: at(0, -1.6), yawRad: 0 },
     doorway: { position: [0, top + 0.1, -1.2], yawRad: 0 },
     angelRest: [[0.18, top + stable.size[1] + 0.01, stable.centre[2]], at(-0.62, -1.4)],
     star: [0, top + stable.size[1] + 0.55, stable.centre[2]],

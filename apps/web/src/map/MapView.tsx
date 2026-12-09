@@ -1,7 +1,7 @@
 import { cameraProbe } from '../audio/cameraProbe.ts';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { Map as MaplibreMap } from 'maplibre-gl';
+import type { LngLat, Map as MaplibreMap } from 'maplibre-gl';
 import { applyBasemap, imageryFadeMs } from './basemap.ts';
 import { applyView } from './projection.ts';
 import {
@@ -36,7 +36,7 @@ import { MAP_NOTICE } from '../panels/Notices.tsx';
 import { IMAGERY_NOTICE } from '../app/notices.ts';
 import { applyCameraControls, cameraControlPlan } from './cameraControls.ts';
 import { CompassButton } from './CompassButton.tsx';
-import { createFollowController, type FollowController } from './follow.ts';
+import { createFollowController, type FollowController, type HomeView } from './follow.ts';
 import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
@@ -52,6 +52,7 @@ import {
 } from './model/presentation.ts';
 import type { SleighFrameInfo, SleighLayer } from './model/sleighLayer.ts';
 import { homeFrame, type HomeFrame } from './home/homeFrame.ts';
+import { poleConstrain } from './poleConstrain.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
@@ -86,12 +87,14 @@ function sleighModel(ctx: {
   lastState: RefObject<JourneyState | null>;
   /** The instant of `lastState` (UTC ms): falling gifts are timed by it (specs/007). */
   lastNow: RefObject<number | null>;
+  /** Where the team stands on its home island, for the follow camera (specs/014). */
+  homeTarget: RefObject<HomeView | null>;
   quality: () => Quality;
   /** Gifts on visited cities (specs/011 US1): stops and the updater's running pops. */
   route: Route;
   updater: RefObject<MapUpdater | null>;
 }) {
-  const { map, container, model } = ctx;
+  const { map, container, model, homeTarget } = ctx;
   const sync = () => {
     if (container.current) container.current.dataset.santaModel = model.current.presentation;
     const view = ctx.shownView.current;
@@ -136,6 +139,7 @@ function sleighModel(ctx: {
     window.__SANTA_GIFTS_3D__ = { shown: visitedGifts };
     // The home (specs/014 contracts/home-ui.md).
     if (home) window.__SANTA_HOME__ = home;
+    homeTarget.current = home?.view ?? null;
     const drawn = home?.shown ? 'drawn' : 'hidden';
     if (element.dataset.home !== drawn) element.dataset.home = drawn;
     if (home && element.dataset.homePhase !== home.kind) element.dataset.homePhase = home.kind;
@@ -238,6 +242,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const [shownView, setShownView] = useState<View | null>(null);
   const lastStateRef = useRef<JourneyState | null>(null);
   const lastNowRef = useRef<number | null>(null);
+  const homeTarget = useRef<HomeView | null>(null);
 
   useEffect(() => {
     const unsubscribe = monitor.subscribe(setQuality);
@@ -366,6 +371,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         },
         isChasing: () => useAppStore.getState().chase,
         onHandTurn: endChase,
+        // While at home on the globe: the team on its floating island (specs/014).
+        homeTarget: () => homeTarget.current,
       });
       followRef.current = follow;
       // Eases Santa's drawn direction after time jumps (specs/006 FR-010); new per attach.
@@ -387,6 +394,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         window.__SANTA_MAP_BEARING__ = map.getBearing();
         const center = map.getCenter();
         window.__SANTA_MAP_CENTER__ = [center.lng, center.lat];
+        window.__SANTA_MAP_ZOOM__ = map.getZoom();
         // Sleigh-bell volume follows this camera (specs/007 R8).
         cameraProbe.set({
           center: { lng: center.lng, lat: center.lat },
@@ -460,6 +468,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       shownView: shownViewRef,
       lastState: lastStateRef,
       lastNow: lastNowRef,
+      homeTarget,
       quality: () => monitor.quality,
       route,
       updater: updaterRef,
@@ -514,6 +523,23 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       { atmosphere: quality === 'high', resetCamera: appliedViewRef.current !== view },
     );
     appliedViewRef.current = view;
+    // On the globe the camera may centre on the North Pole, where Santa's home is (specs/014).
+    map.setTransformConstrain(
+      shown === '3d'
+        ? (lngLat, zoom) => {
+            const c = poleConstrain(
+              lngLat.lng,
+              lngLat.lat,
+              zoom,
+              map.getMinZoom(),
+              map.getMaxZoom(),
+            );
+            // maplibre-gl is loaded lazily: build the LngLat from the instance's own class.
+            const Point = lngLat.constructor as typeof LngLat;
+            return { center: new Point(c.lng, c.lat), zoom: c.zoom };
+          }
+        : null,
+    );
     window.__SANTA_MAP_PITCH__ = map.getPitch();
     window.__SANTA_MAP_BEARING__ = map.getBearing();
     if (container.current) {
@@ -529,6 +555,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       shownView: shownViewRef,
       lastState: lastStateRef,
       lastNow: lastNowRef,
+      homeTarget,
       quality: () => monitor.quality,
       route,
       updater: updaterRef,

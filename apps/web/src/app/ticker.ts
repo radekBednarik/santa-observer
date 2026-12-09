@@ -54,6 +54,8 @@ declare global {
     __SANTA_MAP_BEARING__?: number;
     /** Map centre `[lon, lat]` after each frame (specs/005). */
     __SANTA_MAP_CENTER__?: [number, number];
+    /** Map zoom after each follow update (specs/014 tests). */
+    __SANTA_MAP_ZOOM__?: number;
     /** The gift-bringer shown (specs/012). */
     __SANTA_BRINGER__?: 'santa' | 'jezisek';
     /** Santa's direction of travel in degrees, each frame (specs/005). */

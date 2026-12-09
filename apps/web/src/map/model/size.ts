@@ -20,6 +20,27 @@ export function sizePx(zoom: number, viewport: Viewport): number {
   return Math.min(cap, Math.max(BASE_PX, grown));
 }
 
+/** Largest home: this share of the shorter screen side per team length (specs/014). */
+const HOME_CAP = 0.36;
+/**
+ * The home's own growth starts from here: at the follow close-up (zoom 4) it is still the team's
+ * size, then it grows with the map up to its cap.
+ */
+const HOME_GROWTH_ZOOM = 4.6;
+
+/**
+ * Size of one team length at home (specs/014): as the team when zoomed out, so the parked team
+ * fits; growing with the map when zoomed in, up to well above the team's cap, so the house,
+ * the elves and the parked reindeer can be looked at closely. The team grows back to its own
+ * size as it lifts off (sleighLayer.ts).
+ */
+export function homeSizePx(zoom: number, viewport: Viewport): number {
+  const team = sizePx(zoom, viewport);
+  const grown = BASE_PX * 2 ** (zoom - HOME_GROWTH_ZOOM);
+  const cap = HOME_CAP * Math.min(viewport.width, viewport.height);
+  return Math.max(team, Math.min(cap, grown));
+}
+
 /** CSS pixels → unit-sphere units (MapLibre getGlobeRadiusPixels / planetScaleAtLatitude). */
 export function pxToGlobeUnits(px: number, zoom: number, centerLatDeg: number): number {
   const lat = Math.min(Math.abs(centerLatDeg), MAX_VALID_LATITUDE);
