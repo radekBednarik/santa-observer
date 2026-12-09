@@ -76,8 +76,8 @@ Content first: every other story displays it.
 
 - [X] T018 Write `apps/web/e2e/guide.spec.ts` with `guideSeen: false`: first visit shows the guide after loading, step to the last page and Done; reload → not shown; Esc counts as seen; "How to use" reopens on page 1 and returns focus; Ježíšek wording; phone viewport (360 px) the "?" button is visible and the pill row fits
 - [X] T019 [P] Add a README bullet about the guide and "How to use" in `README.md`
-- [ ] T020 Run `pnpm verify`, `pnpm build`, `docker compose up -d --build --wait` and `pnpm e2e`; walk quickstart.md scenarios 1-6 with screenshots
-- [ ] T021 Independent reviewer sub-agent per phase diff (Phases 2-7) and a final one over the whole feature diff (Constitution per-task loop, phases as task groups), fix findings (max 3 rounds each)
+- [X] T020 Run `pnpm verify`, `pnpm build`, `docker compose up -d --build --wait` and `pnpm e2e`; walk quickstart.md scenarios 1-6 with screenshots
+- [X] T021 Independent reviewer sub-agent per phase diff (Phases 2-7) and a final one over the whole feature diff (Constitution per-task loop, phases as task groups), fix findings (max 3 rounds each)
 
 ## Dependencies
 
