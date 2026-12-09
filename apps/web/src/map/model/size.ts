@@ -20,25 +20,25 @@ export function sizePx(zoom: number, viewport: Viewport): number {
   return Math.min(cap, Math.max(BASE_PX, grown));
 }
 
-/** Largest home: this share of the shorter screen side per team length (specs/014). */
+/** One team length at home, on the ground (specs/014 research R13): the home is map-sized. */
+export const HOME_UNIT_KM = 20;
+/** Smallest home, per team length: zoomed far out it stays a small, findable marker. */
+export const HOME_MIN_UNIT_PX = 12;
+/** Largest home: this share of the shorter screen side per team length (the camera stays out). */
 const HOME_CAP = 0.36;
-/**
- * The home's own growth starts from here: at the follow close-up (zoom 4) it is still the team's
- * size, then it grows with the map up to its cap.
- */
-const HOME_GROWTH_ZOOM = 4.6;
+const EARTH_RADIUS_KM = 6371;
 
 /**
- * Size of one team length at home (specs/014): as the team when zoomed out, so the parked team
- * fits; growing with the map when zoomed in, up to well above the team's cap, so the house,
- * the elves and the parked reindeer can be looked at closely. The team grows back to its own
- * size as it lifts off (sleighLayer.ts).
+ * Size of one team length at home (specs/014 FR-010), in CSS pixels: a real-world size, so the
+ * home grows and shrinks exactly with the map; never below a small marker when zoomed far out,
+ * never above about a third of the screen when zoomed far in. The parked team is drawn at this
+ * size and grows (or shrinks) to its own size through the lift-off (sleighLayer.ts).
  */
-export function homeSizePx(zoom: number, viewport: Viewport): number {
-  const team = sizePx(zoom, viewport);
-  const grown = BASE_PX * 2 ** (zoom - HOME_GROWTH_ZOOM);
+export function homeSizePx(zoom: number, viewport: Viewport, centerLatDeg: number): number {
+  const kmPerPx = pxToGlobeUnits(1, zoom, centerLatDeg) * EARTH_RADIUS_KM;
+  const mapped = HOME_UNIT_KM / kmPerPx;
   const cap = HOME_CAP * Math.min(viewport.width, viewport.height);
-  return Math.max(team, Math.min(cap, grown));
+  return Math.max(HOME_MIN_UNIT_PX, Math.min(cap, mapped));
 }
 
 /** CSS pixels → unit-sphere units (MapLibre getGlobeRadiusPixels / planetScaleAtLatitude). */

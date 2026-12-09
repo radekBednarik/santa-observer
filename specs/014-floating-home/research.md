@@ -120,7 +120,7 @@ All unknowns were resolved from the existing code (specs/003, 011, 012) and the 
 - **Alternatives**: moving the home off the pole (wrong place); a higher close-up with the home off
   screen (fails the spec's edge case).
 
-## R12 – Zooming in to the home (user feedback after the first merge)
+## R12 – Zooming in to the home (user feedback after the first merge; size superseded by R13)
 
 - **Problem**: the R11 zoom cap snapped the zoom back after every scroll at the pole, and the home
   was sized like the team (capped at a fifth of the screen), so the elves stayed tiny.
@@ -140,3 +140,23 @@ All unknowns were resolved from the existing code (specs/003, 011, 012) and the 
   and tilted views show raised things higher up; once per home (key = gift-bringer) it turns to
   the bearing that shows the home's front. Ježíšek rests just inside the open front and the
   stable's walls are higher, so the eave does not hide him from the follow tilt.
+
+## R13 – A map-sized home (second user feedback)
+
+- **Problem**: with R12's screen-based size the home stayed at least as big as the team: about
+  100 px even with half the globe in view, and Ježíšek's stable covered all of Israel in a
+  one-country view.
+- **Decision**: one team length at home is **20 km** on the ground (`HOME_UNIT_KM`), so the
+  home grows and shrinks exactly with the map: Santa's island is about 56 km across, Ježíšek's
+  cloud about 40 km (≈ 100 px in a one-country view). Clamped to at least 12 px per team length
+  (a ≈ 30 px marker when zoomed far out) and at most 0.36 of the shorter screen side (the camera
+  stays out of the house). The same globe view gives the same size at the pole and in
+  Bethlehem.
+- **Team**: the parked team is drawn at the home's size (it may now be smaller than the flying
+  team) and turns into its own size through the glide, as in R12.
+- **Follow aim**: the "look behind the team" offset fades out as the home gets small on screen
+  (full from 120 px per team length, none below 30 px). With the screen-based size it swung a
+  zoomed-out view thousands of kilometres away.
+- **Alternatives**: no minimum (the home vanishes when zoomed out); the earlier small size with a
+  tap-to-enlarge close-up (more UI, and the elves would never be seen in place). The user chose
+  the map-sized home with a small minimum for both homes.

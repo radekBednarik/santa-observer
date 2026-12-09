@@ -79,6 +79,10 @@ recommended option and recorded here.
   of the screen's shorter side per team length), the globe camera may centre on the North Pole
   and keeps the visitor's zoom there, and while following at home the camera looks at the home
   and turns once to show it from the front (again after a gift-bringer switch).
+- Q: (Second follow-up, 2026-12-09) Ježíšek's stable covers most of the screen even zoomed out,
+  and all of Israel at a one-country view. → A: Both homes get a **real-world size**: they shrink
+  and grow exactly with the map, never below a small findable marker when zoomed far out and
+  never above about a third of the screen when zoomed far in.
 - Q: Exactly how many elves? → A: **Three**, each on its own short loop in the yard.
 - Q: Does the home add anything for screen readers or keyboard users? → A: No. The home is
   decoration inside the map picture, like the sleigh; no new controls, announcements or texts.
@@ -246,9 +250,11 @@ departure; check the stable, star, glow, the resting group, the lift-off and the
   gently.
 - **FR-009**: Ježíšek's home MUST show the Star of Bethlehem glowing above the stable and a warm
   lantern glow from its open front, in the gentle, respectful style of specs/012.
-- **FR-010**: The home MUST be at least the team's on-screen size, so the parked team fits inside
-  it at every zoom, and MUST grow further when the visitor zooms in, so the house, elves and
-  parked team can be seen closely; the team returns to its own size through the lift-off.
+- **FR-010**: The home MUST have a real-world size, so it shrinks and grows exactly with the map
+  (a small part of a one-country view), with a small minimum on-screen size when zoomed far out
+  and a maximum of about a third of the screen when zoomed far in, so the house, elves and parked
+  team can be seen closely. The parked team is drawn at the home's size and returns to its own
+  size through the lift-off.
 - **FR-011**: With reduced motion requested, the roll-out and landing MUST be skipped (parked
   before departure and from the return on, in flight between), and smoke, twinkling, idle movement
   and elves MUST be still.

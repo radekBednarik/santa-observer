@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_PX, homeSizePx, pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
+import {
+  BASE_PX,
+  HOME_MIN_UNIT_PX,
+  HOME_UNIT_KM,
+  homeSizePx,
+  pxToGlobeUnits,
+  pxToMercatorUnits,
+  sizePx,
+} from './size.ts';
 
 const laptop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
@@ -55,23 +63,38 @@ describe('pixel to model-space units', () => {
   });
 });
 
-describe('homeSizePx (specs/014: zoom in to the home)', () => {
-  it('matches the team when zoomed out, so the parked team fits', () => {
-    expect(homeSizePx(0, laptop)).toBe(sizePx(0, laptop));
-    expect(homeSizePx(1.4, laptop)).toBeCloseTo(sizePx(1.4, laptop), 9);
+describe('homeSizePx (specs/014 FR-010: map-sized home)', () => {
+  const kmPerPx = (zoom: number, lat: number) => pxToGlobeUnits(1, zoom, lat) * 6371;
+
+  it('has a real-world size: it grows and shrinks exactly with the map', () => {
+    const a = homeSizePx(7, laptop, 31.7);
+    const b = homeSizePx(8, laptop, 31.7);
+    expect(b / a).toBeCloseTo(2, 9);
+    expect(a * kmPerPx(7, 31.7)).toBeCloseTo(HOME_UNIT_KM, 9);
   });
 
-  it('is never smaller than the team, and grows with the map when zoomed in', () => {
-    for (const zoom of [0, 2, 3, 4, 6, 9]) {
-      expect(homeSizePx(zoom, laptop)).toBeGreaterThanOrEqual(sizePx(zoom, laptop));
-    }
-    expect(homeSizePx(4, laptop)).toBe(sizePx(4, laptop)); // the follow close-up
-    expect(homeSizePx(7.3, laptop) / homeSizePx(7, laptop)).toBeCloseTo(2 ** 0.3, 9);
+  it('stays a small part of a one-country view', () => {
+    // Israel and its neighbours filling a laptop screen: about 0.6 km per pixel.
+    const zoom = 7.3;
+    expect(kmPerPx(zoom, 31.7)).toBeGreaterThan(0.4);
+    expect(homeSizePx(zoom, laptop, 31.7)).toBeLessThan(0.1 * 900);
   });
 
-  it('is capped above the team, so the elves can be seen up close', () => {
-    expect(homeSizePx(12, laptop)).toBe(900 * 0.36);
-    expect(homeSizePx(12, phone)).toBe(390 * 0.36);
-    expect(homeSizePx(12, laptop)).toBeGreaterThan(1.7 * sizePx(12, laptop));
+  it('keeps a small marker size when zoomed far out', () => {
+    expect(homeSizePx(1.5, laptop, 31.7)).toBe(HOME_MIN_UNIT_PX);
+    expect(HOME_MIN_UNIT_PX).toBeLessThan(BASE_PX / 2);
+  });
+
+  it('stops at about a third of the screen when zoomed far in', () => {
+    expect(homeSizePx(16, laptop, 31.7)).toBe(0.36 * 900);
+    expect(homeSizePx(16, phone, 31.7)).toBe(0.36 * 390);
+  });
+
+  it('is the same size for the same globe view at the pole and in Bethlehem', () => {
+    // MapLibre raises the zoom near a pole for the same globe size: the home follows the globe.
+    const shift = Math.log2(
+      Math.cos((31.7 * Math.PI) / 180) / Math.cos((85.051129 * Math.PI) / 180),
+    );
+    expect(homeSizePx(5, laptop, 90)).toBeCloseTo(homeSizePx(5 + shift, laptop, 31.7), 6);
   });
 });
