@@ -42,6 +42,9 @@ function createDayNightLayer(options: {
 - Map container `data-subsolar="<lat>,<lng>"` (1 decimal), updated on each daylight tick.
 - Map container `data-layer-order`: the style's drawing order, custom layers included (set on attach).
 - In low quality no request is made for `textures/night-lights.jpg`.
+- `window.__SANTA_DAYNIGHT__`: what the last daylight tick applied – the glow's `line-gradient`,
+  the style light position (halo) and the visited gifts' daylight by stop index.
+- `window.__SANTA_LIGHTING__`: `{ team?, home? }` key and sky light intensities drawn last frame.
 
 ## Config (`GET <BASE_PATH>/config.json`)
 

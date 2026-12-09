@@ -95,14 +95,36 @@ describe('lightPositionForSun (specs/015 FR-017, research R9)', () => {
     }
   });
 
-  it('gives a style-valid position: polar 0-180, azimuthal 0-360', () => {
+  it('gives a style-valid position: polar 0-180', () => {
     for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 97 * 3_600_000) {
       const [r, azimuthal, polar] = lightPositionForSun(sunPosition(t));
       expect(r).toBeGreaterThan(0);
-      expect(azimuthal).toBeGreaterThanOrEqual(0);
-      expect(azimuthal).toBeLessThan(360);
+      expect(Number.isFinite(azimuthal)).toBe(true);
       expect(polar).toBeGreaterThanOrEqual(0);
       expect(polar).toBeLessThanOrEqual(180);
     }
+  });
+
+  it('never jumps by a turn between ticks, so the style transition takes the short way', () => {
+    // MapLibre blends light positions number by number (300 ms): a 359.9 -> 0.1 step would spin
+    // the halo round the globe. Midnight and noon UTC are where a wrapped azimuth would jump.
+    let previous = lightPositionForSun(sunPosition(Date.parse('2026-12-24T11:00:00Z')))[1];
+    for (
+      let t = Date.parse('2026-12-24T11:00:00Z');
+      t <= Date.parse('2026-12-25T13:00:00Z');
+      t += 60_000
+    ) {
+      const azimuthal = lightPositionForSun(sunPosition(t), previous)[1];
+      expect(Math.abs(azimuthal - previous)).toBeLessThan(1);
+      previous = azimuthal;
+    }
+  });
+
+  it('stays on the same direction whichever turn it is given', () => {
+    const near = lightPositionForSun(sun, 1000);
+    const plain = lightPositionForSun(sun);
+    expect(Math.abs(near[1] - 1000)).toBeLessThanOrEqual(180);
+    expect((((near[1] - plain[1]) % 360) + 360) % 360).toBeCloseTo(0, 9);
+    close(getSunPos(near, { lat: sun.lat, lng: sun.lng, ...flat }), [0, 0, 1]);
   });
 });

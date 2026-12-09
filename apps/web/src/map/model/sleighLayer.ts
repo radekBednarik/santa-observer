@@ -207,6 +207,13 @@ export interface SleighFrameInfo {
   visitedGifts: number;
   /** The home, once a home is known (specs/014). */
   home?: HomeFrameInfo;
+  /** Sunlight on the team and the home this frame (specs/015 FR-011), for tests. */
+  lighting?: FrameLighting;
+}
+
+export interface FrameLighting {
+  team?: { keyIntensity: number; skyIntensity: number };
+  home?: { keyIntensity: number; skyIntensity: number };
 }
 
 export interface SleighLayerOptions {
@@ -580,6 +587,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   // The homes (specs/014): their own scene, built for a gift-bringer the first time he is shown.
   const homeScene = new Scene();
   const homeLights = sceneLights(homeScene);
+  const lighting: FrameLighting = {};
   /** Light a scene for a model at (lat, lng) facing `heading`, by the sun of the shown instant. */
   const light = (
     lights: ReturnType<typeof sceneLights>,
@@ -588,6 +596,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     kind: LitKind,
   ) => {
     const lit = modelLighting(sun, at.lat, at.lng, at.heading, kind);
+    const report = { keyIntensity: lit.keyIntensity, skyIntensity: lit.skyIntensity };
+    if (lights === homeLights) lighting.home = report;
+    else lighting.team = report;
     lights.key.position.set(...lit.keyDir);
     lights.key.intensity = lit.keyIntensity;
     lights.key.color.setHex(lit.keyColor);
@@ -984,7 +995,13 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     animating = quality === 'high';
     const homeShown = homeInfo(homeMatrix !== null && homeModel !== undefined);
     if (!teamMatrix) {
-      options.onFrame?.({ shown: false, animated: animating, visitedGifts, home: homeShown });
+      options.onFrame?.({
+        shown: false,
+        animated: animating,
+        visitedGifts,
+        home: homeShown,
+        lighting,
+      });
       return;
     }
     options.onFrame?.({
@@ -1001,6 +1018,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       gifts: { active: activeGifts, released: giftPool.released },
       visitedGifts,
       home: homeShown,
+      lighting,
     });
   };
 

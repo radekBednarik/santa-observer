@@ -8,10 +8,20 @@ import type { SunPosition } from '@santa/core';
 /** MapLibre's default light distance; only the direction matters for the halo. */
 const RADIAL = 1.15;
 
-export function lightPositionForSun(sun: SunPosition): [number, number, number] {
+/**
+ * The style light position for a sun. `nearAzimuthal` (the last one set) picks the turn of the
+ * azimuth closest to it: MapLibre blends light positions number by number over its 300 ms
+ * transition, so a wrap from 359.9° to 0.1° would spin the halo once round the globe.
+ */
+export function lightPositionForSun(
+  sun: SunPosition,
+  nearAzimuthal?: number,
+): [number, number, number] {
   const [sx, sy, sz] = sun.vector;
   // sphericalToCartesian: x = cos(a + 90°) sin p, y = sin(a + 90°) sin p, z = cos p.
   const polar = (Math.acos(Math.max(-1, Math.min(1, -sz))) * 180) / Math.PI;
-  const azimuthal = (Math.atan2(-sy, -sx) * 180) / Math.PI - 90;
-  return [RADIAL, ((azimuthal % 360) + 360) % 360, polar];
+  const raw = (Math.atan2(-sy, -sx) * 180) / Math.PI - 90;
+  const reference = nearAzimuthal ?? 180;
+  const azimuthal = raw + 360 * Math.round((reference - raw) / 360);
+  return [RADIAL, azimuthal, polar];
 }

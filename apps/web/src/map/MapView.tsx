@@ -136,7 +136,15 @@ function sleighModel(ctx: {
     model.current.presentation = nextPresentation(model.current.presentation, event);
     sync();
   };
-  const onFrame = ({ shown, animated, placement, gifts, visitedGifts, home }: SleighFrameInfo) => {
+  const onFrame = ({
+    shown,
+    animated,
+    placement,
+    gifts,
+    visitedGifts,
+    home,
+    lighting,
+  }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
     // Called every frame: touch the DOM only when something changes.
@@ -150,6 +158,7 @@ function sleighModel(ctx: {
     if (placement) window.__SANTA_MODEL__ = placement;
     window.__SANTA_GIFTS__ = gifts ?? { active: 0, released: 0 };
     window.__SANTA_GIFTS_3D__ = { shown: visitedGifts };
+    if (lighting) window.__SANTA_LIGHTING__ = lighting;
     // The home (specs/014 contracts/home-ui.md).
     if (home) window.__SANTA_HOME__ = home;
     homeTarget.current = home?.view ?? null;
@@ -324,16 +333,23 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     let shownHomeKey = '';
     // The sun of the last daylight tick (specs/015 R10): per-feature dimming uses it.
     let tickSun: SunPosition | null = null;
+    // The halo's last light azimuth: the next one turns the short way from it (specs/015 R9).
+    let lightAzimuthal: number | null = null;
+    // What the last daylight tick applied, for tests (contracts/daynight.md).
+    const dayNightDebug: NonNullable<Window['__SANTA_DAYNIGHT__']> = {
+      glow: null,
+      light: null,
+      giftDaylight: {},
+    };
+    window.__SANTA_DAYNIGHT__ = dayNightDebug;
     // The flown path as drawn, and its glow: stronger on the night side (specs/015 FR-016).
     let travelledPath: LngLatPair[] = [];
     const setGlow = () => {
       if (!map.getLayer(TRAVELLED_GLOW_LAYER)) return;
       const colour = glowColour(useAppStore.getState().bringer);
-      map.setPaintProperty(
-        TRAVELLED_GLOW_LAYER,
-        'line-gradient',
-        glowGradient(travelledPath, tickSun, colour),
-      );
+      const gradient = glowGradient(travelledPath, tickSun, colour);
+      map.setPaintProperty(TRAVELLED_GLOW_LAYER, 'line-gradient', gradient);
+      dayNightDebug.glow = gradient;
     };
     const attach = async () => {
       await addJourneyLayers(map, route);
@@ -348,12 +364,16 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           setGlow();
           // The globe's atmosphere is brighter on the sunlit limb (specs/015 FR-017). The light
           // only affects the halo here (the style has no extrusions or hillshade).
-          map.setLight({ anchor: 'map', position: lightPositionForSun(sun) });
+          const position = lightPositionForSun(sun, lightAzimuthal ?? undefined);
+          lightAzimuthal = position[1];
+          map.setLight({ anchor: 'map', position });
+          dayNightDebug.light = position;
           // Delivered gifts dim on the night side (specs/015 FR-015).
           // The stops source is built from this route (addJourneyLayers).
           const visited = lastStateRef.current?.stopsVisited ?? 0;
           for (const [id, daylight] of giftDaylightStates(route, visited, sun)) {
             map.setFeatureState({ source: STOPS_SOURCE, id }, { daylight });
+            dayNightDebug.giftDaylight[id] = daylight;
           }
           if (container.current) {
             container.current.dataset.subsolar = `${sun.lat.toFixed(1)},${sun.lng.toFixed(1)}`;

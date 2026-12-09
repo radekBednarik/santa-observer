@@ -60,7 +60,16 @@ async function openWorld(page: Page, setJourneyTime: (iso: string) => Promise<vo
   await map.locator('canvas').focus();
   for (let i = 0; i < 6; i++) await page.keyboard.press('Minus');
   await expect.poll(() => page.evaluate(() => window.__SANTA_MAP_ZOOM__ ?? 99)).toBeLessThan(1.6);
-  await page.waitForTimeout(800);
+  // Wait until the queued zoom animations have ended: the camera must be still when sampled.
+  const camera = () =>
+    page.evaluate(() => JSON.stringify([window.__SANTA_MAP_ZOOM__, window.__SANTA_MAP_CENTER__]));
+  let before = await camera();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(400);
+    const after = await camera();
+    if (after === before) break;
+    before = after;
+  }
   return map;
 }
 
@@ -212,12 +221,48 @@ test.describe('day and night on the globe (specs/015 US2, US4)', () => {
     await page.waitForTimeout(1500);
     const day = await groundAround(page);
     expect(night).toBeLessThan(day * 0.5);
+    // The stable itself is in the midday sun (FR-011).
+    await expect
+      .poll(() => page.evaluate(() => window.__SANTA_LIGHTING__?.home?.keyIntensity))
+      .toBeGreaterThan(1.5);
+  });
+
+  test('lights the team by the sun where it flies, and applies each daylight tick (US2, US3)', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    // Christmas Eve 22:00 UTC: Santa over Finland, deep in the night.
+    await setJourneyTime('2026-12-24T22:00:00.000Z');
+    await page.goto('./');
+    const map = page.getByTestId('map');
+    await expect(map).toHaveAttribute('data-journey-ready', 'true');
+    await page.getByTestId('view-3d').click();
+    await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
+    // No direct sunlight, moonlit sky light (FR-011, FR-012).
+    await expect
+      .poll(() => page.evaluate(() => window.__SANTA_LIGHTING__?.team))
+      .toEqual({ keyIntensity: 0, skyIntensity: expect.closeTo(0.9, 3) as unknown as number });
+    const tick = await page.evaluate(() => window.__SANTA_DAYNIGHT__);
+    // The halo's sun (FR-017) and the gifts' dimming (FR-015) were applied.
+    expect(tick?.light?.[2]).toBeGreaterThan(0);
+    const visited = Number(await map.getAttribute('data-visited-gifts'));
+    expect(visited).toBeGreaterThan(0);
+    // The last gift delivered is near Santa: in the night.
+    expect(tick?.giftDaylight[visited - 1]).toBe(0);
+    // The glow is at its night strength where Santa is, the end of the path (FR-016).
+    const glow = JSON.stringify(tick?.glow);
+    expect(glow).toContain('line-progress');
+    expect(glow).toMatch(/0\.7\)"\]$/);
   });
 
   test("keeps Santa's home readable in polar night (US4)", async ({ page, setJourneyTime }) => {
     const departure = departureUtc(journeyRoute, 2026);
     const map = await openHome(page, setJourneyTime, departure - 3_600_000, false);
     await expect(map).toHaveAttribute('data-home-phase', 'parked');
+    // Polar night: no sun, but the home's brighter moonlit floor (US4).
+    await expect
+      .poll(() => page.evaluate(() => window.__SANTA_LIGHTING__?.home))
+      .toEqual({ keyIntensity: 0, skyIntensity: expect.closeTo(1.3, 3) as unknown as number });
     // The home and the parked team near the screen centre are lit (moonlight, windows, tree):
     // the brightest spot of a grid around it is far from black.
     const grid = [-60, -30, 0, 30, 60].flatMap((dx) =>
