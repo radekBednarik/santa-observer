@@ -255,23 +255,6 @@ test.describe('day and night on the globe (specs/015 US2, US4)', () => {
     expect(glow).toMatch(/0\.7\)"\]$/);
   });
 
-  test('keeps the globe in high quality with day and night drawn (FR-020, SC-006)', async ({
-    page,
-    setJourneyTime,
-  }) => {
-    await setJourneyTime('2026-12-24T22:00:00.000Z');
-    await page.goto('./');
-    const map = page.getByTestId('map');
-    await expect(map).toHaveAttribute('data-journey-ready', 'true');
-    await page.getByTestId('view-3d').click();
-    await page.getByTestId('basemap-satellite').click();
-    await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
-    // The quality monitor skips a 5 s warm-up window and then judges 5 s windows: after three
-    // windows a slow frame rate would have switched the map to low quality for good.
-    await page.waitForTimeout(16_000);
-    await expect(map).toHaveAttribute('data-quality', 'high');
-  });
-
   test("keeps Santa's home readable in polar night (US4)", async ({ page, setJourneyTime }) => {
     const departure = departureUtc(journeyRoute, 2026);
     const map = await openHome(page, setJourneyTime, departure - 3_600_000, false);

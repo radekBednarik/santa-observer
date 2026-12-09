@@ -107,10 +107,10 @@ bytes for marginal benefit at the zooms the app uses most).
 Strengths per basemap (initial values, tuned visually during implementation within the spec's
 bounds):
 
-| Basemap | base night alpha | top night alpha | day lift (night map) | resulting full-night imagery |
-|---------|------------------|-----------------|----------------------|------------------------------|
-| satellite | 0.65 | 0.40 | 0 | (1 − 0.65)(1 − 0.4) = 0.21 (spec: 15–25%) |
-| night map | 0.25 | 0.40 | 0.20 of `#5a7fb8` | night side slightly darker, day side ≥ 15% lighter |
+| Basemap   | base night alpha | top night alpha | day lift (night map) | resulting full-night imagery                       |
+| --------- | ---------------- | --------------- | -------------------- | -------------------------------------------------- |
+| satellite | 0.65             | 0.40            | 0                    | (1 − 0.65)(1 − 0.4) = 0.21 (spec: 15–25%)          |
+| night map | 0.25             | 0.40            | 0.20 of `#5a7fb8`    | night side slightly darker, day side ≥ 15% lighter |
 
 The journey layers (glow, lights, stops, gifts, area, home, Santa) and the 3D sleigh layer are all
 added after `city-label`, so they stay above both shading layers and are never darkened by them.
@@ -233,3 +233,11 @@ satellite and night map (night darker, day lighter on night map), check the debu
 request for the city-lights texture.
 
 **Rationale**: Constitution III: critical maths first, drawing via e2e.
+
+**Frame rate (FR-020, SC-006)**: verified by measurement, not by a gating test. An e2e check that
+the quality monitor stays `high` passed alone but failed under the full suite's four parallel
+software-WebGL workers: it measures the machine's load, not the feature, and Constitution III
+forbids tests that rely on timing. Measured on the compose stack (Chromium, SwiftShader, one
+worker, 3D globe following Santa at 22:00 UTC with day and night, city lights and model lighting
+on): median frame interval 16.0 ms on the night map and 17.0 ms on satellite (≈ 60 fps), quality
+`high`. The shading adds one draw call per layer (two on the globe) over a ~16.6k-vertex mesh.

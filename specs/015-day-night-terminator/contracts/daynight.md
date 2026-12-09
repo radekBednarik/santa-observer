@@ -6,10 +6,14 @@ optional config field.
 ## `@santa/core` – sun
 
 ```ts
-interface SunPosition { lat: number; lng: number; vector: readonly [number, number, number] }
-function sunPosition(utcMs: number): SunPosition;              // pure; |lat| ≤ 23.5
+interface SunPosition {
+  lat: number;
+  lng: number;
+  vector: readonly [number, number, number];
+}
+function sunPosition(utcMs: number): SunPosition; // pure; |lat| ≤ 23.5
 function sunElevationDeg(sun: SunPosition, lat: number, lng: number): number; // −90…90
-function daylight(elevationDeg: number): number;               // 1 at ≥0°, 0 at ≤−18°, smoothstep
+function daylight(elevationDeg: number): number; // 1 at ≥0°, 0 at ≤−18°, smoothstep
 function daylightAt(sun: SunPosition, lat: number, lng: number): number;
 ```
 
@@ -19,15 +23,23 @@ Guarantees: subsolar point within 0.1° of Astronomy Engine for 2000–2100; sun
 ## `apps/web/src/map/daynight`
 
 ```ts
-function shadingPlan(basemap: Basemap, quality: Quality): ShadingPlan;      // data-model.md
+function shadingPlan(basemap: Basemap, quality: Quality): ShadingPlan; // data-model.md
 function daylightBucket(utcMs: number, quality: Quality): number;
 function glowGradient(path: readonly LngLat[], sun: SunPosition): ExpressionSpecification;
-function lightPositionForSun(sun: SunPosition): [number, number, number];   // style light, anchor map
-function modelLighting(sun: SunPosition, lat: number, lng: number, headingDeg: number,
-                       kind: 'team' | 'home'): ModelLighting;
+function lightPositionForSun(sun: SunPosition): [number, number, number]; // style light, anchor map
+function modelLighting(
+  sun: SunPosition,
+  lat: number,
+  lng: number,
+  headingDeg: number,
+  kind: 'team' | 'home',
+): ModelLighting;
 function createDayNightLayer(options: {
-  id: string; role: 'base' | 'top';
-  getNowUtc(): number | null; getPlan(): ShadingPlan; nightLightsUrl: string;
+  id: string;
+  role: 'base' | 'top';
+  getNowUtc(): number | null;
+  getPlan(): ShadingPlan;
+  nightLightsUrl: string;
 }): CustomLayerInterface & { setPlan(plan: ShadingPlan): void };
 ```
 

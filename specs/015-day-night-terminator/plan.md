@@ -52,16 +52,16 @@ fragment shader. Per-feature updates once per minute (high) / five minutes (low)
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
-| Principle | Status | Notes |
-|-----------|--------|-------|
-| I. Deterministic, time-driven | PASS | Sun position is a pure function of the displayed UTC instant from the injected clock; no hidden state. Tests use fixed instants. |
-| II. 2D/3D parity | PASS | Same sun from `@santa/core`; the same shading layer in both projections; markers dim in 2D, models are lit in 3D. Directional model light is 3D-only because 2D has flat pictures (recorded in spec Assumptions). |
-| III. Test-first on critical paths | PASS | TDD for ephemeris (fixtures from Astronomy Engine), daylight, model lighting, atmosphere light inversion, glow gradient, shading plan, tick, features. WebGL/three.js wiring is third-party drawing; e2e checks the deployed result. |
-| IV. Reuse, secure deps | PASS | No new dependency; MapLibre's public APIs reused. Ephemeris is 30 lines of textbook maths (justified in R1). The city-lights image is NASA public domain, self-hosted, attributed, configurable. |
-| V. Pi 5, container-first | PASS | One static asset (~220 KB); no server change beyond an optional config field. |
-| VI. Simplicity, modern browsers | PASS | WebGL2 is already required for 3D; the 2D map's MapLibre 6 also uses WebGL2. One custom layer class, two instances. |
+| Principle                         | Status | Notes                                                                                                                                                                                                                                |
+| --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| I. Deterministic, time-driven     | PASS   | Sun position is a pure function of the displayed UTC instant from the injected clock; no hidden state. Tests use fixed instants.                                                                                                     |
+| II. 2D/3D parity                  | PASS   | Same sun from `@santa/core`; the same shading layer in both projections; markers dim in 2D, models are lit in 3D. Directional model light is 3D-only because 2D has flat pictures (recorded in spec Assumptions).                    |
+| III. Test-first on critical paths | PASS   | TDD for ephemeris (fixtures from Astronomy Engine), daylight, model lighting, atmosphere light inversion, glow gradient, shading plan, tick, features. WebGL/three.js wiring is third-party drawing; e2e checks the deployed result. |
+| IV. Reuse, secure deps            | PASS   | No new dependency; MapLibre's public APIs reused. Ephemeris is 30 lines of textbook maths (justified in R1). The city-lights image is NASA public domain, self-hosted, attributed, configurable.                                     |
+| V. Pi 5, container-first          | PASS   | One static asset (~220 KB); no server change beyond an optional config field.                                                                                                                                                        |
+| VI. Simplicity, modern browsers   | PASS   | WebGL2 is already required for 3D; the 2D map's MapLibre 6 also uses WebGL2. One custom layer class, two instances.                                                                                                                  |
 
 Post-design re-check: PASS (no violations; Complexity Tracking empty).
 

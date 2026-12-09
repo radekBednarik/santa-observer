@@ -4,11 +4,11 @@ No persisted data, no API change. Runtime values only.
 
 ## SunPosition (`@santa/core`, `src/sun/sun.ts`)
 
-| Field | Type | Notes |
-|-------|------|-------|
-| `lat` | number (deg) | Subsolar latitude = solar declination, −23.44…+23.44 |
-| `lng` | number (deg) | Subsolar longitude, normalised to (−180, 180] |
-| `vector` | `[x, y, z]` | Unit vector towards the sun in MapLibre's globe frame (`x = sin λ cos φ`, `y = sin φ`, `z = cos λ cos φ`) |
+| Field    | Type         | Notes                                                                                                     |
+| -------- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| `lat`    | number (deg) | Subsolar latitude = solar declination, −23.44…+23.44                                                      |
+| `lng`    | number (deg) | Subsolar longitude, normalised to (−180, 180]                                                             |
+| `vector` | `[x, y, z]`  | Unit vector towards the sun in MapLibre's globe frame (`x = sin λ cos φ`, `y = sin φ`, `z = cos λ cos φ`) |
 
 Derived by `sunPosition(utcMs)`, pure. Validation: finite input instant; output |lat| ≤ 23.5.
 
@@ -21,25 +21,25 @@ Derived by `sunPosition(utcMs)`, pure. Validation: finite input instant; output 
 
 Per basemap and quality, the uniforms of the two shading layers:
 
-| Field | Type | Notes |
-|-------|------|-------|
-| `baseNightAlpha` | number | Darkening of the base layer at full night |
-| `topNightAlpha` | number | Darkening of the top layer (≤ 0.40 → labels keep ≥ 60%) |
-| `dayLift` | number | Alpha of the day-side lift colour (night map only) |
-| `dayLiftColor` | `[r, g, b]` | 0–1 |
-| `nightColor` | `[r, g, b]` | Dark blue tint |
-| `cityLights` | boolean | false in low quality |
-| `cityLightsStrength` | number | Additive strength at full night |
+| Field                | Type        | Notes                                                   |
+| -------------------- | ----------- | ------------------------------------------------------- |
+| `baseNightAlpha`     | number      | Darkening of the base layer at full night               |
+| `topNightAlpha`      | number      | Darkening of the top layer (≤ 0.40 → labels keep ≥ 60%) |
+| `dayLift`            | number      | Alpha of the day-side lift colour (night map only)      |
+| `dayLiftColor`       | `[r, g, b]` | 0–1                                                     |
+| `nightColor`         | `[r, g, b]` | Dark blue tint                                          |
+| `cityLights`         | boolean     | false in low quality                                    |
+| `cityLightsStrength` | number      | Additive strength at full night                         |
 
 ## ModelLighting (`apps/web/src/map/daynight/modelLighting.ts`)
 
-| Field | Type | Notes |
-|-------|------|-------|
-| `keyDir` | `[x, y, z]` | Unit sun direction in model space (+X left, +Y up, +Z forward) |
-| `keyIntensity` | number | 0 at night, up to 1.6 by day |
-| `keyColor` | hex number | Warm near the horizon, white above 15° |
-| `skyIntensity` | number | 2.2 day → 0.9 night (1.3 floor for `kind: 'home'`) |
-| `skyColor`, `groundColor` | hex number | Hemisphere colours, day → moonlight |
+| Field                     | Type        | Notes                                                          |
+| ------------------------- | ----------- | -------------------------------------------------------------- |
+| `keyDir`                  | `[x, y, z]` | Unit sun direction in model space (+X left, +Y up, +Z forward) |
+| `keyIntensity`            | number      | 0 at night, up to 1.6 by day                                   |
+| `keyColor`                | hex number  | Warm near the horizon, white above 15°                         |
+| `skyIntensity`            | number      | 2.2 day → 0.9 night (1.3 floor for `kind: 'home'`)             |
+| `skyColor`, `groundColor` | hex number  | Hemisphere colours, day → moonlight                            |
 
 Input: `(sun, lat, lng, headingDeg, kind: 'team' | 'home')`.
 

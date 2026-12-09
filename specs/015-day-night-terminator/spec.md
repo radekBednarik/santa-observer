@@ -55,7 +55,7 @@ Resolved by the agent with the recommended option (the user delegated all post-i
 - Q: What happens if the city-lights imagery cannot be loaded? → A: The night side is shown
   darkened without city lights; no error notice is shown; nothing else is affected.
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - See where it is day and where it is night (Priority: P1)
 
@@ -189,7 +189,7 @@ night.
 - **Before start / after finish of the journey**: day and night are still shown for the displayed
   time; they do not depend on the journey being active.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -262,7 +262,7 @@ night.
   the sun's elevation (0° to −18° twilight range). Drives map darkening, city lights, marker and
   label dimming, and model light strength.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 
