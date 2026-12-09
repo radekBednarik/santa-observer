@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Ježíšek's floating home (specs/014 FR-013): an open wooden stable with a thatched roof and
+       a warm glow on a little cloud, the Star of Bethlehem above, seen from the front. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- Star with a soft halo. -->
+    <circle cx="32" cy="8" r="7" fill="#fff1b8" opacity="0.35"/>
+    <path d="M32 1 L33.6 6.4 L39 8 L33.6 9.6 L32 15 L30.4 9.6 L25 8 L30.4 6.4 Z" fill="#fff1b8"
+      stroke="#e8b93c" stroke-width="1"/>
+    <!-- Cloud island. -->
+    <path d="M6 50 Q6 42 14 43 Q17 37 25 40 Q32 35 39 40 Q47 37 50 43 Q58 42 58 50 Q50 58 32 58
+      Q14 58 6 50 Z" fill="#f4f6fb" stroke="#8d9ab5" stroke-width="2"/>
+    <!-- Glow inside the stable. -->
+    <rect x="17" y="30" width="30" height="14" fill="#ffe7a6"/>
+    <!-- Posts and back wall edges. -->
+    <path d="M17 44 V28 M47 44 V28" stroke="#5a3a22" stroke-width="3"/>
+    <!-- Manger with straw. -->
+    <path d="M26 44 L28 39 H36 L38 44 Z" fill="#8a5a3b" stroke="#5a3a22" stroke-width="1.2"/>
+    <path d="M27.5 39 Q32 36 36.5 39" fill="#e6c66a" stroke="#c9a35a" stroke-width="1"/>
+    <!-- Thatched roof. -->
+    <path d="M10 30 L32 18 L54 30 Z" fill="#c9a35a" stroke="#5a3a22" stroke-width="2"/>
+    <path d="M18 27 L32 20 M46 27 L32 20 M26 29 L32 22 M38 29 L32 22" stroke="#a7843f"
+      stroke-width="1"/>
+  </g>
+</svg>

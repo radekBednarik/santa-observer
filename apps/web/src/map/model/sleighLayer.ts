@@ -72,6 +72,13 @@ import {
 } from './placement.ts';
 import { pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
 import reindeerUrl from './assets/reindeer.glb?url';
+import { ANGEL_FLIGHT, choreography, headingToYawRad } from '../home/choreography.ts';
+import { idleSway } from '../home/homeAnimation.ts';
+import type { HomeFrame, HomeFrameInfo } from '../home/homeFrame.ts';
+import { homeLayout, type HomeLayout } from '../home/homeLayout.ts';
+import { homePhase, type HomePhase } from '../home/homePhase.ts';
+import { buildHome, type BuiltHomeModel } from './homeModel.ts';
+import { buildStable } from './stableModel.ts';
 
 export const SLEIGH_LAYER_ID = 'santa-model';
 
@@ -94,6 +101,25 @@ const REINDEER_COLOURS: Readonly<Record<string, number>> = {
 };
 /** Self-glow, as a fraction of each colour, so the team reads on the dark night globe. */
 const SELF_GLOW = 0.35;
+/** Gallop speed while the reindeer walk in and out of the stables (specs/014 research R6). */
+const WALK_SPEED = 0.4;
+/** Angel wings folded down while resting at the stable (specs/014). */
+const FOLDED_WING_RAD = -0.8;
+const ANGEL_NAMES = ['angel-left', 'angel-right'] as const;
+const TEAM_LAYOUT = teamLayout();
+const HOME_LAYOUTS: Record<Bringer, HomeLayout> = {
+  santa: homeLayout('santa'),
+  jezisek: homeLayout('jezisek'),
+};
+const AWAY_PHASE: HomePhase = { kind: 'away', progress: 0 };
+const NO_SWAY = { yawRad: 0, nodRad: 0 };
+/** The carrier's resting place: Santa's team lined up on the yard, Ježíšek in the stable. */
+const restOf = (layout: HomeLayout) =>
+  layout.kind === 'santa' ? layout.yard.position : layout.figureRest.position;
+const nearly = (a: readonly number[], b: readonly number[]) =>
+  Math.abs((a[0] ?? 0) - (b[0] ?? 0)) < 1e-6 &&
+  Math.abs((a[1] ?? 0) - (b[1] ?? 0)) < 1e-6 &&
+  Math.abs((a[2] ?? 0) - (b[2] ?? 0)) < 1e-6;
 
 export interface SleighFrameInfo {
   /** The model was drawn this frame. */
@@ -112,6 +138,8 @@ export interface SleighFrameInfo {
   gifts?: { active: number; released: number };
   /** 3D gifts on visited cities drawn this frame (specs/011 US1). */
   visitedGifts: number;
+  /** The home, once a home is known (specs/014). */
+  home?: HomeFrameInfo;
 }
 
 export interface SleighLayerOptions {
@@ -136,6 +164,10 @@ export interface SleighLayerOptions {
   onParts?: (names: string[]) => void;
   /** Who is drawn: Santa's team or Ježíšek with his angels (specs/012); default Santa. */
   getBringer?: () => Bringer;
+  /** The chosen gift-bringer's home point and departure heading (specs/014); null: no home. */
+  getHome?: () => HomeFrame | null;
+  /** The built home's part names (specs/014 contracts/home-ui.md), when built or switched. */
+  onHomeParts?: (names: string[]) => void;
 }
 
 export type SleighLayer = CustomLayerInterface;
@@ -145,6 +177,12 @@ interface Team {
   mixers: { mixer: AnimationMixer; phase: number }[];
   noseHalo: MeshBasicMaterial;
   parts: string[];
+  /** The sleigh, pivoting about its own centre (specs/014: it rolls in and out of the garage). */
+  sleigh: Group;
+  /** The reindeer by `teamLayout().reindeer` index. */
+  deer: Object3D[];
+  /** Hidden while the team is not harnessed together (specs/014). */
+  reins: Object3D | undefined;
 }
 
 function place(object: Object3D, placement: Placement) {
@@ -202,17 +240,28 @@ async function loadTeam(): Promise<Team> {
   recolour(reindeer.scene, REINDEER_COLOURS);
   // The sleigh, seated Santa, reins and sack are built, not downloaded (specs/011 US2).
   const sleigh = buildSleigh(layout);
-  root.add(sleigh.root);
+  // A pivot at the sleigh's centre, so it can roll and turn on its own at home (specs/014).
+  const sleighPivot = new Group();
+  sleighPivot.position.set(...layout.sleigh.position);
+  sleigh.root.position.set(
+    -layout.sleigh.position[0],
+    -layout.sleigh.position[1],
+    -layout.sleigh.position[2],
+  );
+  sleighPivot.add(sleigh.root);
+  root.add(sleighPivot);
 
   const gallop: AnimationClip | undefined =
     reindeer.animations.find((clip) => clip.name === 'Gallop') ?? reindeer.animations[0];
   const mixers: Team['mixers'] = [];
   let noseHalo = new MeshBasicMaterial();
+  const herd: Object3D[] = [];
 
   layout.reindeer.forEach((placement, index) => {
     const deer = cloneSkinned(reindeer.scene);
     place(deer, placement);
     root.add(deer);
+    herd.push(deer);
     if (gallop) {
       const mixer = new AnimationMixer(deer);
       mixer.clipAction(gallop).play();
@@ -234,6 +283,9 @@ async function loadTeam(): Promise<Team> {
     noseHalo,
     // disposeTeam frees the built sleigh's geometries and materials with the rest.
     parts: sleigh.root.children.map((child) => child.name),
+    sleigh: sleighPivot,
+    deer: herd,
+    reins: sleigh.root.getObjectByName('reins'),
   };
 }
 
@@ -449,6 +501,24 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   // Ježíšek's figure: built the first time he is shown (no download), kept until removed.
   let figure: BuiltJezisek | undefined;
   let drawnBringer: Bringer | null = null;
+  // The team (or Ježíšek's group) hangs from a carrier that the home choreography moves (specs/014).
+  const carrier = new Group();
+  scene.add(carrier);
+  let angels: (Object3D | undefined)[] = [];
+  // The homes (specs/014): their own scene, built for a gift-bringer the first time he is shown.
+  const homeScene = new Scene();
+  let homes: Partial<Record<Bringer, BuiltHomeModel>> = {};
+  let shownHome: Bringer | null = null;
+  const homeFor = (bringer: Bringer): BuiltHomeModel => {
+    let built = homes[bringer];
+    if (!built) {
+      const layout = HOME_LAYOUTS[bringer];
+      built = layout.kind === 'santa' ? buildHome(layout) : buildStable(layout);
+      homeScene.add(built.root);
+      homes = { ...homes, [bringer]: built };
+    }
+    return built;
+  };
   cityScene.add(cityGifts.root);
   const giftFrame: GiftFrame = {
     zoom: 0,
@@ -564,8 +634,8 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     if (failed) return;
     failed = true;
     animating = false;
-    if (team) scene.remove(team.root);
-    if (figure) scene.remove(figure.root);
+    if (team) carrier.remove(team.root);
+    if (figure) carrier.remove(figure.root);
     options.onFrame?.({ shown: false, animated: false, visitedGifts: 0 });
     options.onFailed(error);
   };
@@ -590,12 +660,20 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       if (drawnBringer !== null) stopGifts();
       if (bringer === 'jezisek' && !figure) {
         figure = buildJezisek();
-        scene.add(figure.root);
+        carrier.add(figure.root);
+        angels = ANGEL_NAMES.map((name) => figure?.root.getObjectByName(name));
       }
       team.root.visible = bringer === 'santa';
       if (figure) figure.root.visible = bringer === 'jezisek';
       drawnBringer = bringer;
       options.onParts?.(bringer === 'jezisek' && figure ? figure.parts : team.parts);
+    }
+    if (bringer !== shownHome && options.getHome?.()) {
+      // Only the chosen gift-bringer's home is shown (specs/014 FR-014), built the first time.
+      const built = homeFor(bringer);
+      for (const [owner, model] of Object.entries(homes)) model.root.visible = owner === bringer;
+      shownHome = bringer;
+      options.onHomeParts?.(built.parts);
     }
     const visitedGifts = options.isEnabled() ? drawCityGifts(gl, args) : 0;
     const state = options.isEnabled() ? options.getState() : null;
@@ -614,73 +692,161 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     const data = args.defaultProjectionData;
     const transition = data.projectionTransition;
 
-    const mercScale = pxToMercatorUnits(length, zoom);
-    const mercModel = mercatorModelMatrix(
-      lng,
-      lat,
-      heading,
-      mercatorX(center.lng),
-      mercScale,
-      ALTITUDE * mercScale,
-    );
-    let matrix: Mat4;
-    if (transition > 0) {
+    /** Model-to-clip matrix of the team's model space at a point and heading; null behind the planet. */
+    const clipAt = (atLng: number, atLat: number, atHeading: number): Mat4 | null => {
+      const mercScale = pxToMercatorUnits(length, zoom);
+      const mercModel = mercatorModelMatrix(
+        atLng,
+        atLat,
+        atHeading,
+        mercatorX(center.lng),
+        mercScale,
+        ALTITUDE * mercScale,
+      );
+      if (transition <= 0) return multiply(Array.from(data.mainMatrix), mercModel);
       const globeScale = pxToGlobeUnits(length, zoom, center.lat);
       const altitude = ALTITUDE * globeScale;
-      const up = surfaceFrame(lng, lat).up;
+      const up = surfaceFrame(atLng, atLat).up;
       const lifted = [
         up[0] * (1 + altitude),
         up[1] * (1 + altitude),
         up[2] * (1 + altitude),
       ] as const;
       // Behind the planet: hidden like the other markers (FR-015).
-      if (!isAboveHorizon(lifted, data.clippingPlane)) {
-        stopGifts();
-        animating = false;
-        options.onFrame?.({ shown: false, animated: false, visitedGifts });
-        return;
-      }
+      if (!isAboveHorizon(lifted, data.clippingPlane)) return null;
       const globeClip = multiply(
         Array.from(data.mainMatrix),
-        globeModelMatrix(lng, lat, heading, globeScale, altitude),
+        globeModelMatrix(atLng, atLat, atHeading, globeScale, altitude),
       );
       const mercClip = multiply(Array.from(data.fallbackMatrix), mercModel);
-      matrix = blendMatrices(globeClip, mercClip, transition);
-    } else {
-      matrix = multiply(Array.from(data.mainMatrix), mercModel);
-    }
+      return blendMatrices(globeClip, mercClip, transition);
+    };
 
     const quality = options.getQuality();
+    const reduced = options.isReducedMotion();
+    const still = quality === 'low' || reduced;
     const elapsedMs = performance.now() - start;
+    // The home (specs/014): drawn in the home frame, the team's model space at the home point
+    // with the departure heading, so the roll-out ends exactly in the flight pose.
+    const home = options.getHome?.() ?? null;
+    const nowSim = options.getNowUtc();
+    const phase: HomePhase =
+      home && nowSim !== null
+        ? homePhase(nowSim, state.departureUtc, state.returnUtc, reduced)
+        : AWAY_PHASE;
+    const returnYaw =
+      home && state.phase === 'returned' ? headingToYawRad(state.headingDeg - home.headingDeg) : 0;
+    const layout = HOME_LAYOUTS[bringer];
+    const pose = choreography(layout, phase, returnYaw);
+    const homeModel = home ? homeFor(bringer) : undefined;
+    const homeMatrix = home ? clipAt(home.lng, home.lat, home.headingDeg) : null;
+    const atHome = pose.teamAtHome && home !== null;
+    const teamMatrix = atHome ? homeMatrix : clipAt(lng, lat, heading);
+    const homeInfo = (shown: boolean): HomeFrameInfo => ({
+      shown,
+      bringer,
+      kind: phase.kind,
+      progress: phase.progress,
+      carrier: {
+        x: pose.carrier.position[0],
+        y: pose.carrier.position[1],
+        z: pose.carrier.position[2],
+        yawRad: pose.carrier.yawRad,
+      },
+    });
+
+    if (!teamMatrix && !homeMatrix) {
+      stopGifts();
+      animating = false;
+      options.onFrame?.({ shown: false, animated: false, visitedGifts, home: homeInfo(false) });
+      return;
+    }
+
+    carrier.position.set(...pose.carrier.position);
+    carrier.rotation.set(0, pose.carrier.yawRad, 0);
+    const airborne = !atHome || !nearly(pose.carrier.position, restOf(layout));
     const frame = animationFrame(quality, elapsedMs);
     if (bringer === 'jezisek' && figure) {
-      const still = quality === 'low' || options.isReducedMotion();
-      const pose = jezisekPose(elapsedMs / 1000, still);
-      figure.body.position.y = pose.bob;
-      for (const { pivot, side } of figure.wings) pivot.rotation.z = side * pose.wingAngle;
-      figure.root.rotation.z = bankRollRad(state.bankDeg);
+      const jp = jezisekPose(elapsedMs / 1000, still);
+      figure.body.position.y = jp.bob;
+      const wing = jp.wingAngle + (FOLDED_WING_RAD - jp.wingAngle) * pose.wingsFolded;
+      for (const { pivot, side } of figure.wings) pivot.rotation.z = side * wing;
+      figure.root.rotation.z = atHome ? 0 : bankRollRad(state.bankDeg);
+      angels.forEach((angel, i) => {
+        const flight = ANGEL_FLIGHT[i as 0 | 1];
+        const delta = pose.angels[i as 0 | 1];
+        angel?.position.set(flight[0] + delta[0], flight[1] + delta[1], flight[2] + delta[2]);
+      });
     } else {
-      for (const { mixer, phase } of team.mixers) {
-        mixer.setTime(quality === 'low' ? 0 : frame.clipTime + phase);
+      let harnessed = true;
+      const { mixers } = team;
+      team.deer.forEach((deer, i) => {
+        const part = pose.reindeer[i];
+        const flight = TEAM_LAYOUT.reindeer[i];
+        const mixer = mixers[i];
+        if (!part || !flight) return;
+        const lined = nearly(part.position, flight.position) && Math.abs(part.yawRad) < 1e-6;
+        harnessed &&= lined;
+        let clipTime = 0;
+        if (quality !== 'low' && mixer) {
+          if (part.walking) clipTime = frame.clipTime * WALK_SPEED + mixer.phase;
+          else if (lined && airborne) clipTime = frame.clipTime + mixer.phase;
+        }
+        mixer?.mixer.setTime(clipTime);
+        // Standing in the stalls: a gentle sway instead of a frozen pose (FR-008).
+        const sway = !part.walking && !lined ? idleSway(elapsedMs / 1000, i, still) : NO_SWAY;
+        deer.position.set(...part.position);
+        deer.rotation.set(sway.nodRad * 0.3, part.yawRad + sway.yawRad, 0);
+      });
+      const sleighPart = pose.sleigh;
+      if (sleighPart) {
+        team.sleigh.position.set(...sleighPart.position);
+        team.sleigh.rotation.y = sleighPart.yawRad;
+        harnessed &&=
+          nearly(sleighPart.position, TEAM_LAYOUT.sleigh.position) &&
+          Math.abs(sleighPart.yawRad) < 1e-6;
       }
-      team.root.position.y = frame.bob * 0.5;
-      team.root.rotation.z = bankRollRad(state.bankDeg);
+      if (team.reins) team.reins.visible = harnessed;
+      team.root.position.y = airborne ? frame.bob * 0.5 : 0;
+      team.root.rotation.z = atHome ? 0 : bankRollRad(state.bankDeg);
       team.noseHalo.opacity = 0.45 * frame.noseGlow;
     }
-    const activeGifts = updateGifts(state, quality);
+    if (homeModel) {
+      homeModel.setDoors(pose.doors);
+      homeModel.animate(elapsedMs / 1000, still);
+    }
+    const activeGifts = teamMatrix ? updateGifts(state, quality) : 0;
+    if (!teamMatrix) stopGifts();
 
-    clip.fromArray(matrix);
-    camera.projectionMatrix.copy(clip);
-    camera.projectionMatrixInverse.copy(clip).invert();
     renderer.resetState();
     // three.js keeps the canvas size it saw at creation and re-applies it on every render: follow
     // the live drawing buffer (resizes, devicePixelRatio and low-quality pixel ratio changes).
     renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    // Own depth: the team's parts sort among themselves and draw over the path and stops.
+    // Own depth: the home and team parts sort among themselves and draw over the path and stops.
     renderer.clearDepth();
-    renderer.render(scene, camera);
+    const viewThrough = (matrix: Mat4) => {
+      clip.fromArray(matrix);
+      camera.projectionMatrix.copy(clip);
+      camera.projectionMatrixInverse.copy(clip).invert();
+    };
+    if (homeMatrix && homeModel) {
+      viewThrough(homeMatrix);
+      renderer.render(homeScene, camera);
+    }
+    if (teamMatrix) {
+      // At home the team shares the home's depth (parked inside the garage and stables); in
+      // flight it draws over everything, as before.
+      if (!atHome) renderer.clearDepth();
+      viewThrough(teamMatrix);
+      renderer.render(scene, camera);
+    }
 
     animating = quality === 'high';
+    const homeShown = homeInfo(homeMatrix !== null && homeModel !== undefined);
+    if (!teamMatrix) {
+      options.onFrame?.({ shown: false, animated: animating, visitedGifts, home: homeShown });
+      return;
+    }
     options.onFrame?.({
       shown: true,
       animated: animating,
@@ -694,6 +860,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       },
       gifts: { active: activeGifts, released: giftPool.released },
       visitedGifts,
+      home: homeShown,
     });
   };
 
@@ -720,7 +887,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
             return;
           }
           team = loaded;
-          scene.add(loaded.root);
+          carrier.add(loaded.root);
           // The figure shown is chosen (and its parts reported) on the first frame drawn.
           drawnBringer = null;
           options.onLoaded();
@@ -745,14 +912,21 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       // The context belongs to MapLibre: free our GPU resources only, never the context.
       // renderer.dispose() also removes three.js's context listeners from MapLibre's canvas.
       if (team) {
-        scene.remove(team.root);
+        carrier.remove(team.root);
         disposeTeam(team.root);
       }
       if (figure) {
-        scene.remove(figure.root);
+        carrier.remove(figure.root);
         figure.dispose();
         figure = undefined;
+        angels = [];
       }
+      for (const built of Object.values(homes)) {
+        homeScene.remove(built.root);
+        built.dispose();
+      }
+      homes = {};
+      shownHome = null;
       drawnBringer = null;
       stopGifts();
       scene.remove(giftMeshes.root);

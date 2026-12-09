@@ -4,7 +4,13 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Map as MaplibreMap } from 'maplibre-gl';
 import { applyBasemap, imageryFadeMs } from './basemap.ts';
 import { applyView } from './projection.ts';
-import { DEFAULT_PATH_STEP_KM, type JourneyState, type Route, type View } from '@santa/core';
+import {
+  bringerRoute,
+  DEFAULT_PATH_STEP_KM,
+  type JourneyState,
+  type Route,
+  type View,
+} from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { useTicker } from '../app/tickerContext.ts';
 import type { AppConfig } from '../services/config.ts';
@@ -18,6 +24,9 @@ import {
   setFlatGiftsVisible,
   SANTA_LAYER,
   SANTA_SOURCE,
+  HOME_SOURCE,
+  homeFeature,
+  setHomeIconVisible,
   setSantaIconVisible,
   STOPS_SOURCE,
   TRAVELLED_SOURCE,
@@ -42,6 +51,7 @@ import {
   type PresentationEvent,
 } from './model/presentation.ts';
 import type { SleighFrameInfo, SleighLayer } from './model/sleighLayer.ts';
+import { homeFrame, type HomeFrame } from './home/homeFrame.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
@@ -89,12 +99,17 @@ function sleighModel(ctx: {
     const iconVisible = santaIconVisible(model.current.presentation, view);
     try {
       setSantaIconVisible(map, iconVisible);
+      // The flat home goes with the flat sleigh: the 3D home replaces it (specs/014).
+      setHomeIconVisible(map, iconVisible);
     } catch (error) {
       // The map was removed (config change) while the model was loading: nothing to update.
       console.error('Santa picture could not be updated:', error);
       return;
     }
-    if (container.current) container.current.dataset.santaIcon = iconVisible ? 'visible' : 'hidden';
+    if (container.current) {
+      container.current.dataset.santaIcon = iconVisible ? 'visible' : 'hidden';
+      container.current.dataset.homeIcon = iconVisible ? 'visible' : 'hidden';
+    }
     // The flat gifts follow the same rule: the 3D gifts replace them once drawn (specs/011).
     const giftsVisible = flatGiftsVisible(model.current.presentation, view);
     setFlatGiftsVisible(map, giftsVisible);
@@ -105,7 +120,7 @@ function sleighModel(ctx: {
     model.current.presentation = nextPresentation(model.current.presentation, event);
     sync();
   };
-  const onFrame = ({ shown, animated, placement, gifts, visitedGifts }: SleighFrameInfo) => {
+  const onFrame = ({ shown, animated, placement, gifts, visitedGifts, home }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
     // Called every frame: touch the DOM only when something changes.
@@ -119,6 +134,28 @@ function sleighModel(ctx: {
     if (placement) window.__SANTA_MODEL__ = placement;
     window.__SANTA_GIFTS__ = gifts ?? { active: 0, released: 0 };
     window.__SANTA_GIFTS_3D__ = { shown: visitedGifts };
+    // The home (specs/014 contracts/home-ui.md).
+    if (home) window.__SANTA_HOME__ = home;
+    const drawn = home?.shown ? 'drawn' : 'hidden';
+    if (element.dataset.home !== drawn) element.dataset.home = drawn;
+    if (home && element.dataset.homePhase !== home.kind) element.dataset.homePhase = home.kind;
+  };
+  // The chosen gift-bringer's home frame, worked out once per bringer and season (specs/014).
+  let homeCache: { route: Route; departureUtc: number; frame: HomeFrame } | null = null;
+  const getHome = (): HomeFrame | null => {
+    const state = ctx.lastState.current;
+    if (!state) return null;
+    // Ježíšek's route is derived from Santa's: start from the loaded one (specs/012).
+    const { baseRoute, bringer } = useAppStore.getState();
+    const route = bringerRoute(baseRoute ?? ctx.route, bringer);
+    if (homeCache?.route !== route || homeCache.departureUtc !== state.departureUtc) {
+      homeCache = {
+        route,
+        departureUtc: state.departureUtc,
+        frame: homeFrame(route, state.departureUtc),
+      };
+    }
+    return homeCache.frame;
   };
   const start = () => {
     if (model.current.presentation !== 'idle' || ctx.shownView.current !== '3d') return;
@@ -151,6 +188,10 @@ function sleighModel(ctx: {
             window.__SANTA_MODEL_PARTS__ = names;
           },
           getBringer: () => useAppStore.getState().bringer,
+          getHome,
+          onHomeParts: (names) => {
+            window.__SANTA_HOME_PARTS__ = names;
+          },
         });
         current.layer = layer;
         map.addLayer(layer);
@@ -260,6 +301,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         ? 'globe'
         : 'mercator';
 
+    let shownHomeKey = '';
     const attach = async () => {
       await addJourneyLayers(map, route);
       if (cancelled) return;
@@ -280,6 +322,16 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           setSanta: (feature) => {
             const source = geojsonSource(map, SANTA_SOURCE);
             void source?.setData(feature);
+            // The flat home (specs/014): set again only when the gift-bringer or view changes.
+            const homeKey = `${useAppStore.getState().bringer}/${projection()}`;
+            if (homeKey !== shownHomeKey) {
+              const homeSource = geojsonSource(map, HOME_SOURCE);
+              if (homeSource) {
+                shownHomeKey = homeKey;
+                const { baseRoute, bringer } = useAppStore.getState();
+                void homeSource.setData(homeFeature(baseRoute ?? route, bringer, projection()));
+              }
+            }
             if (source) {
               const [lon = Number.NaN, lat = Number.NaN] = feature.geometry.coordinates;
               window.__SANTA_RENDERED__ = [lon, lat];

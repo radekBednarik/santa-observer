@@ -1,6 +1,7 @@
 // Frame loop (research.md R9): Santa's state is recomputed every animation frame from the active
 // clock; React only receives a snapshot once per clock second (at most twice per real second
 // when a preview runs fast).
+import type { HomeFrameInfo } from '../map/home/homeFrame.ts';
 import {
   getJourneyState,
   seasonYear,
@@ -43,6 +44,10 @@ declare global {
     __SANTA_MODEL_PARTS__?: string[];
     /** 3D gifts on visited cities drawn last frame (specs/011); 0 in 2D. */
     __SANTA_GIFTS_3D__?: { shown: number };
+    /** The 3D home drawn last frame (specs/014 contracts/home-ui.md). */
+    __SANTA_HOME__?: HomeFrameInfo;
+    /** The built home's part names (specs/014). */
+    __SANTA_HOME_PARTS__?: string[];
     /** Map pitch in degrees after each follow update or view switch. */
     __SANTA_MAP_PITCH__?: number;
     /** Map bearing in degrees after each frame or view switch (specs/005). */

@@ -15,6 +15,9 @@ import {
   SANTA_LAYER,
   SANTA_MARKER_MAX_LAT,
   setSantaIconVisible,
+  setHomeIconVisible,
+  homeFeature,
+  HOME_LAYER,
   santaFeature,
   stopsCollection,
   travelledFeature,
@@ -149,7 +152,14 @@ describe('addJourneyLayers', () => {
       addJourneyLayers(env.map, route, icon),
     ]);
     await addJourneyLayers(env.map, route, icon);
-    expect([...env.sources].sort()).toEqual(['area', 'gift-pops', 'santa', 'stops', 'travelled']);
+    expect([...env.sources].sort()).toEqual([
+      'area',
+      'gift-pops',
+      'home',
+      'santa',
+      'stops',
+      'travelled',
+    ]);
     expect([...env.layers]).toEqual([
       'travelled-glow',
       'travelled',
@@ -157,6 +167,7 @@ describe('addJourneyLayers', () => {
       'visited-gifts',
       'gift-pops',
       'area',
+      'home',
       'santa',
     ]);
     expect([...env.images].sort()).toEqual([
@@ -170,6 +181,8 @@ describe('addJourneyLayers', () => {
       'gift-soft-1',
       'gift-soft-2',
       'gift-soft-3',
+      'home',
+      'home-stable',
       'jezisek',
       'lights',
       'sleigh',
@@ -196,7 +209,7 @@ describe('addJourneyLayers', () => {
           rejects.push(r);
         }),
     );
-    expect(env.layers.size).toBe(7);
+    expect(env.layers.size).toBe(8);
     // The trail patterns are made in code, so the path never draws without them.
     expect([...env.images]).toEqual(['lights', 'stardust']);
     for (const reject of rejects) reject(new Error('decode failed'));
@@ -442,6 +455,7 @@ describe('applyBringerStyle (specs/012)', () => {
     const { calls, map } = recorder();
     applyBringerStyle(map, 'jezisek');
     expect(value(calls, 'santa', 'icon-image')).toBe('jezisek');
+    expect(value(calls, 'home', 'icon-image')).toBe('home-stable');
     expect(value(calls, 'travelled', 'line-pattern')).toBe('stardust');
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#fff1c1');
     for (const layer of ['visited-gifts', 'gift-pops']) {
@@ -457,6 +471,7 @@ describe('applyBringerStyle (specs/012)', () => {
     const { calls, map } = recorder();
     applyBringerStyle(map, 'santa');
     expect(value(calls, 'santa', 'icon-image')).toBe('sleigh');
+    expect(value(calls, 'home', 'icon-image')).toBe('home');
     expect(value(calls, 'travelled', 'line-pattern')).toBe('lights');
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#ffd166');
     expect(value(calls, 'visited-gifts', 'icon-image')).toEqual([
@@ -472,5 +487,44 @@ describe('applyBringerStyle (specs/012)', () => {
     const { calls, map } = recorder(false);
     applyBringerStyle(map, 'jezisek');
     expect(calls).toEqual([]);
+  });
+});
+
+describe('homeFeature (specs/014 FR-013)', () => {
+  const route = {
+    home: { lat: 90, lon: 0 },
+    landSpans: [[], []],
+  } as unknown as Parameters<typeof homeFeature>[0];
+
+  it("marks Santa's home at the North Pole, held inside the 2D map", () => {
+    expect(homeFeature(route, 'santa', 'mercator').geometry.coordinates).toEqual([0, 82]);
+    expect(homeFeature(route, 'santa', 'globe').geometry.coordinates).toEqual([0, 90]);
+  });
+
+  it("marks Ježíšek's home in Bethlehem", () => {
+    const [lon, lat] = homeFeature(route, 'jezisek', 'mercator').geometry.coordinates;
+    expect(lat).toBeCloseTo(31.705, 2);
+    expect(lon).toBeCloseTo(35.202, 2);
+  });
+});
+
+describe('setHomeIconVisible (specs/014 contracts/home-ui.md)', () => {
+  it('toggles the flat home layer visibility, once the layer exists', () => {
+    const calls: [string, string, string][] = [];
+    const map = {
+      getLayer: (id: string) => (id === HOME_LAYER ? {} : undefined),
+      setLayoutProperty: (id: string, name: string, value: string) => {
+        calls.push([id, name, value]);
+      },
+    };
+    setHomeIconVisible(map, false);
+    setHomeIconVisible(map, true);
+    expect(calls).toEqual([
+      [HOME_LAYER, 'visibility', 'none'],
+      [HOME_LAYER, 'visibility', 'visible'],
+    ]);
+    const setLayoutProperty = vi.fn();
+    setHomeIconVisible({ getLayer: () => undefined, setLayoutProperty }, false);
+    expect(setLayoutProperty).not.toHaveBeenCalled();
   });
 });
