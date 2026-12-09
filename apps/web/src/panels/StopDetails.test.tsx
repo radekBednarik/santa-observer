@@ -70,9 +70,12 @@ describe('StopDetails', () => {
     show(10);
     const dialog = document.body.appendChild(document.createElement('dialog'));
     dialog.setAttribute('open', '');
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(useAppStore.getState().selectedStopIndex).toBe(10);
-    dialog.remove();
+    try {
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      expect(useAppStore.getState().selectedStopIndex).toBe(10);
+    } finally {
+      dialog.remove();
+    }
   });
 
   it('renders nothing when no stop is selected', () => {

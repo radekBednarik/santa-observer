@@ -45,6 +45,8 @@ test('fits a 360 px portrait phone with the panel as a bottom sheet', async ({
 // The stop-details close button must not be covered by the follow button on phones.
 for (const viewport of [
   { width: 360, height: 740 },
+  // The widest phones that still share the second row (specs/013: the guide's "?" joins it).
+  { width: 412, height: 915 },
   { width: 740, height: 360 },
 ]) {
   test.describe(`${String(viewport.width)}x${String(viewport.height)}`, () => {

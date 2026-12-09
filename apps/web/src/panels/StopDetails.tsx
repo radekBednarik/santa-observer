@@ -16,7 +16,8 @@ export function StopDetails() {
   useEffect(() => {
     if (index === null) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      // A held key repeats after the dialog has closed: only a fresh press counts.
+      if (event.key !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
       useAppStore.getState().selectStop(null);
     };
     window.addEventListener('keydown', onKey);

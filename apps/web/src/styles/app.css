@@ -818,8 +818,9 @@ body,
 
 /* Narrow portrait phones: "Behind Santa" shares the second row with My location, About and the
    guide's "?" (specs/013): show "Behind" only (the full name stays) and tighten the pills, which
-   leaves about 100 px for it on a 360 px screen. */
-@media (max-width: 400px) {
+   leaves about 100 px for it on a 360 px screen. Up to 440 px: wide phones (412, 414 px) need it
+   too. */
+@media (max-width: 440px) {
   .chase-label-rest {
     display: none;
   }
