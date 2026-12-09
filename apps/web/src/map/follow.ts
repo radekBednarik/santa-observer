@@ -23,6 +23,28 @@ export const FOLLOW_PITCH_3D = 50;
  * horizon and the team is seen edge-on (specs/003 research R8).
  */
 export const FOLLOW_MIN_ZOOM_3D = 4;
+/**
+ * The globe camera cannot centre beyond MapLibre's latitude limit, so a target closer to the pole
+ * sits off-centre by the difference; and the globe's scale there grows as 1 / cos(latitude).
+ */
+const GLOBE_CENTRE_MAX_LAT = 85.051129;
+/** How far above the centre the target may sit while following, in CSS pixels. */
+const POLE_OFFSET_BUDGET_PX = 180;
+const TILE_SIZE = 512;
+
+/**
+ * Highest zoom at which a followed target at `lat` stays on screen (specs/014: Santa's home at
+ * the North Pole). Infinity where the camera can centre on it.
+ */
+export function poleZoomCap(lat: number): number {
+  const offsetDeg = Math.abs(lat) - GLOBE_CENTRE_MAX_LAT;
+  if (offsetDeg <= 0) return Infinity;
+  const offsetRad = (offsetDeg * Math.PI) / 180;
+  const cosLimit = Math.cos((GLOBE_CENTRE_MAX_LAT * Math.PI) / 180);
+  // offset px = offsetRad · TILE_SIZE · 2^z / (2π) / cos(limit)
+  return Math.log2((POLE_OFFSET_BUDGET_PX * 2 * Math.PI * cosLimit) / (TILE_SIZE * offsetRad));
+}
+
 /** Tilt rate of the compass reset (degrees per second). */
 const RESET_PITCH_DEG_PER_S = 60;
 /** Frame time assumed for the first frame, before there is a previous one. */
@@ -179,6 +201,9 @@ export function createFollowController(options: {
         return;
       }
       const [lon, lat] = santaFeature(state, projection).geometry.coordinates as [number, number];
+      // Near the pole the globe cannot centre on him: keep him (and his home) on screen.
+      const cap = poleZoomCap(lat);
+      const capped = map.getZoom() > cap ? { zoom: cap } : {};
       if (!started) {
         // jumpTo would cut a running ease after one frame (keyboard +/-, Shift + arrows,
         // double-click zoom): let it finish, then catch up with Santa.
@@ -187,27 +212,31 @@ export function createFollowController(options: {
           const bearing = stepBearing(map.getBearing(), 0, dt);
           const pitch = stepToward(map.getPitch(), FOLLOW_PITCH_3D, dt, RESET_PITCH_DEG_PER_S);
           resetting = Math.abs(bearingDiff(bearing, 0)) > 1e-6 || pitch !== FOLLOW_PITCH_3D;
-          map.jumpTo({ center: [lon, lat], bearing, pitch });
+          map.jumpTo({ center: [lon, lat], bearing, pitch, ...capped });
           return;
         }
         if (isChasing() && !atHome) {
           // Behind Santa: his direction of travel up the screen, turned a little each frame.
           const bearing = stepBearing(map.getBearing(), state.headingDeg, dt);
-          map.jumpTo({ center: [lon, lat], bearing });
+          map.jumpTo({ center: [lon, lat], bearing, ...capped });
           return;
         }
-        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006); at the North Pole the
-        // chase view keeps its last direction (no heading to follow).
-        map.jumpTo({ center: [lon, lat] });
+        // The visitor's bearing, tilt and zoom stay (specs/005 FR-006), up to the pole cap; at
+        // the North Pole the chase view keeps its last direction (no heading to follow).
+        map.jumpTo({ center: [lon, lat], ...capped });
         return;
       }
       // Following starts on the globe: tilt (specs/003 FR-007) and close-up (research R8).
       if (map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
         zoomBeforeCloseUp ??= map.getZoom();
-        map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D, zoom: FOLLOW_MIN_ZOOM_3D });
+        map.jumpTo({
+          center: [lon, lat],
+          pitch: FOLLOW_PITCH_3D,
+          zoom: Math.min(FOLLOW_MIN_ZOOM_3D, cap),
+        });
         return;
       }
-      map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D });
+      map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D, ...capped });
     },
     dispose() {
       for (const [type, listener] of listeners) map.off(type, listener);

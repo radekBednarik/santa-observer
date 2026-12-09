@@ -32,7 +32,8 @@ const sample = (page: Page) =>
 
 /** Freeze time, then step it in `stepMs` increments until `untilMs`, sampling each step. */
 async function stepThrough(page: Page, untilMs: number, stepMs: number): Promise<Sample[]> {
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  // A margin, so a busy page cannot run past the pause point before it is set.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
   await page.clock.runFor(100);
   const samples = [await sample(page)];
   expect(Number.isFinite(samples[0]!.now)).toBe(true);

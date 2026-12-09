@@ -5,6 +5,7 @@ import { getJourneyState, parseRoute, departureUtc } from '@santa/core';
 import {
   createFollowController,
   FOLLOW_MIN_ZOOM_3D,
+  poleZoomCap,
   FOLLOW_PITCH_3D,
   HOME_VIEW_CENTER,
   type FollowMap,
@@ -230,6 +231,36 @@ describe('follow tilt (specs/003 FR-007, FR-008, research R8)', () => {
     env.controller.update(state);
     expect(FOLLOW_MIN_ZOOM_3D).toBe(4);
     expect(env.cameras[0]?.zoom).toBe(4);
+  });
+
+  describe('near the North Pole (specs/014: the home stays in view)', () => {
+    it('has no cap where the globe can centre on the target', () => {
+      expect(poleZoomCap(85)).toBe(Infinity);
+      expect(poleZoomCap(-60)).toBe(Infinity);
+    });
+
+    it('lowers the cap the closer the target is to the pole', () => {
+      expect(poleZoomCap(86)).toBeGreaterThan(poleZoomCap(88));
+      expect(poleZoomCap(88)).toBeGreaterThan(poleZoomCap(90));
+      expect(poleZoomCap(90)).toBeGreaterThan(0.5);
+      expect(poleZoomCap(90)).toBeLessThan(FOLLOW_MIN_ZOOM_3D);
+      expect(poleZoomCap(-90)).toBe(poleZoomCap(90));
+    });
+
+    it('closes up only as far as the cap when following starts at the home', () => {
+      const env = setup(true, 'globe', 0.5);
+      env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
+      expect(env.cameras[0]?.zoom).toBeCloseTo(poleZoomCap(90), 9);
+    });
+
+    it('zooms out to the cap while following, so the home does not leave the screen', () => {
+      const env = setup(true, 'globe', 6);
+      env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
+      expect(env.cameras[0]?.zoom).toBeCloseTo(poleZoomCap(90), 9);
+      // Already at the cap: later frames leave the zoom alone.
+      env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
+      expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
+    });
   });
 
   it('keeps a closer zoom the visitor already has on the globe', () => {

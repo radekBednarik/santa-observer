@@ -1,7 +1,13 @@
 // Journey layers on the single MapLibre map (FR-007). GeoJSON builders are pure and tested; the
 // add* function only registers sources and layers.
 import type { ExpressionSpecification, GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl';
-import type { Bringer, JourneyState, LngLat, Route } from '@santa/core';
+import {
+  bringerRoute,
+  type Bringer,
+  type JourneyState,
+  type LngLat,
+  type Route,
+} from '@santa/core';
 import { GIFT_COLOUR_COUNT } from './giftMarkers.ts';
 import { giftIconPrefix, giftIconSources } from './giftIcons.ts';
 import { STARDUST_IMAGE, stardustFrame } from './stardust.ts';
@@ -25,6 +31,11 @@ export const TRAVELLED_GLOW_LAYER = 'travelled-glow';
 export const VISITED_GIFTS_LAYER = 'visited-gifts';
 export const GIFT_POPS_SOURCE = 'gift-pops';
 export const GIFT_POPS_LAYER = 'gift-pops';
+/** The gift-bringer's home in 2D (specs/014 FR-013): a house, or Ježíšek's stable. */
+export const HOME_SOURCE = 'home';
+export const HOME_LAYER = 'home';
+export const HOME_ICON = 'home';
+export const STABLE_ICON = 'home-stable';
 
 /**
  * 2D display limit for Santa's marker and his travelled path (data-model.md "Path geometry").
@@ -52,6 +63,16 @@ export function santaFeature(state: JourneyState, projection: Projection): Point
     type: 'Feature',
     properties: { heading: state.headingDeg },
     geometry: { type: 'Point', coordinates: [lon, shownLat] },
+  };
+}
+
+/** The chosen gift-bringer's home, held inside the 2D map like his marker (specs/014). */
+export function homeFeature(route: Route, bringer: Bringer, projection: Projection) {
+  const { lat, lon } = bringerRoute(route, bringer).home;
+  return {
+    type: 'Feature' as const,
+    properties: {},
+    geometry: { type: 'Point' as const, coordinates: [lon, clampLat(lat, projection)] },
   };
 }
 
@@ -169,6 +190,7 @@ export async function addJourneyLayers(
     map.addSource(TRAVELLED_SOURCE, { type: 'geojson', data: empty });
   }
   if (!map.getSource(SANTA_SOURCE)) map.addSource(SANTA_SOURCE, { type: 'geojson', data: empty });
+  if (!map.getSource(HOME_SOURCE)) map.addSource(HOME_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(AREA_SOURCE)) map.addSource(AREA_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(GIFT_POPS_SOURCE)) {
     map.addSource(GIFT_POPS_SOURCE, { type: 'geojson', data: empty });
@@ -296,6 +318,21 @@ export async function addJourneyLayers(
       },
     });
   }
+  if (!map.getLayer(HOME_LAYER)) {
+    // Under the sleigh, standing just above the home point: the sleigh waits in front of it.
+    map.addLayer({
+      id: HOME_LAYER,
+      type: 'symbol',
+      source: HOME_SOURCE,
+      layout: {
+        'icon-image': HOME_ICON,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.9, 6, 1.3],
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    });
+  }
   if (!map.getLayer(SANTA_LAYER)) {
     map.addLayer({
       id: SANTA_LAYER,
@@ -315,6 +352,8 @@ export async function addJourneyLayers(
   const images = [
     { id: SLEIGH_ICON, url: `${import.meta.env.BASE_URL}icons/sleigh.svg` },
     { id: JEZISEK_ICON, url: `${import.meta.env.BASE_URL}icons/jezisek.svg` },
+    { id: HOME_ICON, url: `${import.meta.env.BASE_URL}icons/home.svg` },
+    { id: STABLE_ICON, url: `${import.meta.env.BASE_URL}icons/stable.svg` },
     ...giftIconSources('santa'),
     ...giftIconSources('jezisek'),
   ];
@@ -349,6 +388,9 @@ export function applyBringerStyle(map: BringerStyleMap, bringer: Bringer): void 
   const jezisek = bringer === 'jezisek';
   if (map.getLayer(SANTA_LAYER)) {
     map.setLayoutProperty(SANTA_LAYER, 'icon-image', jezisek ? JEZISEK_ICON : SLEIGH_ICON);
+  }
+  if (map.getLayer(HOME_LAYER)) {
+    map.setLayoutProperty(HOME_LAYER, 'icon-image', jezisek ? STABLE_ICON : HOME_ICON);
   }
   if (map.getLayer(TRAVELLED_LAYER)) {
     map.setPaintProperty(TRAVELLED_LAYER, 'line-pattern', trailImage(bringer));
@@ -388,6 +430,18 @@ export function setSantaIconVisible(
 ): void {
   if (!map.getLayer(SANTA_LAYER)) return;
   map.setLayoutProperty(SANTA_LAYER, 'visibility', visible ? 'visible' : 'none');
+}
+
+/** Show or hide the flat home picture: with the flat sleigh, the 3D home replaces it (specs/014). */
+export function setHomeIconVisible(
+  map: {
+    getLayer(id: string): unknown;
+    setLayoutProperty(id: string, name: string, value: string): unknown;
+  },
+  visible: boolean,
+): void {
+  if (!map.getLayer(HOME_LAYER)) return;
+  map.setLayoutProperty(HOME_LAYER, 'visibility', visible ? 'visible' : 'none');
 }
 
 export const geojsonSource = (map: MaplibreMap, id: string) => map.getSource<GeoJSONSource>(id);
