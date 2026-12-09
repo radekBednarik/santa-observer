@@ -364,7 +364,13 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           setGlow();
           // The globe's atmosphere is brighter on the sunlit limb (specs/015 FR-017). The light
           // only affects the halo here (the style has no extrusions or hillshade).
-          const position = lightPositionForSun(sun, lightAzimuthal ?? undefined);
+          // A re-attach on the same style (gift-bringer switch) keeps the map's light: turn from
+          // the light it has, not from scratch (independent review of f6a43fc).
+          const live = map.getLight().position;
+          const liveAzimuthal = Array.isArray(live) ? Number(live[1]) : Number.NaN;
+          const near =
+            lightAzimuthal ?? (Number.isFinite(liveAzimuthal) ? liveAzimuthal : undefined);
+          const position = lightPositionForSun(sun, near);
           lightAzimuthal = position[1];
           map.setLight({ anchor: 'map', position });
           dayNightDebug.light = position;
