@@ -17,11 +17,11 @@ Test hooks and accessible names that tests (unit and e2e) rely on.
   `<h2 id="guide-title-{pageId}" tabIndex="-1">{title}</h2>` and `<ul>` of items.
 - Indicator: `<p data-testid="guide-progress">{n} of {m}</p>`.
 - Buttons:
-  - `×` close: `<button type="submit" form method="dialog" aria-label="Close guide"
-    data-testid="guide-close">`, every page.
+  - `×` close: `<button type="button" aria-label="Close guide" data-testid="guide-close">`,
+    every page; it calls the dialog's `close()`.
   - Back: `data-testid="guide-back"`, not on page 1.
   - Next: `data-testid="guide-next"`, not on the last page.
-  - Done: `data-testid="guide-done"` (submits `method="dialog"`), last page only.
+  - Done: `data-testid="guide-done"`, last page only; calls `close()`.
 - Closing in any way fires `close`: stores `GUIDE_VERSION`, sets `guideOpen=false`; if opened by
   the button, focus returns to `guide-open`.
 

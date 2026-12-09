@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, GUIDE_KEY, GUIDE_VERSION, test } from './fixtures.ts';
+import { tappableStop } from './tappable.ts';
 
 // specs/013-first-visit-guide (contracts/guide-ui.md): the how-to-use guide on a first visit,
 // remembered after any close, and reopened from "How to use".
@@ -70,6 +71,22 @@ test('"How to use" reopens it on the first page and gets focus back', async ({
   await expect(button).toBeFocused();
   await button.click();
   await expect(page.getByTestId('guide-progress')).toHaveText('1 of 5');
+});
+
+test('Esc closes only the guide, not the stop details under it', async ({
+  page,
+  setJourneyTime,
+}) => {
+  await open(page, setJourneyTime);
+  await page.keyboard.press('Escape');
+  const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
+  const point = await tappableStop(page, viewport);
+  await page.mouse.click(point.x, point.y);
+  await expect(page.getByTestId('stop-details')).toBeVisible();
+  await page.getByTestId('guide-open').click();
+  await page.keyboard.press('Escape');
+  await expect(guide(page)).toBeHidden();
+  await expect(page.getByTestId('stop-details')).toBeVisible();
 });
 
 test('speaks of Ježíšek when he is chosen', async ({ page, setJourneyTime }) => {

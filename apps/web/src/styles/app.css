@@ -691,12 +691,12 @@ body,
 /* The how-to-use guide (specs/013): × in the corner, Back / "N of M" / Next or Done below.
    No transitions, so reduced motion needs nothing extra (FR-016). */
 .guide-dialog {
-  position: fixed;
   width: min(30rem, calc(100vw - 2rem));
 }
 
 .guide-dialog h2 {
-  margin-right: 2rem;
+  /* Clear of the holly in the top left corner and the × in the top right. */
+  margin: 0.6rem 2rem 0 0;
 }
 
 .guide-dialog h2:focus {

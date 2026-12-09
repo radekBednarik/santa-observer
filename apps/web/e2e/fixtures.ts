@@ -1,6 +1,10 @@
 // Deterministic time for e2e tests (quickstart.md "Validation scenarios").
 import { test as base, expect, type Page } from '@playwright/test';
 import type { SantaDebugState } from '../src/app/ticker.ts';
+import {
+  GUIDE_KEY as APP_GUIDE_KEY,
+  GUIDE_VERSION as APP_GUIDE_VERSION,
+} from '../src/guide/guideStorage.ts';
 
 export interface SantaFixtures {
   /**
@@ -39,9 +43,9 @@ export interface SantaFixtures {
 }
 
 const PREFERENCES_KEY = 'santa-observer:prefs:v1';
-/** specs/013 contracts/guide-ui.md: the guide version a visitor has seen. */
-export const GUIDE_KEY = 'santa-observer:guide:v';
-export const GUIDE_VERSION = '1';
+/** specs/013 contracts/guide-ui.md: the guide version a visitor has seen, as the app stores it. */
+export const GUIDE_KEY = APP_GUIDE_KEY;
+export const GUIDE_VERSION = String(APP_GUIDE_VERSION);
 /** The suite's starting setup (the first-visit defaults before specs/007). */
 /** Snow off: the overlay would only add drawing load to every other spec (festive.spec.ts). */
 const SUITE_PREFERENCES = {
