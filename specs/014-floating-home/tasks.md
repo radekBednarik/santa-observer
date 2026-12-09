@@ -39,15 +39,15 @@ three.js builders (as `sleighModel.test.ts`); one e2e spec on the compose stack.
 
 **Independent Test**: preview 1 h before departure in 3D → home drawn, phase `parked`, parts present; 2D → home picture visible.
 
-- [ ] T012 [P] [US1] Write a part-name test in `apps/web/src/map/model/homeModel.test.ts`: `buildHome()` root children names equal the Santa list of contracts/home-ui.md "`window.__SANTA_HOME_PARTS__`"; exposes handles for garage door, stable doors, smoke puffs (6), bulb instances, elves (3), and `dispose()`
-- [ ] T013 [US1] Build Santa's compound in `apps/web/src/map/model/homeModel.ts` from primitives (rocky lathe underside, snowy top, house with lit windows and chimney, garage with a lifting door, 9-stall stables with doors, tree with `InstancedMesh` bulbs, 6 smoke puffs, 3 elves with green tunics and red hats); static parts merged per material; self-glow like the team (research R6)
-- [ ] T014 [US1] Extend `SleighLayerOptions` with `getHome(): HomeFrame | null` and `SleighFrameInfo` with `home` (contracts/home-ui.md) in `apps/web/src/map/model/sleighLayer.ts`; build the home scene lazily per bringer, own lights, dispose on remove/switch
-- [ ] T015 [US1] In `apps/web/src/map/model/sleighLayer.ts` draw the home: compute the home matrix from `getHome()` with the shared per-frame size (globe/mercator blend and horizon check as for the team), render the home scene, then when `teamAtHome` render the team with the home matrix and a carrier group posed by `choreography` (parts posed per deer/sleigh, gallop clip at 40 % while walking, frozen + `idleSway` and head nod when parked), else render the team as today after a depth clear; apply ambient animation (still under reduced motion or low quality); no per-frame allocation
-- [ ] T016 [US1] Wire `getHome` (memoised `homeFrame(bringerRoute(route, bringer), state.departureUtc)`), `window.__SANTA_HOME__`, `window.__SANTA_HOME_PARTS__`, `data-home` and `data-home-phase` (written only on change) in `apps/web/src/map/MapView.tsx`; declare the window globals where `__SANTA_MODEL__` is declared
-- [ ] T017 [P] [US1] Add the 2D pictures `apps/web/public/icons/home.svg` (snowy house) and `apps/web/public/icons/stable.svg` (stable with star) in the style of `icons/sleigh.svg`
-- [ ] T018 [US1] Write failing tests in `apps/web/src/map/layers.test.ts` for `homeFeature(route, bringer, projection)` (Santa → North Pole clamped as `santaFeature`; Ježíšek → Bethlehem) and for `applyBringerStyle` switching the `home` layer picture (`home` / `home-stable`)
-- [ ] T019 [US1] Implement the `home` source + symbol layer below `santa`, picture loading, `homeFeature` and the bringer switch in `apps/web/src/map/layers.ts`; set the source data and the layer visibility (same rule as the flat sleigh, `data-home-icon`) in `apps/web/src/map/MapView.tsx`
-- [ ] T020 [US1] Write `apps/web/e2e/home.spec.ts` scenarios 1 and 6 of quickstart.md (parked before departure; 2D picture)
+- [X] T012 [P] [US1] Write a part-name test in `apps/web/src/map/model/homeModel.test.ts`: `buildHome()` root children names equal the Santa list of contracts/home-ui.md "`window.__SANTA_HOME_PARTS__`"; exposes handles for garage door, stable doors, smoke puffs (6), bulb instances, elves (3), and `dispose()`
+- [X] T013 [US1] Build Santa's compound in `apps/web/src/map/model/homeModel.ts` from primitives (rocky lathe underside, snowy top, house with lit windows and chimney, garage with a lifting door, 9-stall stables with doors, tree with `InstancedMesh` bulbs, 6 smoke puffs, 3 elves with green tunics and red hats); static parts merged per material; self-glow like the team (research R6)
+- [X] T014 [US1] Extend `SleighLayerOptions` with `getHome(): HomeFrame | null` and `SleighFrameInfo` with `home` (contracts/home-ui.md) in `apps/web/src/map/model/sleighLayer.ts`; build the home scene lazily per bringer, own lights, dispose on remove/switch
+- [X] T015 [US1] In `apps/web/src/map/model/sleighLayer.ts` draw the home: compute the home matrix from `getHome()` with the shared per-frame size (globe/mercator blend and horizon check as for the team), render the home scene, then when `teamAtHome` render the team with the home matrix and a carrier group posed by `choreography` (parts posed per deer/sleigh, gallop clip at 40 % while walking, frozen + `idleSway` and head nod when parked), else render the team as today after a depth clear; apply ambient animation (still under reduced motion or low quality); no per-frame allocation
+- [X] T016 [US1] Wire `getHome` (memoised `homeFrame(bringerRoute(route, bringer), state.departureUtc)`), `window.__SANTA_HOME__`, `window.__SANTA_HOME_PARTS__`, `data-home` and `data-home-phase` (written only on change) in `apps/web/src/map/MapView.tsx`; declare the window globals where `__SANTA_MODEL__` is declared
+- [X] T017 [P] [US1] Add the 2D pictures `apps/web/public/icons/home.svg` (snowy house) and `apps/web/public/icons/stable.svg` (stable with star) in the style of `icons/sleigh.svg`
+- [X] T018 [US1] Write failing tests in `apps/web/src/map/layers.test.ts` for `homeFeature(route, bringer, projection)` (Santa → North Pole clamped as `santaFeature`; Ježíšek → Bethlehem) and for `applyBringerStyle` switching the `home` layer picture (`home` / `home-stable`)
+- [X] T019 [US1] Implement the `home` source + symbol layer below `santa`, picture loading, `homeFeature` and the bringer switch in `apps/web/src/map/layers.ts`; set the source data and the layer visibility (same rule as the flat sleigh, `data-home-icon`) in `apps/web/src/map/MapView.tsx`
+- [X] T020 [US1] Write `apps/web/e2e/home.spec.ts` scenarios 1 and 6 of quickstart.md (parked before departure; 2D picture)
 
 **Checkpoint**: MVP – Santa is parked at home.
 
@@ -59,8 +59,8 @@ three.js builders (as `sleighModel.test.ts`); one e2e spec on the compose stack.
 
 **Independent Test**: preview dep − 12 s, − 6 s, + 1 s → parked/leaving ≈ 0.5/away with the home still drawn.
 
-- [ ] T021 [US2] Verify in `apps/web/src/map/model/sleighLayer.ts` that door handles follow `pose.doors`, the reindeer/sleigh poses follow the leaving choreography and that `away` draws the empty home (doors closed) with the team as before
-- [ ] T022 [US2] Add quickstart scenarios 2, 3 and 7 (leaving midpoint, away with home drawn and `__SANTA_MODEL__` at the state position, reduced motion parked) to `apps/web/e2e/home.spec.ts`
+- [X] T021 [US2] Verify in `apps/web/src/map/model/sleighLayer.ts` that door handles follow `pose.doors`, the reindeer/sleigh poses follow the leaving choreography and that `away` draws the empty home (doors closed) with the team as before
+- [X] T022 [US2] Add quickstart scenarios 2, 3 and 7 (leaving midpoint, away with home drawn and `__SANTA_MODEL__` at the state position, reduced motion parked) to `apps/web/e2e/home.spec.ts`
 
 ---
 
@@ -70,8 +70,8 @@ three.js builders (as `sleighModel.test.ts`); one e2e spec on the compose stack.
 
 **Independent Test**: return + 6 s → landing ≈ 0.5; return + 13 s → parked.
 
-- [ ] T023 [US3] Pass the return yaw (`headingToYawRad(state.headingDeg - home.headingDeg)` while `returned`) to `choreography` in `apps/web/src/map/model/sleighLayer.ts`
-- [ ] T024 [US3] Add quickstart scenario 4 (landing midpoint, parked after) to `apps/web/e2e/home.spec.ts`
+- [X] T023 [US3] Pass the return yaw (`headingToYawRad(state.headingDeg - home.headingDeg)` while `returned`) to `choreography` in `apps/web/src/map/model/sleighLayer.ts`
+- [X] T024 [US3] Add quickstart scenario 4 (landing midpoint, parked after) to `apps/web/e2e/home.spec.ts`
 
 ---
 
@@ -81,20 +81,22 @@ three.js builders (as `sleighModel.test.ts`); one e2e spec on the compose stack.
 
 **Independent Test**: choose Ježíšek; before his departure → stable parts drawn at Bethlehem; switch back → Santa's home.
 
-- [ ] T025 [P] [US4] Write a part-name test in `apps/web/src/map/model/stableModel.test.ts`: `buildStable()` children equal the Ježíšek list of contracts/home-ui.md; `dispose()`
-- [ ] T026 [US4] Build the cloud island, open-fronted stable, Star of Bethlehem and lantern glow in `apps/web/src/map/model/stableModel.ts` (gentle, respectful, specs/012 palette)
-- [ ] T027 [US4] Expose the angel groups (`angel-left`, `angel-right`) and wing pivots in `apps/web/src/map/model/jezisekModel.ts` if not already reachable; pose them from the Ježíšek choreography (rest offsets, folded wings) in `apps/web/src/map/model/sleighLayer.ts`; switch homes on a bringer switch
-- [ ] T028 [US4] Add quickstart scenario 5 (Ježíšek parked at Bethlehem, stable parts) and a switch back to Santa to `apps/web/e2e/home.spec.ts`
+- [X] T025 [P] [US4] Write a part-name test in `apps/web/src/map/model/stableModel.test.ts`: `buildStable()` children equal the Ježíšek list of contracts/home-ui.md; `dispose()`
+- [X] T026 [US4] Build the cloud island, open-fronted stable, Star of Bethlehem and lantern glow in `apps/web/src/map/model/stableModel.ts` (gentle, respectful, specs/012 palette)
+- [X] T027 [US4] Expose the angel groups (`angel-left`, `angel-right`) and wing pivots in `apps/web/src/map/model/jezisekModel.ts` if not already reachable; pose them from the Ježíšek choreography (rest offsets, folded wings) in `apps/web/src/map/model/sleighLayer.ts`; switch homes on a bringer switch
+- [X] T028 [US4] Add quickstart scenario 5 (Ježíšek parked at Bethlehem, stable parts) and a switch back to Santa to `apps/web/e2e/home.spec.ts`
 
 ---
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T029 Run `pnpm lint`, `pnpm typecheck` (tsc after any eslint autofix), `pnpm test` and fix findings
-- [ ] T030 Rebuild the stack (`docker compose up -d --build`) and run the full `pnpm e2e` alone; check existing specs that assume a hovering team before departure or after return (e.g. `sleigh-model.spec.ts`, `jezisek.spec.ts`, `time-gating.spec.ts`) still pass
-- [ ] T031 Take screenshots of the parked home, mid-roll-out and the Ježíšek stable for a visual check of the look (scratchpad), and adjust proportions/colours
-- [ ] T032 Check performance: draw calls added by the home (< 40) and no per-frame allocation in the home draw path in `apps/web/src/map/model/sleighLayer.ts`
-- [ ] T033 Mark tasks complete and update the README feature list in `README.md` if it lists 3D features
+- [X] T029 Run `pnpm lint`, `pnpm typecheck` (tsc after any eslint autofix), `pnpm test` and fix findings
+- [X] T030 Rebuild the stack (`docker compose up -d --build`) and run the full `pnpm e2e` alone; check existing specs that assume a hovering team before departure or after return (e.g. `sleigh-model.spec.ts`, `jezisek.spec.ts`, `time-gating.spec.ts`) still pass
+- [X] T031 Take screenshots of the parked home, mid-roll-out and the Ježíšek stable for a visual check of the look (scratchpad), and adjust proportions/colours
+- [X] T032 Check performance: draw calls added by the home (< 40) and no per-frame allocation in the home draw path in `apps/web/src/map/model/sleighLayer.ts`
+- [X] T033 Mark tasks complete and update the README feature list in `README.md` if it lists 3D features
+- [X] T034 Keep the North Pole home on screen while following on the globe: `poleZoomCap` in `apps/web/src/map/follow.ts` with tests in `apps/web/src/map/follow.test.ts` (research R11, spec Edge Cases "Follow mode at home")
+- [X] T035 Widen the clock pause margin in `apps/web/e2e/natural-turns.spec.ts` (a busy page could run past a 100 ms pause point; flaky during T030)
 
 ## Dependencies
 

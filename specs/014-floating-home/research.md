@@ -103,3 +103,14 @@ All unknowns were resolved from the existing code (specs/003, 011, 012) and the 
 - **Decision**: `SleighFrameInfo.home = { shown, bringer, kind, progress, carrier }` →
   `window.__SANTA_HOME__` and `data-home` / `data-home-phase` on the map element; e2e reads them
   with a frozen clock as `sleigh-model.spec.ts` does.
+
+## R11 – Following at the North Pole (found during implementation)
+
+- **Finding**: MapLibre's globe camera clamps its centre latitude near 85° N, and the globe's
+  scale there grows as 1 / cos(latitude). At the follow close-up (zoom 4) the pole was about
+  1,300 px off-centre: the home (and, before this feature, the hovering team) was off-screen.
+- **Decision**: `poleZoomCap(lat)` in `follow.ts`: while following on the globe a target beyond the
+  centre limit, the zoom is capped so the target stays within 180 px of the centre (≈ zoom 1.14
+  at the pole); the follow close-up uses the same cap. Elsewhere nothing changes.
+- **Alternatives**: moving the home off the pole (wrong place); a higher close-up with the home off
+  screen (fails the spec's edge case).

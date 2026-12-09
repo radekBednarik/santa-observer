@@ -35,6 +35,13 @@ journey.
   his flown path is a trail of golden stardust, his gifts are wrapped in white, cream and gold, a
   little bell rings for him, and the interface turns night blue, white and gold. The choice is
   remembered in the browser.
+- The gift-bringer has a home on the 3D globe. Santa's is a snowy island floating in the sky above
+  the North Pole, with a log house, a garage for the sleigh, stables for the reindeer, a lit
+  Christmas tree, chimney smoke and three elves. Before the journey the team is parked there; in
+  the last 12 seconds of the countdown the doors open, the reindeer line up, the sleigh rolls out
+  and the team lifts off, and after the last stop it lands and parks again. Ježíšek's home is a
+  small stable on a floating cloud above Bethlehem under the Star of Bethlehem. The 2D map marks
+  the home with a picture.
 - A first visit opens on satellite imagery on the 3D globe, following Santa from behind. After
   that the app remembers your own choices.
 - A short step-by-step guide explains every control on a first visit, in the words of your

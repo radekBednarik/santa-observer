@@ -200,7 +200,9 @@ departure; check the stable, star, glow, the resting group, the lift-off and the
 - **Camera far away**: the home and the parked team are only drawn when the home is on the
   visible side of the globe, as the team is today.
 - **Follow mode at home**: following still centres on the home point as today; the parked team
-  and home are in view.
+  and home are in view. The globe camera cannot centre beyond about 85° N, so while following a
+  target closer to the North Pole the zoom is held low enough (about zoom 1.1 at the pole) that
+  the home stays on screen.
 - **3D view lost or failed**: the fallback behaviour of specs/003 and specs/010 is unchanged; the
   home is part of the same 3D layer and is restored with it.
 - **Gift-bringer switch during the roll-out**: the newly chosen home shows the newly chosen
