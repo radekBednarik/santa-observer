@@ -6,6 +6,7 @@ import { areaStatus, searchStops, seasonYear, type Route } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { browserGeolocation, createGeolocation, type AreaResult } from '../services/geolocation.ts';
 import { About } from './About.tsx';
+import { GuideButton } from '../guide/Guide.tsx';
 import { formatLocalTime } from './format.ts';
 import { useBringer } from '../bringer/useBringer.ts';
 
@@ -55,6 +56,7 @@ export function MyLocation() {
           My location
         </button>
         <About />
+        <GuideButton />
       </div>
       {/* Mounted only while open, so every opening starts without an old query, note or message. */}
       {open && (

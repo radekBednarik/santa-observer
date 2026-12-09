@@ -59,6 +59,16 @@ describe('app store', () => {
     expect(useAppStore.getState().view).toBe('3d');
   });
 
+  it('opens and closes the guide without touching the saved preferences (specs/013)', () => {
+    localStorage.clear();
+    const store = useAppStore.getState();
+    store.openGuide('button');
+    expect(useAppStore.getState()).toMatchObject({ guideOpen: true, guideTrigger: 'button' });
+    useAppStore.getState().closeGuide();
+    expect(useAppStore.getState()).toMatchObject({ guideOpen: false, guideTrigger: 'button' });
+    expect(localStorage.length).toBe(0);
+  });
+
   it('shows one card at a time: My location and stop details close each other', () => {
     useAppStore.getState().selectStop(4);
     useAppStore.getState().setLocationPanelOpen(true);

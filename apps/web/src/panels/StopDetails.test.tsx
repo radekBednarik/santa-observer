@@ -66,6 +66,18 @@ describe('StopDetails', () => {
     expect(useAppStore.getState().selectedStopIndex).toBeNull();
   });
 
+  it('stays open when Escape closes a dialog above it (the guide, About)', () => {
+    show(10);
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    dialog.setAttribute('open', '');
+    try {
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      expect(useAppStore.getState().selectedStopIndex).toBe(10);
+    } finally {
+      dialog.remove();
+    }
+  });
+
   it('renders nothing when no stop is selected', () => {
     useAppStore.setState({ route, snapshot: getJourneyState(route, Y, now), snapshotNowUtc: now });
     const { container } = render(<StopDetails />);

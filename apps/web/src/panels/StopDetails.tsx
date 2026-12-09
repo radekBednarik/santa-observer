@@ -12,11 +12,13 @@ export function StopDetails() {
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
 
-  // Escape closes the card.
+  // Escape closes the card, unless it is closing a modal dialog on top (the guide, About).
   useEffect(() => {
     if (index === null) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useAppStore.getState().selectStop(null);
+      // A held key repeats after the dialog has closed: only a fresh press counts.
+      if (event.key !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
+      useAppStore.getState().selectStop(null);
     };
     window.addEventListener('keydown', onKey);
     return () => {

@@ -1,6 +1,10 @@
 // Deterministic time for e2e tests (quickstart.md "Validation scenarios").
 import { test as base, expect, type Page } from '@playwright/test';
 import type { SantaDebugState } from '../src/app/ticker.ts';
+import {
+  GUIDE_KEY as APP_GUIDE_KEY,
+  GUIDE_VERSION as APP_GUIDE_VERSION,
+} from '../src/guide/guideStorage.ts';
 
 export interface SantaFixtures {
   /**
@@ -29,9 +33,19 @@ export interface SantaFixtures {
   firstVisit: boolean;
   /** Automatic: saves those preferences before each page load unless `firstVisit` is set. */
   seedPreferences: undefined;
+  /**
+   * Option: the how-to-use guide counts as already seen (specs/013), so it never covers the app.
+   * On by default; guide.spec.ts turns it off to test the first-visit guide.
+   */
+  guideSeen: boolean;
+  /** Automatic: remembers the guide version before each page load while `guideSeen` is set. */
+  seedGuideSeen: undefined;
 }
 
 const PREFERENCES_KEY = 'santa-observer:prefs:v1';
+/** specs/013 contracts/guide-ui.md: the guide version a visitor has seen, as the app stores it. */
+export const GUIDE_KEY = APP_GUIDE_KEY;
+export const GUIDE_VERSION = String(APP_GUIDE_VERSION);
 /** The suite's starting setup (the first-visit defaults before specs/007). */
 /** Snow off: the overlay would only add drawing load to every other spec (festive.spec.ts). */
 const SUITE_PREFERENCES = {
@@ -63,6 +77,22 @@ const TILEJSON = {
 
 export const test = base.extend<SantaFixtures>({
   firstVisit: [false, { option: true }],
+  guideSeen: [true, { option: true }],
+  seedGuideSeen: [
+    async ({ context, guideSeen }, use) => {
+      if (guideSeen) {
+        // Only when nothing is saved, like the preferences above.
+        await context.addInitScript(
+          ([key, value]) => {
+            if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+          },
+          [GUIDE_KEY, GUIDE_VERSION] as const,
+        );
+      }
+      await use(undefined);
+    },
+    { auto: true },
+  ],
   seedPreferences: [
     async ({ context, firstVisit }, use) => {
       if (!firstVisit) {
