@@ -109,7 +109,7 @@ All unknowns were resolved from the existing code (specs/003, 011, 012) and the 
   `window.__SANTA_HOME__` and `data-home` / `data-home-phase` on the map element; e2e reads them
   with a frozen clock as `sleigh-model.spec.ts` does.
 
-## R11 – Following at the North Pole (found during implementation)
+## R11 – Following at the North Pole (found during implementation; superseded by R12)
 
 - **Finding**: MapLibre's globe camera clamps its centre latitude near 85° N, and the globe's
   scale there grows as 1 / cos(latitude). At the follow close-up (zoom 4) the pole was about
@@ -119,3 +119,24 @@ All unknowns were resolved from the existing code (specs/003, 011, 012) and the 
   at the pole); the follow close-up uses the same cap. Elsewhere nothing changes.
 - **Alternatives**: moving the home off the pole (wrong place); a higher close-up with the home off
   screen (fails the spec's edge case).
+
+## R12 – Zooming in to the home (user feedback after the first merge)
+
+- **Problem**: the R11 zoom cap snapped the zoom back after every scroll at the pole, and the home
+  was sized like the team (capped at a fifth of the screen), so the elves stayed tiny.
+- **Camera**: `poleConstrain` replaces MapLibre's globe constrain (`map.setTransformConstrain`,
+  3D only). It keeps MapLibre's zoom limits (the lowest zoom raised by 1 / cos(latitude)) but lets
+  the centre reach the pole; past the mercator edge the zoom stops at 10, before the globe turns
+  flat. `poleZoomCap` is removed.
+- **Size**: `homeSizePx` = the team's size, or `48 · 2^(zoom − 4.6)` when larger, capped at 0.36 of
+  the shorter screen side (≈ 1.8× the team's cap). MapLibre's raw zoom already carries the planet
+  scale (the same globe size is zoom 4 at the pole and 7.3 at Bethlehem), so no latitude
+  correction. A higher cap pulled the near part of the raised island into the camera.
+- **Team at home**: drawn in the home frame at the home's size; through the glide the carrier
+  scales to `teamSize / homeSize` and sinks by `ALTITUDE · (scale − 1)`, which is exactly the
+  flight pose at departure (choreography `flight` blend 0 → 1).
+- **Follow**: at home on the globe the camera looks at a point behind the team (1.6 team lengths
+  for Santa, 1.0 for Ježíšek, blending to the team through the glide) because the island is raised
+  and tilted views show raised things higher up; once per home (key = gift-bringer) it turns to
+  the bearing that shows the home's front. Ježíšek rests just inside the open front and the
+  stable's walls are higher, so the eave does not hide him from the follow tilt.

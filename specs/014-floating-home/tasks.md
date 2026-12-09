@@ -119,3 +119,11 @@ landing (US3) and Ježíšek's stable (US4); polish last.
 - [X] T036 Describe the landing as built in `specs/014-floating-home/data-model.md` "Choreography" and `research.md` R4 (team turns to face the buildings, reindeer walk in head first and turn round in their stalls; not a literal `leaving(1 - p)`) per data-model "Choreography" / T008 (contradicts)
 - [X] T037 Record in `specs/014-floating-home/research.md` R6 that the idle nod is a small body pitch, not a `Head` bone rotation (the gallop clip owns the bone) per research R6 (partial)
 - [X] T038 Correct the allocation claim in `specs/014-floating-home/plan.md` Performance Goals: small per-frame objects (pose, elf poses, clip matrices) as in the existing draw path; only the gift pool is allocation-free per plan Technical Context / T032 (contradicts)
+
+## Phase 9: Zoom in to the home (user feedback)
+
+- [X] T039 Let the globe camera centre on the pole and keep the visitor's zoom: `poleConstrain` in `apps/web/src/map/poleConstrain.ts` (+test), installed with `setTransformConstrain` in `apps/web/src/map/MapView.tsx`; remove `poleZoomCap` from `apps/web/src/map/follow.ts` (research R12)
+- [X] T040 Add `homeSizePx` in `apps/web/src/map/model/size.ts` (+tests) and the choreography `flight` blend in `apps/web/src/map/home/choreography.ts` (+tests); draw the home at its own size and scale the team through the glide in `apps/web/src/map/model/sleighLayer.ts` (FR-010)
+- [X] T041 Follow the home at home on the globe and frame it from the front once per home: `homeTarget` / `HomeView` in `apps/web/src/map/follow.ts` (+tests), `view` in the frame info and `__SANTA_MAP_ZOOM__` (spec Edge Cases "Follow mode at home")
+- [X] T042 Show Ježíšek under the eave: rest just inside the open front (`apps/web/src/map/home/homeLayout.ts`), higher stable walls and a lantern haze clear of the floor (`apps/web/src/map/model/stableModel.ts`)
+- [X] T043 E2E: zooming in at the home is kept while following (`apps/web/e2e/home.spec.ts`)

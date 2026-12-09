@@ -18,6 +18,9 @@ Attributes change only when the value changes (no per-frame DOM writes).
 ```
 
 Updated each drawn 3D frame. `carrier` is the team's pose in the home frame (identity = flight).
+While the team is at home, `view: { key, center: [lng, lat], bearing }` is where the follow camera
+looks and the bearing that shows the home's front. `window.__SANTA_MAP_ZOOM__` is the map zoom
+after each follow update.
 
 ## `window.__SANTA_HOME_PARTS__`
 
