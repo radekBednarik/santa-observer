@@ -17,6 +17,13 @@ async function open(page: Page, setJourneyTime: (iso: string) => Promise<void>, 
 
 const guide = (page: Page) => page.getByTestId('guide');
 
+/** The dialog hides at once; its `close` event, which remembers the version, follows as a task. */
+async function expectSeen(page: Page) {
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), GUIDE_KEY))
+    .toBe(GUIDE_VERSION);
+}
+
 test('opens on a first visit, steps through its pages and stays closed after Done', async ({
   page,
   setJourneyTime,
@@ -36,7 +43,7 @@ test('opens on a first visit, steps through its pages and stays closed after Don
   await expect(page.getByTestId('guide-progress')).toHaveText('5 of 5');
   await page.getByTestId('guide-done').click();
   await expect(guide(page)).toBeHidden();
-  expect(await page.evaluate((key) => localStorage.getItem(key), GUIDE_KEY)).toBe(GUIDE_VERSION);
+  await expectSeen(page);
 
   await page.reload();
   await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
@@ -48,6 +55,7 @@ test('Esc counts as seen', async ({ page, setJourneyTime }) => {
   await expect(guide(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(guide(page)).toBeHidden();
+  await expectSeen(page);
   await page.reload();
   await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
   await expect(guide(page)).toBeHidden();
