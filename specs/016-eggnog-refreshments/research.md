@@ -96,10 +96,10 @@ All Technical Context items were resolvable from the codebase; no open NEEDS CLA
 
 - **Decision**: new GeoJSON source `refreshment-stands` with a symbol layer (canvas-drawn mug icon in
   two variants, fresh and used; feature-state free so updates are cheap: the collection is rebuilt only
-  when the used count changes). A `refreshment-helper` source with a symbol (plane or angels icon) and a
-  dashed line layer for the rope, fed each frame from a pure `helperFeature(state, projection)` that
-  places the helper a fixed screen-independent distance (0.3° behind-left along the heading) from the
-  marker. A `drinking-badge` symbol layer on the Santa source, visible when the state says drinking.
+  when the used count changes). A `refreshment-overlay` source with the helper symbol (plane or angels picture;
+  its `-rope` variant draws the dashed rope and basket down to the image's anchored bottom edge, so
+  the rope always ends at the marker at any zoom) and the drinking badge, fed each frame from pure
+  builders. The helper's fly-in and fly-away are a screen offset (`icon-offset`) and fade. A `drinking-badge` symbol layer on the Santa source, visible when the state says drinking.
   Clicking a stand opens a stand details card like `StopDetails`.
   Stand markers are shown in both views (the 3D hut stands beside the marker, the marker is what is
   clicked).

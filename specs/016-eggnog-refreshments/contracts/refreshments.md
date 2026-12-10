@@ -14,6 +14,8 @@ export interface RefreshmentTime { index; kind; startUtc; endUtc; drinkStartUtc;
 export interface RefreshmentState { current; nextIndex; nextStartUtc; mugs }
 export function refreshmentTimes(route: Route, year: number): readonly RefreshmentTime[];
 export function standPoints(route: Route): readonly { index; lng; lat; headingDeg }[];
+export function legPathFraction(pit, elapsedMs, legMs): number;   // shared by state and path
+export function pitStopOnLeg(route: Route, leg: number): Refreshment | undefined;
 // JourneyState gains: refreshment: RefreshmentState
 ```
 
@@ -32,7 +34,11 @@ export function standPoints(route: Route): readonly { index; lng; lat; headingDe
   ("Pit stop at <name>, <country>" or "Air drop", hidden when none left), `info-next-refreshment-countdown`,
   `info-mugs` ("<n>" with label "Mugs of eggnog" / "Mugs of hot cocoa").
 - Summary: `summary-mugs`.
-- 2D layers: `refreshment-stands` (symbol, property `used`), `refreshment-helper` (symbol),
-  `refreshment-rope` (dashed line), `drinking-badge` (symbol on the gift-bringer).
+- 2D layers: `refreshment-stands` (symbol; picture `stand-<eggnog|cocoa>[-used]`),
+  `refreshment-helper` (symbol; picture `helper-<plane|angels>[-rope]`: the dashed rope and basket are
+  part of the `-rope` picture, anchored at the gift-bringer so the rope ends at his marker) and
+  `drinking-badge` (symbol), both fed by the `refreshment-overlay` source.
+- Map container data attributes: `data-stands` (stands in the 2D source), `data-refreshment-overlay`
+  (comma-separated pictures of the helper and badge shown).
 - Stand details card: `stand-details` with name, country, kind, time ("Planned at HH:MM" /
   "Visited at HH:MM" in the viewer's local time like stop details).
