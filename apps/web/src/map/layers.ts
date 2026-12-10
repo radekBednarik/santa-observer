@@ -472,6 +472,9 @@ export function applyBringerStyle(map: BringerStyleMap, bringer: Bringer): void 
   }
   if (map.getLayer(TRAVELLED_GLOW_LAYER)) {
     map.setPaintProperty(TRAVELLED_GLOW_LAYER, 'line-color', glowColour(bringer));
+    // Santa's trail is the light string alone: under it the glow read as a yellow line (user
+    // feedback on specs/016). Ježíšek keeps the warm glow of his golden stardust (specs/012).
+    map.setLayoutProperty(TRAVELLED_GLOW_LAYER, 'visibility', jezisek ? 'visible' : 'none');
   }
   for (const id of [VISITED_GIFTS_LAYER, GIFT_POPS_LAYER]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'icon-image', giftImage(bringer));

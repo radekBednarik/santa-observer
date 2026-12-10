@@ -253,6 +253,8 @@ test.describe('day and night on the globe (specs/015 US2, US4)', () => {
     const glow = JSON.stringify(tick?.glow);
     expect(glow).toContain('line-progress');
     expect(glow).toMatch(/0\.7\)"\]$/);
+    // ... but Santa's glow layer is hidden: his lights alone (user feedback on specs/016).
+    await expect(map).toHaveAttribute('data-trail-glow', 'off');
   });
 
   test("keeps Santa's home readable in polar night (US4)", async ({ page, setJourneyTime }) => {

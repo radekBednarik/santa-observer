@@ -497,6 +497,7 @@ describe('applyBringerStyle (specs/012)', () => {
     expect(value(calls, 'home', 'icon-image')).toBe('home-stable');
     expect(value(calls, 'travelled', 'line-pattern')).toBe('stardust');
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#fff1c1');
+    expect(value(calls, 'travelled-glow', 'visibility')).toBe('visible');
     for (const layer of ['visited-gifts', 'gift-pops']) {
       expect(value(calls, layer, 'icon-image')).toEqual([
         'concat',
@@ -513,6 +514,8 @@ describe('applyBringerStyle (specs/012)', () => {
     expect(value(calls, 'home', 'icon-image')).toBe('home');
     expect(value(calls, 'travelled', 'line-pattern')).toBe('lights');
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#ffd166');
+    // The light string alone: no yellow glow line under it (user feedback on specs/016).
+    expect(value(calls, 'travelled-glow', 'visibility')).toBe('none');
     expect(value(calls, 'visited-gifts', 'icon-image')).toEqual([
       'concat',
       'gift-',

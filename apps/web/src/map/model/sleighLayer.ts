@@ -891,9 +891,42 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         : {}),
     });
 
+    // The pit-stop stands (specs/016 FR-010, FR-011): one model, drawn at the team's size at each
+    // stand, beside the path, lit like a home so it stays readable at night. Drawn also while the
+    // team is behind the planet, so every stand on the near side shows.
+    const drawStands = (): number => {
+      const stands = options.getStands?.() ?? [];
+      if (!renderer || stands.length === 0 || nowSim === null) return 0;
+      const model = refreshments.stand(bringer);
+      model.animate(elapsedMs / 1000, still);
+      const sun = sunPosition(nowSim);
+      let drawn = 0;
+      for (const stand of stands) {
+        const matrix = clipAt(stand.lng, stand.lat, stand.headingDeg, length);
+        if (!matrix) continue;
+        model.setUsed(stand.used);
+        light(
+          standLights,
+          sun,
+          { lat: stand.lat, lng: stand.lng, heading: stand.headingDeg },
+          'home',
+        );
+        renderer.clearDepth();
+        clip.fromArray(matrix);
+        camera.projectionMatrix.copy(clip);
+        camera.projectionMatrixInverse.copy(clip).invert();
+        renderer.render(refreshments.standScene, camera);
+        drawn++;
+      }
+      return drawn;
+    };
+
     if (!teamMatrix && !homeMatrix) {
       stopGifts();
       animating = false;
+      renderer.resetState();
+      renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      drawStands();
       options.onFrame?.({ shown: false, animated: false, visitedGifts, home: homeInfo(false) });
       return;
     }
@@ -916,11 +949,14 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     carrier.rotation.set(0, pose.carrier.yawRad, 0);
     carrier.scale.setScalar(carrierScale);
     const airborne = !atHome || !nearly(pose.carrier.position, restOf(layout));
+    // Standing beside a pit-stop stand: no gallop, no flight bob (user feedback on specs/016).
+    const flying = airborne && !refreshed.parked;
     const frame = animationFrame(quality, elapsedMs);
     if (bringer === 'jezisek' && figure) {
       const jp = jezisekPose(elapsedMs / 1000, still);
       figure.body.position.y = jp.bob;
-      const wing = jp.wingAngle + (FOLDED_WING_RAD - jp.wingAngle) * pose.wingsFolded;
+      const folded = refreshed.parked ? 1 : pose.wingsFolded;
+      const wing = jp.wingAngle + (FOLDED_WING_RAD - jp.wingAngle) * folded;
       for (const { pivot, side } of figure.wings) pivot.rotation.z = side * wing;
       figure.root.rotation.z = atHome ? 0 : bankRollRad(state.bankDeg);
       angels.forEach((angel, i) => {
@@ -941,11 +977,12 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         let clipTime = 0;
         if (quality !== 'low' && mixer) {
           if (part.walking) clipTime = frame.clipTime * WALK_SPEED + mixer.phase;
-          else if (lined && airborne) clipTime = frame.clipTime + mixer.phase;
+          else if (lined && flying) clipTime = frame.clipTime + mixer.phase;
         }
         mixer?.mixer.setTime(clipTime);
-        // Standing in the stalls: a gentle sway instead of a frozen pose (FR-008).
-        const sway = !part.walking && !lined ? idleSway(elapsedMs / 1000, i, still) : NO_SWAY;
+        // Standing in the stalls or at a pit stop: a gentle sway instead of a frozen pose (FR-008).
+        const standing = !part.walking && (!lined || refreshed.parked);
+        const sway = standing ? idleSway(elapsedMs / 1000, i, still) : NO_SWAY;
         deer.position.set(...part.position);
         deer.rotation.set(sway.nodRad * 0.3, part.yawRad + sway.yawRad, 0);
       });
@@ -958,7 +995,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
           Math.abs(sleighPart.yawRad) < 1e-6;
       }
       if (team.reins) team.reins.visible = harnessed;
-      team.root.position.y = airborne ? frame.bob * 0.5 : 0;
+      team.root.position.y = flying ? frame.bob * 0.5 : 0;
       team.root.rotation.z = atHome ? 0 : bankRollRad(state.bankDeg);
       team.noseHalo.opacity = 0.45 * frame.noseGlow;
     }
@@ -1000,30 +1037,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       viewThrough(homeMatrix);
       renderer.render(homeScene, camera);
     }
-    // The pit-stop stands (specs/016 FR-010, FR-011): one model, drawn at the team's size at each
-    // stand, beside the path, lit like a home so it stays readable at night.
-    let standsDrawn = 0;
-    const stands = options.getStands?.() ?? [];
-    if (stands.length > 0 && nowSim !== null) {
-      const model = refreshments.stand(bringer);
-      model.animate(elapsedMs / 1000, still);
-      const sun = sunPosition(nowSim);
-      for (const stand of stands) {
-        const matrix = clipAt(stand.lng, stand.lat, stand.headingDeg, length);
-        if (!matrix) continue;
-        model.setUsed(stand.used);
-        light(
-          standLights,
-          sun,
-          { lat: stand.lat, lng: stand.lng, heading: stand.headingDeg },
-          'home',
-        );
-        renderer.clearDepth();
-        viewThrough(matrix);
-        renderer.render(refreshments.standScene, camera);
-        standsDrawn++;
-      }
-    }
+    const standsDrawn = drawStands();
     const refreshmentInfo = { ...refreshed, stands: standsDrawn };
     if (teamMatrix) {
       // At home the team shares the home's depth (parked inside the garage and stables); in
