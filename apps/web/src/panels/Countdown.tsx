@@ -6,9 +6,12 @@ import { useSheetHeight } from './useSheetHeight.ts';
 import { formatCountdown, formatLocalTime } from './format.ts';
 import { WatchPreviewButton } from './PreviewControls.tsx';
 import { useBringer } from '../bringer/useBringer.ts';
+import { nextRefreshmentLabel } from './refreshmentText.ts';
 
 export function Countdown() {
   const bringer = useBringer();
+  const who = useAppStore((s) => s.bringer);
+  const route = useAppStore((s) => s.route);
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
   const ref = useRef<HTMLElement>(null);
@@ -32,6 +35,13 @@ export function Countdown() {
         {formatCountdown(remaining)}
       </p>
       <p className="hint">Departure: {formatLocalTime(snapshot.departureUtc)} (your time)</p>
+      {route && snapshot.refreshment.nextStartUtc !== null && (
+        <p className="hint" data-testid="countdown-first-refreshment">
+          First {bringer.drink} break:{' '}
+          {nextRefreshmentLabel(route, snapshot.refreshment.nextIndex, who)} at{' '}
+          {formatLocalTime(snapshot.refreshment.nextStartUtc)}
+        </p>
+      )}
       <WatchPreviewButton />
     </section>
   );

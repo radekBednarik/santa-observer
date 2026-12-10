@@ -4,6 +4,8 @@ import type { LegGeometry } from './leg.ts';
 import { arrivalUtc, departureUtc, returnUtc } from '../route/times.ts';
 import { legGeometries, pivotHeadingDeg, sampleLeg } from './leg.ts';
 import { insideSpan, spanOverlap } from './gifts.ts';
+import { refreshmentState, type RefreshmentState } from '../refreshment/state.ts';
+import { legPathFraction, pitStopOnLeg, startInLegMs } from '../refreshment/times.ts';
 
 export type JourneyPhase = 'pre-departure' | 'in-flight' | 'at-stop' | 'returned';
 
@@ -28,6 +30,8 @@ export interface JourneyState {
   overLand: boolean;
   departureUtc: number;
   returnUtc: number;
+  /** Eggnog refreshments (specs/016): the one in progress, the next one, mugs drunk so far. */
+  refreshment: RefreshmentState;
 }
 
 interface Timeline {
@@ -64,7 +68,9 @@ function timelineFor(route: Route, year: number): Timeline {
     route.landSpans.forEach((spans, k) => {
       const start = k === 0 ? departure : (arrivals[k - 1] as number) + route.dwellSeconds * 1000;
       const end = k < arrivals.length ? (arrivals[k] as number) : finish;
-      const seconds = (spanOverlap(spans, 1) * (end - start)) / 1000;
+      // Parked at a pit stop drops no gifts: only the time actually flown counts (FR-009).
+      const parkedMs = (pitStopOnLeg(route, k)?.durationSeconds ?? 0) * 1000;
+      const seconds = (spanOverlap(spans, 1) * (end - start - parkedMs)) / 1000;
       landSecondsPrefix.push((landSecondsPrefix[k] ?? 0) + seconds);
     });
     timeline = {
@@ -113,7 +119,11 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
   const { departure, finish, arrivals, giftsPrefix, landSecondsPrefix } = timeline;
   const legs = legGeometries(route);
   const lastIndex = route.stops.length - 1;
-  const base = { departureUtc: departure, returnUtc: finish };
+  const base = {
+    departureUtc: departure,
+    returnUtc: finish,
+    refreshment: refreshmentState(route, year, nowUtc),
+  };
 
   if (nowUtc < departure) {
     const start = sampleLeg(legs[0] as LegGeometry, 0);
@@ -188,11 +198,29 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
     };
   }
 
-  const flightMs = nextArrivalUtc - legStartTime;
-  const fraction = (nowUtc - legStartTime) / flightMs;
-  const sample = sampleLeg(leg, fraction * leg.totalKm);
+  const legMs = nextArrivalUtc - legStartTime;
+  const elapsedMs = nowUtc - legStartTime;
+  const pit = pitStopOnLeg(route, visited);
   const spans = route.landSpans[visited] ?? [];
-  const landSeconds = landBefore + (spanOverlap(spans, fraction) * flightMs) / 1000;
+  const parkedMs = (pit?.durationSeconds ?? 0) * 1000;
+  const fraction = legPathFraction(pit, elapsedMs, legMs);
+  const landSeconds = landBefore + (spanOverlap(spans, fraction) * (legMs - parkedMs)) / 1000;
+  const stopAt = pit ? startInLegMs(pit, legMs) : Number.POSITIVE_INFINITY;
+  if (elapsedMs >= stopAt && elapsedMs < stopAt + parkedMs) {
+    // Parked at the stand of a pit stop (specs/016 research R3): facing along the path, level.
+    const parked = sampleLeg(leg, fraction * leg.totalKm);
+    return {
+      ...base,
+      ...progress,
+      phase: 'in-flight',
+      position: parked.position,
+      headingDeg: parked.headingDeg,
+      bankDeg: 0,
+      giftsDelivered: stopGifts + flightGiftsAfter(timeline, landSeconds),
+      overLand: false,
+    };
+  }
+  const sample = sampleLeg(leg, fraction * leg.totalKm);
   return {
     ...base,
     ...progress,

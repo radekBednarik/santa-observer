@@ -59,6 +59,69 @@ export interface BuiltJezisek {
   dispose(): void;
 }
 
+/** A bell-shaped robe from `bottom` to `top` (y), widest at the hem. */
+function robeShape(bottom: number, top: number, hemRadius: number, neckRadius: number) {
+  const h = top - bottom;
+  const points = [
+    new Vector2(0, 0),
+    new Vector2(hemRadius, 0),
+    new Vector2(hemRadius * 0.92, h * 0.25),
+    new Vector2(hemRadius * 0.7, h * 0.6),
+    new Vector2(neckRadius * 1.4, h * 0.9),
+    new Vector2(neckRadius, h),
+    new Vector2(0, h),
+  ];
+  const lathe = new LatheGeometry(points, 24);
+  lathe.translate(0, bottom, 0);
+  return lathe;
+}
+
+/** Makes a mesh from a geometry and a colour; the caller owns (and frees) both. */
+export type MeshMaker = (geometry: BufferGeometry, colour: number) => Mesh;
+
+/** Robe hem height of a small angel: stand it on the ground by lowering it this much. */
+export const ANGEL_HEM_Y = 0.16;
+
+/**
+ * A small angel (white robe, golden hair, gold halo, two wings), facing +Z with the hem at
+ * ANGEL_HEM_Y and the head at about 0.3. Shared with the refreshment stands and the air-drop
+ * carriers (specs/016 research R6), so every angel looks the same.
+ */
+export function angelFigure(
+  mesh: MeshMaker,
+  name: string,
+): { group: Group; wings: { pivot: Object3D; side: 1 | -1 }[] } {
+  const at = <T extends Object3D>(object: T, x: number, y: number, z: number): T => {
+    object.position.set(x, y, z);
+    return object;
+  };
+  const group = new Group();
+  group.name = name;
+  group.add(mesh(robeShape(ANGEL_HEM_Y, 0.27, 0.045, 0.02), COLOUR.angelRobe));
+  group.add(at(mesh(new SphereGeometry(0.027, 16, 12), COLOUR.skin), 0, 0.295, 0));
+  group.add(
+    at(
+      mesh(new SphereGeometry(0.029, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), COLOUR.hair),
+      0,
+      0.298,
+      -0.004,
+    ),
+  );
+  group.add(at(mesh(new TorusGeometry(0.036, 0.036 * 0.12, 8, 32), COLOUR.halo), 0, 0.305, -0.02));
+  const wings: { pivot: Object3D; side: 1 | -1 }[] = [];
+  for (const wingSide of [1, -1] as const) {
+    const pivot = at(new Group(), wingSide * 0.012, 0.25, -0.025);
+    const feather = mesh(new SphereGeometry(1, 16, 10), COLOUR.wing);
+    feather.scale.set(0.055, 0.03, 0.012);
+    feather.position.set(wingSide * 0.05, 0.022, 0);
+    feather.rotation.z = wingSide * 0.45;
+    pivot.add(feather);
+    group.add(pivot);
+    wings.push({ pivot, side: wingSide });
+  }
+  return { group, wings };
+}
+
 export function buildJezisek(): BuiltJezisek {
   const geometries = new Set<BufferGeometry>();
   const materials = new Set<Material>();
@@ -87,22 +150,6 @@ export function buildJezisek(): BuiltJezisek {
   const at = <T extends Object3D>(object: T, x: number, y: number, z: number): T => {
     object.position.set(x, y, z);
     return object;
-  };
-  /** A bell-shaped robe from `bottom` to `top` (y), widest at the hem. */
-  const robeShape = (bottom: number, top: number, hemRadius: number, neckRadius: number) => {
-    const h = top - bottom;
-    const points = [
-      new Vector2(0, 0),
-      new Vector2(hemRadius, 0),
-      new Vector2(hemRadius * 0.92, h * 0.25),
-      new Vector2(hemRadius * 0.7, h * 0.6),
-      new Vector2(neckRadius * 1.4, h * 0.9),
-      new Vector2(neckRadius, h),
-      new Vector2(0, h),
-    ];
-    const lathe = new LatheGeometry(points, 24);
-    lathe.translate(0, bottom, 0);
-    return lathe;
   };
   /** A halo ring facing forward (in the XY plane), behind a head at (x, y, z). */
   const halo = (radius: number, x: number, y: number, z: number) =>
@@ -157,29 +204,9 @@ export function buildJezisek(): BuiltJezisek {
   // Two small angels, behind and to either side.
   const wings: BuiltJezisek['wings'] = [];
   const angel = (side: 1 | -1) => {
-    const group = named(side === 1 ? 'angel-left' : 'angel-right');
-    group.add(mesh(robeShape(0.16, 0.27, 0.045, 0.02), COLOUR.angelRobe));
-    group.add(at(mesh(new SphereGeometry(0.027, 16, 12), COLOUR.skin), 0, 0.295, 0));
-    group.add(
-      at(
-        mesh(new SphereGeometry(0.029, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), COLOUR.hair),
-        0,
-        0.298,
-        -0.004,
-      ),
-    );
-    group.add(halo(0.036, 0, 0.305, -0.02));
-    for (const wingSide of [1, -1] as const) {
-      const pivot = at(new Group(), wingSide * 0.012, 0.25, -0.025);
-      const feather = mesh(new SphereGeometry(1, 16, 10), COLOUR.wing);
-      feather.scale.set(0.055, 0.03, 0.012);
-      feather.position.set(wingSide * 0.05, 0.022, 0);
-      feather.rotation.z = wingSide * 0.45;
-      pivot.add(feather);
-      group.add(pivot);
-      wings.push({ pivot, side: wingSide });
-    }
-    return at(group, side * 0.22, 0.02, -0.08);
+    const figure = angelFigure(mesh, side === 1 ? 'angel-left' : 'angel-right');
+    wings.push(...figure.wings);
+    return at(figure.group, side * 0.22, 0.02, -0.08);
   };
 
   // A soft warm glow: nested, very faint additive spheres whose overlap fades smoothly outwards

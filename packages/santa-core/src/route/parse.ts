@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { MIN_FIRST_FLIGHT_SECONDS, RouteSchema, type Route, type Stop } from './schema.ts';
 import type { LandSpan } from '../journey/gifts.ts';
+import { durationOf } from '../refreshment/phases.ts';
 
 export class RouteValidationError extends Error {
   readonly path: string;
@@ -92,6 +93,70 @@ function checkGiftRules(route: Route): void {
   }
 }
 
+/** Leg `leg` (1..stops-1) flight seconds: from leaving stop `leg-1` to arriving at stop `leg`. */
+function legFlightSeconds(route: Route, leg: number): number {
+  return (
+    relativeArrivalSeconds(route.stops[leg] as Stop) -
+    relativeArrivalSeconds(route.stops[leg - 1] as Stop) -
+    route.dwellSeconds
+  );
+}
+
+/** Whether `[from, to]` (fractions of a leg) touches any of its land spans. */
+const touchesLand = (spans: readonly LandSpan[], from: number, to: number) =>
+  spans.some(([start, end]) => start < to && end > from);
+
+const insideLand = (spans: readonly LandSpan[], at: number) =>
+  spans.some(([start, end]) => at >= start && at <= end);
+
+/** specs/016 data-model.md: refreshments between delivery stops, in leg order, on land or water. */
+function checkRefreshmentRules(route: Route): void {
+  const list = route.refreshments ?? [];
+  const ids = new Set<string>();
+  const names = new Set<string>();
+  let previousLeg = 0;
+  list.forEach((r, i) => {
+    const path = `refreshments.${String(i)}`;
+    const fail = (reason: string, field?: string): never => {
+      throw new RouteValidationError(field ? `${path}.${field}` : path, reason);
+    };
+    if (ids.has(r.id)) fail(`duplicate refreshment id '${r.id}'`, 'id');
+    ids.add(r.id);
+    if (r.leg > route.stops.length - 1) {
+      fail(`leg must be between 1 and ${String(route.stops.length - 1)} (between delivery stops)`);
+    }
+    if (r.leg <= previousLeg) fail('refreshments must be in strictly increasing leg order');
+    previousLeg = r.leg;
+    if (r.durationSeconds !== durationOf(r.kind)) {
+      fail(`a ${r.kind} lasts ${String(durationOf(r.kind))} s`, 'durationSeconds');
+    }
+    const flight = legFlightSeconds(route, r.leg);
+    const spans = route.landSpans[r.leg] ?? [];
+    if (r.kind === 'pit-stop') {
+      if (flight - r.durationSeconds < flight / 2) {
+        fail('the leg is too short for a pit stop (flight left must be at least half the leg)');
+      }
+      if (!insideLand(spans, r.at)) fail('a pit stop must be over land');
+      if (!r.names || r.country === undefined || r.countryCode === undefined) {
+        fail('a pit stop needs names, country and countryCode');
+      }
+      for (const name of [r.names?.santa, r.names?.jezisek]) {
+        if (name === undefined) continue;
+        if (names.has(name)) fail(`duplicate stand name '${name}'`);
+        names.add(name);
+      }
+    } else {
+      const end = r.at + r.durationSeconds / flight;
+      if (end > 1) fail('the air drop must end before the next stop');
+      if (touchesLand(spans, r.at, end))
+        fail('an air drop must be over water for its whole length');
+      if (r.names || r.country !== undefined || r.countryCode !== undefined) {
+        fail('an air drop has no stand names or country');
+      }
+    }
+  });
+}
+
 function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === 'object') {
     for (const child of Object.values(value)) deepFreeze(child);
@@ -113,5 +178,6 @@ export function parseRoute(input: unknown): Route {
   }
   checkCrossFieldRules(result.output);
   checkGiftRules(result.output);
+  checkRefreshmentRules(result.output);
   return deepFreeze(result.output);
 }

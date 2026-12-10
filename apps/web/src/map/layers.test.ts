@@ -191,11 +191,19 @@ describe('addJourneyLayers', () => {
       'gift-soft-1',
       'gift-soft-2',
       'gift-soft-3',
+      'helper-angels',
+      'helper-angels-rope',
+      'helper-plane',
+      'helper-plane-rope',
       'home',
       'home-stable',
       'jezisek',
       'lights',
       'sleigh',
+      'stand-cocoa',
+      'stand-cocoa-used',
+      'stand-eggnog',
+      'stand-eggnog-used',
       'stardust',
     ]);
   });
@@ -380,6 +388,23 @@ describe('bindStopClicks', () => {
     env.handlers.get('click')?.({ point: { x: 106, y: 109 } }); // 2.8 px from #8, 10.8 from #7
     expect(onSelect).toHaveBeenLastCalledWith(8);
     env.handlers.get('click')?.({ point: { x: 92, y: 100 } }); // 8 px left of #7
+    expect(onSelect).toHaveBeenLastCalledWith(7);
+  });
+
+  it('opens a refreshment stand before a stop under the same click (specs/016)', () => {
+    const env = clickMap();
+    const query = env.map.queryRenderedFeatures;
+    env.map.queryRenderedFeatures = (box, options?: { layers: string[] }) =>
+      options?.layers[0] === 'stands'
+        ? query(box).filter((f) => f.properties.index === 8)
+        : query(box);
+    const onSelect = vi.fn();
+    const onStand = vi.fn();
+    bindStopClicks(env.map, onSelect, { layer: 'stands', onSelect: onStand });
+    env.handlers.get('click')?.({ point: { x: 106, y: 100 } });
+    expect(onStand).toHaveBeenLastCalledWith(8);
+    expect(onSelect).not.toHaveBeenCalled();
+    env.handlers.get('click')?.({ point: { x: 92, y: 100 } });
     expect(onSelect).toHaveBeenLastCalledWith(7);
   });
 

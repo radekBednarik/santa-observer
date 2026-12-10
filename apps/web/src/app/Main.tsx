@@ -14,6 +14,7 @@ import { PreviewControls } from '../panels/PreviewControls.tsx';
 import { Summary } from '../panels/Summary.tsx';
 import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
+import { StandDetails } from '../panels/StandDetails.tsx';
 import { ViewToggle } from '../panels/ViewToggle.tsx';
 import { BasemapToggle } from '../panels/BasemapToggle.tsx';
 import { BringerToggle } from '../bringer/BringerToggle.tsx';
@@ -141,6 +142,7 @@ export function Main() {
             <InfoPanel />
             <Summary />
             <StopDetails />
+            <StandDetails />
             <ViewToggle />
             <BasemapToggle />
             <BringerToggle />

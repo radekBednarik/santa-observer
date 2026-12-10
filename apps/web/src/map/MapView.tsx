@@ -8,6 +8,7 @@ import {
   bringerRoute,
   daylightAt,
   DEFAULT_PATH_STEP_KM,
+  standPoints,
   type JourneyState,
   type LngLat as LngLatPair,
   type SunPosition,
@@ -53,6 +54,17 @@ import { createFollowController, type FollowController, type HomeView } from './
 import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
+import {
+  addRefreshmentLayers,
+  overlayCollection,
+  REFRESHMENT_OVERLAY_SOURCE,
+  REFRESHMENT_STANDS_LAYER,
+  REFRESHMENT_STANDS_SOURCE,
+  setRefreshmentOverlayVisible,
+  standsCollection,
+  standsFor3D,
+  standsKey,
+} from './refreshmentLayers.ts';
 import { createTurnPresenter } from './turnPresenter.ts';
 import { flatGiftsVisible } from './giftMarkers.ts';
 import { cachedLightsFrame, createLightsAnimator, LIGHTS_IMAGE } from './lights.ts';
@@ -117,6 +129,8 @@ function sleighModel(ctx: {
       setSantaIconVisible(map, iconVisible);
       // The flat home goes with the flat sleigh: the 3D home replaces it (specs/014).
       setHomeIconVisible(map, iconVisible);
+      // The flat helper and drinking badge go with the flat sleigh (specs/016 R7).
+      setRefreshmentOverlayVisible(map, iconVisible);
     } catch (error) {
       // The map was removed (config change) while the model was loading: nothing to update.
       console.error('Santa picture could not be updated:', error);
@@ -144,6 +158,7 @@ function sleighModel(ctx: {
     visitedGifts,
     home,
     lighting,
+    refreshment,
   }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
@@ -159,6 +174,8 @@ function sleighModel(ctx: {
     window.__SANTA_GIFTS__ = gifts ?? { active: 0, released: 0 };
     window.__SANTA_GIFTS_3D__ = { shown: visitedGifts };
     if (lighting) window.__SANTA_LIGHTING__ = lighting;
+    // Refreshments drawn on the globe (specs/016 contracts/refreshments.md).
+    if (refreshment) window.__SANTA_REFRESHMENT__ = refreshment;
     // The home (specs/014 contracts/home-ui.md).
     if (home) window.__SANTA_HOME__ = home;
     homeTarget.current = home?.view ?? null;
@@ -217,6 +234,11 @@ function sleighModel(ctx: {
           getHome,
           onHomeParts: (names) => {
             window.__SANTA_HOME_PARTS__ = names;
+          },
+          getStands: () => {
+            const shownRoute = useAppStore.getState().route;
+            const now = ctx.lastNow.current;
+            return shownRoute && now !== null ? standsFor3D(shownRoute, now) : [];
           },
         });
         current.layer = layer;
@@ -354,6 +376,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     const attach = async () => {
       await addJourneyLayers(map, route);
       if (cancelled) return;
+      addRefreshmentLayers(map);
       applyBringerStyle(map, useAppStore.getState().bringer);
       const dayNight = createDayNightController({
         map,
@@ -470,8 +493,49 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         onHandTurn: endChase,
         // While at home on the globe: the team on its floating island (specs/014).
         homeTarget: () => homeTarget.current,
+        isReducedMotion: () => reducedMotionQuery()?.matches ?? false,
       });
       followRef.current = follow;
+      // Refreshments (specs/016 R7): the stands only when one gets used or the gift-bringer
+      // changes; the helper and badge every frame while there is something to show.
+      let shownStands = '';
+      let overlayShown = false;
+      const updateRefreshments = (state: JourneyState, nowUtc: number) => {
+        const { bringer, route: shownRoute } = useAppStore.getState();
+        const flown = shownRoute ?? route;
+        const key = `${standsKey(flown, bringer, nowUtc)}/${String(flown === route)}`;
+        if (key !== shownStands) {
+          const source = geojsonSource(map, REFRESHMENT_STANDS_SOURCE);
+          if (source) {
+            shownStands = key;
+            const stands = standsCollection(flown, bringer, nowUtc);
+            void source.setData(stands);
+            if (container.current)
+              container.current.dataset.stands = String(stands.features.length);
+          }
+        }
+        const overlay = overlayCollection(state, bringer, projection());
+        if (overlay.features.length > 0 || overlayShown) {
+          void geojsonSource(map, REFRESHMENT_OVERLAY_SOURCE)?.setData(overlay);
+          overlayShown = overlay.features.length > 0;
+        }
+        if (shownViewRef.current === '2d') {
+          // The flat view's refreshments, like the 3D layer's frame info (contracts).
+          const helper = overlay.features.find((f) => f.properties.kind === 'helper');
+          window.__SANTA_REFRESHMENT__ = {
+            helper: helper ? (bringer === 'jezisek' ? 'angels' : 'plane') : null,
+            helperShown: helper !== undefined,
+            mugShown: overlay.features.some((f) => f.properties.kind === 'badge'),
+            lift: 1,
+            stands: standPoints(flown).length,
+          };
+        }
+        if (container.current) {
+          container.current.dataset.refreshmentOverlay = overlay.features
+            .map((f) => f.properties.icon)
+            .join(',');
+        }
+      };
       // Eases Santa's drawn direction after time jumps (specs/006 FR-010); new per attach.
       const turns = createTurnPresenter();
       const unsubscribeFrames = ticker.subscribe((computed, nowUtc) => {
@@ -481,13 +545,14 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         lastStateRef.current = state;
         lastNowRef.current = nowUtc;
         updater.update(state, nowUtc);
+        updateRefreshments(state, nowUtc);
         dayNight.frame(nowUtc, monitor.quality);
         // Exposed for tests: how many cities carry a gift (specs/011 US1).
         const giftCount = String(state.stopsVisited);
         if (container.current && container.current.dataset.visitedGifts !== giftCount) {
           container.current.dataset.visitedGifts = giftCount;
         }
-        follow.update(state);
+        follow.update(state, nowUtc);
         window.__SANTA_MAP_PITCH__ = map.getPitch();
         window.__SANTA_MAP_BEARING__ = map.getBearing();
         const center = map.getCenter();
@@ -537,9 +602,18 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       const unsubscribeLights = monitor.subscribe((q) => {
         lights.setQuality(q);
       });
-      const unbindStops = bindStopClicks(map, (index) => {
-        useAppStore.getState().selectStop(index);
-      });
+      const unbindStops = bindStopClicks(
+        map,
+        (index) => {
+          useAppStore.getState().selectStop(index);
+        },
+        {
+          layer: REFRESHMENT_STANDS_LAYER,
+          onSelect: (index) => {
+            useAppStore.getState().selectStand(index);
+          },
+        },
+      );
       unsubscribe = () => {
         unsubscribeFrames();
         cameraProbe.clear();

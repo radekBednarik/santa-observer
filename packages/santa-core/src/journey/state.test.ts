@@ -4,7 +4,8 @@ import { parseRoute } from '../route/parse.ts';
 import { arrivalUtc, departFromStopUtc, departureUtc, returnUtc } from '../route/times.ts';
 import { greatCircleDistanceKm, initialBearingDeg } from '../geo/geo.ts';
 import { legGeometries, MAX_BANK_DEG, sampleLeg } from './leg.ts';
-import { buildRouteFixture } from '../test-utils/route-fixture.ts';
+import { buildRefreshmentFixture, buildRouteFixture } from '../test-utils/route-fixture.ts';
+import { refreshmentTimes, standPoints, type RefreshmentTime } from '../refreshment/times.ts';
 
 const Y = 2026;
 const route = parseRoute(buildRouteFixture());
@@ -395,5 +396,85 @@ describe('getJourneyState in-flight gifts over land (specs/007)', { timeout: 60_
     const k = 40;
     expect(state(legAt(k, 0.5)).giftsDelivered).toBe(giftsUpTo(k - 1));
     expect(state(legAt(k, 0.5)).overLand).toBe(false);
+  });
+});
+
+describe('getJourneyState with refreshments (specs/016)', () => {
+  const fx = buildRefreshmentFixture();
+  const withR = parseRoute(fx.route);
+  const { refreshments: _r, ...plainFixture } = fx.route;
+  const without = parseRoute(plainFixture);
+  const YEAR = 2026;
+  const [pit, drop] = refreshmentTimes(withR, YEAR) as [RefreshmentTime, RefreshmentTime];
+
+  it('keeps every arrival time (SC-001)', () => {
+    withR.stops.forEach((_, i) => {
+      const t = arrivalUtc(withR, YEAR, i);
+      const a = getJourneyState(withR, YEAR, t);
+      const b = getJourneyState(without, YEAR, t);
+      expect(a.stopsVisited).toBe(b.stopsVisited);
+      expect(a.position).toEqual(b.position);
+    });
+  });
+
+  it('parks at the stand through the pit stop, continuous at both ends', () => {
+    const stand = standPoints(withR)[0]!;
+    const before = getJourneyState(withR, YEAR, pit.startUtc - 1);
+    const during = [0, 1, 90_000, 179_999].map((ms) =>
+      getJourneyState(withR, YEAR, pit.startUtc + ms),
+    );
+    const after = getJourneyState(withR, YEAR, pit.endUtc + 1);
+    for (const s of during) {
+      expect(s.position.lat).toBeCloseTo(stand.lat, 9);
+      expect(s.position.lon).toBeCloseTo(stand.lng, 9);
+      expect(s.headingDeg).toBeCloseTo(stand.headingDeg, 6);
+      expect(s.bankDeg).toBe(0);
+      expect(s.phase).toBe('in-flight');
+      expect(s.overLand).toBe(false);
+      expect(s.refreshment.current?.index).toBe(0);
+    }
+    expect(before.position.lat).toBeCloseTo(stand.lat, 3);
+    expect(before.position.lon).toBeCloseTo(stand.lng, 3);
+    expect(after.position.lat).toBeCloseTo(stand.lat, 3);
+    expect(after.position.lon).toBeCloseTo(stand.lng, 3);
+  });
+
+  it('flies faster around the pit stop', () => {
+    const legStart = departFromStopUtc(withR, YEAR, fx.pitLeg - 1);
+    const t = legStart + (pit.startUtc - legStart) / 2;
+    const fast = getJourneyState(withR, YEAR, t).position;
+    const slow = getJourneyState(without, YEAR, t).position;
+    const stop = withR.stops[fx.pitLeg - 1]!;
+    const dist = (p: { lat: number; lon: number }) =>
+      Math.hypot(p.lat - stop.lat, p.lon - stop.lon);
+    expect(dist(fast)).toBeGreaterThan(dist(slow));
+  });
+
+  it('drops no gifts while parked and all of them by the end (SC-005)', () => {
+    const a = getJourneyState(withR, YEAR, pit.startUtc + 1000).giftsDelivered;
+    const b = getJourneyState(withR, YEAR, pit.endUtc - 1000).giftsDelivered;
+    expect(b).toBe(a);
+    const end = getJourneyState(withR, YEAR, returnUtc(withR, YEAR));
+    expect(end.giftsDelivered).toBe(withR.worldPopulation.count);
+    const late = arrivalUtc(withR, YEAR, withR.stops.length - 1);
+    expect(getJourneyState(withR, YEAR, late).giftsDelivered).toBeLessThanOrEqual(
+      withR.worldPopulation.count,
+    );
+  });
+
+  it('leaves the flight untouched by an air drop', () => {
+    for (const ms of [0, 30_000, 60_000, 119_000]) {
+      const t = drop.startUtc + ms;
+      const a = getJourneyState(withR, YEAR, t);
+      expect(a.position).toEqual(getJourneyState(without, YEAR, t).position);
+      expect(a.refreshment.current?.kind).toBe('air-drop');
+    }
+  });
+
+  it('carries the refreshment state in every phase', () => {
+    expect(getJourneyState(withR, YEAR, departureUtc(withR, YEAR) - 1).refreshment.nextIndex).toBe(
+      0,
+    );
+    expect(getJourneyState(withR, YEAR, returnUtc(withR, YEAR) + 1).refreshment.mugs).toBe(2);
   });
 });

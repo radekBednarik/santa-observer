@@ -80,3 +80,28 @@ export {
   sunPosition,
   type SunPosition,
 } from './sun/sun.ts';
+export type { Refreshment, RefreshmentKind } from './route/schema.ts';
+export {
+  AIR_DROP_PHASES,
+  drinkWindow,
+  durationOf,
+  phaseAt,
+  PIT_STOP_PHASES,
+  type PhaseSpan,
+  type RefreshmentPhase,
+} from './refreshment/phases.ts';
+export {
+  legPathFraction,
+  pitStopOnLeg,
+  refreshmentTimes,
+  standPoints,
+  startInLegMs,
+  type RefreshmentTime,
+  type StandPoint,
+} from './refreshment/times.ts';
+export {
+  NO_REFRESHMENT,
+  refreshmentState,
+  type CurrentRefreshment,
+  type RefreshmentState,
+} from './refreshment/state.ts';

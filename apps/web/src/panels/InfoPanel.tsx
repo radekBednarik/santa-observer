@@ -4,9 +4,11 @@ import { useSheetHeight } from './useSheetHeight.ts';
 import { useAppStore } from '../app/store.ts';
 import { formatCountdown, formatGifts } from './format.ts';
 import { useBringer } from '../bringer/useBringer.ts';
+import { mugsLabel, nextRefreshmentLabel, refreshingHeadline } from './refreshmentText.ts';
 
 export function InfoPanel() {
   const bringer = useBringer();
+  const who = useAppStore((s) => s.bringer);
   const ref = useRef<HTMLElement>(null);
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
@@ -19,16 +21,21 @@ export function InfoPanel() {
 
   const next = snapshot.nextStopIndex === null ? null : route.stops[snapshot.nextStopIndex];
   const last = snapshot.lastStopIndex < 0 ? null : route.stops[snapshot.lastStopIndex];
+  const refreshing = refreshingHeadline(route, snapshot.refreshment, who, bringer);
+  const nextRefreshment = nextRefreshmentLabel(route, snapshot.refreshment.nextIndex, who);
   const headline =
-    snapshot.phase === 'at-stop'
+    refreshing ??
+    (snapshot.phase === 'at-stop'
       ? `Delivering gifts in ${last?.name ?? 'a town'}`
       : next
         ? `In flight to ${next.name}`
-        : `Flying home to ${bringer.home}`;
+        : `Flying home to ${bringer.home}`);
 
   return (
     <section ref={ref} className="info-panel" data-testid="info-panel" aria-label="Journey summary">
-      <h2 className="info-headline">{headline}</h2>
+      <h2 className="info-headline" {...(refreshing ? { 'data-testid': 'info-refreshment' } : {})}>
+        {headline}
+      </h2>
       <dl className="info-facts">
         <div>
           <dt>Next stop</dt>
@@ -52,6 +59,23 @@ export function InfoPanel() {
           <dt>Gifts delivered</dt>
           <dd data-testid="info-gifts">{formatGifts(snapshot.giftsDelivered)}</dd>
         </div>
+        {nextRefreshment && snapshot.refreshment.nextStartUtc !== null && (
+          <div>
+            <dt>Next refreshment</dt>
+            <dd data-testid="info-next-refreshment">
+              {nextRefreshment} in{' '}
+              <span data-testid="info-next-refreshment-countdown">
+                {formatCountdown(snapshot.refreshment.nextStartUtc - nowUtc)}
+              </span>
+            </dd>
+          </div>
+        )}
+        {(route.refreshments?.length ?? 0) > 0 && (
+          <div>
+            <dt>{mugsLabel(bringer)}</dt>
+            <dd data-testid="info-mugs">{snapshot.refreshment.mugs}</dd>
+          </div>
+        )}
       </dl>
     </section>
   );

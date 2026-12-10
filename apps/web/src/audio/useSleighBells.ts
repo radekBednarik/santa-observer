@@ -2,7 +2,8 @@
 // every frame sets the volume from the camera's distance to Santa and the mode from his phase
 // (full loop in flight, softer loop at a stop). Audio is display only: it never feeds back into the
 // journey. With Ježíšek chosen, his little bell rings instead (specs/012 FR-016): soft single
-// rings in flight and three strikes on each arrival.
+// rings in flight and three strikes on each arrival. Refreshments add a propeller drone and a sip
+// (specs/016 FR-024, FR-025) on the same context, gated the same way.
 import { useEffect } from 'react';
 import type { Ticker } from '../app/ticker.ts';
 import { useAppStore } from '../app/store.ts';
@@ -13,6 +14,13 @@ import {
   type BellVoice,
 } from './bellPlayer.ts';
 import { cameraProbe } from './cameraProbe.ts';
+import {
+  createRefreshmentSynth,
+  isSynthContext,
+  refreshmentCues,
+  type CueFrame,
+  type RefreshmentSynth,
+} from './refreshmentSounds.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from './credits.ts';
 import { shouldPlay } from './policy.ts';
 import { bellMode, type BellMode } from './rhythm.ts';
@@ -37,6 +45,10 @@ export interface SantaAudioDebug {
   /** The gain the camera distance asks for, whether playing or not. */
   targetGain: number;
   distanceKm: number | null;
+  /** The refreshment propeller drone is sounding (specs/016). */
+  drone: boolean;
+  /** Refreshment sips started so far (specs/016). */
+  sips: number;
 }
 
 declare global {
@@ -55,6 +67,15 @@ export function useSleighBells(ticker: Ticker | null): void {
     const player: BellPlayer = createBellPlayer(BELL_CREDIT.url, undefined, {
       littleBellUrl: LITTLE_BELL_CREDIT.url,
     });
+    // Built lazily on the bell player's context once it exists (after the first gesture).
+    let synth: RefreshmentSynth | null = null;
+    const ensureSynth = (): RefreshmentSynth | null => {
+      if (synth) return synth;
+      const shared = player.context();
+      if (!shared || !isSynthContext(shared.ctx)) return null;
+      synth = createRefreshmentSynth(shared.ctx, shared.destination);
+      return synth;
+    };
     const publish = (targetGain: number, distanceKm: number | null) => {
       window.__SANTA_AUDIO__ = Object.freeze({
         supported: supported && player.state.supported && !player.state.failed,
@@ -69,6 +90,8 @@ export function useSleighBells(ticker: Ticker | null): void {
         gain: player.state.playing ? targetGain : 0,
         targetGain,
         distanceKm,
+        drone: synth?.state.drone ?? false,
+        sips: synth?.state.sips ?? 0,
       });
     };
 
@@ -90,21 +113,28 @@ export function useSleighBells(ticker: Ticker | null): void {
     // Frames stop while the page is hidden, so pause here; the ticker's refresh on return
     // resumes the bells (FR-008).
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') player.pauseNow();
+      if (document.visibilityState !== 'hidden') return;
+      player.pauseNow();
+      synth?.stopAll();
     };
     document.addEventListener('visibilitychange', onVisibility);
 
     // Arrivals seen while watching ring the little bell; a jump in time or a switch does not.
     let lastVisited: number | null = null;
     let lastRoute: unknown = null;
-    const unsubscribe = ticker.subscribe((state) => {
+    // Refreshment cues compare with the previous frame; a route or bringer switch is a jump.
+    let lastFrame: CueFrame | null = null;
+    let lastBringer: unknown = null;
+    const unsubscribe = ticker.subscribe((state, nowUtc) => {
       if (player.state.ready) stopListening();
       const store = useAppStore.getState();
       player.setVoice(store.bringer === 'jezisek' ? 'little-bell' : 'sleigh');
+      const switched = store.route !== lastRoute || store.bringer !== lastBringer;
       if (store.route !== lastRoute) {
         lastRoute = store.route;
         lastVisited = null;
       }
+      lastBringer = store.bringer;
       const arrived =
         lastVisited !== null && state.stopsVisited === lastVisited + 1 && state.phase === 'at-stop';
       lastVisited = state.stopsVisited;
@@ -121,6 +151,20 @@ export function useSleighBells(ticker: Ticker | null): void {
       });
       player.setMode(bellMode({ play, phase: state.phase }));
       if (arrived) player.arrive();
+      const frame: CueFrame = { refreshment: state.refreshment, nowUtc };
+      const cues = refreshmentCues({
+        prev: lastFrame,
+        next: frame,
+        bringer: store.bringer,
+        switched,
+      });
+      lastFrame = frame;
+      const sounds = ensureSynth();
+      if (sounds) {
+        // Sound off, a hidden page or the end of the air drop all fade the drone (FR-025).
+        sounds.setDrone(play && cues.drone, targetGain);
+        if (play && cues.sip) sounds.sip(targetGain);
+      }
       publish(targetGain, distanceKm);
     });
 
@@ -128,6 +172,7 @@ export function useSleighBells(ticker: Ticker | null): void {
       unsubscribe();
       stopListening();
       document.removeEventListener('visibilitychange', onVisibility);
+      synth?.dispose();
       player.dispose();
     };
   }, [ticker]);

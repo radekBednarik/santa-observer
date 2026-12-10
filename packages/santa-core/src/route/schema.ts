@@ -39,6 +39,27 @@ export const WorldPopulationSchema = v.strictObject({
   source: nonEmpty,
 });
 
+/** Elf and angel names of a pit-stop stand (specs/016): Santa's and Ježíšek's. */
+export const StandNamesSchema = v.strictObject({ santa: nonEmpty, jezisek: nonEmpty });
+
+/**
+ * A planned refreshment (specs/016 data-model.md): a pit stop at a stand on the path of leg `leg`
+ * at path fraction `at`, or an air drop starting there. Cross-field rules live in parse.ts.
+ */
+export const RefreshmentSchema = v.strictObject({
+  id: v.pipe(v.string(), v.regex(/^rf-[a-z0-9-]+$/, 'must match ^rf-[a-z0-9-]+$')),
+  kind: v.picklist(['pit-stop', 'air-drop']),
+  leg: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  at: v.pipe(
+    v.number(),
+    v.check((n) => n > 0 && n < 1, 'must be strictly between 0 and 1'),
+  ),
+  durationSeconds: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  names: v.optional(StandNamesSchema),
+  country: v.optional(nonEmpty),
+  countryCode: v.optional(v.pipe(v.string(), v.regex(/^[A-Z]{2}$/, 'must be ISO 3166-1 alpha-2'))),
+});
+
 /**
  * specs/001 contracts/route.schema.json (v1) plus the specs/007 v2 fields (data-model.md "Route
  * (schema version 2)"). Cross-field rules live in parse.ts.
@@ -60,9 +81,13 @@ export const RouteSchema = v.strictObject({
    * comes on Christmas Eve evening). Never in route.json; set by `bringerRoute`.
    */
   scheduleShiftMinutes: v.optional(int(0, 720)),
+  /** Eggnog refreshments in leg order (specs/016); absent means none. */
+  refreshments: v.optional(v.array(RefreshmentSchema)),
 });
 
 export type GeoPoint = v.InferOutput<typeof GeoPointSchema>;
 export type Stop = v.InferOutput<typeof StopSchema>;
 export type Route = v.InferOutput<typeof RouteSchema>;
+export type Refreshment = v.InferOutput<typeof RefreshmentSchema>;
+export type RefreshmentKind = Refreshment['kind'];
 export type WorldPopulation = v.InferOutput<typeof WorldPopulationSchema>;

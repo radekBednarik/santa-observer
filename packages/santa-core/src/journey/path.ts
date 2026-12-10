@@ -4,6 +4,7 @@ import { unwrapLongitudes, type LngLat } from '../geo/geo.ts';
 import { densifyLegGeometry, legGeometries, type LegGeometry } from './leg.ts';
 import { getJourneyState, type JourneyState } from './state.ts';
 import { departFromStopUtc } from '../route/times.ts';
+import { legPathFraction, pitStopOnLeg } from '../refreshment/times.ts';
 
 /** Default spacing of path points along great circles. */
 export const DEFAULT_PATH_STEP_KM = 100;
@@ -49,7 +50,8 @@ function flownDistanceKm(
     state.lastStopIndex < 0
       ? state.departureUtc
       : departFromStopUtc(route, year, state.lastStopIndex);
-  return ((nowUtc - legStart) / (arrival - legStart)) * leg.totalKm;
+  const pit = pitStopOnLeg(route, state.stopsVisited);
+  return legPathFraction(pit, nowUtc - legStart, arrival - legStart) * leg.totalKm;
 }
 
 /**

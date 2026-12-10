@@ -11,6 +11,7 @@ import {
   type Route,
 } from '@santa/core';
 import { GIFT_COLOUR_COUNT } from './giftMarkers.ts';
+import { refreshmentIconSources } from './refreshmentIcons.ts';
 import { giftIconPrefix, giftIconSources } from './giftIcons.ts';
 import { STARDUST_IMAGE, stardustFrame } from './stardust.ts';
 import { SOFT_WRAPPING } from './model/gifts.ts';
@@ -429,6 +430,7 @@ export async function addJourneyLayers(
     { id: STABLE_ICON, url: `${import.meta.env.BASE_URL}icons/stable.svg` },
     ...giftIconSources('santa'),
     ...giftIconSources('jezisek'),
+    ...refreshmentIconSources(),
   ];
   await Promise.all(
     images.map(async ({ id, url }) => {
@@ -534,15 +536,19 @@ interface StopClickEvent {
 /** Pixels around the pointer that count as hitting a stop (stops are only a few px wide). */
 export const STOP_HIT_RADIUS = 12;
 
-/** The stop nearest to `point` within STOP_HIT_RADIUS, or null. */
-function nearestStop(map: StopClickMap, point: { x: number; y: number }): number | null {
+/** The stop (or, with `layer`, other indexed point) nearest to `point` within STOP_HIT_RADIUS. */
+function nearestStop(
+  map: StopClickMap,
+  point: { x: number; y: number },
+  layer: string = STOPS_LAYER,
+): number | null {
   const r = STOP_HIT_RADIUS;
   const features = map.queryRenderedFeatures(
     [
       [point.x - r, point.y - r],
       [point.x + r, point.y + r],
     ],
-    { layers: [STOPS_LAYER] },
+    { layers: [layer] },
   );
   let best: number | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
@@ -572,12 +578,19 @@ function nearestStop(map: StopClickMap, point: { x: number; y: number }): number
 export function bindStopClicks(
   map: StopClickMap,
   onSelect: (index: number | null) => void,
+  /** Refreshment stands (specs/016 FR-012): a hit on one wins over a stop and opens its card. */
+  stands?: { layer: string; onSelect: (index: number) => void },
 ): () => void {
+  const standAt = (point: { x: number; y: number }) =>
+    stands ? nearestStop(map, point, stands.layer) : null;
   const onClick = (event: StopClickEvent) => {
-    onSelect(nearestStop(map, event.point));
+    const stand = standAt(event.point);
+    if (stand !== null && stands) stands.onSelect(stand);
+    else onSelect(nearestStop(map, event.point));
   };
   const onMove = (event: StopClickEvent) => {
-    map.getCanvas().style.cursor = nearestStop(map, event.point) === null ? '' : 'pointer';
+    const hit = standAt(event.point) ?? nearestStop(map, event.point);
+    map.getCanvas().style.cursor = hit === null ? '' : 'pointer';
   };
   map.on('click', onClick);
   map.on('mousemove', onMove);

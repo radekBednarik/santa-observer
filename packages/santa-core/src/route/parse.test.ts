@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseRoute, RouteValidationError } from './parse.ts';
-import { buildRouteFixture, type FixtureStop } from '../test-utils/route-fixture.ts';
+import {
+  buildRefreshmentFixture,
+  buildRouteFixture,
+  fixtureLegFlightSeconds,
+  type FixtureStop,
+} from '../test-utils/route-fixture.ts';
 
 /** Replace one stop (by index) with a modified copy. */
 function withStop(index: number, patch: Partial<FixtureStop>) {
@@ -285,5 +290,115 @@ describe('parseRoute', () => {
       expectInvalid('route');
       expectInvalid([]);
     });
+  });
+});
+
+describe('parseRoute refreshments (specs/016)', () => {
+  const base = () => buildRefreshmentFixture();
+  type R = NonNullable<ReturnType<typeof buildRouteFixture>['refreshments']>[number];
+  const withRefreshments = (edit: (list: R[], fx: ReturnType<typeof base>) => R[]) => {
+    const fx = base();
+    fx.route.refreshments = edit(fx.route.refreshments ?? [], fx);
+    return fx.route;
+  };
+
+  it('accepts a route with a pit stop and an air drop, and one without any', () => {
+    expect(parseRoute(base().route).refreshments).toHaveLength(2);
+    expect(parseRoute(buildRouteFixture()).refreshments).toBeUndefined();
+  });
+
+  it('rejects a bad id, kind or position', () => {
+    expectInvalid(
+      withRefreshments((l) => [{ ...l[0]!, id: 'pit' }, l[1]!]),
+      'refreshments.0.id',
+    );
+    expectInvalid(
+      withRefreshments((l) => [{ ...l[0]!, kind: 'picnic' as R['kind'] }, l[1]!]),
+      'refreshments.0.kind',
+    );
+    expectInvalid(
+      withRefreshments((l) => [{ ...l[0]!, at: 0 }, l[1]!]),
+      'refreshments.0.at',
+    );
+    expectInvalid(
+      withRefreshments((l) => [{ ...l[0]!, at: 1 }, l[1]!]),
+      'refreshments.0.at',
+    );
+  });
+
+  it('keeps refreshments between delivery stops, in leg order', () => {
+    expectInvalid(
+      withRefreshments((l) => [{ ...l[0]!, leg: 0 }, l[1]!]),
+      'refreshments.0',
+    );
+    expectInvalid(
+      withRefreshments((l, fx) => [l[0]!, { ...l[1]!, leg: fx.route.stops.length }]),
+      'refreshments.1',
+    );
+    expectInvalid(
+      withRefreshments((l) => [l[1]!, l[0]!]),
+      'refreshments.1',
+    );
+    expectInvalid(
+      withRefreshments((l) => [l[0]!, { ...l[1]!, leg: l[0]!.leg }]),
+      'refreshments.1',
+    );
+  });
+
+  it('requires the kind duration', () => {
+    expectInvalid(
+      withRefreshments((l) => [{ ...l[0]!, durationSeconds: 120 }, l[1]!]),
+      'refreshments.0.durationSeconds',
+    );
+    expectInvalid(
+      withRefreshments((l) => [l[0]!, { ...l[1]!, durationSeconds: 180 }]),
+      'refreshments.1.durationSeconds',
+    );
+  });
+
+  it('puts pit stops on land, on legs long enough, with names and country', () => {
+    expectInvalid(
+      withRefreshments((l) => [l[0]!, { ...l[0]!, id: 'rf-wet', leg: l[1]!.leg }]),
+      'refreshments.1',
+    );
+    const short = buildRefreshmentFixture();
+    let shortLeg = 1;
+    while (fixtureLegFlightSeconds(short.route, shortLeg) >= 360) shortLeg++;
+    short.route.refreshments = [{ ...short.route.refreshments![0]!, leg: shortLeg }];
+    expectInvalid(short.route, 'refreshments.0');
+    const { names: _names, ...nameless } = base().route.refreshments![0]!;
+    expectInvalid(
+      withRefreshments((l) => [nameless, l[1]!]),
+      'refreshments.0',
+    );
+  });
+
+  it('puts air drops over water for their whole length, without names', () => {
+    expectInvalid(
+      withRefreshments((l) => [l[0]!, { ...l[1]!, at: 0.99 }]),
+      'refreshments.1',
+    );
+    const fx = base();
+    fx.route.landSpans[fx.dropLeg] = [[0.3, 0.31]];
+    expectInvalid(fx.route, 'refreshments.1');
+    expectInvalid(
+      withRefreshments((l) => [l[0]!, { ...l[1]!, country: 'Testland' }]),
+      'refreshments.1',
+    );
+  });
+
+  it('rejects duplicate ids and stand names', () => {
+    expectInvalid(
+      withRefreshments((l) => [l[0]!, { ...l[1]!, id: 'rf-pit' }]),
+      'refreshments.1',
+    );
+    const fx = base();
+    let other = fx.pitLeg + 1;
+    while (other === fx.dropLeg || fixtureLegFlightSeconds(fx.route, other) < 400) {
+      other++;
+    }
+    const pit = fx.route.refreshments![0]!;
+    fx.route.refreshments = [pit, { ...pit, id: 'rf-pit-2', leg: other }];
+    expectInvalid(fx.route, 'refreshments.1');
   });
 });

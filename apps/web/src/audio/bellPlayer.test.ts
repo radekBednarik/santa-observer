@@ -141,6 +141,16 @@ describe('createBellPlayer', () => {
     expect(player.state.ready).toBe(true);
   });
 
+  it('shares its audio context for the refreshment sounds once unlocked (specs/016 R9)', async () => {
+    const player = createBellPlayer('bells.mp3', f.deps);
+    expect(player.context()).toBeNull();
+    player.unlock();
+    await flush();
+    expect(player.context()).toEqual({ ctx: f.context, destination: f.context.destination });
+    player.dispose();
+    expect(player.context()).toBeNull();
+  });
+
   it('reports unsupported when there is no Web Audio', () => {
     f.deps.createContext = () => null;
     const player = createBellPlayer('bells.mp3', f.deps);

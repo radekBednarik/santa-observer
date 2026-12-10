@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "routeVersion": "2026.2",
+  "routeVersion": "2026.3",
   "home": {
     "lat": 90,
     "lon": 0
@@ -4095,6 +4095,122 @@
     "count": 8300000000,
     "source": "UN World Population Prospects 2024, medium variant, mid-2026 (rounded)"
   },
+  "refreshments": [
+    {
+      "id": "rf-01-air-drop",
+      "kind": "air-drop",
+      "leg": 7,
+      "at": 0.392964,
+      "durationSeconds": 120
+    },
+    {
+      "id": "rf-02-air-drop",
+      "kind": "air-drop",
+      "leg": 23,
+      "at": 0.744332,
+      "durationSeconds": 120
+    },
+    {
+      "id": "rf-03-air-drop",
+      "kind": "air-drop",
+      "leg": 35,
+      "at": 0.335714,
+      "durationSeconds": 120
+    },
+    {
+      "id": "rf-04-pit-stop",
+      "kind": "pit-stop",
+      "leg": 87,
+      "at": 0.584282,
+      "durationSeconds": 180,
+      "names": {
+        "santa": "Jingle's Eggnog Shack",
+        "jezisek": "Gabriel's Cocoa Corner"
+      },
+      "country": "Indonesia",
+      "countryCode": "ID"
+    },
+    {
+      "id": "rf-05-pit-stop",
+      "kind": "pit-stop",
+      "leg": 119,
+      "at": 0.5,
+      "durationSeconds": 180,
+      "names": {
+        "santa": "Tinsel's Nog Stop",
+        "jezisek": "Seraphina's Cocoa Cabin"
+      },
+      "country": "Afghanistan",
+      "countryCode": "AF"
+    },
+    {
+      "id": "rf-06-air-drop",
+      "kind": "air-drop",
+      "leg": 157,
+      "at": 0.329464,
+      "durationSeconds": 120
+    },
+    {
+      "id": "rf-07-air-drop",
+      "kind": "air-drop",
+      "leg": 233,
+      "at": 0.314429,
+      "durationSeconds": 120
+    },
+    {
+      "id": "rf-08-air-drop",
+      "kind": "air-drop",
+      "leg": 260,
+      "at": 0.252358,
+      "durationSeconds": 120
+    },
+    {
+      "id": "rf-09-air-drop",
+      "kind": "air-drop",
+      "leg": 278,
+      "at": 0.349874,
+      "durationSeconds": 120
+    },
+    {
+      "id": "rf-10-pit-stop",
+      "kind": "pit-stop",
+      "leg": 313,
+      "at": 0.864836,
+      "durationSeconds": 180,
+      "names": {
+        "santa": "Sprinkle's Mug Hut",
+        "jezisek": "Halo Hut Cocoa"
+      },
+      "country": "United States",
+      "countryCode": "US"
+    },
+    {
+      "id": "rf-11-pit-stop",
+      "kind": "pit-stop",
+      "leg": 325,
+      "at": 0.5,
+      "durationSeconds": 180,
+      "names": {
+        "santa": "Pepper's Pit Stop",
+        "jezisek": "Celeste's Starlight Stand"
+      },
+      "country": "Mexico",
+      "countryCode": "MX"
+    },
+    {
+      "id": "rf-12-pit-stop",
+      "kind": "pit-stop",
+      "leg": 333,
+      "at": 0.96375,
+      "durationSeconds": 180,
+      "names": {
+        "santa": "Buttons' Eggnog Barn",
+        "jezisek": "Aurora's Cocoa Nook"
+      },
+      "country": "French Polynesia",
+      "countryCode": "PF"
+    }
+  ],
   "landSpans": [
     [[0.22253,0.223052],[0.223365,0.226186],[0.226394,0.36291],[0.387351,0.396438],[0.405839,0.406152],[0.406257,0.407092],[0.787184,0.790944],[0.999843,1]],
     [[0,0.00375],[0.01575,0.02575],[0.03575,0.05425],[0.99275,1]],
