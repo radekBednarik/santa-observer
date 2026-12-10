@@ -25,6 +25,38 @@ export function startInLegMs(refreshment: Refreshment, flightMs: number): number
     : refreshment.at * flightMs;
 }
 
+/**
+ * Path fraction flown `elapsedMs` into a leg of `legMs`, with its pit stop if it has one (research
+ * R3): an even speed over `legMs - duration`, standing still at the stand in between.
+ */
+export function legPathFraction(
+  pit: Refreshment | undefined,
+  elapsedMs: number,
+  legMs: number,
+): number {
+  if (!pit) return elapsedMs / legMs;
+  const parkedMs = pit.durationSeconds * 1000;
+  const flownMs = legMs - parkedMs;
+  const stopAt = startInLegMs(pit, legMs);
+  if (elapsedMs < stopAt) return elapsedMs / flownMs;
+  if (elapsedMs < stopAt + parkedMs) return pit.at;
+  return (elapsedMs - parkedMs) / flownMs;
+}
+
+const pitCache = new WeakMap<Route, ReadonlyMap<number, Refreshment>>();
+
+/** The pit stop on a leg, if any. */
+export function pitStopOnLeg(route: Route, leg: number): Refreshment | undefined {
+  let byLeg = pitCache.get(route);
+  if (!byLeg) {
+    const map = new Map<number, Refreshment>();
+    for (const r of route.refreshments ?? []) if (r.kind === 'pit-stop') map.set(r.leg, r);
+    byLeg = map;
+    pitCache.set(route, byLeg);
+  }
+  return byLeg.get(leg);
+}
+
 const cache = new WeakMap<Route, Map<number, readonly RefreshmentTime[]>>();
 
 /** Every refreshment's times for a season year, in order (memoised; routes are frozen). */

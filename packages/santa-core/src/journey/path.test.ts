@@ -5,7 +5,8 @@ import { legGeometries } from './leg.ts';
 import { parseRoute } from '../route/parse.ts';
 import { arrivalUtc, departFromStopUtc, departureUtc, returnUtc } from '../route/times.ts';
 import { greatCircleDistanceKm, interpolateGreatCircle, type LngLat } from '../geo/geo.ts';
-import { buildRouteFixture } from '../test-utils/route-fixture.ts';
+import { buildRefreshmentFixture, buildRouteFixture } from '../test-utils/route-fixture.ts';
+import { refreshmentTimes } from '../refreshment/times.ts';
 
 const Y = 2026;
 const route = parseRoute(buildRouteFixture());
@@ -182,5 +183,20 @@ describe('travelledPath departure arcs (specs/006)', () => {
     const start = path.findIndex((p) => samePlace(p, from));
     const exit = legs[k]!.straightFrom;
     expect(path.slice(start).some((p) => samePlace(p, exit))).toBe(true);
+  });
+});
+
+describe('travelledPath with a pit stop (specs/016)', () => {
+  const fx = buildRefreshmentFixture();
+  const withPit = parseRoute(fx.route);
+  const [pit] = refreshmentTimes(withPit, 2026);
+
+  it('ends at the gift-bringer before, during and after the pit stop', () => {
+    for (const t of [pit!.startUtc - 30_000, pit!.startUtc + 60_000, pit!.endUtc + 30_000]) {
+      const end = travelledPath(withPit, 2026, t, { stepKm: 10 }).at(-1)!;
+      const { position } = getJourneyState(withPit, 2026, t);
+      expect(end[1]).toBeCloseTo(position.lat, 6);
+      expect(((end[0] - position.lon + 540) % 360) - 180).toBeCloseTo(0, 6);
+    }
   });
 });

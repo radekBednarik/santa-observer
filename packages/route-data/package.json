@@ -11,7 +11,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "enrich": "node scripts/enrich.ts"
+    "enrich": "node scripts/enrich.ts",
+    "refreshments": "node scripts/refreshments.ts"
   },
   "dependencies": {
     "@santa/core": "workspace:*"

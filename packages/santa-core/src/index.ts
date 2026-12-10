@@ -91,6 +91,8 @@ export {
   type RefreshmentPhase,
 } from './refreshment/phases.ts';
 export {
+  legPathFraction,
+  pitStopOnLeg,
   refreshmentTimes,
   standPoints,
   startInLegMs,
