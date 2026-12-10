@@ -56,6 +56,8 @@ declare global {
       helperShown: boolean;
       mugShown: boolean;
       lift: number;
+      /** Standing at a pit stop: no gallop (user feedback on specs/016). */
+      parked: boolean;
       stands: number;
     };
     /** What the last daylight tick applied (specs/015 contracts/daynight.md). */

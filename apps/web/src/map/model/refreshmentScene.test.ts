@@ -25,6 +25,7 @@ describe('refreshment scene (specs/016 R6)', () => {
       helperShown: true,
       mugShown: false,
       lift: 1,
+      parked: false,
     });
     expect(scene.update('santa', drop('drinking'), 1, false).mugShown).toBe(true);
     expect(team.children.filter((c) => c.visible)).toHaveLength(2);
@@ -45,6 +46,11 @@ describe('refreshment scene (specs/016 R6)', () => {
   it('lowers the team during a pit stop landing', () => {
     const scene = createRefreshmentScene(new Group());
     expect(scene.update('santa', pit('drinking'), 0, true).lift).toBe(0);
+    // Standing still while he drinks; galloping again from the take-off (user feedback).
+    expect(scene.update('santa', pit('landing'), 0, true).parked).toBe(false);
+    expect(scene.update('santa', pit('drinking'), 0, true).parked).toBe(true);
+    expect(scene.update('santa', pit('take-off'), 0, true).parked).toBe(false);
+    expect(scene.update('santa', drop('drinking'), 0, true).parked).toBe(false);
     expect(scene.update('santa', pit('drinking'), 0, true).helper).toBeNull();
   });
 

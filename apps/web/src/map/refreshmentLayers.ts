@@ -245,3 +245,19 @@ export function standsFor3D(route: Route, nowUtc: number): readonly Stand3D[] {
   stands3D.set(route, { key, list });
   return list;
 }
+
+/**
+ * The flat stand mugs (specs/016 FR-011): on the globe the 3D huts replace them, like the flat
+ * gifts. They stay in the style, see-through, so a click on a stand still opens its card.
+ */
+export function setStandIconsShown(
+  map: {
+    getLayer(id: string): unknown;
+    setPaintProperty(id: string, name: string, value: number): unknown;
+  },
+  shown: boolean,
+): void {
+  if (map.getLayer(REFRESHMENT_STANDS_LAYER)) {
+    map.setPaintProperty(REFRESHMENT_STANDS_LAYER, 'icon-opacity', shown ? 1 : 0);
+  }
+}

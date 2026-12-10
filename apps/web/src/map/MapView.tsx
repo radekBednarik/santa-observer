@@ -61,6 +61,7 @@ import {
   REFRESHMENT_STANDS_LAYER,
   REFRESHMENT_STANDS_SOURCE,
   setRefreshmentOverlayVisible,
+  setStandIconsShown,
   standsCollection,
   standsFor3D,
   standsKey,
@@ -143,8 +144,12 @@ function sleighModel(ctx: {
     // The flat gifts follow the same rule: the 3D gifts replace them once drawn (specs/011).
     const giftsVisible = flatGiftsVisible(model.current.presentation, view);
     setFlatGiftsVisible(map, giftsVisible);
-    if (container.current)
+    // The flat stand mugs too: the 3D huts replace them on the globe (specs/016).
+    setStandIconsShown(map, giftsVisible);
+    if (container.current) {
       container.current.dataset.flatGifts = giftsVisible ? 'visible' : 'hidden';
+      container.current.dataset.standIcons = giftsVisible ? 'visible' : 'hidden';
+    }
   };
   const dispatch = (event: PresentationEvent) => {
     model.current.presentation = nextPresentation(model.current.presentation, event);
@@ -527,6 +532,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             helperShown: helper !== undefined,
             mugShown: overlay.features.some((f) => f.properties.kind === 'badge'),
             lift: 1,
+            parked: false,
             stands: standPoints(flown).length,
           };
         }
@@ -672,6 +678,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (container.current) {
       container.current.dataset.bringer = bringer;
       container.current.dataset.trail = bringer === 'jezisek' ? 'stardust' : 'lights';
+      // Only Ježíšek's stardust has a glow under it (user feedback on specs/016).
+      container.current.dataset.trailGlow = bringer === 'jezisek' ? 'on' : 'off';
     }
     if (!map || !styleReady || !layersReady) return;
     try {

@@ -32,6 +32,11 @@ export interface RefreshmentFrame {
   mugShown: boolean;
   /** 1 at flight height, 0 parked on the ground (pit stop). */
   lift: number;
+  /**
+   * Standing at a pit stop (its drinking phase): the reindeer stop galloping and the team stops
+   * bobbing until the take-off (user feedback on specs/016).
+   */
+  parked: boolean;
 }
 
 export interface RefreshmentScene {
@@ -119,6 +124,7 @@ export function createRefreshmentScene(team: {
         helperShown,
         mugShown: drinking,
         lift: pitStopLift(current),
+        parked: current?.kind === 'pit-stop' && drinking,
       };
     },
     stand(bringer) {

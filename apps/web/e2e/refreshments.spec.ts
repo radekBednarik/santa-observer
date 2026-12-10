@@ -43,6 +43,29 @@ test.describe('eggnog refreshments', () => {
     await expect(page.getByTestId('info-next-refreshment')).toBeVisible();
     await expect(map).toHaveAttribute('data-stands', String(standPoints(journeyRoute).length));
     await expect(map).toHaveAttribute('data-refreshment-overlay', 'stand-eggnog');
+    await expect(map).toHaveAttribute('data-stand-icons', 'visible');
+    // Santa's trail is the light string alone, no glow line under it (user feedback).
+    await expect(map).toHaveAttribute('data-trail-glow', 'off');
+  });
+
+  test('a pit stop on the globe: huts replace the mugs, the team stands still', async ({
+    page,
+    setJourneyTime,
+  }) => {
+    await setJourneyTime(IN_PIT);
+    await page.goto('./');
+    const map = page.getByTestId('map');
+    await expect(map).toHaveAttribute('data-journey-ready', 'true');
+    await page.getByTestId('view-3d').click();
+    await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
+    await expect(map).toHaveAttribute('data-stand-icons', 'hidden');
+    await page.waitForFunction(() => (window.__SANTA_REFRESHMENT__?.stands ?? 0) > 0);
+    // Drinking at the stand: on the ground, the reindeer not galloping (user feedback).
+    expect(await page.evaluate(() => window.__SANTA_REFRESHMENT__)).toMatchObject({
+      lift: 0,
+      parked: true,
+      mugShown: true,
+    });
   });
 
   test('an air drop on the globe: the biplane, the basket and a closer look', async ({

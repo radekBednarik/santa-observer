@@ -65,6 +65,17 @@ Resolved by the agent with the recommended option (the user delegated all post-i
 - Q: What does the info panel show when no refreshment is left? → A: The "next refreshment" line is
   hidden; the mug counter stays visible until the end of the season, also in the summary.
 
+### Follow-up 2026-12-10 (user feedback after merge)
+
+- While the gift-bringer stands at a pit stop (its drinking phase) the reindeer stop galloping and
+  the team stops bobbing; they gallop again from the take-off. Ježíšek folds his wings while parked.
+- On the 3D globe the flat stand mugs are not shown (the 3D huts replace them, like the flat
+  gifts); they stay clickable for the stand card. The huts are drawn even while the gift-bringer
+  is behind the planet.
+- Santa's trail is the Christmas-lights string alone: the yellow glow line under it is removed
+  (this supersedes, for Santa, the stronger night glow of specs/015 FR-016). Ježíšek's golden
+  stardust keeps its glow.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Watch Santa stop for eggnog at a pit stop (Priority: P1)
