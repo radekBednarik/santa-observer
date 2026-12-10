@@ -57,6 +57,8 @@ export interface AppState {
   /** The map's rendering quality (specs/011 R6): snowfall stops in low quality. Not persisted. */
   renderQuality: 'high' | 'low';
   selectedStopIndex: number | null;
+  /** The refreshment stand whose card is open (specs/016 FR-012): index into route.refreshments. */
+  selectedStandIndex: number | null;
   areaStopIndex: number | null;
   /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
   locationPanelOpen: boolean;
@@ -87,6 +89,8 @@ export interface AppState {
   setBringer(bringer: Bringer): void;
   setRenderQuality(quality: 'high' | 'low'): void;
   selectStop(index: number | null): void;
+  /** Open (or close with null) a stand's card; one card at a time (specs/016 FR-012). */
+  selectStand(index: number | null): void;
   setLocationPanelOpen(open: boolean): void;
   openGuide(trigger: 'auto' | 'button'): void;
   closeGuide(): void;
@@ -122,6 +126,7 @@ export const initialAppState = {
   snow: true,
   renderQuality: 'high',
   selectedStopIndex: null,
+  selectedStandIndex: null,
   areaStopIndex: null,
   locationPanelOpen: false,
   guideOpen: false,
@@ -241,7 +246,14 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set(
       selectedStopIndex === null
         ? { selectedStopIndex }
-        : { selectedStopIndex, locationPanelOpen: false },
+        : { selectedStopIndex, selectedStandIndex: null, locationPanelOpen: false },
+    );
+  },
+  selectStand: (selectedStandIndex) => {
+    set(
+      selectedStandIndex === null
+        ? { selectedStandIndex }
+        : { selectedStandIndex, selectedStopIndex: null, locationPanelOpen: false },
     );
   },
   openGuide: (guideTrigger) => {
@@ -251,7 +263,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({ guideOpen: false });
   },
   setLocationPanelOpen: (locationPanelOpen) => {
-    set(locationPanelOpen ? { locationPanelOpen, selectedStopIndex: null } : { locationPanelOpen });
+    set(
+      locationPanelOpen
+        ? { locationPanelOpen, selectedStopIndex: null, selectedStandIndex: null }
+        : { locationPanelOpen },
+    );
   },
   setArea: (areaStopIndex) => {
     set({ areaStopIndex });

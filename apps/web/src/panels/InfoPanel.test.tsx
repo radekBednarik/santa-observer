@@ -8,6 +8,7 @@ import {
   departureUtc,
   getJourneyState,
   parseRoute,
+  refreshmentTimes,
   returnUtc,
 } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
@@ -84,5 +85,46 @@ describe('InfoPanel', () => {
     useAppStore.setState({ route });
     const { container } = render(<InfoPanel />);
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('InfoPanel refreshments (specs/016)', () => {
+  const times = refreshmentTimes(route, Y);
+  const pitIndex = route.refreshments!.findIndex((r) => r.kind === 'pit-stop');
+  const dropIndex = route.refreshments!.findIndex((r) => r.kind === 'air-drop');
+  const pit = route.refreshments![pitIndex]!;
+
+  it('says where Santa refreshes during a pit stop', () => {
+    show(times[pitIndex]!.startUtc + 30_000);
+    expect(screen.getByTestId('info-refreshment').textContent).toBe(
+      `Refreshing at ${pit.names!.santa}, ${pit.country!}`,
+    );
+  });
+
+  it('names an air drop by its drink, for Ježíšek too', () => {
+    show(times[dropIndex]!.startUtc + 30_000);
+    expect(screen.getByTestId('info-refreshment').textContent).toBe('Eggnog air drop');
+    cleanup();
+    useAppStore.setState({ bringer: 'jezisek' });
+    show(times[dropIndex]!.startUtc + 30_000);
+    expect(screen.getByTestId('info-refreshment').textContent).toBe('Hot cocoa air drop');
+    expect(screen.getByText('Mugs of hot cocoa')).toBeTruthy();
+  });
+
+  it('shows the next refreshment with a countdown and the mug count', () => {
+    const t = times[1]!.startUtc - 65_000;
+    show(t);
+    expect(screen.getByTestId('info-next-refreshment').textContent).toContain(
+      route.refreshments![1]!.kind === 'pit-stop' ? 'Pit stop at' : 'Air drop',
+    );
+    expect(screen.getByTestId('info-next-refreshment-countdown').textContent).toBe('00:01:05');
+    expect(screen.getByTestId('info-mugs').textContent).toBe('1');
+    expect(screen.getByText('Mugs of eggnog')).toBeTruthy();
+  });
+
+  it('hides the next refreshment when none is left', () => {
+    show(times.at(-1)!.endUtc + 1000);
+    expect(screen.queryByTestId('info-next-refreshment')).toBeNull();
+    expect(screen.getByTestId('info-mugs').textContent).toBe(String(times.length));
   });
 });

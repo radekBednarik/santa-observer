@@ -13,6 +13,12 @@ export interface BringerText {
   homeName: string;
   /** What the speaker button turns on and off. */
   soundName: string;
+  /** The refreshment drink (specs/016 FR-020): "eggnog" / "hot cocoa". */
+  drink: string;
+  /** The drink at the start of a sentence or label: "Eggnog" / "Hot cocoa". */
+  drinkCapital: string;
+  /** Who flies in with an air drop: "an elf pilot" / "two angels". */
+  helper: string;
 }
 
 export const BRINGER_TEXT: Readonly<Record<Bringer, Readonly<BringerText>>> = Object.freeze({
@@ -23,6 +29,9 @@ export const BRINGER_TEXT: Readonly<Record<Bringer, Readonly<BringerText>>> = Ob
     atHome: 'at the North Pole',
     homeName: 'North Pole',
     soundName: 'Sleigh bells',
+    drink: 'eggnog',
+    drinkCapital: 'Eggnog',
+    helper: 'an elf pilot',
   }),
   jezisek: Object.freeze({
     name: 'Ježíšek',
@@ -31,6 +40,9 @@ export const BRINGER_TEXT: Readonly<Record<Bringer, Readonly<BringerText>>> = Ob
     atHome: 'in Bethlehem',
     homeName: 'Bethlehem',
     soundName: 'Bell',
+    drink: 'hot cocoa',
+    drinkCapital: 'Hot cocoa',
+    helper: 'two angels',
   }),
 });
 
