@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { getJourneyState, parseRoute, departureUtc } from '@santa/core';
+import { getJourneyState, parseRoute, departureUtc, refreshmentTimes } from '@santa/core';
 import {
   createFollowController,
   FOLLOW_MIN_ZOOM_3D,
@@ -79,9 +79,9 @@ function setup(
   return {
     controller,
     /** Advance the injected clock and run one frame. */
-    frame: (dtMs: number, journey = state) => {
+    frame: (dtMs: number, journey = state, nowUtc?: number) => {
       nowMs += dtMs;
-      controller.update(journey);
+      controller.update(journey, nowUtc);
     },
     camera: () => ({ bearing: map.getBearing(), pitch: map.getPitch() }),
     setChasing: (next: boolean) => {
@@ -108,6 +108,10 @@ function setup(
       map.jumpTo({ center: [0, 0], bearing: map.getBearing() + deg });
     },
     jumps,
+    zoom: () => zoom,
+    wheel: () => {
+      interactionTarget.dispatchEvent(new Event('wheel'));
+    },
     cameras,
     setFollowing: (next: boolean) => {
       following = next;
@@ -544,5 +548,39 @@ describe('"Behind Santa" chase view (specs/005 FR-010, FR-011)', () => {
     for (let i = 0; i < 30; i += 1) env.frame(16, flying);
     env.emit('rotate', {});
     expect(env.chasing()).toBe(true);
+  });
+});
+
+describe('refreshment close-up on the globe (specs/016 FR-021, FR-022)', () => {
+  const drop = refreshmentTimes(route, 2026).find((t) => t.kind === 'air-drop')!;
+  const during = getJourneyState(route, 2026, drop.startUtc + 1000);
+  const after = getJourneyState(route, 2026, drop.endUtc + 1000);
+
+  it('zooms two levels in during a refreshment and back afterwards', () => {
+    const env = setup(true, 'globe', 5);
+    env.frame(16); // following starts: tilt
+    for (let i = 0; i < 40; i++) env.frame(100, during, drop.startUtc + 1000);
+    expect(env.zoom()).toBeCloseTo(7);
+    for (let i = 0; i < 40; i++) env.frame(100, after, drop.endUtc + 1000);
+    expect(env.zoom()).toBeCloseTo(5);
+  });
+
+  it('stops and keeps the visitor zoom after a wheel zoom', () => {
+    const env = setup(true, 'globe', 5);
+    env.frame(16);
+    env.frame(100, during, drop.startUtc + 1000);
+    env.frame(100, during, drop.startUtc + 1100);
+    env.wheel();
+    const z = env.zoom();
+    expect(z).toBeGreaterThan(5);
+    for (let i = 0; i < 40; i++) env.frame(100, during, drop.startUtc + 2000);
+    for (let i = 0; i < 40; i++) env.frame(100, after, drop.endUtc + 1000);
+    expect(env.zoom()).toBe(z);
+  });
+
+  it('leaves the 2D zoom alone', () => {
+    const env = setup(true, 'mercator', 5);
+    for (let i = 0; i < 10; i++) env.frame(100, during, drop.startUtc + 1000);
+    expect(env.zoom()).toBe(5);
   });
 });

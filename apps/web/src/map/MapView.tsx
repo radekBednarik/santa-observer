@@ -483,6 +483,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         onHandTurn: endChase,
         // While at home on the globe: the team on its floating island (specs/014).
         homeTarget: () => homeTarget.current,
+        isReducedMotion: () => reducedMotionQuery()?.matches ?? false,
       });
       followRef.current = follow;
       // Refreshments (specs/016 R7): the stands only when one gets used or the gift-bringer
@@ -530,7 +531,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         if (container.current && container.current.dataset.visitedGifts !== giftCount) {
           container.current.dataset.visitedGifts = giftCount;
         }
-        follow.update(state);
+        follow.update(state, nowUtc);
         window.__SANTA_MAP_PITCH__ = map.getPitch();
         window.__SANTA_MAP_BEARING__ = map.getBearing();
         const center = map.getCenter();
