@@ -84,6 +84,7 @@ import type { HomeFrame, HomeFrameInfo } from '../home/homeFrame.ts';
 import { homeLayout, type HomeLayout } from '../home/homeLayout.ts';
 import { homePhase, type HomePhase } from '../home/homePhase.ts';
 import { buildHome, type BuiltHomeModel } from './homeModel.ts';
+import { createRefreshmentScene, type RefreshmentFrame } from './refreshmentScene.ts';
 import { buildStable } from './stableModel.ts';
 import { daylightAt, sunPosition } from '@santa/core';
 import { daylightBucket } from '../daynight/tick.ts';
@@ -209,6 +210,8 @@ export interface SleighFrameInfo {
   home?: HomeFrameInfo;
   /** Sunlight on the team and the home this frame (specs/015 FR-011), for tests. */
   lighting?: FrameLighting;
+  /** Refreshments drawn this frame (specs/016 contracts/refreshments.md). */
+  refreshment?: RefreshmentFrame & { stands: number };
 }
 
 export interface FrameLighting {
@@ -242,6 +245,8 @@ export interface SleighLayerOptions {
   getHome?: () => HomeFrame | null;
   /** The built home's part names (specs/014 contracts/home-ui.md), when built or switched. */
   onHomeParts?: (names: string[]) => void;
+  /** The pit-stop stands of the gift-bringer shown (specs/016 FR-010, FR-011). */
+  getStands?: () => readonly { lng: number; lat: number; headingDeg: number; used: boolean }[];
 }
 
 export type SleighLayer = CustomLayerInterface;
@@ -583,6 +588,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     return { sky, key };
   };
   const teamLights = sceneLights(scene);
+  // Refreshments (specs/016 R6): helper and mug ride with the team, stands get their own scene.
+  const refreshments = createRefreshmentScene(carrier);
+  const standLights = sceneLights(refreshments.standScene);
   let angels: (Object3D | undefined)[] = [];
   // The homes (specs/014): their own scene, built for a gift-bringer the first time he is shown.
   const homeScene = new Scene();
@@ -598,7 +606,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     const lit = modelLighting(sun, at.lat, at.lng, at.heading, kind);
     const report = { keyIntensity: lit.keyIntensity, skyIntensity: lit.skyIntensity };
     if (lights === homeLights) lighting.home = report;
-    else lighting.team = report;
+    else if (lights === teamLights) lighting.team = report;
     lights.key.position.set(...lit.keyDir);
     lights.key.intensity = lit.keyIntensity;
     lights.key.color.setHex(lit.keyColor);
@@ -890,11 +898,19 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       return;
     }
 
+    // Refreshments (specs/016): the helper and the mug, and how high the team is at a pit stop.
+    const refreshed = refreshments.update(
+      bringer,
+      atHome ? null : state.refreshment.current,
+      elapsedMs / 1000,
+      still,
+    );
     // At the team's own size its origin hovers ALTITUDE of its own length above the ground: in
-    // the home frame that is ALTITUDE · (scale - 1) lower.
+    // the home frame that is ALTITUDE · (scale - 1) lower. Landing at a pit stop brings it down
+    // to the ground beside the stand (FR-008).
     carrier.position.set(
       pose.carrier.position[0],
-      pose.carrier.position[1] + ALTITUDE * (carrierScale - 1),
+      pose.carrier.position[1] + ALTITUDE * (carrierScale - 1) - ALTITUDE * (1 - refreshed.lift),
       pose.carrier.position[2],
     );
     carrier.rotation.set(0, pose.carrier.yawRad, 0);
@@ -984,6 +1000,31 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       viewThrough(homeMatrix);
       renderer.render(homeScene, camera);
     }
+    // The pit-stop stands (specs/016 FR-010, FR-011): one model, drawn at the team's size at each
+    // stand, beside the path, lit like a home so it stays readable at night.
+    let standsDrawn = 0;
+    const stands = options.getStands?.() ?? [];
+    if (stands.length > 0 && nowSim !== null) {
+      const model = refreshments.stand(bringer);
+      model.animate(elapsedMs / 1000, still);
+      const sun = sunPosition(nowSim);
+      for (const stand of stands) {
+        const matrix = clipAt(stand.lng, stand.lat, stand.headingDeg, length);
+        if (!matrix) continue;
+        model.setUsed(stand.used);
+        light(
+          standLights,
+          sun,
+          { lat: stand.lat, lng: stand.lng, heading: stand.headingDeg },
+          'home',
+        );
+        renderer.clearDepth();
+        viewThrough(matrix);
+        renderer.render(refreshments.standScene, camera);
+        standsDrawn++;
+      }
+    }
+    const refreshmentInfo = { ...refreshed, stands: standsDrawn };
     if (teamMatrix) {
       // At home the team shares the home's depth (parked inside the garage and stables); in
       // flight it draws over everything, as before.
@@ -1001,6 +1042,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         visitedGifts,
         home: homeShown,
         lighting,
+        refreshment: refreshmentInfo,
       });
       return;
     }
@@ -1019,6 +1061,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       visitedGifts,
       home: homeShown,
       lighting,
+      refreshment: refreshmentInfo,
     });
   };
 
@@ -1085,6 +1128,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       }
       homes = {};
       shownHome = null;
+      refreshments.dispose();
       drawnBringer = null;
       stopGifts();
       scene.remove(giftMeshes.root);

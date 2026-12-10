@@ -8,6 +8,7 @@ import {
   bringerRoute,
   daylightAt,
   DEFAULT_PATH_STEP_KM,
+  standPoints,
   type JourneyState,
   type LngLat as LngLatPair,
   type SunPosition,
@@ -61,6 +62,7 @@ import {
   REFRESHMENT_STANDS_SOURCE,
   setRefreshmentOverlayVisible,
   standsCollection,
+  standsFor3D,
   standsKey,
 } from './refreshmentLayers.ts';
 import { createTurnPresenter } from './turnPresenter.ts';
@@ -156,6 +158,7 @@ function sleighModel(ctx: {
     visitedGifts,
     home,
     lighting,
+    refreshment,
   }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
@@ -171,6 +174,8 @@ function sleighModel(ctx: {
     window.__SANTA_GIFTS__ = gifts ?? { active: 0, released: 0 };
     window.__SANTA_GIFTS_3D__ = { shown: visitedGifts };
     if (lighting) window.__SANTA_LIGHTING__ = lighting;
+    // Refreshments drawn on the globe (specs/016 contracts/refreshments.md).
+    if (refreshment) window.__SANTA_REFRESHMENT__ = refreshment;
     // The home (specs/014 contracts/home-ui.md).
     if (home) window.__SANTA_HOME__ = home;
     homeTarget.current = home?.view ?? null;
@@ -229,6 +234,11 @@ function sleighModel(ctx: {
           getHome,
           onHomeParts: (names) => {
             window.__SANTA_HOME_PARTS__ = names;
+          },
+          getStands: () => {
+            const shownRoute = useAppStore.getState().route;
+            const now = ctx.lastNow.current;
+            return shownRoute && now !== null ? standsFor3D(shownRoute, now) : [];
           },
         });
         current.layer = layer;
@@ -508,6 +518,17 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         if (overlay.features.length > 0 || overlayShown) {
           void geojsonSource(map, REFRESHMENT_OVERLAY_SOURCE)?.setData(overlay);
           overlayShown = overlay.features.length > 0;
+        }
+        if (shownViewRef.current === '2d') {
+          // The flat view's refreshments, like the 3D layer's frame info (contracts).
+          const helper = overlay.features.find((f) => f.properties.kind === 'helper');
+          window.__SANTA_REFRESHMENT__ = {
+            helper: helper ? (bringer === 'jezisek' ? 'angels' : 'plane') : null,
+            helperShown: helper !== undefined,
+            mugShown: overlay.features.some((f) => f.properties.kind === 'badge'),
+            lift: 1,
+            stands: standPoints(flown).length,
+          };
         }
         if (container.current) {
           container.current.dataset.refreshmentOverlay = overlay.features

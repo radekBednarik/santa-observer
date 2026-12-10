@@ -32,7 +32,8 @@ const mix = (a: Triple, b: Triple, t: number): Triple => [
 ];
 
 // The driver's hands: the basket comes down to them, so the helper hovers straight above.
-const HANDS = sleighAnchors(teamLayout()).hands.left;
+export const DRIVER_HANDS: Triple = sleighAnchors(teamLayout()).hands.left;
+const HANDS = DRIVER_HANDS;
 
 /** Where the helper waits while the basket is down: right above the driver. */
 export const HELPER_HOVER: Triple = Object.freeze<Triple>([0, 0.9, HANDS[2]]);

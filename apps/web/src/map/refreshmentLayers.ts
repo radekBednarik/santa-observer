@@ -220,3 +220,28 @@ export function setRefreshmentOverlayVisible(
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
   }
 }
+
+export interface Stand3D {
+  lng: number;
+  lat: number;
+  headingDeg: number;
+  used: boolean;
+}
+
+const stands3D = new WeakMap<Route, { key: string; list: readonly Stand3D[] }>();
+
+/** The stands for the 3D layer (specs/016 FR-010), rebuilt only when one gets used. */
+export function standsFor3D(route: Route, nowUtc: number): readonly Stand3D[] {
+  const key = String(usedCount(route, nowUtc));
+  const cached = stands3D.get(route);
+  if (cached?.key === key) return cached.list;
+  const times = refreshmentTimes(route, seasonYear(nowUtc));
+  const list = standPoints(route).map((s) => ({
+    lng: s.lng,
+    lat: s.lat,
+    headingDeg: s.headingDeg,
+    used: nowUtc >= (times[s.index]?.endUtc ?? Number.POSITIVE_INFINITY),
+  }));
+  stands3D.set(route, { key, list });
+  return list;
+}

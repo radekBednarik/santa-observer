@@ -50,6 +50,14 @@ declare global {
     __SANTA_HOME_PARTS__?: string[];
     /** Sunlight on the 3D team and home, last frame (specs/015 contracts/daynight.md). */
     __SANTA_LIGHTING__?: import('../map/model/sleighLayer.ts').FrameLighting;
+    /** Refreshments drawn last frame (specs/016 contracts/refreshments.md). */
+    __SANTA_REFRESHMENT__?: {
+      helper: 'plane' | 'angels' | null;
+      helperShown: boolean;
+      mugShown: boolean;
+      lift: number;
+      stands: number;
+    };
     /** What the last daylight tick applied (specs/015 contracts/daynight.md). */
     __SANTA_DAYNIGHT__?: {
       glow: unknown;
