@@ -150,8 +150,8 @@ and read the info panel and summary.
    refreshments whose drinking part has finished, and it never decreases as time moves forward.
 4. **Given** the gift-bringer has returned home, **When** the user sees the summary, **Then** it
    includes the total number of mugs drunk (eggnog for Santa, cocoa for Ježíšek).
-5. **Given** the clock is before departure, **When** the user opens the info panel, **Then** the mug
-   counter is zero and the first refreshment is listed as next.
+5. **Given** the clock is before departure, **When** the user sees the countdown view, **Then** it
+   lists the first refreshment (no mugs have been drunk yet).
 
 ---
 
