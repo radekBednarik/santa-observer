@@ -169,7 +169,7 @@ export function addRefreshmentLayers(map: RefreshmentLayerMap, beforeId?: string
         ...symbol,
         'icon-image': ['get', 'icon'],
         'icon-anchor': 'bottom',
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.35, 6, 0.6],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.55, 6, 0.9],
       },
     });
   }
@@ -185,7 +185,7 @@ export function addRefreshmentLayers(map: RefreshmentLayerMap, beforeId?: string
         // The rope's end (the image's bottom edge) sits on the marker.
         'icon-anchor': 'bottom',
         'icon-offset': ['get', 'offset'],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.6, 6, 0.85],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 1, 6, 1.3],
       },
       paint: { 'icon-opacity': ['get', 'opacity'] },
     });
@@ -202,7 +202,7 @@ export function addRefreshmentLayers(map: RefreshmentLayerMap, beforeId?: string
         'icon-anchor': 'bottom-left',
         // Up and to the right of the marker, clear of the sleigh picture.
         'icon-offset': [24, -24],
-        'icon-size': 0.45,
+        'icon-size': 0.65,
       },
     });
   }
