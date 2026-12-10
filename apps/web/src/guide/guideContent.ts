@@ -35,7 +35,7 @@ const SOUND: Record<Bringer, { what: string; verb: string; pronoun: string }> = 
 };
 
 export function buildGuide(s: GuideSituation): GuidePage[] {
-  const { name } = BRINGER_TEXT[s.bringer];
+  const { name, drink } = BRINGER_TEXT[s.bringer];
   const touch = s.pointer === 'touch';
   const press = touch ? 'Tap' : 'Click';
   const globe = s.mapView && s.globe;
@@ -53,6 +53,8 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
   if (s.phase === 'live')
     welcome.push(
       `The panel shows where ${name} is, the next stop and when he arrives, stops visited and gifts delivered.`,
+      // specs/016: the refreshments and their counter.
+      `About every two hours ${name} has a mug of ${drink}: at a pit stop on land or from an air drop over the sea. The panel shows the next one and counts the mugs.`,
     );
   if (s.phase === 'after')
     welcome.push(

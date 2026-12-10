@@ -247,3 +247,11 @@ describe('nothing is left out, nothing unusable shown (SC-002, FR-011, research 
     },
   );
 });
+
+describe('refreshments in the guide (specs/016)', () => {
+  it('tells about the drink breaks while the journey is live', () => {
+    expect(text(guide())).toContain('mug of eggnog');
+    expect(text(guide({ bringer: 'jezisek' }))).toContain('mug of hot cocoa');
+    expect(text(guide({ phase: 'before' }))).not.toContain('mug of');
+  });
+});
