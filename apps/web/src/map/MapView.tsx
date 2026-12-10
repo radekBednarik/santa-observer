@@ -53,6 +53,16 @@ import { createFollowController, type FollowController, type HomeView } from './
 import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
+import {
+  addRefreshmentLayers,
+  overlayCollection,
+  REFRESHMENT_OVERLAY_SOURCE,
+  REFRESHMENT_STANDS_LAYER,
+  REFRESHMENT_STANDS_SOURCE,
+  setRefreshmentOverlayVisible,
+  standsCollection,
+  standsKey,
+} from './refreshmentLayers.ts';
 import { createTurnPresenter } from './turnPresenter.ts';
 import { flatGiftsVisible } from './giftMarkers.ts';
 import { cachedLightsFrame, createLightsAnimator, LIGHTS_IMAGE } from './lights.ts';
@@ -117,6 +127,8 @@ function sleighModel(ctx: {
       setSantaIconVisible(map, iconVisible);
       // The flat home goes with the flat sleigh: the 3D home replaces it (specs/014).
       setHomeIconVisible(map, iconVisible);
+      // The flat helper and drinking badge go with the flat sleigh (specs/016 R7).
+      setRefreshmentOverlayVisible(map, iconVisible);
     } catch (error) {
       // The map was removed (config change) while the model was loading: nothing to update.
       console.error('Santa picture could not be updated:', error);
@@ -354,6 +366,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     const attach = async () => {
       await addJourneyLayers(map, route);
       if (cancelled) return;
+      addRefreshmentLayers(map);
       applyBringerStyle(map, useAppStore.getState().bringer);
       const dayNight = createDayNightController({
         map,
@@ -472,6 +485,35 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         homeTarget: () => homeTarget.current,
       });
       followRef.current = follow;
+      // Refreshments (specs/016 R7): the stands only when one gets used or the gift-bringer
+      // changes; the helper and badge every frame while there is something to show.
+      let shownStands = '';
+      let overlayShown = false;
+      const updateRefreshments = (state: JourneyState, nowUtc: number) => {
+        const { bringer, route: shownRoute } = useAppStore.getState();
+        const flown = shownRoute ?? route;
+        const key = `${standsKey(flown, bringer, nowUtc)}/${String(flown === route)}`;
+        if (key !== shownStands) {
+          const source = geojsonSource(map, REFRESHMENT_STANDS_SOURCE);
+          if (source) {
+            shownStands = key;
+            const stands = standsCollection(flown, bringer, nowUtc);
+            void source.setData(stands);
+            if (container.current)
+              container.current.dataset.stands = String(stands.features.length);
+          }
+        }
+        const overlay = overlayCollection(state, bringer, projection());
+        if (overlay.features.length > 0 || overlayShown) {
+          void geojsonSource(map, REFRESHMENT_OVERLAY_SOURCE)?.setData(overlay);
+          overlayShown = overlay.features.length > 0;
+        }
+        if (container.current) {
+          container.current.dataset.refreshmentOverlay = overlay.features
+            .map((f) => f.properties.icon)
+            .join(',');
+        }
+      };
       // Eases Santa's drawn direction after time jumps (specs/006 FR-010); new per attach.
       const turns = createTurnPresenter();
       const unsubscribeFrames = ticker.subscribe((computed, nowUtc) => {
@@ -481,6 +523,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         lastStateRef.current = state;
         lastNowRef.current = nowUtc;
         updater.update(state, nowUtc);
+        updateRefreshments(state, nowUtc);
         dayNight.frame(nowUtc, monitor.quality);
         // Exposed for tests: how many cities carry a gift (specs/011 US1).
         const giftCount = String(state.stopsVisited);
@@ -537,9 +580,18 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       const unsubscribeLights = monitor.subscribe((q) => {
         lights.setQuality(q);
       });
-      const unbindStops = bindStopClicks(map, (index) => {
-        useAppStore.getState().selectStop(index);
-      });
+      const unbindStops = bindStopClicks(
+        map,
+        (index) => {
+          useAppStore.getState().selectStop(index);
+        },
+        {
+          layer: REFRESHMENT_STANDS_LAYER,
+          onSelect: (index) => {
+            useAppStore.getState().selectStand(index);
+          },
+        },
+      );
       unsubscribe = () => {
         unsubscribeFrames();
         cameraProbe.clear();

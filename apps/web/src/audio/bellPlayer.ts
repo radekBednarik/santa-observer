@@ -107,6 +107,11 @@ export interface BellPlayer {
   arrive(): void;
   /** Stop everything and close the audio context; the player is dead afterwards. */
   dispose(): void;
+  /**
+   * The player's audio context and its output, for the refreshment sounds (specs/016 R9): they
+   * share the unlock and so play wherever the bells may. null before unlock and after dispose.
+   */
+  context(): { ctx: BellAudioContext; destination: unknown } | null;
   readonly state: Readonly<BellPlayerState>;
 }
 
@@ -423,6 +428,10 @@ export function createBellPlayer(
       stopAll();
       state.mode = 'silent';
       if (context) void context.close().catch(() => undefined);
+    },
+    context() {
+      if (disposed || !context) return null;
+      return { ctx: context, destination: context.destination };
     },
   };
 }
