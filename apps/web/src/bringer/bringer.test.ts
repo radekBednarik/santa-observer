@@ -10,6 +10,9 @@ describe('gift-bringer texts (specs/012 FR-018)', () => {
       atHome: 'at the North Pole',
       homeName: 'North Pole',
       soundName: 'Sleigh bells',
+      drink: 'eggnog',
+      drinkCapital: 'Eggnog',
+      helper: 'an elf pilot',
     });
   });
 
@@ -21,6 +24,9 @@ describe('gift-bringer texts (specs/012 FR-018)', () => {
       atHome: 'in Bethlehem',
       homeName: 'Bethlehem',
       soundName: 'Bell',
+      drink: 'hot cocoa',
+      drinkCapital: 'Hot cocoa',
+      helper: 'two angels',
     });
   });
 });
