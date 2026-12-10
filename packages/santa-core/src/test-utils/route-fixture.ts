@@ -38,6 +38,18 @@ export interface FixtureRoute {
   attribution: string;
   worldPopulation: { count: number; source: string };
   landSpans: [number, number][][];
+  refreshments?: FixtureRefreshment[];
+}
+
+export interface FixtureRefreshment {
+  id: string;
+  kind: 'pit-stop' | 'air-drop';
+  leg: number;
+  at: number;
+  durationSeconds: number;
+  names?: { santa: string; jezisek: string };
+  country?: string;
+  countryCode?: string;
 }
 
 export interface RouteFixtureOptions {
@@ -240,4 +252,53 @@ export function buildRouteFixture(options: RouteFixtureOptions = {}): FixtureRou
     ...options.route,
     stops,
   };
+}
+
+/** Flight seconds of leg `leg` (1..stops-1): arrival at stop `leg` minus departure from the one before. */
+export function fixtureLegFlightSeconds(route: FixtureRoute, leg: number): number {
+  const rel = (stop: FixtureStop) => -stop.utcOffsetMinutes * 60 + stop.arrivalOffsetSeconds;
+  return (
+    rel(route.stops[leg] as FixtureStop) -
+    rel(route.stops[leg - 1] as FixtureStop) -
+    route.dwellSeconds
+  );
+}
+
+export interface RefreshmentFixture {
+  route: FixtureRoute;
+  /** Leg with a pit stop at its middle (all land). */
+  pitLeg: number;
+  /** Leg with an air drop starting at a quarter of it (all water). */
+  dropLeg: number;
+}
+
+/**
+ * The fixture with land on every leg except `dropLeg`, in-flight gifts, a pit stop at the middle of
+ * the first leg of at least 400 s and an air drop on the next leg of at least 400 s (specs/016).
+ */
+export function buildRefreshmentFixture(): RefreshmentFixture {
+  const plain = buildRouteFixture();
+  const long: number[] = [];
+  for (let k = 1; k < plain.stops.length; k++) {
+    if (fixtureLegFlightSeconds(plain, k) >= 400) long.push(k);
+  }
+  const [pitLeg, dropLeg] = long as [number, number];
+  const route = buildRouteFixture({
+    flightGifts: 1_000_000,
+    landSpans: (n) => Array.from({ length: n }, (_, i) => (i === dropLeg ? [] : [[0, 1]])),
+  });
+  route.refreshments = [
+    {
+      id: 'rf-pit',
+      kind: 'pit-stop',
+      leg: pitLeg,
+      at: 0.5,
+      durationSeconds: 180,
+      names: { santa: "Jingle's Eggnog Shack", jezisek: "Gabriel's Cocoa Corner" },
+      country: 'Testland',
+      countryCode: 'ZZ',
+    },
+    { id: 'rf-drop', kind: 'air-drop', leg: dropLeg, at: 0.25, durationSeconds: 120 },
+  ];
+  return { route, pitLeg, dropLeg };
 }

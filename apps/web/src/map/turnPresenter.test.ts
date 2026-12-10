@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { JourneyState } from '@santa/core';
+import { NO_REFRESHMENT, type JourneyState } from '@santa/core';
 import {
   BANK_EASE_DEG_PER_S,
   createTurnPresenter,
@@ -19,6 +19,7 @@ const base: JourneyState = {
   overLand: false,
   departureUtc: 0,
   returnUtc: 2_000,
+  refreshment: NO_REFRESHMENT,
 };
 const at = (headingDeg: number, bankDeg = 0, extra: Partial<JourneyState> = {}): JourneyState => ({
   ...base,
