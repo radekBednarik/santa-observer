@@ -89,7 +89,7 @@ fail, then implement.
 
 - [X] T040 [P] e2e apps/web/e2e/refreshments.spec.ts: fixed preview time inside a pit stop and inside an air drop, both views: `__SANTA_STATE__.refreshment`, info panel texts, `__SANTA_REFRESHMENT__` (stands drawn, helper shown), Ježíšek switch; mug counter after return; in follow view at the follow zoom the stand and the helper are at least 20 px tall (SC-007, from the frame info size)
 - [X] T041 [P] Mention refreshments in the About/guide texts where journey features are listed (apps/web/src/panels/About.tsx, apps/web/src/guide/guideContent.ts) if those lists exist
-- [ ] T042 Run lint, typecheck, unit tests, `pnpm audit --audit-level=critical`, rebuild docker stack, run the full e2e suite alone; measure (log, do not assert) the frame rate during a refreshment in both views (SC-006); visual check screenshots of pit stop and air drop in both views; run quickstart.md
+- [X] T042 Run lint, typecheck, unit tests, `pnpm audit --audit-level=critical`, rebuild docker stack, run the full e2e suite alone; measure (log, do not assert) the frame rate during a refreshment in both views (SC-006); visual check screenshots of pit stop and air drop in both views; run quickstart.md. Measured 2026-12-10 (headless Chromium, software WebGL, 1280x800, 3D): air drop 24.4 fps vs 26.0 just before it; pit stop 25.4 vs 28.5; 2D about 48-50 fps. Full e2e suite: 131 passed, 1 failed (tab-return busy-return quality, load-sensitive: passes 6/6 alone).
 
 ## Dependencies
 
