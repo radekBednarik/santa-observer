@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GROUNDED } from './flight.ts';
 import { getJourneyState } from './state.ts';
 import { parseRoute } from '../route/parse.ts';
 import { arrivalUtc, departFromStopUtc, departureUtc, returnUtc } from '../route/times.ts';
@@ -476,5 +477,79 @@ describe('getJourneyState with refreshments (specs/016)', () => {
       0,
     );
     expect(getJourneyState(withR, YEAR, returnUtc(withR, YEAR) + 1).refreshment.mugs).toBe(2);
+  });
+});
+
+describe('getJourneyState flight readout (specs/017)', { timeout: 60_000 }, () => {
+  const fx = buildRefreshmentFixture();
+  const withR = parseRoute(fx.route);
+  const YEAR = 2026;
+  const rLegs = legGeometries(withR);
+  const [pit, drop] = refreshmentTimes(withR, YEAR) as [RefreshmentTime, RefreshmentTime];
+  const at = (t: number) => getJourneyState(withR, YEAR, t);
+  /** Take-off and landing of leg k (k = stops.length is the flight home). */
+  const legSpan = (k: number) => ({
+    start: k === 0 ? departureUtc(withR, YEAR) : departFromStopUtc(withR, YEAR, k - 1),
+    end: k < withR.stops.length ? arrivalUtc(withR, YEAR, k) : returnUtc(withR, YEAR),
+  });
+
+  it('is grounded before departure, at a stop and after return (SC-003)', () => {
+    expect(state(departure - 1).flight).toEqual(GROUNDED);
+    expect(state(arrivalUtc(route, Y, 2) + 5_000).flight).toEqual(GROUNDED);
+    expect(state(finish + 1).flight).toEqual(GROUNDED);
+  });
+
+  it('cruises at the leg path length over its flying time (FR-004, SC-002)', () => {
+    const k = fx.dropLeg;
+    const { start, end } = legSpan(k);
+    // Far from the ramps and from the air drop (which starts at a quarter of the leg).
+    const t = start + (end - start) * 0.75;
+    const cruise = rLegs[k]!.totalKm / ((end - start) / 3_600_000);
+    expect(at(t).flight.speedKmh).toBeCloseTo(cruise, 6);
+    expect(at(t).flight.speedKmh).toBeGreaterThan(0);
+  });
+
+  it('cruises faster around a pit stop: the parked time is not flown', () => {
+    const k = fx.pitLeg;
+    const { start, end } = legSpan(k);
+    const flownH = (end - start - 180_000) / 3_600_000;
+    const t = start + (pit.startUtc - start) / 2;
+    expect(at(t).flight.speedKmh).toBeCloseTo(rLegs[k]!.totalKm / flownH, 6);
+  });
+
+  it('is grounded while parked at the pit-stop stand (FR-003)', () => {
+    for (const ms of [0, 1, 90_000, 179_999])
+      expect(at(pit.startUtc + ms).flight).toEqual(GROUNDED);
+  });
+
+  it('dips during an air drop and recovers after it (FR-007)', () => {
+    const k = fx.dropLeg;
+    const { start, end } = legSpan(k);
+    const cruise = rLegs[k]!.totalKm / ((end - start) / 3_600_000);
+    const hold = at(drop.startUtc + 60_000).flight;
+    expect(hold.speedKmh).toBeCloseTo(cruise * 0.6, 6);
+    expect(hold.altitudeM).toBeGreaterThan(0);
+    expect(hold.altitudeM).toBeLessThan(at(start + (end - start) * 0.75).flight.altitudeM);
+  });
+
+  it('changes by at most 20% of cruise per second on parts of 30 s or more (SC-004)', () => {
+    for (let k = 0; k <= withR.stops.length; k++) {
+      const { start, end } = legSpan(k);
+      if (end - start < 30_000) continue;
+      let prev = at(start).flight;
+      let maxSpeed = 0;
+      let maxAlt = 0;
+      const samples = [];
+      for (let t = start; t <= end; t += 1000) samples.push(at(t).flight);
+      for (const f of samples) {
+        maxSpeed = Math.max(maxSpeed, f.speedKmh);
+        maxAlt = Math.max(maxAlt, f.altitudeM);
+      }
+      for (const f of samples) {
+        expect(Math.abs(f.speedKmh - prev.speedKmh)).toBeLessThanOrEqual(0.2 * maxSpeed + 1e-9);
+        expect(Math.abs(f.altitudeM - prev.altitudeM)).toBeLessThanOrEqual(0.2 * maxAlt + 1e-9);
+        prev = f;
+      }
+    }
   });
 });

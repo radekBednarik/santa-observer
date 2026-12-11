@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_REFRESHMENT, type JourneyState } from '@santa/core';
+import { GROUNDED, NO_REFRESHMENT, type JourneyState } from '@santa/core';
 import {
   BANK_EASE_DEG_PER_S,
   createTurnPresenter,
@@ -20,6 +20,7 @@ const base: JourneyState = {
   departureUtc: 0,
   returnUtc: 2_000,
   refreshment: NO_REFRESHMENT,
+  flight: GROUNDED,
 };
 const at = (headingDeg: number, bankDeg = 0, extra: Partial<JourneyState> = {}): JourneyState => ({
   ...base,
