@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { RUNTIME_DEFAULTS } from '@santa/core';
-import { imageryOriginWarning, resolveSettings, validateSettings } from '../src/settings.ts';
+import {
+  checkVariableTypes,
+  imageryOriginWarning,
+  resolveSettings,
+  validateSettings,
+} from '../src/settings.ts';
 
 describe('resolveSettings', () => {
   it('takes the shared defaults for absent variables', () => {
@@ -14,9 +19,34 @@ describe('resolveSettings', () => {
     expect(settings.TILES_URL).toBe(RUNTIME_DEFAULTS.TILES_URL);
   });
 
-  it('ignores non-string bindings such as ASSETS', () => {
-    const settings = resolveSettings({ TILES_URL: 42 });
-    expect(settings.TILES_URL).toBe(RUNTIME_DEFAULTS.TILES_URL);
+  it('reads a setting given as a JSON number or boolean as its text', () => {
+    const settings = resolveSettings({ IMAGERY_MAX_ZOOM: 18, TILES_URL: true });
+    expect(settings.IMAGERY_MAX_ZOOM).toBe('18');
+    expect(settings.TILES_URL).toBe('true');
+  });
+});
+
+describe('checkVariableTypes', () => {
+  it('accepts absent, text, number and boolean settings and ignores other bindings', () => {
+    expect(
+      checkVariableTypes({
+        ASSETS: {},
+        TILES_URL: 'x',
+        IMAGERY_MAX_ZOOM: 3,
+        MAP_ATTRIBUTION: false,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it.each([
+    [{ a: 1 }, 'object'],
+    [[1], 'object'],
+    [null, 'null'],
+  ])('refuses the JSON value %j, naming the variable', (value, type) => {
+    expect(checkVariableTypes({ IMAGERY_URL: value })).toEqual({
+      ok: false,
+      error: `santa-observer: IMAGERY_URL must be plain text (it is a JSON ${type})`,
+    });
   });
 });
 

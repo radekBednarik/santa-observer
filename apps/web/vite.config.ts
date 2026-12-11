@@ -11,6 +11,10 @@ function setting(name: RuntimeSettingName): string {
   return process.env[name] ?? RUNTIME_DEFAULTS[name];
 }
 
+function maxZoom(raw: string): number | string {
+  return /^\d+$/.test(raw) ? Number(raw) : raw;
+}
+
 /**
  * Dev-server stand-ins for the Nginx endpoints, with the same response shapes
  * (contracts/http-api.md), under the same prefix. Env vars override the defaults as in
@@ -37,8 +41,9 @@ function devApi(): Plugin {
                 attribution: setting('MAP_ATTRIBUTION'),
                 imageryUrl: setting('IMAGERY_URL'),
                 imageryAttribution: setting('IMAGERY_ATTRIBUTION'),
-                // A JSON number as in production; the client validates it (integer 0-22).
-                imageryMaxZoom: Number(setting('IMAGERY_MAX_ZOOM')),
+                // A JSON number as in production when it is digits; anything else is passed
+                // through for the client to refuse (it falls back to 14), as before.
+                imageryMaxZoom: maxZoom(setting('IMAGERY_MAX_ZOOM')),
                 nightLightsUrl: setting('NIGHT_LIGHTS_URL'),
                 nightLightsAttribution: setting('NIGHT_LIGHTS_ATTRIBUTION'),
               };

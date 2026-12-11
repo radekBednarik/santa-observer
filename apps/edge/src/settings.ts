@@ -5,14 +5,34 @@ import { RUNTIME_DEFAULTS, RUNTIME_SETTING_NAMES, type RuntimeSettings } from '@
 
 export type SettingsCheck = { readonly ok: true } | { readonly ok: false; readonly error: string };
 
-/** A present variable wins, even when empty; an absent (or non-text) one takes the default. */
+/**
+ * A present variable wins, even when empty; an absent one takes the default. Dashboard variables
+ * may be typed JSON: numbers and booleans count as their text (`18` → `"18"`); other types are
+ * refused by {@link checkVariableTypes}.
+ */
 export function resolveSettings(env: Readonly<Record<string, unknown>>): RuntimeSettings {
   const settings = { ...RUNTIME_DEFAULTS };
   for (const name of RUNTIME_SETTING_NAMES) {
     const value = env[name];
     if (typeof value === 'string') settings[name] = value;
+    else if (typeof value === 'number' || typeof value === 'boolean')
+      settings[name] = String(value);
   }
   return Object.freeze(settings);
+}
+
+/** Refuses a setting given as JSON that is not text, a number or a boolean (e.g. an object). */
+export function checkVariableTypes(env: Readonly<Record<string, unknown>>): SettingsCheck {
+  for (const name of RUNTIME_SETTING_NAMES) {
+    const type = typeof env[name];
+    if (!['undefined', 'string', 'number', 'boolean'].includes(type)) {
+      return {
+        ok: false,
+        error: `santa-observer: ${name} must be plain text (it is a JSON ${env[name] === null ? 'null' : type})`,
+      };
+    }
+  }
+  return { ok: true };
 }
 
 // The entrypoint refuses ", ', \, $ and [[:cntrl:]] (C0 controls and DEL).

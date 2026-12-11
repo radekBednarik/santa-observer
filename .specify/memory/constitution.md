@@ -89,8 +89,8 @@ keep a long-lived home-hosted service safe.
   the Pi's HTTP contract (endpoints, response formats, security headers, caching), except for
   the URL prefix. No Cloudflare credentials may be committed or required by CI, and the Pi
   deployment MUST NOT depend on Cloudflare in any way.
-- The whole application MUST be orchestrated with Docker Compose. `docker compose up` on a
-  clean Pi MUST be the only step needed to run it (plus a documented `.env` if required).
+- On the Pi, the whole application MUST be orchestrated with Docker Compose. `docker compose up`
+  on a clean Pi MUST be the only step needed to run it (plus a documented `.env` if required).
 - Heavy rendering happens in the browser. Server-side services MUST stay lightweight: the
   full stack MUST run within 1 GB RAM at idle on the Pi.
 - The Pi's containers MUST run as non-root, define health checks and use minimal base images
