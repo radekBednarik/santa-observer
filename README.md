@@ -1,5 +1,7 @@
 # Santa Claus Observer
 
+**🎅 Watch it live: [santa-observer.bednarik-radek.workers.dev](https://santa-observer.bednarik-radek.workers.dev/)**
+
 Track Santa's sleigh around the world on Christmas Eve, live, on a 2D map or a 3D globe. See where
 he is, where he's dashing off to next, how many presents have landed and when he'll reach your
 rooftop. The rest of the year it counts down to take-off and lets you sneak a sped-up peek at the
