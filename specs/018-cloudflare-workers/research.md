@@ -118,7 +118,7 @@ record the result).
   `pnpm --filter @santa/edge write-headers`), `cf:deploy` (`pnpm cf:build && pnpm --filter
   @santa/edge exec wrangler deploy`), `cf:preview` (`... wrangler versions upload`), `cf:dev`
   (`cf:build` then `wrangler dev`), `cf:check` (`cf:build` then `wrangler deploy --dry-run
-  --outdir`). Dashboard settings documented in the README: root directory `/` (repo root),
+  --outdir`). Dashboard settings documented in the README: root directory `apps/edge` (where `wrangler.jsonc` lives; `cf:deploy`/`cf:preview` forward to the root scripts, so `/` also works),
   build command empty, deploy command `pnpm cf:deploy`, non-production branch deploy command
   `pnpm cf:preview`, builds for non-production branches on, `preview_urls: true` in the config.
   `NODE_VERSION=26` build variable documented as a fallback in case `.nvmrc` detection does not

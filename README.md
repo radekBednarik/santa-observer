@@ -136,8 +136,9 @@ root, e.g. `https://santa-observer.<your-subdomain>.workers.dev/`. The built app
 static assets. A small Worker (`apps/edge`) answers the server time, the map configuration and the
 health check, and sets the same security headers and caching as the Pi's Nginx. Hashed files
 (`/assets/*`, `/data/*`) are served without running the Worker, so they don't count against the
-free plan's 100,000 Worker requests a day. The exception is the map's web worker script: it has
-to carry your own map origins, so it costs one Worker request per visit.
+free plan's 100,000 Worker requests a day. The exception is the map's web worker script, which
+has to carry your own map origins. A first visit costs about a dozen Worker requests: the page,
+the time and configuration, the map worker, icons and the night-lights texture.
 
 ### Connect the repository (once)
 

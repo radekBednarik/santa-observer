@@ -40,7 +40,7 @@ task context (max 3 rounds). Reviewers must not run Playwright while a suite run
 - [X] T013 [US1] Run `pnpm cf:check` and `pnpm cf:dev`; check with curl (quickstart §4): hashed-miss fall-through reaches the Worker (404 `no-store`), `_headers` applied to an existing `/assets/*` file, `.mjs` served as JavaScript and `.glb` as `model/gltf-binary`, deep link → page; record the outcomes under "Verification notes" below and apply the research fallbacks (R2, R12) if any check fails
 - [X] T014 [US1] Make `apps/web/e2e/http-contract.spec.ts` root-aware: skip the prefix-redirect test when the base URL's path is `/`; accept `Server: cloudflare` as well as `nginx`/absent; then run `E2E_BASE_URL=http://localhost:8787/ pnpm --filter @santa/web exec playwright test smoke.spec.ts http-contract.spec.ts` against `pnpm cf:dev` until green
 - [X] T015 [US1] Add CI job `edge` to `.github/workflows/ci.yml` (needs `verify`; same pinned checkout/pnpm/node actions): `pnpm install --frozen-lockfile`, `pnpm cf:check`, `playwright install --with-deps chromium`, start `pnpm --filter @santa/edge exec wrangler dev --port 8787` in the background with `WRANGLER_SEND_METRICS=false`, wait for `http://localhost:8787/healthz`, run the two specs with `E2E_BASE_URL=http://localhost:8787/`, upload the report on failure; no Cloudflare secrets
-- [X] T016 [US1] README: new "Deploy to Cloudflare" section (FR-015): one-time Workers Builds connection (repo, root directory `/`, build command empty, deploy command `pnpm cf:deploy`, `NODE_VERSION=26` build variable if needed), what gets served at the root, free-plan notes, optional custom domain, local `pnpm cf:dev`/`cf:check`; keep the Pi "Deploy" section as is, introduce both targets at the top
+- [X] T016 [US1] README: new "Deploy to Cloudflare" section (FR-015): one-time Workers Builds connection (repo, root directory `apps/edge`, build command empty, deploy command `pnpm cf:deploy`, `NODE_VERSION=26` build variable if needed), what gets served at the root, free-plan notes, optional custom domain, local `pnpm cf:dev`/`cf:check`; keep the Pi "Deploy" section as is, introduce both targets at the top
 
 **Checkpoint**: MVP: Cloudflare-ready repo, smoke e2e green on the Workers runtime.
 
@@ -49,9 +49,9 @@ task context (max 3 rounds). Reviewers must not run Playwright while a suite run
 **Goal**: Compose works as before; `/` refused on the Pi. **Independent test**: full e2e green on
 `docker compose up -d --build`; `BASE_PATH=/` build fails with a message.
 
-- [ ] T017 [P] [US2] Refuse `BASE_PATH=/` in `docker/web/Dockerfile` (build stage, before `pnpm ... build`: `case` with a clear message "BASE_PATH=/ is for the Cloudflare build only; use a prefix such as /santa") and in `docker/nginx/entrypoint.sh`; update the comments in `.env.example` and `compose.yaml` to say the root is not allowed on the Pi
-- [ ] T018 [P] [US2] Drift guard `apps/edge/test/piDefaults.test.ts`: parse the `${VAR:-default}` defaults in `compose.yaml` and the `ENV` block in `docker/web/Dockerfile`; assert each equals `RUNTIME_DEFAULTS` (FR-008 "same values as the Pi"); add `apps/edge/turbo.json` (`extends: ["//"]`) declaring `compose.yaml` and `docker/web/Dockerfile` (via `$TURBO_ROOT$/...`) plus `$TURBO_DEFAULT$` as `test` inputs so the cache invalidates when they change
-- [ ] T019 [US2] Run `docker compose up -d --build --wait` and the full `pnpm e2e` alone; this also proves the image's `pnpm install --frozen-lockfile --filter "@santa/web..."` still works with the new `apps/edge` lockfile importer absent from the image; check `BASE_PATH=/ docker compose build web` fails with the message; record results
+- [X] T017 [P] [US2] Refuse `BASE_PATH=/` in `docker/web/Dockerfile` (build stage, before `pnpm ... build`: `case` with a clear message "BASE_PATH=/ is for the Cloudflare build only; use a prefix such as /santa") and in `docker/nginx/entrypoint.sh`; update the comments in `.env.example` and `compose.yaml` to say the root is not allowed on the Pi
+- [X] T018 [P] [US2] Drift guard `apps/edge/test/piDefaults.test.ts`: parse the `${VAR:-default}` defaults in `compose.yaml` and the `ENV` block in `docker/web/Dockerfile`; assert each equals `RUNTIME_DEFAULTS` (FR-008 "same values as the Pi"); add `apps/edge/turbo.json` (`extends: ["//"]`) declaring `compose.yaml` and `docker/web/Dockerfile` (via `$TURBO_ROOT$/...`) plus `$TURBO_DEFAULT$` as `test` inputs so the cache invalidates when they change
+- [X] T019 [US2] Run `docker compose up -d --build --wait` and the full `pnpm e2e` alone; this also proves the image's `pnpm install --frozen-lockfile --filter "@santa/web..."` still works with the new `apps/edge` lockfile importer absent from the image; check `BASE_PATH=/ docker compose build web` fails with the message; record results
 
 ## Phase 5: User Story 3 – Preview URLs (P2)
 
@@ -63,14 +63,14 @@ task context (max 3 rounds). Reviewers must not run Playwright while a suite run
 
 **Goal**: dashboard overrides apply and survive deploys; invalid values fail visibly.
 
-- [ ] T021 [US4] Tests first in `apps/edge/test/handler.test.ts`: an override (e.g. `IMAGERY_MAX_ZOOM: '12'`, `MAP_CONNECT_SRC` with an extra origin) shows in `/config.json` and in the CSP; an invalid value (`IMAGERY_MAX_ZOOM: '99'`, a `"` in `MAP_ATTRIBUTION`, `;` in `MAP_CONNECT_SRC`) makes the page, `/config.json`, `/api/time` and `/healthz` answer 500 `text/plain; charset=utf-8` naming the variable, `no-store`, security headers with the default CSP; `console.error` is called; the imagery-origin warning goes to `console.warn`; implement in `apps/edge/src/handler.ts` if not already
+- [X] T021 [US4] Tests first in `apps/edge/test/handler.test.ts`: an override (e.g. `IMAGERY_MAX_ZOOM: '12'`, `MAP_CONNECT_SRC` with an extra origin) shows in `/config.json` and in the CSP; an invalid value (`IMAGERY_MAX_ZOOM: '99'`, a `"` in `MAP_ATTRIBUTION`, `;` in `MAP_CONNECT_SRC`) makes the page, `/config.json`, `/api/time` and `/healthz` answer 500 `text/plain; charset=utf-8` naming the variable, `no-store`, security headers with the default CSP; `console.error` is called; the imagery-origin warning goes to `console.warn`; implement in `apps/edge/src/handler.ts` if not already
 - [X] T022 [US4] README: overriding settings in the dashboard (Settings → Variables, plain text, same names as `.env`), why the repo has no `vars` (`keep_vars`), checking an override locally with `wrangler dev --var NAME:value`
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T023 Update `CLAUDE.md`/agent guidance only if it exists and mentions deployment (do not create one)
-- [ ] T024 Run `pnpm format:check`, `pnpm verify`, `pnpm build`, `pnpm cf:check`; fix findings (run `tsc` after any eslint autofix)
-- [ ] T025 Final review sub-agent on the whole branch diff against spec FR-001..FR-019; fix, re-review (max 3 rounds)
+- [X] T023 Update `CLAUDE.md`/agent guidance only if it exists and mentions deployment (do not create one)
+- [X] T024 Run `pnpm format:check`, `pnpm verify`, `pnpm build`, `pnpm cf:check`; fix findings (run `tsc` after any eslint autofix)
+- [X] T025 Final review sub-agent on the whole branch diff against spec FR-001..FR-019; fix, re-review (max 3 rounds)
 
 ## Verification notes
 
@@ -93,7 +93,12 @@ the Worker (narrowed `run_worker_first`); verified on `wrangler dev` with an ove
 `_headers` rule, a missing `.mjs` gets the Worker's `404` `no-store`. Guarded by
 `apps/edge/test/wranglerConfig.test.ts`.
 
-T019: (pending)
+T019 (2026-12-11): `docker compose up -d --build --wait` with no `.env`, then the full `pnpm e2e`
+alone: 134 passed, 1 skipped (the opt-in `E2E_PERF=1` quality check), unchanged URL
+`http://localhost:8080/santa/`. `BASE_PATH=/ docker compose build web` stops with "BASE_PATH=/ is
+for the Cloudflare build only; use a prefix such as /santa"; the image's
+`pnpm install --frozen-lockfile --filter "@santa/web..."` passed with the new `apps/edge` lockfile
+importer absent from the image.
 
 ## Dependencies
 
