@@ -5,7 +5,8 @@ import { arrivalUtc, departureUtc, returnUtc } from '../route/times.ts';
 import { legGeometries, pivotHeadingDeg, sampleLeg } from './leg.ts';
 import { insideSpan, spanOverlap } from './gifts.ts';
 import { refreshmentState, type RefreshmentState } from '../refreshment/state.ts';
-import { legPathFraction, pitStopOnLeg, startInLegMs } from '../refreshment/times.ts';
+import { airDropOnLeg, legPathFraction, pitStopOnLeg, startInLegMs } from '../refreshment/times.ts';
+import { flightReadout, GROUNDED, type FlightReadout } from './flight.ts';
 
 export type JourneyPhase = 'pre-departure' | 'in-flight' | 'at-stop' | 'returned';
 
@@ -32,6 +33,8 @@ export interface JourneyState {
   returnUtc: number;
   /** Eggnog refreshments (specs/016): the one in progress, the next one, mugs drunk so far. */
   refreshment: RefreshmentState;
+  /** Speed and altitude readouts (specs/017): GROUNDED unless flying. */
+  flight: FlightReadout;
 }
 
 interface Timeline {
@@ -139,6 +142,7 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
       stopsVisited: 0,
       giftsDelivered: 0,
       overLand: false,
+      flight: GROUNDED,
     };
   }
 
@@ -157,6 +161,7 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
       stopsVisited: route.stops.length,
       giftsDelivered: route.worldPopulation.count,
       overLand: false,
+      flight: GROUNDED,
     };
   }
 
@@ -195,6 +200,7 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
       bankDeg: 0,
       giftsDelivered: stopGifts + flightGiftsAfter(timeline, landBefore),
       overLand: false,
+      flight: GROUNDED,
     };
   }
 
@@ -218,9 +224,20 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
       bankDeg: 0,
       giftsDelivered: stopGifts + flightGiftsAfter(timeline, landSeconds),
       overLand: false,
+      flight: GROUNDED,
     };
   }
   const sample = sampleLeg(leg, fraction * leg.totalKm);
+  const drop = airDropOnLeg(route, visited);
+  const flight = flightReadout({
+    legKm: leg.totalKm,
+    legMs,
+    elapsedMs,
+    ...(pit ? { pit: { startMs: stopAt, durationMs: parkedMs } } : {}),
+    ...(drop
+      ? { airDrop: { startMs: startInLegMs(drop, legMs), durationMs: drop.durationSeconds * 1000 } }
+      : {}),
+  });
   return {
     ...base,
     ...progress,
@@ -230,5 +247,6 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
     bankDeg: sample.bankDeg,
     giftsDelivered: stopGifts + flightGiftsAfter(timeline, landSeconds),
     overLand: insideSpan(spans, fraction),
+    flight,
   };
 }

@@ -13,6 +13,7 @@ import {
 } from '@santa/core';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { InfoPanel } from './InfoPanel.tsx';
+import { formatAltitude, formatSpeed } from './format.ts';
 
 const route = parseRoute(
   JSON.parse(
@@ -126,5 +127,39 @@ describe('InfoPanel refreshments (specs/016)', () => {
     show(times.at(-1)!.endUtc + 1000);
     expect(screen.queryByTestId('info-next-refreshment')).toBeNull();
     expect(screen.getByTestId('info-mugs').textContent).toBe(String(times.length));
+  });
+
+  describe('speed and altitude (specs/017)', () => {
+    /** The value next to a fact's label, found through the <dt> (FR-012). */
+    const fact = (label: string) => {
+      const term = screen.getByText(label, { selector: 'dt' });
+      return term.nextElementSibling?.textContent;
+    };
+
+    it('shows the current speed and altitude while in flight', () => {
+      const t = departFromStopUtc(route, Y, 100) + 10 * 60_000;
+      show(t);
+      const { flight } = getJourneyState(route, Y, t);
+      expect(flight.speedKmh).toBeGreaterThan(0);
+      expect(screen.getByTestId('info-speed').textContent).toBe(formatSpeed(flight.speedKmh));
+      expect(screen.getByTestId('info-altitude').textContent).toBe(
+        formatAltitude(flight.altitudeM),
+      );
+      expect(fact('Speed')).toBe(formatSpeed(flight.speedKmh));
+      expect(fact('Altitude')).toBe(formatAltitude(flight.altitudeM));
+    });
+
+    it('reads 0 km/h and 0 m while delivering at a stop', () => {
+      show(arrivalUtc(route, Y, 42) + 1000);
+      expect(screen.getByTestId('info-speed').textContent).toBe('0 km/h');
+      expect(screen.getByTestId('info-altitude').textContent).toBe('0 m');
+    });
+
+    it('sits right after "Arrives in" and before "Stops visited" (FR-013)', () => {
+      show(departFromStopUtc(route, Y, 100) + 1000);
+      const labels = [...document.querySelectorAll('.info-facts dt')].map((dt) => dt.textContent);
+      const i = labels.indexOf('Arrives in');
+      expect(labels.slice(i, i + 4)).toEqual(['Arrives in', 'Speed', 'Altitude', 'Stops visited']);
+    });
   });
 });

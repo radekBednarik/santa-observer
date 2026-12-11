@@ -15,6 +15,9 @@ Self-hosted with Docker Compose, and happy on a Raspberry Pi 5.
 - **A present for everyone on Earth.** About 8.3 billion of them. Half are delivered at the 340
   stops, half tumble from the sleigh over land, so the counter never stops ticking. Every visited
   city gets a wrapped gift that pops into place.
+- **How fast and how high.** The journey summary shows his speed in km/h and his altitude in
+  metres: climbing after every take-off, cruising up to 10,000 m on long legs, dipping for the
+  eggnog hand-over, and 0 on the rooftops.
 - **A trail of twinkling Christmas lights** marks the path he has flown.
 - **Santa's workshop at the North Pole.** A snowy island floating in the sky with a log house,
   reindeer stables, a lit tree, chimney smoke and three elves (zoom right in). In the last 12

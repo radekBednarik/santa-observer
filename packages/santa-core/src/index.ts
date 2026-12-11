@@ -19,6 +19,20 @@ export {
 } from './geo/geo.ts';
 export { getJourneyState, type JourneyPhase, type JourneyState } from './journey/state.ts';
 export {
+  AIR_DROP_ALTITUDE_FACTOR,
+  AIR_DROP_SPEED_FACTOR,
+  ALTITUDE_M_PER_KM,
+  cruiseAltitudeM,
+  flightReadout,
+  GROUNDED,
+  MAX_CRUISE_ALTITUDE_M,
+  MAX_RAMP_SECONDS,
+  MIN_CRUISE_ALTITUDE_M,
+  type FlightInput,
+  type FlightReadout,
+  type LegWindow,
+} from './journey/flight.ts';
+export {
   ARC_FRACTION,
   ARC_HARD_MAX_RADIUS_KM,
   ARC_MAX_RADIUS_KM,
@@ -91,6 +105,7 @@ export {
   type RefreshmentPhase,
 } from './refreshment/phases.ts';
 export {
+  airDropOnLeg,
   legPathFraction,
   pitStopOnLeg,
   refreshmentTimes,

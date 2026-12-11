@@ -43,18 +43,32 @@ export function legPathFraction(
   return (elapsedMs - parkedMs) / flownMs;
 }
 
-const pitCache = new WeakMap<Route, ReadonlyMap<number, Refreshment>>();
+const byKindCache = {
+  'pit-stop': new WeakMap<Route, ReadonlyMap<number, Refreshment>>(),
+  'air-drop': new WeakMap<Route, ReadonlyMap<number, Refreshment>>(),
+};
+
+/** The refreshment of a kind on a leg, if any (memoised; routes are frozen). */
+function onLeg(route: Route, leg: number, kind: RefreshmentKind): Refreshment | undefined {
+  const cache = byKindCache[kind];
+  let byLeg = cache.get(route);
+  if (!byLeg) {
+    const map = new Map<number, Refreshment>();
+    for (const r of route.refreshments ?? []) if (r.kind === kind) map.set(r.leg, r);
+    byLeg = map;
+    cache.set(route, byLeg);
+  }
+  return byLeg.get(leg);
+}
 
 /** The pit stop on a leg, if any. */
 export function pitStopOnLeg(route: Route, leg: number): Refreshment | undefined {
-  let byLeg = pitCache.get(route);
-  if (!byLeg) {
-    const map = new Map<number, Refreshment>();
-    for (const r of route.refreshments ?? []) if (r.kind === 'pit-stop') map.set(r.leg, r);
-    byLeg = map;
-    pitCache.set(route, byLeg);
-  }
-  return byLeg.get(leg);
+  return onLeg(route, leg, 'pit-stop');
+}
+
+/** The air drop on a leg, if any (specs/017: the readouts dip during it). */
+export function airDropOnLeg(route: Route, leg: number): Refreshment | undefined {
+  return onLeg(route, leg, 'air-drop');
 }
 
 const cache = new WeakMap<Route, Map<number, readonly RefreshmentTime[]>>();

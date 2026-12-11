@@ -4,7 +4,7 @@ import { arrivalUtc, departFromStopUtc } from '../route/times.ts';
 import { bringerRoute } from '../bringer/bringer.ts';
 import { legGeometries, sampleLeg } from '../journey/leg.ts';
 import { buildRefreshmentFixture } from '../test-utils/route-fixture.ts';
-import { refreshmentTimes, standPoints } from './times.ts';
+import { airDropOnLeg, pitStopOnLeg, refreshmentTimes, standPoints } from './times.ts';
 
 const fx = buildRefreshmentFixture();
 const route = parseRoute(fx.route);
@@ -59,5 +59,18 @@ describe('standPoints', () => {
       lat: sample.position.lat,
       headingDeg: sample.headingDeg,
     });
+  });
+});
+
+describe('refreshments by leg', () => {
+  const fx = buildRefreshmentFixture();
+  const route = parseRoute(fx.route);
+
+  it('finds the pit stop and the air drop of their legs, and nothing elsewhere', () => {
+    expect(pitStopOnLeg(route, fx.pitLeg)?.kind).toBe('pit-stop');
+    expect(airDropOnLeg(route, fx.dropLeg)?.kind).toBe('air-drop');
+    expect(airDropOnLeg(route, fx.pitLeg)).toBeUndefined();
+    expect(pitStopOnLeg(route, fx.dropLeg)).toBeUndefined();
+    expect(airDropOnLeg(route, 0)).toBeUndefined();
   });
 });

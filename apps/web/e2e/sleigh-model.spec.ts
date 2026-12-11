@@ -113,7 +113,9 @@ test.describe('3D sleigh team', () => {
     const map = page.getByTestId('map');
     await expect(map).toHaveAttribute('data-journey-ready', 'true');
     // Hold time at the start of the stop; frames run only when the test advances the clock.
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+    // 1 s ahead: under a loaded suite the running clock can pass a closer target before
+    // pauseAt runs ("Cannot fast-forward to the past"); the stop lasts 20 s.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await page.getByTestId('view-3d').click();
     await expect
       .poll(async () => {
