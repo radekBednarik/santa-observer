@@ -1,24 +1,15 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { RUNTIME_DEFAULTS, type RuntimeSettingName } from '@santa/core';
 import { resolveBasePath } from './basePath.ts';
 
 /** URL prefix the app is served under, e.g. `/santa/` (specs/002-subpath-deployment). */
 const base = resolveBasePath(process.env.BASE_PATH);
 
-/** Runtime config defaults; must match docker/web/Dockerfile and compose.yaml. */
-const DEFAULT_CONFIG = {
-  tilesUrl: 'https://tiles.openfreemap.org/planet',
-  glyphsUrl: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-  attribution: 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap',
-  imageryUrl:
-    'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
-  imageryAttribution:
-    'Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
-  imageryMaxZoom: 14,
-  // Empty: the client uses its bundled city lights (specs/015).
-  nightLightsUrl: '',
-  nightLightsAttribution: '',
-};
+/** A runtime setting from the environment, else the shared default (specs/018). */
+function setting(name: RuntimeSettingName): string {
+  return process.env[name] ?? RUNTIME_DEFAULTS[name];
+}
 
 /**
  * Dev-server stand-ins for the Nginx endpoints, with the same response shapes
@@ -41,17 +32,15 @@ function devApi(): Plugin {
           path === timePath
             ? { serverTimeMs: Date.now() }
             : {
-                tilesUrl: process.env.TILES_URL ?? DEFAULT_CONFIG.tilesUrl,
-                glyphsUrl: process.env.GLYPHS_URL ?? DEFAULT_CONFIG.glyphsUrl,
-                attribution: process.env.MAP_ATTRIBUTION ?? DEFAULT_CONFIG.attribution,
-                imageryUrl: process.env.IMAGERY_URL ?? DEFAULT_CONFIG.imageryUrl,
-                imageryAttribution:
-                  process.env.IMAGERY_ATTRIBUTION ?? DEFAULT_CONFIG.imageryAttribution,
-                // The client validates it (integer 0-22) like the Nginx value.
-                imageryMaxZoom: process.env.IMAGERY_MAX_ZOOM ?? DEFAULT_CONFIG.imageryMaxZoom,
-                nightLightsUrl: process.env.NIGHT_LIGHTS_URL ?? DEFAULT_CONFIG.nightLightsUrl,
-                nightLightsAttribution:
-                  process.env.NIGHT_LIGHTS_ATTRIBUTION ?? DEFAULT_CONFIG.nightLightsAttribution,
+                tilesUrl: setting('TILES_URL'),
+                glyphsUrl: setting('GLYPHS_URL'),
+                attribution: setting('MAP_ATTRIBUTION'),
+                imageryUrl: setting('IMAGERY_URL'),
+                imageryAttribution: setting('IMAGERY_ATTRIBUTION'),
+                // A JSON number as in production; the client validates it (integer 0-22).
+                imageryMaxZoom: Number(setting('IMAGERY_MAX_ZOOM')),
+                nightLightsUrl: setting('NIGHT_LIGHTS_URL'),
+                nightLightsAttribution: setting('NIGHT_LIGHTS_ATTRIBUTION'),
               };
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', path === timePath ? 'no-store' : 'no-cache');

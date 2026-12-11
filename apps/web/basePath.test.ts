@@ -13,6 +13,8 @@ describe('resolveBasePath', () => {
     ['/xmas', '/xmas/'],
     ['/a-b_c/d1', '/a-b_c/d1/'],
     ['/0', '/0/'],
+    // The site root: the Cloudflare build (specs/018-cloudflare-workers).
+    ['/', '/'],
   ])('accepts %s as %s', (raw, base) => {
     expect(resolveBasePath(raw)).toBe(base);
   });
@@ -20,7 +22,7 @@ describe('resolveBasePath', () => {
   it.each([
     'santa',
     '/santa/',
-    '/',
+    '//',
     '/Santa',
     '/a b',
     '/a//b',
@@ -38,6 +40,7 @@ describe('resolveBasePath', () => {
       expect(message).toContain('BASE_PATH');
       expect(message).toContain(JSON.stringify(raw));
       expect(message).toContain('BASE_PATH=/santa');
+      expect(message).toContain('"/" alone for the site root');
     }
   });
 });
