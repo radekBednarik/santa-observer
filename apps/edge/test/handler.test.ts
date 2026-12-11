@@ -150,6 +150,23 @@ describe('files and the single-page fallback', () => {
     },
   );
 
+  it("gives the map's web worker the deployment's CSP: it governs the worker's tile fetches", async () => {
+    const connectSrc = `${RUNTIME_DEFAULTS.MAP_CONNECT_SRC} https://tiles.example`;
+    const assets = fakeAssets({
+      '/assets/maplibre-gl-worker-abc.mjs': {
+        body: 'self.onmessage = null',
+        type: 'text/javascript',
+      },
+    });
+    const response = await handle(get('/assets/maplibre-gl-worker-abc.mjs'), {
+      ASSETS: assets,
+      MAP_CONNECT_SRC: connectSrc,
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+    expectSecurityHeaders(response, connectSrc);
+  });
+
   it('keeps a hashed file immutable if one ever reaches the Worker', async () => {
     const response = await handle(get('/assets/index-abc.js'), env());
     expect(response.status).toBe(200);

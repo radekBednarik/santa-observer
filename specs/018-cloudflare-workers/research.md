@@ -20,7 +20,11 @@ record the result).
 
 ## R2. Which requests run the Worker (spec FR-019, clarification 1)
 
-- **Decision**: `assets.run_worker_first: ["/*", "!/assets/*", "!/data/*"]` and
+- **Decision** (narrowed after review, see the note below): `assets.run_worker_first: ["/*",
+  "!/assets/*.js", "!/assets/*.css", "!/assets/*.glb", "!/assets/*.mp3", "!/assets/*.wav",
+  "!/assets/*.woff", "!/assets/*.woff2", "!/data/*"]` (the map's web worker `.mjs` runs the
+  Worker so that its own CSP carries the deployment's `MAP_CONNECT_SRC`; a new hashed type not in
+  the list runs the Worker too, which is correct and costs one request) and
   `assets.not_found_handling: "none"`.
   - Negative patterns win over positive ones, regardless of order (docs, worker-script routing).
   - `/assets/*` and `/data/*` are asset-first: an existing file is served directly without the

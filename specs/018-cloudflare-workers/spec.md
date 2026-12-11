@@ -68,6 +68,11 @@ decisions).
   (FR-019 outweighs it): hashed names are content-addressed and a deploy uploads assets before the
   page that names them, so a cached `404` for such a name can never hide a real file. FR-006 and
   FR-007 carry this exception for Cloudflare.
+- Review found that the map's web worker script (`.mjs`) must carry the deployment's own Content
+  Security Policy: a dedicated worker follows the policy of its own script response, and the
+  map's tile and imagery requests run inside it. So the `.mjs` file runs the Worker (one metered
+  request per page load); only the other hashed types (`.js`, `.css`, `.glb`, audio, fonts) and
+  data files skip it.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -212,9 +217,10 @@ and check that the configuration endpoint and the security policy reflect the ov
   the app as the Pi.
 - **FR-005**: The Cloudflare deployment MUST send the same security headers as the Pi on every
   response (the page, assets, endpoints and errors). Responses the Worker produces (the page, the
-  fallback, the endpoints and unhashed files) MUST build the Content Security Policy from the
-  deployment's current allowed map origins; hashed assets and data files, served directly as
-  static files without running the Worker, MUST carry the policy built from the committed defaults.
+  fallback, the endpoints, unhashed files and the map's web worker script) MUST build the Content
+  Security Policy from the deployment's current allowed map origins; the other hashed assets and
+  data files, served directly as static files without running the Worker, MUST carry the policy
+  built from the committed defaults.
 - **FR-006**: The Cloudflare deployment MUST apply the same caching rules as the Pi: hashed assets
   and data files cached for a year as immutable, the page and the configuration revalidated, the
   time and error responses never cached. Exception on Cloudflare (implementation finding): a missing
@@ -255,8 +261,9 @@ and check that the configuration endpoint and the security policy reflect the ov
   and `HEAD` requests; other methods MUST get an error response without app data.
 - **FR-018**: The Cloudflare deployment MUST serve the map worker scripts and the 3D model with
   content types the browser accepts under the no-sniff rule.
-- **FR-019**: To stay within the free plan's daily Worker request limit, hashed assets and data
-  files MUST be served directly as static files without running the Worker.
+- **FR-019**: To stay within the free plan's daily Worker request limit, hashed assets (except the
+  map's web worker script, see FR-005) and data files MUST be served directly as static files
+  without running the Worker.
 
 ### Key Entities
 

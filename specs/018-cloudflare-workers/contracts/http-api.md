@@ -12,7 +12,8 @@ apply. "Headers" means the four security headers ([data-model](../data-model.md#
 | `GET/HEAD /config.json`         | yes         | `200` `application/json`, the 8 keys of 001/004/015, `Cache-Control: no-cache`, headers           |
 | `GET/HEAD /healthz`             | yes         | `200` `text/plain; charset=utf-8` `ok`, headers                                                   |
 | other method on the 3 above     | yes         | `405` `text/plain`, `Allow: GET, HEAD`, `Cache-Control: no-store`, headers                        |
-| `/assets/<existing>`, `/data/<existing>` | no | the file, `Cache-Control: public, max-age=31536000, immutable`, headers with the **default** CSP (`_headers`) |
+| `/assets/<existing>.mjs` (map web worker) | yes | the file, `Cache-Control: public, max-age=31536000, immutable`, headers with the deployment's CSP |
+| `/assets/<existing>` (other types), `/data/<existing>` | no | the file, `Cache-Control: public, max-age=31536000, immutable`, headers with the **default** CSP (`_headers`) |
 | `/assets/<missing>`, `/data/<missing>`   | no          | `404`, empty body, the `_headers` rule (headers with the default CSP and the immutable cache rule); see spec "Implementation finding" |
 | `GET /<existing unhashed file>` | yes         | the file, `Cache-Control: no-cache`, headers                                                     |
 | `GET /` and `GET /<other>`      | yes         | `index.html`, `200` `text/html`, `Cache-Control: no-cache`, headers (SPA fallback)                |

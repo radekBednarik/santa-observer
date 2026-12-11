@@ -87,6 +87,12 @@ T013 (`wrangler dev`, wrangler 4.171.1, 2026-12-11):
   "Implementation finding", contract row updated); the Worker's own hashed-404 branch remains
   for `run_worker_first: true` setups and unit tests.
 
+Review of US1: the map's web worker (`.mjs`) takes its CSP from its own response, so it now runs
+the Worker (narrowed `run_worker_first`); verified on `wrangler dev` with an overridden
+`MAP_CONNECT_SRC`: the `.mjs` carries the extra origin, `.js`/`.css`/`.woff2` keep the default
+`_headers` rule, a missing `.mjs` gets the Worker's `404` `no-store`. Guarded by
+`apps/edge/test/wranglerConfig.test.ts`.
+
 T019: (pending)
 
 ## Dependencies
