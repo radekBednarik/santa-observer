@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import { useSheetHeight } from './useSheetHeight.ts';
 import { useAppStore } from '../app/store.ts';
-import { formatCountdown, formatGifts } from './format.ts';
+import { formatAltitude, formatCountdown, formatGifts, formatSpeed } from './format.ts';
 import { useBringer } from '../bringer/useBringer.ts';
 import { mugsLabel, nextRefreshmentLabel, refreshingHeadline } from './refreshmentText.ts';
 
@@ -48,6 +48,14 @@ export function InfoPanel() {
           <dd data-testid="info-countdown">
             {formatCountdown((snapshot.nextArrivalUtc ?? nowUtc) - nowUtc)}
           </dd>
+        </div>
+        <div>
+          <dt>Speed</dt>
+          <dd data-testid="info-speed">{formatSpeed(snapshot.flight.speedKmh)}</dd>
+        </div>
+        <div>
+          <dt>Altitude</dt>
+          <dd data-testid="info-altitude">{formatAltitude(snapshot.flight.altitudeM)}</dd>
         </div>
         <div>
           <dt>Stops visited</dt>

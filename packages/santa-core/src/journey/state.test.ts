@@ -509,6 +509,16 @@ describe('getJourneyState flight readout (specs/017)', { timeout: 60_000 }, () =
     expect(at(t).flight.speedKmh).toBeGreaterThan(0);
   });
 
+  it('matches the speed the sleigh actually moves at on the map', () => {
+    const k = fx.dropLeg;
+    const { start, end } = legSpan(k);
+    const t = start + (end - start) * 0.75;
+    const a = at(t).position;
+    const b = at(t + 1000).position;
+    const movedKmh = greatCircleDistanceKm(a, b) * 3600;
+    expect(at(t).flight.speedKmh / movedKmh).toBeCloseTo(1, 3);
+  });
+
   it('cruises faster around a pit stop: the parked time is not flown', () => {
     const k = fx.pitLeg;
     const { start, end } = legSpan(k);

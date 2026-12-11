@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown, formatGifts, formatLocalTime } from './format.ts';
+import {
+  formatAltitude,
+  formatCountdown,
+  formatGifts,
+  formatLocalTime,
+  formatSpeed,
+} from './format.ts';
 
 const H = 3_600_000;
 const M = 60_000;
@@ -68,5 +74,29 @@ describe('formatLocalTime', () => {
         minute: '2-digit',
       }).format(instant),
     );
+  });
+});
+
+describe('formatSpeed', () => {
+  it('rounds to the nearest 10 km/h with locale separators', () => {
+    expect(formatSpeed(23_144, 'en-US')).toBe('23,140 km/h');
+    expect(formatSpeed(23_145, 'en-US')).toBe('23,150 km/h');
+    expect(formatSpeed(147_811, 'en-US')).toBe('147,810 km/h');
+    expect(formatSpeed(23_144, 'de-DE')).toBe('23.140 km/h');
+  });
+
+  it('shows 0 km/h for tiny, negative zero and non-finite values', () => {
+    expect(formatSpeed(4, 'en-US')).toBe('0 km/h');
+    expect(formatSpeed(-0, 'en-US')).toBe('0 km/h');
+    expect(formatSpeed(Number.NaN, 'en-US')).toBe('0 km/h');
+  });
+});
+
+describe('formatAltitude', () => {
+  it('rounds to the nearest 10 m with locale separators', () => {
+    expect(formatAltitude(8_347, 'en-US')).toBe('8,350 m');
+    expect(formatAltitude(10_000, 'en-US')).toBe('10,000 m');
+    expect(formatAltitude(0, 'en-US')).toBe('0 m');
+    expect(formatAltitude(Number.POSITIVE_INFINITY, 'en-US')).toBe('0 m');
   });
 });

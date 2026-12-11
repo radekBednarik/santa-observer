@@ -18,6 +18,22 @@ export function formatGifts(count: number, locale?: string): string {
   return new Intl.NumberFormat(locale).format(count);
 }
 
+/** To the nearest 10, never negative; non-finite values count as 0 (specs/017 FR-009). */
+function tens(value: number, locale?: string): string {
+  const rounded = Number.isFinite(value) ? Math.max(0, Math.round(value / 10) * 10) : 0;
+  return new Intl.NumberFormat(locale).format(rounded);
+}
+
+/** The gift-bringer's speed, e.g. "23,140 km/h". */
+export function formatSpeed(kmh: number, locale?: string): string {
+  return `${tens(kmh, locale)} km/h`;
+}
+
+/** The gift-bringer's altitude, e.g. "8,350 m". */
+export function formatAltitude(m: number, locale?: string): string {
+  return `${tens(m, locale)} m`;
+}
+
 /** A UTC instant as day, month and time in the visitor's (or the given) time zone. */
 export function formatLocalTime(
   utcMs: number,
