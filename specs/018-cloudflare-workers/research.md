@@ -32,7 +32,9 @@ record the result).
     unhashed files (`favicon.svg`, `icons/*`, `textures/*`, `apple-touch-icon.png`).
 - **Rationale**: Matches Nginx exactly (`try_files $uri ${BASE_PATH}/index.html`, real 404 for
   hashed misses) and keeps the bulk of the bytes and requests (hashed JS, CSS, model, route) off
-  the Worker. The array form of `run_worker_first` disables the automatic navigation-request
+  the Worker. **Verified 2026-12-11 (`wrangler dev`)**: hashed misses do *not* fall through; the
+  asset layer answers `404` with the `_headers` rule. Accepted rather than taking the fallback
+  (spec "Implementation finding"). The array form of `run_worker_first` disables the automatic navigation-request
   asset preference (docs), so pages always get the Worker's headers.
 - **Alternatives**: `not_found_handling: "single-page-application"`: would answer a missing
   `/assets/x.js` with `index.html` and 200 (breaks FR-007). `run_worker_first: true`: every

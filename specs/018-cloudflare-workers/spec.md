@@ -60,6 +60,15 @@ decisions).
   for the Cloudflare build only; the Pi image build refuses it with a clear message, because the Pi
   shares its host with other apps under their own prefixes. The Pi default stays `/santa`.
 
+### Implementation finding 2026-12-11
+
+- The local Workers runtime showed that a miss under the asset-first paths (`/assets/*`,
+  `/data/*`) does not reach the Worker: Cloudflare's asset layer answers `404` itself with the
+  `_headers` rule (security headers and the immutable cache rule, empty body). Kept on purpose
+  (FR-019 outweighs it): hashed names are content-addressed and a deploy uploads assets before the
+  page that names them, so a cached `404` for such a name can never hide a real file. FR-006 and
+  FR-007 carry this exception for Cloudflare.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Publish the app on Cloudflare from GitHub (Priority: P1)
@@ -208,9 +217,11 @@ and check that the configuration endpoint and the security policy reflect the ov
   static files without running the Worker, MUST carry the policy built from the committed defaults.
 - **FR-006**: The Cloudflare deployment MUST apply the same caching rules as the Pi: hashed assets
   and data files cached for a year as immutable, the page and the configuration revalidated, the
-  time and error responses never cached.
+  time and error responses never cached. Exception on Cloudflare (implementation finding): a missing
+  hashed asset or data file is answered by the asset layer with the immutable rule.
 - **FR-007**: The Cloudflare deployment MUST serve the app's page for unknown paths that are not
-  assets, data files or endpoints, and a real 404 for missing assets and data files.
+  assets, data files or endpoints, and a real 404 for missing assets and data files (on Cloudflare
+  without a body, from the asset layer).
 - **FR-008**: The Cloudflare deployment's map settings MUST default to the same values as the Pi
   and MUST use the same setting names as the Compose environment variables; the owner MUST be able
   to override any of them in the Cloudflare dashboard, and the overrides MUST survive later Git

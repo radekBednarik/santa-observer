@@ -13,7 +13,7 @@ apply. "Headers" means the four security headers ([data-model](../data-model.md#
 | `GET/HEAD /healthz`             | yes         | `200` `text/plain; charset=utf-8` `ok`, headers                                                   |
 | other method on the 3 above     | yes         | `405` `text/plain`, `Allow: GET, HEAD`, `Cache-Control: no-store`, headers                        |
 | `/assets/<existing>`, `/data/<existing>` | no | the file, `Cache-Control: public, max-age=31536000, immutable`, headers with the **default** CSP (`_headers`) |
-| `/assets/<missing>`, `/data/<missing>`   | yes (fall-through) | `404` `text/plain; charset=utf-8` `404 Not Found`, `Cache-Control: no-store`, headers |
+| `/assets/<missing>`, `/data/<missing>`   | no          | `404`, empty body, the `_headers` rule (headers with the default CSP and the immutable cache rule); see spec "Implementation finding" |
 | `GET /<existing unhashed file>` | yes         | the file, `Cache-Control: no-cache`, headers                                                     |
 | `GET /` and `GET /<other>`      | yes         | `index.html`, `200` `text/html`, `Cache-Control: no-cache`, headers (SPA fallback)                |
 | any request, settings invalid   | yes         | `500` `text/plain; charset=utf-8` naming the variable, `Cache-Control: no-store`, headers with the default CSP |

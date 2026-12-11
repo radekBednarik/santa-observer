@@ -7,7 +7,9 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "write-headers": "node scripts/write-headers.ts"
+    "write-headers": "node scripts/write-headers.ts",
+    "cf:deploy": "pnpm --workspace-root run cf:deploy",
+    "cf:preview": "pnpm --workspace-root run cf:preview"
   },
   "dependencies": {
     "@santa/core": "workspace:*"
