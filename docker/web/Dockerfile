@@ -17,7 +17,12 @@ COPY packages packages
 # URL prefix the app is served under (specs/002-subpath-deployment). The build validates it and
 # stops on an invalid value; the runtime stage reuses the same value, so they cannot disagree.
 ARG BASE_PATH=/santa
-RUN BASE_PATH="$BASE_PATH" pnpm --filter @santa/web build
+# The site root is for the Cloudflare build only (specs/018): here the root and the prefix would
+# share Nginx locations, and other apps on the host keep their own prefixes.
+RUN if [ "$BASE_PATH" = "/" ]; then \
+      echo "BASE_PATH=/ is for the Cloudflare build only; use a prefix such as /santa" >&2; exit 1; \
+    fi \
+ && BASE_PATH="$BASE_PATH" pnpm --filter @santa/web build
 
 # ---- runtime: Nginx serves the static build (specs/002-subpath-deployment) ----
 # Alpine's own nginx package: maintained by Alpine with prompt security fixes, and without the
