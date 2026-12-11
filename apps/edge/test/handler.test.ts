@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RUNTIME_DEFAULTS } from '@santa/core';
 import { handle, type Env } from '../src/handler.ts';
 import { securityHeaders } from '../src/headers.ts';
@@ -162,5 +162,50 @@ describe('files and the single-page fallback', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('text/html');
     expect(response.body).toBeNull();
+  });
+});
+
+describe('settings from the Worker variables (US4)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('serves an override in config.json and in the CSP', async () => {
+    const connectSrc = `${RUNTIME_DEFAULTS.MAP_CONNECT_SRC} https://tiles.example`;
+    const vars = { IMAGERY_MAX_ZOOM: '12', MAP_CONNECT_SRC: connectSrc };
+    const config = await handle(get('/config.json'), env(vars));
+    expect(((await config.json()) as { imageryMaxZoom: unknown }).imageryMaxZoom).toBe(12);
+    expectSecurityHeaders(config, connectSrc);
+    expectSecurityHeaders(await handle(get('/'), env(vars)), connectSrc);
+  });
+
+  it.each([
+    ['IMAGERY_MAX_ZOOM', '99'],
+    ['MAP_ATTRIBUTION', 'OSM "contributors"'],
+    ['MAP_CONNECT_SRC', 'https://a.example; script-src *'],
+  ])('answers every request with a 500 naming %s when it is %j', async (name, value) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const broken = env({ [name]: value });
+    for (const path of ['/', '/some/deep/link', '/config.json', '/api/time', '/healthz']) {
+      const response = await handle(get(path), broken);
+      expect(response.status, path).toBe(500);
+      expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      // The default, known-safe CSP: never one built from the invalid value.
+      expectSecurityHeaders(response);
+      expect(await response.text()).toContain(`santa-observer: ${name}`);
+    }
+    // Logged once for the deployment, not once per request.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(String(error.mock.calls[0]?.[0])).toContain(name);
+  });
+
+  it('warns once when the imagery origin is not allowed, and still serves', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const vars = env({ MAP_CONNECT_SRC: 'https://tiles.openfreemap.org' });
+    expect((await handle(get('/config.json'), vars)).status).toBe(200);
+    expect((await handle(get('/'), vars)).status).toBe(200);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('https://tiles.maps.eox.at');
   });
 });
