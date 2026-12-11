@@ -1,0 +1,22 @@
+{
+  "name": "@santa/edge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "write-headers": "node scripts/write-headers.ts",
+    "cf:deploy": "pnpm --workspace-root run cf:deploy",
+    "cf:preview": "pnpm --workspace-root run cf:preview"
+  },
+  "dependencies": {
+    "@santa/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "vitest": "^5.1.2",
+    "wrangler": "4.171.1"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // The drift and header tests read the Pi's files (test/piDefaults.test.ts, headers.test.ts),
+      // and the tests check against @santa/core's defaults (test has no ^ dependency at the root).
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/santa-core/src/**",
+        "$TURBO_ROOT$/compose.yaml",
+        "$TURBO_ROOT$/docker/web/Dockerfile",
+        "$TURBO_ROOT$/docker/nginx/security-headers.inc.template"
+      ]
+    }
+  }
+}

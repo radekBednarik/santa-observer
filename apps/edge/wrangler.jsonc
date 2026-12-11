@@ -1,0 +1,41 @@
+// Cloudflare Workers deployment of Santa Observer (specs/018-cloudflare-workers).
+// Deployed by Workers Builds (Cloudflare's Git integration) with `pnpm cf:deploy` on main and
+// `pnpm cf:preview` on other branches; see the README. No account id or secret lives here.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "santa-observer",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    // The web build with BASE_PATH=/ plus its generated _headers (`pnpm cf:build`).
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    // The Worker does the single-page fallback itself, so that a missing hashed file stays a
+    // real 404 (Nginx's try_files behaviour).
+    "not_found_handling": "none",
+    // Hashed files are served without running the Worker (free and unmetered), with the
+    // headers of the generated _headers file (default CSP). Not the map's web worker (.mjs): a
+    // worker script's own CSP governs its tile fetches, so it must carry the deployment's
+    // MAP_CONNECT_SRC and runs the Worker. A hashed type missing from this list also runs the
+    // Worker (correct, one metered request). Everything else (the page, the endpoints, unhashed
+    // files) runs the Worker first for its headers.
+    "run_worker_first": [
+      "/*",
+      "!/assets/*.js",
+      "!/assets/*.css",
+      "!/assets/*.glb",
+      "!/assets/*.mp3",
+      "!/assets/*.wav",
+      "!/assets/*.woff",
+      "!/assets/*.woff2",
+      "!/data/*",
+    ],
+  },
+  // Map settings are Worker variables set in the dashboard (same names as the Compose .env);
+  // absent ones take the defaults in @santa/core. No "vars" here, and deploys keep the
+  // dashboard's values.
+  "keep_vars": true,
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true },
+}

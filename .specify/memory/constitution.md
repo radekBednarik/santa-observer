@@ -1,3 +1,16 @@
+<!--
+Sync Impact Report
+- Version: 1.1.0 → 1.2.0 (MINOR: materially expanded guidance)
+- Modified principle: V. "Raspberry Pi 5, Container-First Delivery" → "Raspberry Pi 5 First,
+  Cloudflare Workers Second": the Pi with Docker Compose stays the primary target; Cloudflare
+  Workers (static assets + a small Worker) is a second supported target that must keep the Pi's
+  HTTP contract. Container rules apply to the Pi image.
+- Modified sections: Technology & Platform Constraints (edge Worker), Development Workflow
+  (merge gates add the Workers-runtime check).
+- Templates: plan/spec/tasks templates need no change.
+- Follow-ups: none. Approved by the project owner on 2026-12-11 (feature 018 interview).
+-->
+
 # Santa Observer Constitution
 
 ## Core Principles
@@ -67,21 +80,27 @@ slow delivery without reducing risk.
 **Rationale**: Reusing proven libraries keeps the codebase small. Maintenance and CVE gates
 keep a long-lived home-hosted service safe.
 
-### V. Raspberry Pi 5, Container-First Delivery
+### V. Raspberry Pi 5 First, Cloudflare Workers Second
 
-- The production target is a Raspberry Pi 5 (arm64, 64-bit OS). All images MUST build and run
-  on `linux/arm64`; `linux/amd64` builds SHOULD also work for development.
-- The whole application MUST be orchestrated with Docker Compose. `docker compose up` on a
-  clean Pi MUST be the only step needed to run it (plus a documented `.env` if required).
+- The primary production target is a Raspberry Pi 5 (arm64, 64-bit OS). All images MUST build
+  and run on `linux/arm64`; `linux/amd64` builds SHOULD also work for development.
+- Cloudflare Workers (the built app as static assets plus a small Worker) is a second supported
+  target, deployed through Cloudflare's Git integration. It MUST serve the same build and keep
+  the Pi's HTTP contract (endpoints, response formats, security headers, caching), except for
+  the URL prefix. No Cloudflare credentials may be committed or required by CI, and the Pi
+  deployment MUST NOT depend on Cloudflare in any way.
+- On the Pi, the whole application MUST be orchestrated with Docker Compose. `docker compose up`
+  on a clean Pi MUST be the only step needed to run it (plus a documented `.env` if required).
 - Heavy rendering happens in the browser. Server-side services MUST stay lightweight: the
   full stack MUST run within 1 GB RAM at idle on the Pi.
-- Containers MUST run as non-root, define health checks and use minimal base images
+- The Pi's containers MUST run as non-root, define health checks and use minimal base images
   (e.g. Alpine or distroless variants).
 - Configuration MUST come from environment variables. Secrets MUST NOT be baked into images
   or committed.
 
 **Rationale**: The Pi is resource-constrained and maintained by hand. Containers make the
-deployment reproducible and easy to recover.
+deployment reproducible and easy to recover. A free edge deployment gives a public,
+always-on copy without exposing the home network.
 
 ### VI. Simplicity and Modern-Browser Focus
 
@@ -108,6 +127,8 @@ Baseline stack (changes require a constitution amendment or a justified plan dev
 - **Backend (only if the spec needs it)**: Node.js LTS with a lightweight HTTP framework
   (e.g. Fastify), serving route data and health endpoints. Static assets are served by a
   lightweight web server container (e.g. Nginx or Caddy).
+- **Edge (second target)**: a TypeScript Cloudflare Worker in `apps/*` answers the server
+  endpoints and headers on Cloudflare; Wrangler builds and runs it locally.
 - **Testing**: Vitest for unit and integration tests; Playwright for end-to-end smoke tests.
 - **Quality tooling**: ESLint and Prettier (or an equivalent maintained toolchain) enforced in
   CI and pre-commit.
@@ -126,8 +147,9 @@ Baseline stack (changes require a constitution amendment or a justified plan dev
   5. At most **3 review rounds** per task (the initial review plus up to two re-reviews of
      fix diffs). Issues still open after round 3 MUST be reported to the user and recorded
      as follow-ups instead of looping further.
-- **Merge gates**: build, lint, type-check, tests, `pnpm audit --audit-level=critical` and
-  arm64 image build MUST pass.
+- **Merge gates**: build, lint, type-check, tests, `pnpm audit --audit-level=critical`, the
+  arm64 image build and the Cloudflare Workers check (dry-run build and a smoke end-to-end test
+  on the local Workers runtime) MUST pass.
 - **Constitution Check**: every `plan.md` MUST pass the Constitution Check gate before Phase 0
   research and again after Phase 1 design. Violations MUST be listed in Complexity Tracking
   with a justification.
@@ -150,4 +172,4 @@ Baseline stack (changes require a constitution amendment or a justified plan dev
 - Runtime development guidance for agents lives in `CLAUDE.md` once it is created; it MUST
   NOT contradict this constitution.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.2.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-11

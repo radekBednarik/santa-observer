@@ -6,7 +6,7 @@ services:
       args:
         # URL prefix: the app answers at http://<pi-address>:<WEB_PORT>/santa/. Set at build time
         # only (one value for the page and the server): after a change, run
-        # `docker compose up -d --build`.
+        # `docker compose up -d --build`. Not "/" (the site root is for Cloudflare).
         BASE_PATH: ${BASE_PATH:-/santa}
     image: santa-observer-web:latest
     ports:

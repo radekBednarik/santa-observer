@@ -5,7 +5,8 @@ he is, where he's dashing off to next, how many presents have landed and when he
 rooftop. The rest of the year it counts down to take-off and lets you sneak a sped-up peek at the
 whole journey.
 
-Self-hosted with Docker Compose, and happy on a Raspberry Pi 5.
+Self-hosted with Docker Compose, and happy on a Raspberry Pi 5. Or publish it for free on
+Cloudflare Workers straight from GitHub. Same app, same behaviour, two ways to run it.
 
 ## What's in the stocking
 
@@ -41,6 +42,12 @@ Self-hosted with Docker Compose, and happy on a Raspberry Pi 5.
 
 ## Deploy
 
+Two targets, both from this repository:
+
+- **Your own machine** (e.g. a Raspberry Pi 5) with Docker Compose: below.
+- **Cloudflare Workers** (free plan), built and published by Cloudflare's GitHub integration:
+  [Deploy to Cloudflare](#deploy-to-cloudflare).
+
 Needs a 64-bit OS with Docker and Compose v2.
 
 ```bash
@@ -66,7 +73,7 @@ All values are optional. After a change run `docker compose up -d` (add `--build
 
 | Variable                   | Default                                                                                          | Purpose                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `BASE_PATH`                | `/santa`                                                                                         | URL prefix (build time)                                                                |
+| `BASE_PATH`                | `/santa`                                                                                         | URL prefix (build time); not `/` (the site root is for Cloudflare)                     |
 | `WEB_PORT`                 | `8080`                                                                                           | Host port (plain HTTP)                                                                 |
 | `TILES_URL`                | `https://tiles.openfreemap.org/planet`                                                           | TileJSON URL of OpenMapTiles-schema vector tiles                                       |
 | `GLYPHS_URL`               | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf`                                    | Font glyphs for map labels                                                             |
@@ -121,6 +128,77 @@ buildx builder does not use the `docker` driver.
 
 From another machine: `pnpm loadtest -- --url http://<host>:8080/santa/`, and watch `docker stats`
 on the host.
+
+## Deploy to Cloudflare
+
+The same build runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/) at the site
+root, e.g. `https://santa-observer.<your-subdomain>.workers.dev/`. The built app is served as
+static assets. A small Worker (`apps/edge`) answers the server time, the map configuration and the
+health check, and sets the same security headers and caching as the Pi's Nginx. Hashed files
+(`/assets/*`, `/data/*`) are served without running the Worker, so they don't count against the
+free plan's 100,000 Worker requests a day. The exception is the map's web worker script, which
+has to carry your own map origins. A first visit costs about a dozen Worker requests: the page,
+the time and configuration, the map worker, icons and the night-lights texture.
+
+### Connect the repository (once)
+
+1. In the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, pick this
+   GitHub repository and allow the Cloudflare GitHub app to read it.
+2. Project settings:
+
+   | Setting                              | Value                                                                           |
+   | ------------------------------------ | ------------------------------------------------------------------------------- |
+   | Project (Worker) name                | `santa-observer` (must match `name` in `apps/edge/wrangler.jsonc`)              |
+   | Production branch                    | `main`                                                                          |
+   | Root directory                       | `apps/edge` (where `wrangler.jsonc` lives; the build sees the whole repository) |
+   | Build command                        | empty (the deploy command builds)                                               |
+   | Deploy command                       | `pnpm cf:deploy`                                                                |
+   | Builds for non-production branches   | on                                                                              |
+   | Non-production branch deploy command | `pnpm cf:preview`                                                               |
+   | Build variable `NODE_VERSION`        | `26` (only if the build log shows an older Node.js)                             |
+
+3. Save and deploy. Cloudflare installs the workspace's dependencies with the pnpm version in
+   `package.json`, builds the app with `BASE_PATH=/` and publishes it. (`pnpm cf:deploy` and
+   `pnpm cf:preview` exist in `apps/edge` and at the repository root, so either root directory
+   works.) From now on every push to `main`
+   updates production, with nothing to run by hand.
+
+No Cloudflare token or account id is stored in the repository or in GitHub. GitHub CI only builds
+and tests the Worker locally (`pnpm cf:check`, plus a smoke test on the local Workers runtime).
+
+### Preview deployments
+
+A push to any other branch (or a pull request) uploads a new version without touching production.
+Its preview URL shows up on the pull request and under the Worker's **Deployments**. Previews use
+the same settings as production.
+
+### Settings
+
+The map settings have the same names and defaults as the [`.env` table](#configuration-env),
+without `BASE_PATH` (always the root) and `WEB_PORT`. To change one, open the Worker → **Settings →
+Variables and Secrets** and add a plain-text variable, e.g. `IMAGERY_MAX_ZOOM` = `12`. It applies
+from the next request and stays in place on later deploys. `apps/edge/wrangler.jsonc` sets
+`keep_vars` and declares no `vars`, so Git deploys never overwrite it. The same value rules apply
+as on the Pi. If a value breaks them, every page and endpoint answers `500` with the variable's
+name, and the message appears in the Worker's logs.
+
+Try a setting locally: `pnpm cf:build`, then
+`pnpm --filter @santa/edge exec wrangler dev --var IMAGERY_MAX_ZOOM:12`.
+
+### Custom domain (optional)
+
+Worker → **Settings → Domains & Routes → Add → Custom domain**, for a domain on your Cloudflare
+account. The app still lives at the domain's root.
+
+### Run it locally
+
+```bash
+pnpm cf:dev     # build for the root, then serve on the local Workers runtime: http://localhost:8787/
+pnpm cf:check   # build, then a dry-run deploy (no account needed)
+E2E_BASE_URL=http://localhost:8787/ pnpm --filter @santa/web exec playwright test smoke.spec.ts http-contract.spec.ts
+```
+
+`pnpm cf:deploy` also works from your machine after `pnpm --filter @santa/edge exec wrangler login`.
 
 ## Development
 

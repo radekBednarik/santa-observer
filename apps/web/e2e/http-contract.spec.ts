@@ -6,6 +6,14 @@ const CSP_PREFIX =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' blob: ";
 const CSP_SUFFIX = "; font-src 'self'; frame-ancestors 'none'; base-uri 'self'";
 
+/**
+ * The app at the site root is the Cloudflare Workers target (specs/018-cloudflare-workers): the
+ * Pi image refuses BASE_PATH=/. Run there with E2E_BASE_URL=http://localhost:8787/ (`pnpm cf:dev`).
+ */
+function atSiteRoot(baseURL: string | undefined): boolean {
+  return new URL(baseURL ?? 'http://localhost/').pathname === '/';
+}
+
 function expectSecurityHeaders(headers: Record<string, string>) {
   const csp = headers['content-security-policy'] ?? '';
   expect(csp.startsWith(CSP_PREFIX), csp).toBe(true);
@@ -15,8 +23,8 @@ function expectSecurityHeaders(headers: Record<string, string>) {
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   expect(headers['permissions-policy']).toBe('geolocation=(self)');
-  // Nginx with server_tokens off: no version (specs/002 contract).
-  expect([undefined, 'nginx']).toContain(headers.server);
+  // Nginx with server_tokens off: no version (specs/002 contract); Cloudflare names itself.
+  expect([undefined, 'nginx', 'cloudflare']).toContain(headers.server);
 }
 
 test.describe('HTTP contract', () => {
@@ -76,6 +84,7 @@ test.describe('HTTP contract', () => {
     request,
     baseURL,
   }) => {
+    test.skip(atSiteRoot(baseURL), 'no prefix at the site root (Cloudflare)');
     // e.g. /santa from http://host/santa/
     const prefix = new URL(baseURL ?? '').pathname.replace(/\/$/, '');
     for (const [path, location] of [
@@ -109,6 +118,7 @@ test.describe('HTTP contract', () => {
 
   test('hashed route data is immutable; a missing hashed file is a real, uncached 404', async ({
     request,
+    baseURL,
   }) => {
     const page = await request.get('./');
     expectSecurityHeaders(page.headers());
@@ -150,9 +160,12 @@ test.describe('HTTP contract', () => {
     for (const path of ['assets/missing-0000.js', 'data/route.missing.json']) {
       const missing = await request.get(path);
       expect(missing.status(), path).toBe(404);
+      expectSecurityHeaders(missing.headers());
+      // On Cloudflare the asset layer answers these misses itself, without a body and with the
+      // hashed files' header rule (specs/018 spec "Implementation finding").
+      if (atSiteRoot(baseURL)) continue;
       expect(missing.headers()['cache-control']).toBe('no-store');
       expect(missing.headers()['content-type']).toContain('text/plain');
-      expectSecurityHeaders(missing.headers());
     }
   });
 });

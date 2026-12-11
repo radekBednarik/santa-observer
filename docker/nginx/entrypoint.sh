@@ -38,6 +38,12 @@ if [ -n "${IMAGERY_URL:-}" ]; then
   esac
 fi
 
+# The site root is for the Cloudflare build only (specs/018); the image build refuses it too.
+if [ "${BASE_PATH:-}" = "/" ]; then
+  echo "santa-observer: BASE_PATH=/ is for the Cloudflare build only; use a prefix such as /santa" >&2
+  exit 1
+fi
+
 # BASE_PATH is fixed when the image is built (the files live in /srv$BASE_PATH); changing it at run
 # time would serve nothing while the health check still passed.
 if [ ! -f "/srv$BASE_PATH/index.html" ]; then

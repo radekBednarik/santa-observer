@@ -17,6 +17,7 @@ export default defineConfig(
       '**/playwright-report/**',
       'packages/route-data/.cache/**',
       '.specify/**',
+      '**/.wrangler/**',
     ],
   },
   js.configs.recommended,
@@ -59,7 +60,12 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['packages/route-data/scripts/**/*.ts', 'apps/web/scripts/**/*.ts'],
+    files: [
+      'packages/route-data/scripts/**/*.ts',
+      'apps/web/scripts/**/*.ts',
+      'apps/edge/scripts/**/*.ts',
+      'apps/edge/test/**/*.ts',
+    ],
     languageOptions: { globals: globals.node },
   },
 );
