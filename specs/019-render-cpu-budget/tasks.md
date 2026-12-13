@@ -130,3 +130,9 @@ for every other story, so it is built in the Foundational phase.
 MVP is US1 (the frame cap): the largest saving on fast displays for the least code. US2 and US3
 follow, each kept only on measured merit. Every story ends with a measurement and a keep or revert
 decision recorded in results.md.
+
+---
+
+## Phase 7: Convergence
+
+- [X] T032 Align the measurement command's documented paths with the code (`apps/web/scripts/perf/measure.ts`, `trace.ts`, `trace.test.ts`, run as `node scripts/perf/measure.ts`) in specs/019-render-cpu-budget/plan.md "Source Code" and research.md R1 per plan: Project Structure (contradicts)

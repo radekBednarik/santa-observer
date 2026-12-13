@@ -80,10 +80,11 @@ packages/santa-core/src/journey/
 └── path.test.ts
 
 apps/web/
-├── package.json         # + "perf" script
-├── perf/
-│   ├── measure.mjs      # measurement command (contracts/perf-cli.md)
-│   ├── trace.mjs        # trace summary and median
+├── package.json         # + "perf" script (node scripts/perf/measure.ts)
+├── vitest.config.ts     # + scripts/**/*.test.ts
+├── scripts/perf/
+│   ├── measure.ts       # measurement command (contracts/perf-cli.md)
+│   ├── trace.ts         # trace summary and median
 │   └── trace.test.ts
 └── src/
     ├── app/

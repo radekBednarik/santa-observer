@@ -1,6 +1,6 @@
 # Research: Render CPU Budget
 
-All numbers below come from the prototype measurement (`apps/web/perf/measure.mjs`, see
+All numbers below come from the prototype measurement (prototype of `apps/web/scripts/perf/measure.ts`, see
 [contracts/perf-cli.md](contracts/perf-cli.md)) against the `main` build of 2026-12-13
 (`b116d05`), headless Chromium with SwiftShader, 640x400 viewport, 3 runs of 6 s after 5 s of
 warm-up, median. "Total" = main thread + map background threads (Web Workers), processor time
