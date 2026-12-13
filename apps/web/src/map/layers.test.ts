@@ -169,10 +169,14 @@ describe('addJourneyLayers', () => {
       'stops',
       'travelled',
       'travelled-glow',
+      'travelled-glow-head',
+      'travelled-head',
     ]);
     expect([...env.layers]).toEqual([
       'travelled-glow',
+      'travelled-glow-head',
       'travelled',
+      'travelled-head',
       'stops',
       'visited-gifts',
       'gift-pops',
@@ -227,7 +231,7 @@ describe('addJourneyLayers', () => {
           rejects.push(r);
         }),
     );
-    expect(env.layers.size).toBe(8);
+    expect(env.layers.size).toBe(10);
     // The trail patterns are made in code, so the path never draws without them.
     expect([...env.images]).toEqual(['lights', 'stardust']);
     for (const reject of rejects) reject(new Error('decode failed'));
@@ -257,6 +261,24 @@ describe('Christmas-lights trail (specs/011 US3)', () => {
     expect(env.sourceSpecs.get('travelled')).not.toHaveProperty('lineMetrics');
     expect(glow.paint['line-blur']).toBeGreaterThan(0);
     expect(JSON.stringify(glow.paint['line-gradient'])).toContain('line-progress');
+  });
+
+  it('draws the current leg with the same paint, from its own sources (specs/019 R5)', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const head = env.specs.get('travelled-head') as unknown as { source: string; paint: unknown };
+    const glowHead = env.specs.get('travelled-glow-head') as unknown as {
+      source: string;
+      paint: unknown;
+    };
+    expect(head.source).toBe('travelled-head');
+    expect(head.paint).toEqual((env.specs.get('travelled') as unknown as { paint: unknown }).paint);
+    expect(glowHead.source).toBe('travelled-glow-head');
+    expect(glowHead.paint).toEqual(
+      (env.specs.get('travelled-glow') as unknown as { paint: unknown }).paint,
+    );
+    expect(env.sourceSpecs.get('travelled-glow-head')).toMatchObject({ lineMetrics: true });
+    expect(env.sourceSpecs.get('travelled-head')).not.toHaveProperty('lineMetrics');
   });
 });
 
@@ -498,6 +520,9 @@ describe('applyBringerStyle (specs/012)', () => {
     expect(value(calls, 'travelled', 'line-pattern')).toBe('stardust');
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#fff1c1');
     expect(value(calls, 'travelled-glow', 'visibility')).toBe('visible');
+    expect(value(calls, 'travelled-head', 'line-pattern')).toBe('stardust');
+    expect(value(calls, 'travelled-glow-head', 'line-color')).toBe('#fff1c1');
+    expect(value(calls, 'travelled-glow-head', 'visibility')).toBe('visible');
     for (const layer of ['visited-gifts', 'gift-pops']) {
       expect(value(calls, layer, 'icon-image')).toEqual([
         'concat',
@@ -516,6 +541,8 @@ describe('applyBringerStyle (specs/012)', () => {
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#ffd166');
     // The light string alone: no yellow glow line under it (user feedback on specs/016).
     expect(value(calls, 'travelled-glow', 'visibility')).toBe('none');
+    expect(value(calls, 'travelled-head', 'line-pattern')).toBe('lights');
+    expect(value(calls, 'travelled-glow-head', 'visibility')).toBe('none');
     expect(value(calls, 'visited-gifts', 'icon-image')).toEqual([
       'concat',
       'gift-',

@@ -36,8 +36,11 @@ import {
   setHomeIconVisible,
   setSantaIconVisible,
   STOPS_SOURCE,
+  TRAVELLED_GLOW_HEAD_LAYER,
+  TRAVELLED_GLOW_HEAD_SOURCE,
   TRAVELLED_GLOW_LAYER,
   TRAVELLED_GLOW_SOURCE,
+  TRAVELLED_HEAD_SOURCE,
   TRAVELLED_SOURCE,
   trailImage,
 } from './layers.ts';
@@ -382,14 +385,20 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       giftDaylight: {},
     };
     window.__SANTA_DAYNIGHT__ = dayNightDebug;
-    // The flown path as drawn, and its glow: stronger on the night side (specs/015 FR-016).
-    let travelledPath: LngLatPair[] = [];
-    const setGlow = () => {
-      if (!map.getLayer(TRAVELLED_GLOW_LAYER)) return;
+    // The flown path as drawn in its two parts (specs/019 R5), and their glow: stronger on the
+    // night side (specs/015 FR-016). Only Ježíšek's glow is shown; Santa's glow layers get no
+    // data (switching to Ježíšek redraws everything), but their gradients are kept current.
+    let flownPath: LngLatPair[] = [];
+    let headPath: LngLatPair[] = [];
+    const glowShown = () => useAppStore.getState().bringer === 'jezisek';
+    const setGlow = (part: 'flown' | 'head') => {
+      const layer = part === 'flown' ? TRAVELLED_GLOW_LAYER : TRAVELLED_GLOW_HEAD_LAYER;
+      if (!map.getLayer(layer)) return;
       const colour = glowColour(useAppStore.getState().bringer);
-      const gradient = glowGradient(travelledPath, tickSun, colour);
-      map.setPaintProperty(TRAVELLED_GLOW_LAYER, 'line-gradient', gradient);
-      dayNightDebug.glow = gradient;
+      const gradient = glowGradient(part === 'flown' ? flownPath : headPath, tickSun, colour);
+      map.setPaintProperty(layer, 'line-gradient', gradient);
+      // The part that ends at Santa, for tests (contracts/daynight.md).
+      if (part === 'head') dayNightDebug.glow = gradient;
     };
     const attach = async () => {
       await addJourneyLayers(map, route);
@@ -402,7 +411,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         getNowUtc: () => lastNowRef.current,
         onTick: (sun) => {
           tickSun = sun;
-          setGlow();
+          setGlow('flown');
+          setGlow('head');
           // The globe's atmosphere is brighter on the sunlit limb (specs/015 FR-017). The light
           // only affects the halo here (the style has no extrusions or hillshade).
           // A re-attach on the same style (gift-bringer switch) keeps the map's light: turn from
@@ -471,9 +481,17 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           },
           setTravelled: (feature) => {
             void geojsonSource(map, TRAVELLED_SOURCE)?.setData(feature);
-            void geojsonSource(map, TRAVELLED_GLOW_SOURCE)?.setData(feature);
-            travelledPath = feature.geometry.coordinates as LngLatPair[];
-            setGlow();
+            flownPath = feature.geometry.coordinates as LngLatPair[];
+            if (glowShown()) {
+              void geojsonSource(map, TRAVELLED_GLOW_SOURCE)?.setData(feature);
+              setGlow('flown');
+            }
+          },
+          setTravelledHead: (feature) => {
+            void geojsonSource(map, TRAVELLED_HEAD_SOURCE)?.setData(feature);
+            headPath = feature.geometry.coordinates as LngLatPair[];
+            if (glowShown()) void geojsonSource(map, TRAVELLED_GLOW_HEAD_SOURCE)?.setData(feature);
+            setGlow('head');
           },
           setVisited: (stopIndex, visited) => {
             map.setFeatureState({ source: STOPS_SOURCE, id: stopIndex }, { visited });
@@ -697,7 +715,9 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (!map || !styleReady || !layersReady) return;
     try {
       applyBringerStyle(map, bringer);
-      // The glow colour and the home's daylight belong to the gift-bringer (specs/015).
+      // The glow colour and the home's daylight belong to the gift-bringer (specs/015); Ježíšek's
+      // glow gets its path data only from the next full redraw (specs/019 R5).
+      updaterRef.current?.invalidate();
       dayNightRef.current?.invalidate();
       map.triggerRepaint();
     } catch (error) {

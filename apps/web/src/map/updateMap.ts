@@ -1,13 +1,23 @@
 // Drives the journey layers from the frame ticker (research.md R9): Santa every frame, the
-// travelled path on leg changes and at most 4x per second, visited flags only when they change.
-import { seasonYear, sunPosition, travelledPath, type JourneyState, type Route } from '@santa/core';
+// current leg of the travelled path on leg changes and at most 4x per second, the flown legs only
+// when they change (specs/019 R5), visited flags only when they change.
+import {
+  seasonYear,
+  sunPosition,
+  travelledPathParts,
+  type JourneyState,
+  type Route,
+} from '@santa/core';
 import { createPopTracker } from './giftMarkers.ts';
 import { giftPopsCollection, santaFeature, travelledFeature, type Projection } from './layers.ts';
 
 /** The map operations the updater needs; MapView backs this with MapLibre sources. */
 export interface MapSink {
   setSanta(feature: ReturnType<typeof santaFeature>): void;
+  /** The flown legs: home through the last visited stop (specs/019 R5). */
   setTravelled(feature: ReturnType<typeof travelledFeature>): void;
+  /** The current leg, from the last visited stop to Santa; starts where the flown legs end. */
+  setTravelledHead(feature: ReturnType<typeof travelledFeature>): void;
   setVisited(stopIndex: number, visited: boolean): void;
   /** Mark (or unmark) the stop Santa is heading to next (FR-007). */
   setNext(stopIndex: number, next: boolean): void;
@@ -51,6 +61,8 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
   let lastLeg: number | undefined;
   let lastPhase: JourneyState['phase'] | undefined;
   let lastPathAt = Number.NEGATIVE_INFINITY;
+  // What the drawn flown legs were made from: redrawn only when this changes.
+  let flownKey = '';
   let markedNext: number | null = null;
   let dirty = true;
   const tracker = createPopTracker();
@@ -67,13 +79,19 @@ export function createMapUpdater(options: MapUpdaterOptions): MapUpdater {
       const legChanged = state.lastStopIndex !== lastLeg || state.phase !== lastPhase;
       if (dirty || legChanged || mono - lastPathAt >= pathIntervalMs) {
         const stepKm = options.pathStepKm?.();
-        const path = travelledPath(
+        const year = seasonYear(nowUtc);
+        const parts = travelledPathParts(
           route,
-          seasonYear(nowUtc),
+          year,
           nowUtc,
           stepKm === undefined ? {} : { stepKm },
         );
-        sink.setTravelled(travelledFeature(path, projection));
+        const key = `${String(parts.completedLegs)}/${String(stepKm)}/${projection}/${String(year)}`;
+        if (dirty || key !== flownKey) {
+          sink.setTravelled(travelledFeature(parts.flown, projection));
+          flownKey = key;
+        }
+        sink.setTravelledHead(travelledFeature(parts.head, projection));
         lastPathAt = mono;
         lastLeg = state.lastStopIndex;
         lastPhase = state.phase;

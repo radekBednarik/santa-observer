@@ -19,6 +19,7 @@ function setup(animate = true) {
   const calls = {
     santa: 0,
     travelled: 0,
+    head: 0,
     visited: [] as [number, boolean][],
     next: [] as [number, boolean][],
     popping: [] as [number, boolean][],
@@ -27,6 +28,7 @@ function setup(animate = true) {
   const sink: MapSink = {
     setSanta: () => calls.santa++,
     setTravelled: () => calls.travelled++,
+    setTravelledHead: () => calls.head++,
     setVisited: (i, v) => calls.visited.push([i, v]),
     setNext: (i, v) => calls.next.push([i, v]),
     setPopping: (i, v) => calls.popping.push([i, v]),
@@ -114,6 +116,7 @@ describe('createMapUpdater', () => {
       sink: {
         setSanta: () => undefined,
         setTravelled: (feature) => points.push(feature.geometry.coordinates.length),
+        setTravelledHead: () => undefined,
         setVisited: () => undefined,
         setNext: () => undefined,
         setPopping: () => undefined,
@@ -134,20 +137,71 @@ describe('createMapUpdater', () => {
     expect(env.calls.visited.filter(([, v]) => v)).toHaveLength(101);
   });
 
-  it('moves Santa every frame but redraws the path at most 4 times per second', () => {
+  it('moves Santa every frame but redraws the current leg at most 4 times per second', () => {
     const env = setup();
     for (let i = 0; i < 60; i++) env.frame(mid + i * 16); // ~1 s within one leg
     expect(env.calls.santa).toBe(60);
-    expect(env.calls.travelled).toBeGreaterThanOrEqual(3);
-    expect(env.calls.travelled).toBeLessThanOrEqual(5);
+    expect(env.calls.head).toBeGreaterThanOrEqual(3);
+    expect(env.calls.head).toBeLessThanOrEqual(5);
   });
 
-  it('redraws the path immediately when the leg changes', () => {
+  it('draws the flown legs once while Santa flies one leg (specs/019 FR-008)', () => {
+    const env = setup();
+    // 600 path ticks spread over the flight from stop 100 to stop 101.
+    for (let i = 0; i < 600; i++)
+      env.frame(legStart + (legEnd - legStart) * (0.05 + (0.9 * i) / 599), 300);
+    expect(env.calls.travelled).toBe(1);
+    expect(env.calls.head).toBeGreaterThan(100);
+  });
+
+  it('redraws both parts immediately when the leg changes', () => {
     const env = setup();
     env.frame(legEnd - 10);
-    const before = env.calls.travelled;
+    const before = { flown: env.calls.travelled, head: env.calls.head };
     env.frame(legEnd, 1); // arrival 1 ms later: new leg
+    expect(env.calls.travelled).toBe(before.flown + 1);
+    expect(env.calls.head).toBe(before.head + 1);
+  });
+
+  it('redraws the flown legs when time moves backwards over a stop', () => {
+    const env = setup();
+    env.frame(arrivalUtc(route, Y, 103));
+    const before = env.calls.travelled;
+    env.frame(mid, 1000);
     expect(env.calls.travelled).toBe(before + 1);
+  });
+
+  it('redraws the flown legs when the step size or the projection changes', () => {
+    let stepKm = 100;
+    let projection: 'mercator' | 'globe' = 'mercator';
+    let flown = 0;
+    let mono = 0;
+    const updater = createMapUpdater({
+      route,
+      projection: () => projection,
+      pathStepKm: () => stepKm,
+      // Each update a path tick later: only the key decides whether the flown legs are redrawn.
+      monotonicNow: () => (mono += 300),
+      sink: {
+        setSanta: () => undefined,
+        setTravelled: () => flown++,
+        setTravelledHead: () => undefined,
+        setVisited: () => undefined,
+        setNext: () => undefined,
+        setPopping: () => undefined,
+        setPops: () => undefined,
+      },
+    });
+    const state = getJourneyState(route, Y, mid);
+    updater.update(state, mid);
+    updater.update(state, mid);
+    expect(flown).toBe(1);
+    stepKm = 300;
+    updater.update(state, mid);
+    expect(flown).toBe(2);
+    projection = 'globe';
+    updater.update(state, mid);
+    expect(flown).toBe(3);
   });
 
   it('flags only newly visited stops, and unflags them when time moves backwards', () => {
@@ -173,10 +227,11 @@ describe('createMapUpdater', () => {
     const env = setup();
     env.frame(mid);
     env.calls.visited.length = 0;
-    const before = env.calls.travelled;
+    const before = { flown: env.calls.travelled, head: env.calls.head };
     env.updater.invalidate();
     env.frame(mid + 16);
-    expect(env.calls.travelled).toBe(before + 1);
+    expect(env.calls.travelled).toBe(before.flown + 1);
+    expect(env.calls.head).toBe(before.head + 1);
     expect(env.calls.visited).toHaveLength(route.stops.length);
   });
 });

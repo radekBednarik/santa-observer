@@ -54,7 +54,13 @@ export {
   STOP_SHARE,
   type LandSpan,
 } from './journey/gifts.ts';
-export { DEFAULT_PATH_STEP_KM, remainingStopIndices, travelledPath } from './journey/path.ts';
+export {
+  DEFAULT_PATH_STEP_KM,
+  remainingStopIndices,
+  travelledPath,
+  travelledPathParts,
+  type TravelledPathParts,
+} from './journey/path.ts';
 export type { Clock } from './clock/types.ts';
 export { createFixedClock } from './clock/fixed.ts';
 export {

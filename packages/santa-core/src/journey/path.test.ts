@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remainingStopIndices, travelledPath } from './path.ts';
+import { remainingStopIndices, travelledPath, travelledPathParts } from './path.ts';
 import { getJourneyState } from './state.ts';
 import { legGeometries } from './leg.ts';
 import { parseRoute } from '../route/parse.ts';
@@ -197,6 +197,62 @@ describe('travelledPath with a pit stop (specs/016)', () => {
       const { position } = getJourneyState(withPit, 2026, t);
       expect(end[1]).toBeCloseTo(position.lat, 6);
       expect(((end[0] - position.lon + 540) % 360) - 180).toBeCloseTo(0, 6);
+    }
+  });
+});
+
+describe('travelledPathParts (specs/019 research R5)', () => {
+  /** Instants over the whole night: before departure, every leg in flight and at stops, after return. */
+  const instants = (() => {
+    const list = [departure - 60_000, departure, finish, finish + 60_000];
+    for (let i = 0; i < n; i++) {
+      list.push(arrivalUtc(route, Y, i), departFromStopUtc(route, Y, i));
+      if (i + 1 < n) list.push((departFromStopUtc(route, Y, i) + arrivalUtc(route, Y, i + 1)) / 2);
+    }
+    list.push((departFromStopUtc(route, Y, n - 1) + finish) / 2);
+    return list;
+  })();
+
+  it.each([undefined, 300])(
+    'joins into exactly the travelled path at every moment of the night (step %s km)',
+    (stepKm) => {
+      const options = stepKm === undefined ? {} : { stepKm };
+      for (const t of instants) {
+        const { flown, head } = travelledPathParts(route, Y, t, options);
+        expect([...flown, ...head.slice(1)], `at ${new Date(t).toISOString()}`).toEqual(
+          travelledPath(route, Y, t, options),
+        );
+      }
+    },
+  );
+
+  it('starts the current leg where the flown legs end', () => {
+    for (const t of instants) {
+      const { flown, head } = travelledPathParts(route, Y, t);
+      expect(head[0]).toEqual(flown.at(-1));
+    }
+  });
+
+  it('counts the completed legs: the visited stops, and every leg once home again', () => {
+    const mid = (departFromStopUtc(route, Y, 4) + arrivalUtc(route, Y, 5)) / 2;
+    expect(travelledPathParts(route, Y, departure - 1).completedLegs).toBe(0);
+    expect(travelledPathParts(route, Y, mid).completedLegs).toBe(5);
+    expect(travelledPathParts(route, Y, arrivalUtc(route, Y, 5)).completedLegs).toBe(6);
+    expect(travelledPathParts(route, Y, finish).completedLegs).toBe(n + 1);
+  });
+
+  it('keeps the flown legs unchanged while Santa flies one leg', () => {
+    const from = departFromStopUtc(route, Y, 7);
+    const to = arrivalUtc(route, Y, 8);
+    const early = travelledPathParts(route, Y, from + (to - from) * 0.2);
+    const late = travelledPathParts(route, Y, from + (to - from) * 0.8);
+    expect(late.flown).toEqual(early.flown);
+    expect(late.head.length).toBeGreaterThanOrEqual(early.head.length);
+  });
+
+  it('is a single point of current leg while Santa is at a stop, before departure and once home', () => {
+    for (const t of [departure - 1, arrivalUtc(route, Y, 3), finish + 1]) {
+      expect(travelledPathParts(route, Y, t).head).toHaveLength(1);
     }
   });
 });
