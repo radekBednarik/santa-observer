@@ -202,10 +202,16 @@ describe('travelledPath with a pit stop (specs/016)', () => {
 });
 
 describe('travelledPathParts (specs/019 research R5)', () => {
-  /** Instants over the whole night: before departure, every leg in flight and at stops, after return. */
+  /**
+   * Instants over the whole night: before departure, about 40 legs spread over it (in flight and
+   * at their stops, the last leg included), the flight home and after return. Every leg would
+   * make two full paths per instant over a thousand times: too slow for CI.
+   */
   const instants = (() => {
     const list = [departure - 60_000, departure, finish, finish + 60_000];
+    const every = Math.max(1, Math.ceil(n / 40));
     for (let i = 0; i < n; i++) {
+      if (i % every !== 0 && i !== n - 1) continue;
       list.push(arrivalUtc(route, Y, i), departFromStopUtc(route, Y, i));
       if (i + 1 < n) list.push((departFromStopUtc(route, Y, i) + arrivalUtc(route, Y, i + 1)) / 2);
     }
