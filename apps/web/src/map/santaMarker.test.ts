@@ -39,6 +39,10 @@ describe('santa marker helpers (specs/019 data-model.md)', () => {
   });
 });
 
+/** The picture currently shown. */
+const shown = (element: HTMLElement) =>
+  [...element.querySelectorAll('img')].find((image) => image.style.display !== 'none');
+
 /** A stand-in for MapLibre's Marker that records what the wrapper asks of it. */
 function fakes() {
   const record = {
@@ -101,7 +105,17 @@ describe('createSantaMarker', () => {
     const element = record.options?.element as HTMLElement;
     expect(element.style.pointerEvents).toBe('none');
     expect(element.getAttribute('aria-hidden')).toBe('true');
-    expect(element.querySelector('img')?.getAttribute('src')).toBe('/icons/sleigh.svg');
+    expect(shown(element)?.getAttribute('src')).toBe('/icons/sleigh.svg');
+  });
+
+  it('loads both pictures up front, so a gift-bringer switch never shows an empty marker', () => {
+    const { record, map, Marker } = fakes();
+    createSantaMarker({ Marker, map, bringer: 'santa', baseUrl: '/' });
+    const element = record.options?.element as HTMLElement;
+    expect([...element.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([
+      '/icons/sleigh.svg',
+      '/icons/jezisek.svg',
+    ]);
   });
 
   it('is not on the map until it has a position', () => {
@@ -121,15 +135,28 @@ describe('createSantaMarker', () => {
     expect(record.opacity).toEqual(['0.75', '0']);
   });
 
+  it('turns the marker only when the heading changed (each turn re-places it)', () => {
+    const { record, map, Marker } = fakes();
+    const marker = createSantaMarker({ Marker, map, bringer: 'santa', baseUrl: '/' });
+    marker.update(feature(10, 20, 135, 1));
+    record.rotation = undefined;
+    marker.update(feature(11, 20, 135, 1));
+    expect(record.rotation).toBeUndefined();
+    marker.update(feature(12, 20, 136, 1));
+    expect(record.rotation).toBe(136);
+  });
+
   it('follows the zoom with its size', () => {
     const { record, map, Marker } = fakes();
     createSantaMarker({ Marker, map, bringer: 'santa', baseUrl: '/' });
-    const image = (record.options?.element as HTMLElement).querySelector('img') as HTMLImageElement;
-    expect(image.style.width).toBe(`${String(santaMarkerSize(1))}px`);
+    const images = [...(record.options?.element as HTMLElement).querySelectorAll('img')];
+    for (const image of images) expect(image.style.width).toBe(`${String(santaMarkerSize(1))}px`);
     record.zoom = 6;
     record.listeners.get('zoom')?.();
-    expect(image.style.width).toBe(`${String(santaMarkerSize(6))}px`);
-    expect(image.style.height).toBe(image.style.width);
+    for (const image of images) {
+      expect(image.style.width).toBe(`${String(santaMarkerSize(6))}px`);
+      expect(image.style.height).toBe(image.style.width);
+    }
   });
 
   it('switches picture with the gift-bringer and hides when asked', () => {
@@ -137,7 +164,9 @@ describe('createSantaMarker', () => {
     const marker = createSantaMarker({ Marker, map, bringer: 'santa', baseUrl: '/' });
     const element = record.options?.element as HTMLElement;
     marker.setBringer('jezisek');
-    expect(element.querySelector('img')?.getAttribute('src')).toBe('/icons/jezisek.svg');
+    expect(shown(element)?.getAttribute('src')).toBe('/icons/jezisek.svg');
+    marker.setBringer('santa');
+    expect(shown(element)?.getAttribute('src')).toBe('/icons/sleigh.svg');
     marker.setVisible(false);
     expect(element.style.display).toBe('none');
     marker.setVisible(true);

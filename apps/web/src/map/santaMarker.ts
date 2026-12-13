@@ -71,17 +71,28 @@ export function createSantaMarker(options: {
   element.className = 'santa-marker';
   element.setAttribute('aria-hidden', 'true');
   element.style.pointerEvents = 'none';
-  const image = document.createElement('img');
-  image.alt = '';
-  image.draggable = false;
-  image.style.display = 'block';
-  image.src = santaMarkerPicture(options.bringer, baseUrl);
-  element.append(image);
+  // Both gift-bringers' pictures, loaded up front (as the map icons were): a switch shows the
+  // other one at once instead of an empty marker while it loads.
+  const images = new Map<Bringer, HTMLImageElement>();
+  for (const bringer of ['santa', 'jezisek'] as const) {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.draggable = false;
+    image.src = santaMarkerPicture(bringer, baseUrl);
+    images.set(bringer, image);
+    element.append(image);
+  }
+  const showBringer = (bringer: Bringer) => {
+    for (const [owner, image] of images) image.style.display = owner === bringer ? 'block' : 'none';
+  };
+  showBringer(options.bringer);
 
   const resize = () => {
     const px = `${String(santaMarkerSize(map.getZoom()))}px`;
-    image.style.width = px;
-    image.style.height = px;
+    for (const image of images.values()) {
+      image.style.width = px;
+      image.style.height = px;
+    }
   };
   resize();
   map.on('zoom', resize);
@@ -97,12 +108,18 @@ export function createSantaMarker(options: {
   });
   let added = false;
   let shownOpacity = '';
+  let shownHeading: number | undefined;
 
   return {
     update(feature) {
       const [lon = 0, lat = 0] = feature.geometry.coordinates;
+      // Each call re-places the element: turn it only when the heading changed.
+      const heading = feature.properties.heading;
+      if (heading !== shownHeading) {
+        marker.setRotation(heading);
+        shownHeading = heading;
+      }
       marker.setLngLat([lon, lat]);
-      marker.setRotation(feature.properties.heading);
       const opacity = String(santaMarkerOpacity(feature.properties.daylight));
       if (opacity !== shownOpacity) {
         marker.setOpacity(opacity, '0');
@@ -114,8 +131,7 @@ export function createSantaMarker(options: {
       }
     },
     setBringer(bringer) {
-      const src = santaMarkerPicture(bringer, baseUrl);
-      if (image.getAttribute('src') !== src) image.src = src;
+      showBringer(bringer);
     },
     setVisible(visible) {
       element.style.display = visible ? '' : 'none';

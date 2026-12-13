@@ -699,6 +699,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     });
     attach().catch((error: unknown) => {
       console.error('Journey layers could not be added:', error);
+      // A failure after the marker was made must not leave a second Santa on the next attach.
+      if (!unsubscribe) {
+        santaMarkerRef.current?.remove();
+        santaMarkerRef.current = null;
+      }
     });
     // The style is destroyed the moment the WebGL context is lost: stop updating it right away,
     // not a React render later, so no frame touches the missing style (specs/010 FR-005). The
