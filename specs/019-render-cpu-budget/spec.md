@@ -52,9 +52,11 @@ decisions).
   simulated fast display; the path and marker changes are each judged on a normal 60 Hz display
   against the build with the changes already kept before them (cap, then path, then marker).
 - Q: How is "a display faster than 60 Hz" simulated in a headless browser that cannot choose a
-  refresh rate? → A: The browser's frame-rate limit is switched off so frames come as fast as the
-  browser can produce them; this stands in for any fast monitor and is the upper bound of the
-  cap's saving. The achieved uncapped rate is recorded next to the result.
+  refresh rate? → A: The page's animation frames are driven by a precise timer at the simulated
+  rate (144 Hz, the owner's monitor), with the frame time as their timestamp, as a browser on such
+  a display runs them. (Switching the browser's frame-rate limit off was tried first and rejected:
+  it lets a light page spin over 1 000 frames per second, which no monitor does and which distorts
+  the trace.)
 - Q: Is the snowfall part of the measured scenarios? → A: Snow is off in every scenario except one
   frame-cap scenario with snow on, which checks the snowfall's own cap (FR-005).
 
@@ -216,9 +218,9 @@ measurement's stated noise.
   in a headless browser, plays fixed journey scenarios (2D and 3D, early and late in the journey),
   records performance traces and prints the median processor time per second of the page's main
   thread and of the map's background threads, and the frames per second.
-- **FR-013**: The measurement MUST be able to simulate a display faster than 60 Hz (by removing
-  the browser's frame-rate limit) and record the frame rate it reached, so the frame cap's effect
-  can be measured. Snow is off in every scenario except one frame-cap scenario with snow on.
+- **FR-013**: The measurement MUST be able to simulate a display faster than 60 Hz (animation
+  frames driven at a chosen rate, 144 Hz for the owner's monitor) and record the update rate
+  reached, so the frame cap's effect can be measured. Snow is off in every scenario except one frame-cap scenario with snow on.
 - **FR-014**: The measured before-and-after numbers of every change MUST be recorded in the
   feature's documents.
 - **FR-015**: All existing behaviour checked by the current automated tests MUST keep working

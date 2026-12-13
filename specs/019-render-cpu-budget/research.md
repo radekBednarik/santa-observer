@@ -16,7 +16,7 @@ the path change the largest in 3D, the cap the largest on fast displays.
 | Scenario (late in the journey, 316 stops) | Main ms/s | Workers ms/s | Total ms/s | fps |
 |---|---:|---:|---:|---:|
 | 2D, vsync (60 Hz) | 175.7 | 114.9 | 287.1 | 60.1 |
-| 2D, no frame-rate limit | 482.1 | 281.5 | 763.7 | 292.9 |
+| 2D, no frame-rate limit (R3: rejected method) | 482.1 | 281.5 | 763.7 | 292.9 |
 | 3D, vsync | 192.2 | 49.9 | 241.7 | 44.5 |
 | 2D, Santa's per-frame data update switched off (ablation) | 92.7 | 33.3 | 126.5 | 60.0 |
 | 3D, same ablation | 181.9 | 41.0 | 222.9 | 47.3 |
@@ -33,7 +33,7 @@ A tally of the messages the page posts to the map's workers over 5 s (2D, late) 
   glow source is loaded even while its layer is hidden (the glow is shown for Ježíšek only).
 
 So the upper bounds are: marker -56 % (2D) / -8 % (3D, where the 3D figure hides the flat
-marker); path -18 % (2D) / -30 % (3D); cap -62 % (2D, no frame-rate limit, 293 to 60 fps).
+marker); path -18 % (2D) / -30 % (3D); cap: see R3 and results.md (the no-limit figure here overstates it).
 
 **Alternatives considered**: a JavaScript CPU profile per function. Not needed: the ablations
 answer the keep-rule question directly and the message tally explains the mechanism.
@@ -61,14 +61,25 @@ moment (minutes per run, and the speed is not what the changes depend on).
 
 ## R3. Simulating a fast display
 
-**Decision**: `--disable-frame-rate-limit --disable-gpu-vsync` (the CLI's `--uncapped` flag) lets
-Chromium produce frames as fast as it can; the achieved rate is recorded. The viewport is
-640x400 by default so that software WebGL does not limit the 2D frame rate (2D reaches about
-290 fps uncapped; 3D stays about 45 fps, bound by software drawing of the 3D figure, so the
-cap is judged on the 2D scenarios).
+**Decision**: The CLI's `--hz <rate>` replaces the page's `requestAnimationFrame` (before any app
+script runs) with a timer-driven frame clock: all queued callbacks run together once per period,
+with the frame time as their timestamp, exactly one period apart (or whole periods skipped when
+the page was too busy). `--hz 144` simulates the owner's monitor; MapLibre's own render loop and
+the snowfall run at that rate too, as on a real 144 Hz display. The viewport is 640x400 by default
+so that software WebGL does not limit the 2D frame rate (3D stays about 45 fps, bound by the
+software drawing of the 3D figure, so the cap is judged on the 2D scenarios).
 
-**Alternatives considered**: a real GPU. WSL2 exposes `/dev/dxg`, but headless Chromium gets
-no hardware WebGL from it (only SwiftShader or llvmpipe), so this is not available here.
+**Evidence**: baseline `2d-late --hz 144`: 143.9 updates/s; capped build: 60.2.
+
+**Alternatives considered**:
+
+- `--disable-frame-rate-limit --disable-gpu-vsync` (tried first, in the prototype numbers of R1):
+  frames come as fast as the browser can make them, so a light page spins over 1 500
+  `requestAnimationFrame` callbacks per second (probe: 598/s on the baseline, 1 519/s on the
+  capped build). No monitor does that, and tracing that many tiny tasks distorted the result
+  (15 updates/s measured on the capped build). Rejected.
+- A real GPU: WSL2 exposes `/dev/dxg`, but headless Chromium gets no hardware WebGL from it (only
+  SwiftShader or llvmpipe), so this is not available here.
 
 ## R4. Frame cap algorithm
 
@@ -158,6 +169,5 @@ re-sends icons).
 
 **Decision**: Implement and measure in the order cap, path, marker (spec Clarifications). Each
 change is measured with `--runs 5` on the build with and without it; a change is kept only if
-the median total drops by at least 10 % in its target scenario (cap: 2D late, no frame-rate
-limit; path: 3D late and 2D late; marker: 2D late) and the e2e suite passes. Results go into
+the median total drops by at least 10 % in its target scenario (cap: 2D late, `--hz 144`; path: 3D late and 2D late; marker: 2D late) and the e2e suite passes. Results go into
 [results.md](results.md).

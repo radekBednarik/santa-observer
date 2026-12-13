@@ -7,7 +7,8 @@
 // its GPU process, which a visitor's graphics card does instead (research R2, R3).
 //
 // Usage (from apps/web): pnpm perf [--url http://localhost:4173/] [--runs 5] [--seconds 8]
-//   [--warmup 6] [--scenario 2d-late,3d-late] [--uncapped] [--width 640] [--height 400]
+//   [--warmup 6] [--scenario 2d-late,3d-late] [--hz 144] [--width 640]
+//   [--height 400]
 //   [--json out.json]
 import { chromium, type Browser } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
@@ -28,7 +29,8 @@ const { values } = parseArgs({
     seconds: { type: 'string', default: '8' },
     warmup: { type: 'string', default: '6' },
     scenario: { type: 'string' },
-    uncapped: { type: 'boolean', default: false },
+    // Simulated display refresh rate: animation frames come from a timer at this rate (R3).
+    hz: { type: 'string' },
     // Small by default: software WebGL must not be what limits the frame rate (research R3).
     width: { type: 'string', default: '640' },
     height: { type: 'string', default: '400' },
@@ -80,12 +82,58 @@ const TRACE_CATEGORIES = [
   '__metadata',
 ];
 
+/**
+ * A display refreshing `hz` times per second (research R3): requestAnimationFrame callbacks run
+ * together on a timer at that rate, with the frame time as their timestamp, as a browser on such
+ * a display would run them. Runs in the page, before its own scripts.
+ */
+function simulateDisplay(hz: number): void {
+  const period = 1000 / hz;
+  let queue = new Map<number, FrameRequestCallback>();
+  let nextId = 1;
+  // The frame time of the last tick; ticks are exactly one period apart (or skip whole periods
+  // when the page was too busy), whatever the timer's rounding.
+  let last = performance.now();
+  let scheduled = false;
+  const tick = () => {
+    scheduled = false;
+    const behind = Math.floor((performance.now() - last) / period);
+    last += Math.max(1, behind) * period;
+    const due = queue;
+    queue = new Map();
+    for (const callback of due.values()) {
+      try {
+        callback(last);
+      } catch (error) {
+        setTimeout(() => {
+          throw error;
+        });
+      }
+    }
+  };
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(tick, Math.max(0, last + period - performance.now()));
+  };
+  window.requestAnimationFrame = (callback) => {
+    const id = nextId++;
+    queue.set(id, callback);
+    schedule();
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    queue.delete(id);
+  };
+}
+
 async function runOnce(browser: Browser, name: string, scenario: Scenario): Promise<Sample> {
   const context = await browser.newContext({
     viewport: { width: Number(values.width), height: Number(values.height) },
   });
   try {
     const offset = scenario.at - Date.now();
+    if (values.hz !== undefined) await context.addInitScript(simulateDisplay, Number(values.hz));
     await context.addInitScript(
       ({ view, snow }) => {
         // The script also runs in the initial blank document, which has no storage.
@@ -201,7 +249,6 @@ async function main(): Promise<void> {
   const names = values.scenario ? values.scenario.split(',') : Object.keys(SCENARIOS);
   const runs = Number(values.runs);
   const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-  if (values.uncapped) args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
   const browser = await chromium.launch({ args });
   const results: Record<string, unknown> = {};
   try {
@@ -216,7 +263,7 @@ async function main(): Promise<void> {
       const total = median(totals);
       const result = {
         runs,
-        uncapped: values.uncapped,
+        hz: values.hz === undefined ? null : Number(values.hz),
         mainMsPerS: median(pick('mainMsPerS')),
         workerMsPerS: median(pick('workerMsPerS')),
         totalMsPerS: total,

@@ -4,7 +4,7 @@ Run from `apps/web` against a running copy of the app:
 
 ```sh
 pnpm perf [--url <app url>] [--runs <n>] [--seconds <s>] [--warmup <s>]
-          [--scenario <name,...>] [--uncapped] [--width <px>] [--height <px>] [--json <file>]
+          [--scenario <name,...>] [--hz <rate>] [--width <px>] [--height <px>] [--json <file>]
 ```
 
 | Option | Default | Meaning |
@@ -14,7 +14,7 @@ pnpm perf [--url <app url>] [--runs <n>] [--seconds <s>] [--warmup <s>]
 | `--seconds` | 8 | traced seconds per run |
 | `--warmup` | 6 | seconds between the journey being ready and the trace |
 | `--scenario` | all | comma-separated names from the table below |
-| `--uncapped` | off | no browser frame-rate limit (simulates a fast display) |
+| `--hz` | none (the browser's own 60 Hz) | simulate a display at this refresh rate: animation frames run on a timer at that rate |
 | `--width`, `--height` | 640, 400 | viewport |
 | `--json` | none | also write the results as JSON |
 

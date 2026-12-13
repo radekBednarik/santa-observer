@@ -13,7 +13,7 @@ snowfall that caps updates at 60 fps (30 in low quality) while gestures stay unc
 flown path split into a rarely-changing "flown legs" line and a short "current leg" line, with
 the glow only updated while visible; (3) Santa's flat marker as a MapLibre DOM marker instead of
 a symbol layer fed new GeoJSON every frame. A repeatable measurement command (Playwright + CDP
-trace) produces the numbers; the prototype already shows upper bounds of -62 % (cap, fast
+trace) produces the numbers; the prototype already shows upper bounds of about -38 % (cap, simulated 144 Hz
 display), -18 % / -30 % (path, 2D / 3D) and -56 % (marker, 2D) (research R1).
 
 ## Technical Context

@@ -9,18 +9,18 @@ cd apps/web && BASE_PATH=/ pnpm exec vite preview --port 4173 --strictPort &
 
 # All scenarios, 5 runs each (about 2 minutes per scenario):
 pnpm --filter @santa/web perf
-# Fast display (no frame-rate limit), 2D only:
-pnpm --filter @santa/web perf --scenario 2d-late,2d-late-snow --uncapped
+# A 144 Hz display, 2D only:
+pnpm --filter @santa/web perf --scenario 2d-late,2d-late-snow --hz 144
 ```
 
 See [contracts/perf-cli.md](contracts/perf-cli.md) for the options and output.
 
 ## Validate
 
-1. **Cap on a fast display (US1, SC-001, SC-002)**: `--uncapped --scenario 2d-late` reports about
-   60 fps (55 to 60) and a total at least 10 % below the uncapped baseline in
-   [results.md](results.md). With `--scenario 2d-late-snow --uncapped` the total is still capped.
-2. **Cap on a 60 Hz display (FR-003)**: without `--uncapped`, `2d-late` reports about 60 fps.
+1. **Cap on a fast display (US1, SC-001, SC-002)**: `--hz 144 --scenario 2d-late` reports about
+   60 fps (55 to 60) and a total at least 10 % below the baseline at `--hz 144` in
+   [results.md](results.md). With `--scenario 2d-late-snow --hz 144` the total is still capped.
+2. **Cap on a 60 Hz display (FR-003)**: without `--hz`, `2d-late` reports about 60 fps.
 3. **Low quality (FR-002)**: unit tests of the frame gate and the ticker (30 fps interval);
    `quality.spec.ts` e2e still passes.
 4. **Path (US2)**: `--scenario 2d-late,3d-late` shows the recorded saving; screenshots of 2D and

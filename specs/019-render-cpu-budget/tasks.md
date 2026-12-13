@@ -32,7 +32,7 @@ for every other story, so it is built in the Foundational phase.
 
 - [ ] T002 [P] Write failing tests for the trace summary (`summariseTrace` sums `tdur`, falling back to `dur`, of `RunTask` events on `CrRendererMain` and `DedicatedWorker` threads only, ignores other threads and phases; `median` of odd/even lists and the empty-list error) in apps/web/perf/trace.test.ts, and add `perf/**/*.test.ts` to the `include` list in apps/web/vitest.config.ts
 - [ ] T003 Make the tests pass in apps/web/perf/trace.mjs
-- [ ] T004 Finish the measurement command per contracts/perf-cli.md in apps/web/perf/measure.mjs: options `--url --runs --seconds --warmup --scenario --uncapped --width --height --json`, the five scenarios, the output line format, a failing exit with the scenario's name when the journey or the 3D figure never becomes ready; remove the prototype's `perfskip` query hook
+- [ ] T004 Finish the measurement command per contracts/perf-cli.md in apps/web/perf/measure.mjs: options `--url --runs --seconds --warmup --scenario --hz --width --height --json`, the five scenarios, the output line format, a failing exit with the scenario's name when the journey or the 3D figure never becomes ready; remove the prototype's `perfskip` query hook
 - [ ] T005 Add the `"perf": "node perf/measure.mjs"` script to apps/web/package.json and make sure `pnpm lint` and `pnpm typecheck` cover or ignore apps/web/perf consistently (eslint config in eslint.config.js)
 - [ ] T006 Check SC-005: run `pnpm perf --scenario 2d-late --runs 5` twice on the baseline build and record both medians and spreads in specs/019-render-cpu-budget/results.md
 
@@ -46,7 +46,7 @@ for every other story, so it is built in the Foundational phase.
 
 **Goal**: journey updates at most 60/s (30/s in low quality), snowfall at most 60/s, gestures uncapped.
 
-**Independent Test**: `pnpm perf --uncapped --scenario 2d-late,2d-late-snow` against baseline and capped builds; unit tests of the gate and the ticker.
+**Independent Test**: `pnpm perf --hz 144 --scenario 2d-late,2d-late-snow` against baseline and capped builds; unit tests of the gate and the ticker.
 
 - [ ] T007 [P] [US1] Write failing tests for the frame gate in apps/web/src/app/frameGate.test.ts: first frame runs; "a frame runs when `now - cadence >= interval - tolerance`" with tolerance 2 ms; the cadence advances by one interval, or becomes `now` when more than one interval behind; `reset()` makes the next frame run; changing the interval keeps the cadence; simulated 60/75/90/120/144/165/240 Hz displays with ±1 ms jitter give 60 updates/s at a 60 cap (and every frame at 60 Hz), 30 at a 30 cap (research R4 table)
 - [ ] T008 [US1] Implement `createFrameGate({ intervalMs, toleranceMs? })` with `shouldRun(now)`, `reset()`, `setInterval(ms)` in apps/web/src/app/frameGate.ts
@@ -54,7 +54,7 @@ for every other story, so it is built in the Foundational phase.
 - [ ] T010 [US1] Gate the loop in apps/web/src/app/ticker.ts with the frame gate (time from the rAF callback's timestamp, else `monotonicNow`), add `setMaxFps(fps)` to the `Ticker` interface, reset the gate on visibility return
 - [ ] T011 [US1] In apps/web/src/map/MapView.tsx set the ticker's cap from the quality monitor (60 high, 30 low) on attach and on every quality change, and back to 60 on cleanup
 - [ ] T012 [P] [US1] Gate the snowfall loop at 60 fps with the frame gate in apps/web/src/festive/Snowfall.tsx (the step uses the time since the last drawn frame)
-- [ ] T013 [US1] Measure per research R7 (`--uncapped`, `2d-late` and `2d-late-snow`, 5 runs; plus `2d-late` with vsync for FR-003) and record the numbers and the keep decision in specs/019-render-cpu-budget/results.md; if below 10 %, revert T010 to T012
+- [ ] T013 [US1] Measure per research R7 (`--hz 144`, `2d-late` and `2d-late-snow`, 5 runs; plus `2d-late` at the browser's 60 Hz for FR-003) and record the numbers and the keep decision in specs/019-render-cpu-budget/results.md; if below 10 %, revert T010 to T012
 
 - [ ] T013a [US1] Independent review of the US1 diff (constitution per-task loop, max 3 rounds), before its measurement is final
 
@@ -104,7 +104,7 @@ for every other story, so it is built in the Foundational phase.
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T028 Final measurement of the shipped build against the baseline for all scenarios (vsync and `--uncapped` 2D), recorded in specs/019-render-cpu-budget/results.md, and SC-002 frame rates
+- [ ] T028 Final measurement of the shipped build against the baseline for all scenarios (60 Hz and `--hz 144` 2D), recorded in specs/019-render-cpu-budget/results.md, and SC-002 frame rates
 - [ ] T029 [P] README: a short "Measuring processor load" note pointing at `pnpm --filter @santa/web perf` and contracts/perf-cli.md
 - [ ] T030 Run `pnpm verify`, `pnpm format:check`, the full e2e suite against `docker compose up -d --build` and the Workers check (`pnpm cf:check`, contract e2e on `pnpm cf:dev`); fix failures
 - [ ] T031 Independent review of the whole diff (constitution workflow), fix findings (max 3 rounds)
