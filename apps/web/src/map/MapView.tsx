@@ -29,12 +29,10 @@ import {
   glowColour,
   GIFT_POPS_SOURCE,
   setFlatGiftsVisible,
-  SANTA_LAYER,
-  SANTA_SOURCE,
+  HOME_LAYER,
   HOME_SOURCE,
   homeFeature,
   setHomeIconVisible,
-  setSantaIconVisible,
   STOPS_SOURCE,
   TRAVELLED_GLOW_HEAD_LAYER,
   TRAVELLED_GLOW_HEAD_SOURCE,
@@ -58,6 +56,7 @@ import { createFollowController, type FollowController, type HomeView } from './
 import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
+import { createSantaMarker, type SantaMarker } from './santaMarker.ts';
 import {
   addRefreshmentLayers,
   overlayCollection,
@@ -125,6 +124,8 @@ function sleighModel(ctx: {
   /** Gifts on visited cities (specs/011 US1): stops and the updater's running pops. */
   route: Route;
   updater: RefObject<MapUpdater | null>;
+  /** The flat marker (specs/019 US3), once the journey layers are attached. */
+  santaMarker: RefObject<SantaMarker | null>;
 }) {
   const { map, container, model, homeTarget } = ctx;
   const sync = () => {
@@ -132,8 +133,8 @@ function sleighModel(ctx: {
     const view = ctx.shownView.current;
     if (!view) return;
     const iconVisible = santaIconVisible(model.current.presentation, view);
+    ctx.santaMarker.current?.setVisible(iconVisible);
     try {
-      setSantaIconVisible(map, iconVisible);
       // The flat home goes with the flat sleigh: the 3D home replaces it (specs/014).
       setHomeIconVisible(map, iconVisible);
       // The flat helper and drinking badge go with the flat sleigh (specs/016 R7).
@@ -213,7 +214,7 @@ function sleighModel(ctx: {
   };
   const start = () => {
     if (model.current.presentation !== 'idle' || ctx.shownView.current !== '3d') return;
-    if (!map.getLayer(SANTA_LAYER)) return; // journey layers first; started again once added
+    if (!map.getLayer(HOME_LAYER)) return; // journey layers first; started again once added
     const current = model.current;
     dispatch('show3d');
     const fail = (error: unknown) => {
@@ -290,6 +291,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const appliedViewRef = useRef<View | null>(null);
   // The 3D sleigh team (specs/003): flat picture until it is ready, and for good if it fails.
   const modelRef = useRef<ModelState>({ presentation: 'idle', layer: null });
+  // Santa's flat marker (specs/019 US3): a DOM element, per attached style.
+  const santaMarkerRef = useRef<SantaMarker | null>(null);
   // Orbit around Santa while following on the globe (specs/005 FR-003, FR-005).
   const orbitRef = useRef<OrbitHandler | null>(null);
   const followRef = useRef<FollowController | null>(null);
@@ -396,13 +399,23 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       if (!map.getLayer(layer)) return;
       const colour = glowColour(useAppStore.getState().bringer);
       const gradient = glowGradient(part === 'flown' ? flownPath : headPath, tickSun, colour);
-      map.setPaintProperty(layer, 'line-gradient', gradient);
+      // A hidden glow is not restyled: switching to Ježíšek redraws both parts (invalidate).
+      if (glowShown()) map.setPaintProperty(layer, 'line-gradient', gradient);
       // The part that ends at Santa, for tests (contracts/daynight.md).
       if (part === 'head') dayNightDebug.glow = gradient;
     };
     const attach = async () => {
       await addJourneyLayers(map, route);
+      // maplibre-gl is loaded lazily and already in memory here: take its Marker from it.
+      const { Marker } = await import('maplibre-gl');
       if (cancelled) return;
+      const santaMarker = createSantaMarker({
+        Marker,
+        map,
+        bringer: useAppStore.getState().bringer,
+        baseUrl: import.meta.env.BASE_URL,
+      });
+      santaMarkerRef.current = santaMarker;
       addRefreshmentLayers(map);
       applyBringerStyle(map, useAppStore.getState().bringer);
       const dayNight = createDayNightController({
@@ -459,8 +472,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           },
           // setData resolves when the worker has applied the data; nothing waits for it.
           setSanta: (feature) => {
-            const source = geojsonSource(map, SANTA_SOURCE);
-            void source?.setData(feature);
+            // A DOM marker: moving it sends nothing to the map's workers (specs/019 US3).
+            santaMarker.update(feature);
             // The flat home (specs/014): set again only when the gift-bringer or view changes.
             // And on each daylight tick, for its night-side dimming (specs/015 FR-014).
             const homeKey = `${useAppStore.getState().bringer}/${projection()}/${String(tickSun?.lng)}`;
@@ -474,10 +487,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
                 );
               }
             }
-            if (source) {
-              const [lon = Number.NaN, lat = Number.NaN] = feature.geometry.coordinates;
-              window.__SANTA_RENDERED__ = [lon, lat];
-            }
+            const [lon = Number.NaN, lat = Number.NaN] = feature.geometry.coordinates;
+            window.__SANTA_RENDERED__ = [lon, lat];
           },
           setTravelled: (feature) => {
             void geojsonSource(map, TRAVELLED_SOURCE)?.setData(feature);
@@ -653,6 +664,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       );
       unsubscribe = () => {
         unsubscribeFrames();
+        santaMarker.remove();
+        if (santaMarkerRef.current === santaMarker) santaMarkerRef.current = null;
         cameraProbe.clear();
         follow.dispose();
         if (followRef.current === follow) followRef.current = null;
@@ -682,6 +695,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       quality: () => monitor.quality,
       route,
       updater: updaterRef,
+      santaMarker: santaMarkerRef,
     });
     attach().catch((error: unknown) => {
       console.error('Journey layers could not be added:', error);
@@ -715,6 +729,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     if (!map || !styleReady || !layersReady) return;
     try {
       applyBringerStyle(map, bringer);
+      santaMarkerRef.current?.setBringer(bringer);
       // The glow colour and the home's daylight belong to the gift-bringer (specs/015); Ježíšek's
       // glow gets its path data only from the next full redraw (specs/019 R5).
       updaterRef.current?.invalidate();
@@ -775,6 +790,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       quality: () => monitor.quality,
       route,
       updater: updaterRef,
+      santaMarker: santaMarkerRef,
     });
     model.sync();
     model.start();

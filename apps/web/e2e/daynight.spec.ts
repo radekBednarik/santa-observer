@@ -149,7 +149,6 @@ test.describe('day and night (specs/015)', () => {
       'travelled-head',
       'visited-gifts',
       'home',
-      'santa',
     ]) {
       expect(at(journey)).toBeGreaterThan(at('daynight-top'));
     }
