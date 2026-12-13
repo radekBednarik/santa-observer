@@ -19,9 +19,7 @@ import {
   giftPopsCollection,
   setFlatGiftsVisible,
   VISITED_GIFTS_LAYER,
-  SANTA_LAYER,
   SANTA_MARKER_MAX_LAT,
-  setSantaIconVisible,
   setHomeIconVisible,
   homeFeature,
   HOME_LAYER,
@@ -165,20 +163,22 @@ describe('addJourneyLayers', () => {
       'area',
       'gift-pops',
       'home',
-      'santa',
       'stops',
       'travelled',
       'travelled-glow',
+      'travelled-glow-head',
+      'travelled-head',
     ]);
     expect([...env.layers]).toEqual([
       'travelled-glow',
+      'travelled-glow-head',
       'travelled',
+      'travelled-head',
       'stops',
       'visited-gifts',
       'gift-pops',
       'area',
       'home',
-      'santa',
     ]);
     expect([...env.images].sort()).toEqual([
       'gift-0',
@@ -197,9 +197,7 @@ describe('addJourneyLayers', () => {
       'helper-plane-rope',
       'home',
       'home-stable',
-      'jezisek',
       'lights',
-      'sleigh',
       'stand-cocoa',
       'stand-cocoa-used',
       'stand-eggnog',
@@ -208,11 +206,11 @@ describe('addJourneyLayers', () => {
     ]);
   });
 
-  it('loads the sleigh icon under the base path', async () => {
+  it('loads the map pictures under the base path', async () => {
     const env = fakeMap();
     const loadIcon = vi.fn(icon);
     await addJourneyLayers(env.map, route, loadIcon);
-    expect(loadIcon).toHaveBeenCalledWith('/test-base/icons/sleigh.svg');
+    expect(loadIcon).toHaveBeenCalledWith('/test-base/icons/home.svg');
   });
 
   it('adds sources and layers before the icon loads, and survives an icon failure', async () => {
@@ -227,7 +225,7 @@ describe('addJourneyLayers', () => {
           rejects.push(r);
         }),
     );
-    expect(env.layers.size).toBe(8);
+    expect(env.layers.size).toBe(9);
     // The trail patterns are made in code, so the path never draws without them.
     expect([...env.images]).toEqual(['lights', 'stardust']);
     for (const reject of rejects) reject(new Error('decode failed'));
@@ -257,6 +255,24 @@ describe('Christmas-lights trail (specs/011 US3)', () => {
     expect(env.sourceSpecs.get('travelled')).not.toHaveProperty('lineMetrics');
     expect(glow.paint['line-blur']).toBeGreaterThan(0);
     expect(JSON.stringify(glow.paint['line-gradient'])).toContain('line-progress');
+  });
+
+  it('draws the current leg with the same paint, from its own sources (specs/019 R5)', async () => {
+    const env = fakeMap();
+    await addJourneyLayers(env.map, route, icon);
+    const head = env.specs.get('travelled-head') as unknown as { source: string; paint: unknown };
+    const glowHead = env.specs.get('travelled-glow-head') as unknown as {
+      source: string;
+      paint: unknown;
+    };
+    expect(head.source).toBe('travelled-head');
+    expect(head.paint).toEqual((env.specs.get('travelled') as unknown as { paint: unknown }).paint);
+    expect(glowHead.source).toBe('travelled-glow-head');
+    expect(glowHead.paint).toEqual(
+      (env.specs.get('travelled-glow') as unknown as { paint: unknown }).paint,
+    );
+    expect(env.sourceSpecs.get('travelled-glow-head')).toMatchObject({ lineMetrics: true });
+    expect(env.sourceSpecs.get('travelled-head')).not.toHaveProperty('lineMetrics');
   });
 });
 
@@ -449,30 +465,6 @@ describe('bindStopClicks', () => {
   });
 });
 
-describe('setSantaIconVisible (FR-006: one Santa at a time)', () => {
-  it('toggles the flat sleigh layer visibility', () => {
-    const calls: [string, string, string][] = [];
-    const map = {
-      getLayer: (id: string) => (id === SANTA_LAYER ? {} : undefined),
-      setLayoutProperty: (id: string, name: string, value: string) => {
-        calls.push([id, name, value]);
-      },
-    };
-    setSantaIconVisible(map, false);
-    setSantaIconVisible(map, true);
-    expect(calls).toEqual([
-      [SANTA_LAYER, 'visibility', 'none'],
-      [SANTA_LAYER, 'visibility', 'visible'],
-    ]);
-  });
-
-  it('does nothing before the layer exists', () => {
-    const setLayoutProperty = vi.fn();
-    setSantaIconVisible({ getLayer: () => undefined, setLayoutProperty }, false);
-    expect(setLayoutProperty).not.toHaveBeenCalled();
-  });
-});
-
 describe('applyBringerStyle (specs/012)', () => {
   const recorder = (present = true) => {
     const calls: [string, string, string, unknown][] = [];
@@ -493,11 +485,13 @@ describe('applyBringerStyle (specs/012)', () => {
   it('dresses the layers for Ježíšek: his picture, stardust, a warm glow and soft gifts', () => {
     const { calls, map } = recorder();
     applyBringerStyle(map, 'jezisek');
-    expect(value(calls, 'santa', 'icon-image')).toBe('jezisek');
     expect(value(calls, 'home', 'icon-image')).toBe('home-stable');
     expect(value(calls, 'travelled', 'line-pattern')).toBe('stardust');
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#fff1c1');
     expect(value(calls, 'travelled-glow', 'visibility')).toBe('visible');
+    expect(value(calls, 'travelled-head', 'line-pattern')).toBe('stardust');
+    expect(value(calls, 'travelled-glow-head', 'line-color')).toBe('#fff1c1');
+    expect(value(calls, 'travelled-glow-head', 'visibility')).toBe('visible');
     for (const layer of ['visited-gifts', 'gift-pops']) {
       expect(value(calls, layer, 'icon-image')).toEqual([
         'concat',
@@ -510,12 +504,13 @@ describe('applyBringerStyle (specs/012)', () => {
   it("restores Santa's sleigh, lights and gifts", () => {
     const { calls, map } = recorder();
     applyBringerStyle(map, 'santa');
-    expect(value(calls, 'santa', 'icon-image')).toBe('sleigh');
     expect(value(calls, 'home', 'icon-image')).toBe('home');
     expect(value(calls, 'travelled', 'line-pattern')).toBe('lights');
     expect(value(calls, 'travelled-glow', 'line-color')).toBe('#ffd166');
     // The light string alone: no yellow glow line under it (user feedback on specs/016).
     expect(value(calls, 'travelled-glow', 'visibility')).toBe('none');
+    expect(value(calls, 'travelled-head', 'line-pattern')).toBe('lights');
+    expect(value(calls, 'travelled-glow-head', 'visibility')).toBe('none');
     expect(value(calls, 'visited-gifts', 'icon-image')).toEqual([
       'concat',
       'gift-',
@@ -611,7 +606,7 @@ describe('daylight on the markers (specs/015 FR-014, FR-015, research R6)', () =
     expect(giftDaylightStates(route, 0, sun)).toEqual([]);
   });
 
-  it('dims the gift-giver, home and gift pictures by daylight', () => {
+  it('dims the home and gift pictures by daylight', () => {
     const layers: { id: string; paint?: Record<string, unknown> }[] = [];
     const map = {
       getSource: () => undefined,
@@ -624,7 +619,6 @@ describe('daylight on the markers (specs/015 FR-014, FR-015, research R6)', () =
     void addJourneyLayers(map, route);
     const opacity = (id: string) =>
       JSON.stringify(layers.find((l) => l.id === id)?.paint?.['icon-opacity']);
-    expect(opacity(SANTA_LAYER)).toContain('"daylight"');
     expect(opacity(HOME_LAYER)).toContain('"daylight"');
     expect(opacity(VISITED_GIFTS_LAYER)).toContain('"feature-state","daylight"');
     expect(opacity(GIFT_POPS_LAYER)).toContain('"daylight"');

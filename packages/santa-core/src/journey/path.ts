@@ -69,6 +69,31 @@ function alignPolarEndpoints(path: LngLat[]): void {
   }
 }
 
+/** The flown path and where its completed legs end (the split point is the last of them). */
+function buildTravelledPath(
+  route: Route,
+  year: number,
+  nowUtc: number,
+  stepKm: number,
+): { path: LngLat[]; split: number; completedLegs: number } {
+  const state = getJourneyState(route, year, nowUtc);
+  const path: LngLat[] = [[route.home.lon, route.home.lat]];
+  if (state.phase === 'pre-departure') return { path, split: 1, completedLegs: 0 };
+
+  const legs = legsFor(route, stepKm);
+  const completedLegs = state.phase === 'returned' ? legs.length : state.stopsVisited;
+  for (let i = 0; i < completedLegs; i++) appendLeg(path, legs[i] as LngLat[]);
+  const split = path.length;
+
+  if (state.phase === 'in-flight') {
+    const leg = legGeometries(route)[state.stopsVisited] as LegGeometry;
+    const flownKm = flownDistanceKm(route, year, leg, state, nowUtc);
+    if (flownKm > 0) appendLeg(path, densifyLegGeometry(leg, flownKm, stepKm));
+  }
+  if (isPole(route.home)) alignPolarEndpoints(path);
+  return { path: unwrapLongitudes(path), split, completedLegs };
+}
+
 /**
  * Line from home through every visited stop to Santa's current position, densified along great
  * circles (points at most `stepKm` apart; larger steps are cheaper to draw), with unwrapped
@@ -80,22 +105,36 @@ export function travelledPath(
   nowUtc: number,
   options: { stepKm?: number } = {},
 ): LngLat[] {
-  const stepKm = options.stepKm ?? DEFAULT_PATH_STEP_KM;
-  const state = getJourneyState(route, year, nowUtc);
-  const path: LngLat[] = [[route.home.lon, route.home.lat]];
-  if (state.phase === 'pre-departure') return path;
+  return buildTravelledPath(route, year, nowUtc, options.stepKm ?? DEFAULT_PATH_STEP_KM).path;
+}
 
-  const legs = legsFor(route, stepKm);
-  const completedLegs = state.phase === 'returned' ? legs.length : state.stopsVisited;
-  for (let i = 0; i < completedLegs; i++) appendLeg(path, legs[i] as LngLat[]);
+/** The travelled path in two parts that only change at different rates (specs/019 R5). */
+export interface TravelledPathParts {
+  /** Home through the end of the last completed leg (the whole path once returned). */
+  flown: LngLat[];
+  /** The last point of `flown`, then the current leg up to Santa (just that point when he is not flying). */
+  head: LngLat[];
+  /** Completed legs: `flown` changes only when this, the step, the route or the year changes. */
+  completedLegs: number;
+}
 
-  if (state.phase === 'in-flight') {
-    const leg = legGeometries(route)[state.stopsVisited] as LegGeometry;
-    const flownKm = flownDistanceKm(route, year, leg, state, nowUtc);
-    if (flownKm > 0) appendLeg(path, densifyLegGeometry(leg, flownKm, stepKm));
-  }
-  if (isPole(route.home)) alignPolarEndpoints(path);
-  return unwrapLongitudes(path);
+/**
+ * `travelledPath` split where the completed legs end: `flown` followed by `head` without its first
+ * point is exactly `travelledPath(...)` for the same inputs, with the same unwrapped longitudes.
+ */
+export function travelledPathParts(
+  route: Route,
+  year: number,
+  nowUtc: number,
+  options: { stepKm?: number } = {},
+): TravelledPathParts {
+  const { path, split, completedLegs } = buildTravelledPath(
+    route,
+    year,
+    nowUtc,
+    options.stepKm ?? DEFAULT_PATH_STEP_KM,
+  );
+  return { flown: path.slice(0, split), head: path.slice(split - 1), completedLegs };
 }
 
 /** Indices of stops not visited yet, in visit order. */

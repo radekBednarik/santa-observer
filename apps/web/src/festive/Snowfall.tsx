@@ -2,10 +2,12 @@
 // takes input, mounted only while snow should fall (switch on, no reduced motion, high quality).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useAppStore } from '../app/store.ts';
+import { createFrameGate } from '../app/frameGate.ts';
 import { createFlakes, flakeX, stepFlakes, type Flake } from './snow.ts';
 
 const QUERY = '(prefers-reduced-motion: reduce)';
 const SEED = 1225;
+const SNOW_MAX_FPS = 60;
 
 function subscribeReducedMotion(onChange: () => void): () => void {
   if (typeof window.matchMedia !== 'function') return () => undefined;
@@ -47,7 +49,11 @@ function SnowCanvas() {
 
     let frame = 0;
     let last: number | null = null;
+    // At most 60 frames per second, also on faster displays (specs/019 FR-005).
+    const gate = createFrameGate({ intervalMs: 1000 / SNOW_MAX_FPS });
     const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      if (!gate.shouldRun(now)) return;
       stepFlakes(flakes, last === null ? 0 : now - last, width, height);
       last = now;
       context.clearRect(0, 0, width, height);
@@ -59,7 +65,6 @@ function SnowCanvas() {
         context.fill();
       }
       context.globalAlpha = 1;
-      frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     return () => {

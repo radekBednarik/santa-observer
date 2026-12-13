@@ -18,24 +18,26 @@ import { SOFT_WRAPPING } from './model/gifts.ts';
 import { LIGHTS_IMAGE, LIGHTS_PIXEL_RATIO, lightsFrame } from './lights.ts';
 import { glowGradient } from './daynight/glow.ts';
 
-export const SANTA_SOURCE = 'santa';
 export const TRAVELLED_SOURCE = 'travelled';
 /**
  * The same path for its glow, with line metrics for the glow's day/night line-gradient (specs/015
  * R7). Its own source: line metrics on the bulbs' source stretch their line-pattern into streaks.
  */
 export const TRAVELLED_GLOW_SOURCE = 'travelled-glow';
+/**
+ * The current leg (specs/019 R5): the travelled path is drawn in two parts, so the long flown
+ * part is only re-sent to the map when a leg ends; these carry the short part up to Santa.
+ */
+export const TRAVELLED_HEAD_SOURCE = 'travelled-head';
+export const TRAVELLED_GLOW_HEAD_SOURCE = 'travelled-glow-head';
 export const STOPS_SOURCE = 'stops';
 export const STOPS_LAYER = 'stops';
-export const SLEIGH_ICON = 'sleigh';
-/** Ježíšek's flat picture (specs/012 FR-012): a child with a halo on a cloud, from above. */
-export const JEZISEK_ICON = 'jezisek';
-/** The flat sleigh picture: Santa in 2D, and in 3D until the 3D model is ready. */
-export const SANTA_LAYER = 'santa';
 export const AREA_SOURCE = 'area';
 /** The flown path: a Christmas-lights string over a soft glow (specs/011 US3). */
 export const TRAVELLED_LAYER = 'travelled';
 export const TRAVELLED_GLOW_LAYER = 'travelled-glow';
+export const TRAVELLED_HEAD_LAYER = 'travelled-head';
+export const TRAVELLED_GLOW_HEAD_LAYER = 'travelled-glow-head';
 /** Flat gifts on visited cities (specs/011 FR-001), and the ones popping right now (FR-005). */
 export const VISITED_GIFTS_LAYER = 'visited-gifts';
 export const GIFT_POPS_SOURCE = 'gift-pops';
@@ -77,14 +79,15 @@ const dimmedBy = (daylight: ExpressionSpecification, floor: number): ExpressionS
 ];
 const DAYLIGHT: ExpressionSpecification = ['coalesce', ['get', 'daylight'], 1];
 /** The gift-giver and his home keep at least 75% (FR-014), gifts at least 55% (FR-015). */
-const MARKER_FLOOR = 0.75;
+export const MARKER_FLOOR = 0.75;
 const GIFT_FLOOR = 0.55;
 type Line = GeoJSON.Feature<GeoJSON.LineString>;
 type Stops = GeoJSON.FeatureCollection<GeoJSON.Point, { index: number; name: string }>;
 
 /**
- * Santa's marker; in 2D held at or below SANTA_MARKER_MAX_LAT so it stays visible at home. Its
- * daylight is the one at his true position (specs/015 FR-014).
+ * Santa's marker (drawn by santaMarker.ts) and the anchor of his flat refreshment overlay; in 2D
+ * held at or below SANTA_MARKER_MAX_LAT so it stays visible at home. Its daylight is the one at
+ * his true position (specs/015 FR-014).
  */
 export function santaFeature(
   state: JourneyState,
@@ -237,7 +240,7 @@ export type JourneyLayerMap = Pick<
 /**
  * Register journey sources and layers. Idempotent and synchronous up to the icon, so repeated
  * calls (React StrictMode double effects, retries) cannot fail with "source already exists";
- * the sleigh icon loads last and its failure only hides the sleigh, not the path or stops.
+ * the pictures load last and a failure only hides that picture, not the path or stops.
  */
 export async function addJourneyLayers(
   map: JourneyLayerMap,
@@ -251,13 +254,12 @@ export async function addJourneyLayers(
   if (!map.getSource(STOPS_SOURCE)) {
     map.addSource(STOPS_SOURCE, { type: 'geojson', data: stopsCollection(route) });
   }
-  if (!map.getSource(TRAVELLED_SOURCE)) {
-    map.addSource(TRAVELLED_SOURCE, { type: 'geojson', data: empty });
+  for (const id of [TRAVELLED_SOURCE, TRAVELLED_HEAD_SOURCE]) {
+    if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: empty });
   }
-  if (!map.getSource(TRAVELLED_GLOW_SOURCE)) {
-    map.addSource(TRAVELLED_GLOW_SOURCE, { type: 'geojson', data: empty, lineMetrics: true });
+  for (const id of [TRAVELLED_GLOW_SOURCE, TRAVELLED_GLOW_HEAD_SOURCE]) {
+    if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: empty, lineMetrics: true });
   }
-  if (!map.getSource(SANTA_SOURCE)) map.addSource(SANTA_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(HOME_SOURCE)) map.addSource(HOME_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(AREA_SOURCE)) map.addSource(AREA_SOURCE, { type: 'geojson', data: empty });
   if (!map.getSource(GIFT_POPS_SOURCE)) {
@@ -272,11 +274,16 @@ export async function addJourneyLayers(
   if (!map.hasImage(STARDUST_IMAGE)) {
     map.addImage(STARDUST_IMAGE, stardustFrame(0, true), { pixelRatio: LIGHTS_PIXEL_RATIO });
   }
-  if (!map.getLayer(TRAVELLED_GLOW_LAYER)) {
+  // Glow under lights, each in two parts: the flown legs, then the current leg (specs/019 R5).
+  for (const [id, source] of [
+    [TRAVELLED_GLOW_LAYER, TRAVELLED_GLOW_SOURCE],
+    [TRAVELLED_GLOW_HEAD_LAYER, TRAVELLED_GLOW_HEAD_SOURCE],
+  ] as const) {
+    if (map.getLayer(id)) continue;
     map.addLayer({
-      id: TRAVELLED_GLOW_LAYER,
+      id,
       type: 'line',
-      source: TRAVELLED_GLOW_SOURCE,
+      source,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       // The colour and its strength come from the line-gradient that MapView rebuilds on each
       // daylight tick (specs/015 FR-016); until then, the day glow.
@@ -288,11 +295,15 @@ export async function addJourneyLayers(
       },
     });
   }
-  if (!map.getLayer(TRAVELLED_LAYER)) {
+  for (const [id, source] of [
+    [TRAVELLED_LAYER, TRAVELLED_SOURCE],
+    [TRAVELLED_HEAD_LAYER, TRAVELLED_HEAD_SOURCE],
+  ] as const) {
+    if (map.getLayer(id)) continue;
     map.addLayer({
-      id: TRAVELLED_LAYER,
+      id,
       type: 'line',
-      source: TRAVELLED_SOURCE,
+      source,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       // The pattern is scaled to the line width: bulbs about 17 px apart, a little more zoomed in.
       paint: {
@@ -406,26 +417,7 @@ export async function addJourneyLayers(
       paint: { 'icon-opacity': dimmedBy(DAYLIGHT, MARKER_FLOOR) },
     });
   }
-  if (!map.getLayer(SANTA_LAYER)) {
-    map.addLayer({
-      id: SANTA_LAYER,
-      type: 'symbol',
-      source: SANTA_SOURCE,
-      layout: {
-        'icon-image': SLEIGH_ICON,
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.8, 6, 1.2],
-        'icon-rotate': ['get', 'heading'],
-        'icon-rotation-alignment': 'map',
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-      },
-      paint: { 'icon-opacity': dimmedBy(DAYLIGHT, MARKER_FLOOR) },
-    });
-  }
-
   const images = [
-    { id: SLEIGH_ICON, url: `${import.meta.env.BASE_URL}icons/sleigh.svg` },
-    { id: JEZISEK_ICON, url: `${import.meta.env.BASE_URL}icons/jezisek.svg` },
     { id: HOME_ICON, url: `${import.meta.env.BASE_URL}icons/home.svg` },
     { id: STABLE_ICON, url: `${import.meta.env.BASE_URL}icons/stable.svg` },
     ...giftIconSources('santa'),
@@ -461,20 +453,18 @@ export const trailImage = (bringer: Bringer): string =>
  */
 export function applyBringerStyle(map: BringerStyleMap, bringer: Bringer): void {
   const jezisek = bringer === 'jezisek';
-  if (map.getLayer(SANTA_LAYER)) {
-    map.setLayoutProperty(SANTA_LAYER, 'icon-image', jezisek ? JEZISEK_ICON : SLEIGH_ICON);
-  }
   if (map.getLayer(HOME_LAYER)) {
     map.setLayoutProperty(HOME_LAYER, 'icon-image', jezisek ? STABLE_ICON : HOME_ICON);
   }
-  if (map.getLayer(TRAVELLED_LAYER)) {
-    map.setPaintProperty(TRAVELLED_LAYER, 'line-pattern', trailImage(bringer));
+  for (const id of [TRAVELLED_LAYER, TRAVELLED_HEAD_LAYER]) {
+    if (map.getLayer(id)) map.setPaintProperty(id, 'line-pattern', trailImage(bringer));
   }
-  if (map.getLayer(TRAVELLED_GLOW_LAYER)) {
-    map.setPaintProperty(TRAVELLED_GLOW_LAYER, 'line-color', glowColour(bringer));
+  for (const id of [TRAVELLED_GLOW_LAYER, TRAVELLED_GLOW_HEAD_LAYER]) {
+    if (!map.getLayer(id)) continue;
+    map.setPaintProperty(id, 'line-color', glowColour(bringer));
     // Santa's trail is the light string alone: under it the glow read as a yellow line (user
     // feedback on specs/016). Ježíšek keeps the warm glow of his golden stardust (specs/012).
-    map.setLayoutProperty(TRAVELLED_GLOW_LAYER, 'visibility', jezisek ? 'visible' : 'none');
+    map.setLayoutProperty(id, 'visibility', jezisek ? 'visible' : 'none');
   }
   for (const id of [VISITED_GIFTS_LAYER, GIFT_POPS_LAYER]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'icon-image', giftImage(bringer));
@@ -492,18 +482,6 @@ export function setFlatGiftsVisible(
   for (const id of [VISITED_GIFTS_LAYER, GIFT_POPS_LAYER]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
   }
-}
-
-/** Show or hide the flat sleigh picture (FR-006: exactly one Santa is visible). */
-export function setSantaIconVisible(
-  map: {
-    getLayer(id: string): unknown;
-    setLayoutProperty(id: string, name: string, value: string): unknown;
-  },
-  visible: boolean,
-): void {
-  if (!map.getLayer(SANTA_LAYER)) return;
-  map.setLayoutProperty(SANTA_LAYER, 'visibility', visible ? 'visible' : 'none');
 }
 
 /** Show or hide the flat home picture: with the flat sleigh, the 3D home replaces it (specs/014). */

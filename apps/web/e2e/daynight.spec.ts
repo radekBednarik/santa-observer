@@ -142,7 +142,14 @@ test.describe('day and night (specs/015)', () => {
     expect(at('daynight-base')).toBeGreaterThan(at('park'));
     expect(at('daynight-base')).toBeLessThan(at('country-border'));
     expect(at('daynight-top')).toBeGreaterThan(at('city-label'));
-    for (const journey of ['travelled-glow', 'travelled', 'visited-gifts', 'home', 'santa']) {
+    for (const journey of [
+      'travelled-glow',
+      'travelled-glow-head',
+      'travelled',
+      'travelled-head',
+      'visited-gifts',
+      'home',
+    ]) {
       expect(at(journey)).toBeGreaterThan(at('daynight-top'));
     }
     await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('NASA Black Marble');
