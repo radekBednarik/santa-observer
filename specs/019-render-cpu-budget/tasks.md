@@ -106,8 +106,8 @@ for every other story, so it is built in the Foundational phase.
 
 - [X] T028 Final measurement of the shipped build against the baseline for all scenarios (60 Hz and `--hz 144` 2D), recorded in specs/019-render-cpu-budget/results.md, and SC-002 frame rates
 - [X] T029 [P] README: a short "Measuring processor load" note pointing at `pnpm --filter @santa/web perf` and contracts/perf-cli.md
-- [ ] T030 Run `pnpm verify`, `pnpm format:check`, the full e2e suite against `docker compose up -d --build` and the Workers check (`pnpm cf:check`, contract e2e on `pnpm cf:dev`); fix failures
-- [ ] T031 Independent review of the whole diff (constitution workflow), fix findings (max 3 rounds)
+- [X] T030 Run `pnpm verify`, `pnpm format:check`, the full e2e suite against `docker compose up -d --build` and the Workers check (`pnpm cf:check`, contract e2e on `pnpm cf:dev`); fix failures
+- [X] T031 Independent review of the whole diff (constitution workflow), fix findings (max 3 rounds)
 
 ---
 
