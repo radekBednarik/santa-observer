@@ -283,3 +283,84 @@ describe('setRoute (specs/012 bringer switch)', () => {
     expect(snapshots).toHaveLength(0);
   });
 });
+
+describe('frame cap (specs/019 US1)', () => {
+  /** Run `frames` frames `ms` apart and count the updates (onTick runs once per update). */
+  const count = (env: ReturnType<typeof setup>, frames: number, ms: number) => {
+    const before = env.onTick.mock.calls.length;
+    for (let i = 0; i < frames; i++) env.step(ms);
+    return env.onTick.mock.calls.length - before;
+  };
+
+  it('updates at most 60 times per second on a fast display, but keeps scheduling frames', () => {
+    const env = setup();
+    env.ticker.start();
+    const updates = count(env, 144 * 10, 1000 / 144);
+    expect(updates / 10).toBeCloseTo(60, 0);
+    expect(env.frames).toHaveLength(1);
+    env.ticker.stop();
+  });
+
+  it('does not publish the debug state on a skipped frame', () => {
+    const env = setup();
+    env.ticker.start();
+    env.step(16);
+    const published = env.debugTarget.__SANTA_STATE__;
+    env.step(4);
+    expect(env.debugTarget.__SANTA_STATE__).toBe(published);
+  });
+
+  it('updates on every frame of a 60 Hz display', () => {
+    const env = setup();
+    env.ticker.start();
+    expect(count(env, 600, 1000 / 60)).toBe(600);
+    env.ticker.stop();
+  });
+
+  it('updates at most 30 times per second after setMaxFps(30), and 60 again after setMaxFps(60)', () => {
+    const env = setup();
+    env.ticker.start();
+    env.ticker.setMaxFps(30);
+    expect(count(env, 1200, 1000 / 120) / 10).toBeCloseTo(30, 0);
+    env.ticker.setMaxFps(60);
+    expect(count(env, 1200, 1000 / 120) / 10).toBeCloseTo(60, 0);
+    env.ticker.stop();
+  });
+
+  it('uses the frame timestamp from the browser when it is given', () => {
+    const env = setup();
+    env.ticker.start();
+    const before = env.onTick.mock.calls.length;
+    // The monotonic clock does not move, the frame timestamps do (as requestAnimationFrame gives).
+    for (let i = 1; i <= 120; i++) {
+      const next = env.frames.shift() as unknown as { cb: (t: number) => void };
+      next.cb(i * (1000 / 120));
+    }
+    expect(env.onTick.mock.calls.length - before).toBeCloseTo(60, -1);
+    env.ticker.stop();
+  });
+
+  it('computes at once on refresh, clock and route changes regardless of the cap', () => {
+    const env = setup();
+    env.ticker.start();
+    env.step(16);
+    const before = env.onTick.mock.calls.length;
+    env.ticker.refresh();
+    env.ticker.setClock(createFixedClock(T0 + 5000));
+    env.ticker.setRoute(bringerRoute(route, 'jezisek'));
+    expect(env.onTick.mock.calls.length - before).toBe(3);
+    env.ticker.stop();
+  });
+
+  it('updates at once when the page becomes visible again, and on the next frame (FR-006)', () => {
+    const env = setup();
+    env.ticker.start();
+    env.step(16);
+    const before = env.onTick.mock.calls.length;
+    env.documentTarget.dispatchEvent(new Event('visibilitychange'));
+    expect(env.onTick.mock.calls.length - before).toBe(1);
+    env.step(1);
+    expect(env.onTick.mock.calls.length - before).toBe(2);
+    env.ticker.stop();
+  });
+});

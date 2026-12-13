@@ -210,3 +210,21 @@ describe('createQualityMonitor: returning to the page (specs/009)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('createQualityMonitor under the frame cap (specs/019)', () => {
+  it('stays high at a 60 fps cap on a 144 Hz display (frames 13.9 and 20.8 ms apart)', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    let t = 0;
+    for (let i = 0; i < 1200; i++) {
+      t += i % 5 < 3 ? 1000 / 72 : 1000 / 48;
+      monitor.frame(t);
+    }
+    expect(monitor.quality).toBe('high');
+  });
+
+  it('stays high at a steady 30 fps cap', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false });
+    run(monitor, 0, 30, 20);
+    expect(monitor.quality).toBe('high');
+  });
+});

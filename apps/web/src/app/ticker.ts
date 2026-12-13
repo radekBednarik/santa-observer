@@ -2,6 +2,7 @@
 // clock; React only receives a snapshot once per clock second (at most twice per real second
 // when a preview runs fast).
 import type { HomeFrameInfo } from '../map/home/homeFrame.ts';
+import { createFrameGate } from './frameGate.ts';
 import {
   getJourneyState,
   seasonYear,
@@ -9,6 +10,9 @@ import {
   type JourneyState,
   type Route,
 } from '@santa/core';
+
+/** The journey's update cap on a healthy device (specs/019 FR-001). */
+export const DEFAULT_MAX_FPS = 60;
 
 export type FrameListener = (state: JourneyState, nowUtc: number) => void;
 
@@ -96,7 +100,8 @@ export interface TickerOptions {
   /** Reports whether the active clock is trusted (exposed in the debug state). */
   isTrusted?: () => boolean;
   snapshotIntervalMs?: number;
-  requestFrame?: (callback: () => void) => number;
+  /** Schedules the next frame; the callback may receive the frame's timestamp (as rAF does). */
+  requestFrame?: (callback: (frameTimeMs?: number) => void) => number;
   cancelFrame?: (handle: number) => void;
   monotonicNow?: () => number;
   documentTarget?: EventTarget & { visibilityState?: string };
@@ -111,6 +116,11 @@ export interface Ticker {
   /** Swap the route flown (Santa or Ježíšek, specs/012); takes effect immediately. */
   setRoute(route: Route): void;
   subscribe(listener: FrameListener): () => void;
+  /**
+   * Cap the per-frame updates (specs/019 FR-001, FR-002): 60 by default, 30 in low quality.
+   * Forced computes (start, refresh, clock or route change, page shown again) are never capped.
+   */
+  setMaxFps(fps: number): void;
   /**
    * Compute and publish right now. A no-op until start(): nothing may be shown before the
    * owner starts the ticker (e.g. before the first time sync, FR-006).
@@ -129,6 +139,7 @@ export function createTicker(options: TickerOptions): Ticker {
   const documentTarget = options.documentTarget ?? document;
   const debugTarget = options.debugTarget ?? window;
   const snapshotIntervalMs = options.snapshotIntervalMs ?? 1000;
+  const gate = createFrameGate({ intervalMs: 1000 / DEFAULT_MAX_FPS });
 
   const listeners = new Set<FrameListener>();
   let clock = options.clock;
@@ -194,16 +205,22 @@ export function createTicker(options: TickerOptions): Ticker {
     if (failures === before) reported.clear();
   }
 
-  function loop(): void {
+  function loop(frameTimeMs?: number): void {
     if (!running) return;
     // Schedule first: an exception in this frame must not stop the animation for good.
     handle = requestFrame(loop);
+    // A frame sooner than the cap allows does nothing at all (specs/019 research R4).
+    if (!gate.shouldRun(frameTimeMs ?? monotonicNow())) return;
     safeCompute(false);
   }
 
   const onVisibility = () => {
-    // Frames pause while hidden; on return jump straight to the current position.
-    if (running && documentTarget.visibilityState !== 'hidden') safeCompute(true);
+    // Frames pause while hidden; on return jump straight to the current position, and let the
+    // next frame update too, whatever the cap's cadence was before (FR-006).
+    if (running && documentTarget.visibilityState !== 'hidden') {
+      gate.reset();
+      safeCompute(true);
+    }
   };
 
   return {
@@ -237,6 +254,9 @@ export function createTicker(options: TickerOptions): Ticker {
     },
     refresh() {
       if (running) safeCompute(true);
+    },
+    setMaxFps(fps) {
+      gate.setInterval(1000 / fps);
     },
   };
 }

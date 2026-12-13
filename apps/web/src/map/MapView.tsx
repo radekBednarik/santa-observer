@@ -17,6 +17,7 @@ import {
 } from '@santa/core';
 import { useAppStore } from '../app/store.ts';
 import { useTicker } from '../app/tickerContext.ts';
+import { DEFAULT_MAX_FPS } from '../app/ticker.ts';
 import type { AppConfig } from '../services/config.ts';
 import {
   addJourneyLayers,
@@ -85,6 +86,8 @@ import { BRINGER_TEXT } from '../bringer/bringer.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
 const LOW_QUALITY_STEP_KM = 300;
+/** Journey updates per second in low quality (specs/019 FR-002). */
+const LOW_QUALITY_MAX_FPS = 30;
 /** Pixel ratio cap in low quality (a 3x phone screen renders at half the pixels per axis). */
 const LOW_QUALITY_MAX_PIXEL_RATIO = 1.5;
 
@@ -316,6 +319,16 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [monitor]);
+
+  // The journey's update cap follows the rendering quality (specs/019 FR-001, FR-002): 30 per
+  // second in low quality, 60 otherwise; back to 60 when the map goes away.
+  useEffect(() => {
+    if (!ticker) return;
+    ticker.setMaxFps(quality === 'low' ? LOW_QUALITY_MAX_FPS : DEFAULT_MAX_FPS);
+    return () => {
+      ticker.setMaxFps(DEFAULT_MAX_FPS);
+    };
+  }, [ticker, quality]);
 
   // Snowfall follows the map's rendering quality (specs/011 R6); without a map it is high.
   useEffect(() => {
