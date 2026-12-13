@@ -230,15 +230,16 @@ pnpm dev                 # http://localhost:5173/santa/
 
 ### Commands
 
-| Command                       | What it does                                                                     |
-| ----------------------------- | -------------------------------------------------------------------------------- |
-| `pnpm verify`                 | Lint, typecheck and unit tests for every package (run before committing)         |
-| `pnpm e2e`                    | Playwright against `http://localhost:8080/santa/` (`E2E_BASE_URL` overrides)     |
-| `E2E_ALL_BROWSERS=1 pnpm e2e` | The same in Chromium, Firefox and WebKit                                         |
-| `pnpm run audit`              | Fails on critical dependency vulnerabilities (not the same as `pnpm audit`)      |
-| `pnpm scan [image]`           | Trivy scan of the image (`santa-observer-web:latest` by default); critical fails |
-| `pnpm loadtest`               | 200 visitors arriving and watching, against the running stack                    |
-| `pnpm format`                 | Prettier over the repository                                                     |
+| Command                         | What it does                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm verify`                   | Lint, typecheck and unit tests for every package (run before committing)         |
+| `pnpm e2e`                      | Playwright against `http://localhost:8080/santa/` (`E2E_BASE_URL` overrides)     |
+| `E2E_ALL_BROWSERS=1 pnpm e2e`   | The same in Chromium, Firefox and WebKit                                         |
+| `pnpm run audit`                | Fails on critical dependency vulnerabilities (not the same as `pnpm audit`)      |
+| `pnpm scan [image]`             | Trivy scan of the image (`santa-observer-web:latest` by default); critical fails |
+| `pnpm loadtest`                 | 200 visitors arriving and watching, against the running stack                    |
+| `pnpm --filter @santa/web perf` | Browser processor load per second (main thread and map workers), see below       |
+| `pnpm format`                   | Prettier over the repository                                                     |
 
 Before the first E2E run:
 
@@ -252,6 +253,12 @@ browser-location test fails (geolocation needs a secure context).
 
 Git hooks (lefthook): pre-commit runs Prettier and ESLint on staged files; pre-push runs
 `pnpm verify` and `pnpm build` (the audit needs network access).
+
+Processor load in the browser: serve a build (for example `BASE_PATH=/ pnpm --filter @santa/web
+build`, then `BASE_PATH=/ pnpm --filter @santa/web exec vite preview --port 4173`) and run
+`pnpm --filter @santa/web perf` (add `--hz 144` to simulate a 144 Hz monitor, `--url` for another
+copy). It prints the median processor time per second of the page and its map workers for fixed
+journey moments; options and output: `specs/019-render-cpu-budget/contracts/perf-cli.md`.
 
 Critical paths are test-driven: journey maths, time sync, route validation, preferences and the
 main user flows. Full validation scenarios: `specs/001-santa-observer-mvp/quickstart.md`.
