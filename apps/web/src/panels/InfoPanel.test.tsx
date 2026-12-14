@@ -4,6 +4,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   arrivalUtc,
+  createFlyoverIndex,
+  flyoverText,
+  parsePlaces,
   departFromStopUtc,
   departureUtc,
   getJourneyState,
@@ -23,6 +26,15 @@ const route = parseRoute(
     ),
   ),
 );
+const placeData = parsePlaces(
+  JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '../../../../packages/route-data/data/places.json'),
+      'utf8',
+    ),
+  ),
+);
+const places = { data: placeData, index: createFlyoverIndex(placeData) };
 const Y = 2026;
 const show = (t: number) => {
   useAppStore.setState({ route, snapshot: getJourneyState(route, Y, t), snapshotNowUtc: t });
@@ -160,6 +172,35 @@ describe('InfoPanel refreshments (specs/016)', () => {
       const labels = [...document.querySelectorAll('.info-facts dt')].map((dt) => dt.textContent);
       const i = labels.indexOf('Arrives in');
       expect(labels.slice(i, i + 4)).toEqual(['Arrives in', 'Speed', 'Altitude', 'Stops visited']);
+    });
+  });
+
+  describe('flying over (specs/020)', () => {
+    const flying = () => departFromStopUtc(route, Y, 100) + 5 * 60_000;
+
+    it('names what lies below while flying, right after "Next stop" (FR-001)', () => {
+      useAppStore.setState({ places });
+      const t = flying();
+      show(t);
+      const expected = flyoverText(places.index, getJourneyState(route, Y, t).position);
+      expect(screen.getByTestId('info-flyover').textContent).toBe(expected);
+      const labels = [...document.querySelectorAll('.info-facts dt')].map((dt) => dt.textContent);
+      expect(labels.slice(0, 3)).toEqual(['Next stop', 'Flying over', 'Arrives in']);
+    });
+
+    it('is gone while delivering at a stop', () => {
+      useAppStore.setState({ places });
+      show(arrivalUtc(route, Y, 42) + 1000);
+      expect(screen.queryByTestId('info-flyover')).toBeNull();
+    });
+
+    it('is gone while the place data is loading or failed (FR-017)', () => {
+      show(flying());
+      expect(screen.queryByTestId('info-flyover')).toBeNull();
+      cleanup();
+      useAppStore.setState({ places: 'failed' });
+      show(flying());
+      expect(screen.queryByTestId('info-flyover')).toBeNull();
     });
   });
 });

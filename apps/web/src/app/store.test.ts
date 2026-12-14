@@ -83,6 +83,40 @@ describe('app store', () => {
     });
   });
 
+  it('shows one card at a time: a landmark card closes the others and they close it (specs/020)', () => {
+    useAppStore.getState().selectStop(4);
+    useAppStore.getState().selectLandmark('pyramids-giza');
+    expect(useAppStore.getState()).toMatchObject({
+      selectedLandmark: 'pyramids-giza',
+      selectedStopIndex: null,
+      selectedStandIndex: null,
+      locationPanelOpen: false,
+    });
+    useAppStore.getState().selectStand(1);
+    expect(useAppStore.getState()).toMatchObject({ selectedLandmark: null, selectedStandIndex: 1 });
+    useAppStore.getState().selectLandmark('uluru');
+    useAppStore.getState().setLocationPanelOpen(true);
+    expect(useAppStore.getState()).toMatchObject({
+      selectedLandmark: null,
+      locationPanelOpen: true,
+    });
+    useAppStore.getState().selectLandmark('uluru');
+    useAppStore.getState().selectStop(9);
+    expect(useAppStore.getState()).toMatchObject({ selectedLandmark: null, selectedStopIndex: 9 });
+    useAppStore.getState().selectLandmark('uluru');
+    useAppStore.getState().selectLandmark(null);
+    expect(useAppStore.getState()).toMatchObject({
+      selectedLandmark: null,
+      selectedStopIndex: null,
+    });
+  });
+
+  it('holds the place data once loaded, or remembers that it failed (specs/020 FR-017)', () => {
+    expect(useAppStore.getState().places).toBe('loading');
+    useAppStore.getState().setPlaces('failed');
+    expect(useAppStore.getState().places).toBe('failed');
+  });
+
   describe('view switching (US2)', () => {
     afterEach(() => {
       localStorage.clear();

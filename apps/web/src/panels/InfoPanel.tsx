@@ -5,6 +5,7 @@ import { useAppStore } from '../app/store.ts';
 import { formatAltitude, formatCountdown, formatGifts, formatSpeed } from './format.ts';
 import { useBringer } from '../bringer/useBringer.ts';
 import { mugsLabel, nextRefreshmentLabel, refreshingHeadline } from './refreshmentText.ts';
+import { useFlyover } from '../geo/useFlyover.ts';
 
 export function InfoPanel() {
   const bringer = useBringer();
@@ -13,6 +14,7 @@ export function InfoPanel() {
   const snapshot = useAppStore((s) => s.snapshot);
   const nowUtc = useAppStore((s) => s.snapshotNowUtc);
   const route = useAppStore((s) => s.route);
+  const flyingOver = useFlyover();
   const live = snapshot?.phase === 'in-flight' || snapshot?.phase === 'at-stop';
   useSheetHeight(ref, live && route !== null && nowUtc !== null);
   // Live journey only; Countdown and Summary cover before departure and after return.
@@ -43,6 +45,12 @@ export function InfoPanel() {
             {next ? `${next.name}, ${next.country}` : bringer.homeName}
           </dd>
         </div>
+        {flyingOver !== null && (
+          <div>
+            <dt>Flying over</dt>
+            <dd data-testid="info-flyover">{flyingOver}</dd>
+          </div>
+        )}
         <div>
           <dt>Arrives in</dt>
           <dd data-testid="info-countdown">
