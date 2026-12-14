@@ -188,15 +188,18 @@ describe('InfoPanel refreshments (specs/016)', () => {
       expect(labels.slice(0, 3)).toEqual(['Next stop', 'Flying over', 'Arrives in']);
     });
 
-    it('is gone while delivering at a stop', () => {
+    it('is hidden while delivering at a stop, keeping its place so the panel does not jump', () => {
       useAppStore.setState({ places });
       show(arrivalUtc(route, Y, 42) + 1000);
       expect(screen.queryByTestId('info-flyover')).toBeNull();
+      const placeholder = document.querySelector('.info-fact-placeholder');
+      expect(placeholder?.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('is gone while the place data is loading or failed (FR-017)', () => {
       show(flying());
       expect(screen.queryByTestId('info-flyover')).toBeNull();
+      expect(document.querySelector('.info-fact-placeholder')).toBeNull();
       cleanup();
       useAppStore.setState({ places: 'failed' });
       show(flying());

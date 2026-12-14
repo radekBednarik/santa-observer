@@ -21,10 +21,11 @@ for (const viewport of [
     await page.goto('./');
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
     await page.getByTestId('preview-start').click();
-    // 1.5 simulated hours into the journey, then pause so Santa (and the camera) stand still.
+    // 1.75 simulated hours into the journey, then pause so Santa (and the camera) stand still.
     // At 1 h Santa nears Wellington with no other stop on screen, and the taller info panel
-    // (speed and altitude, specs/017) leaves that one too close to its edge to tap.
-    await page.clock.fastForward(90_000);
+    // (speed and altitude, specs/017) leaves that one too close to its edge to tap; at 1.5 h
+    // the "Flying over" row (specs/020) leaves no stop clear of the panel on a 360x740 phone.
+    await page.clock.fastForward(105_000);
     await page.getByTestId('preview-pause').click();
     await expect(page.getByTestId('preview-pause')).toHaveText('Resume');
 

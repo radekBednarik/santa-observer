@@ -42,6 +42,8 @@ export async function topmostAt(page: Page, box: Box): Promise<string | null | u
  * initial zoom (1.4): not under any overlay, closest to the centre.
  */
 export async function tappableStop(page: Page, viewport: { width: number; height: number }) {
+  // The place names (specs/020) add a panel row once loaded: measure the overlays after that.
+  await page.locator('[data-places="ready"]').waitFor();
   const state = await readSantaState(page);
   const blockers: Box[] = [];
   for (const selector of OVERLAYS) {

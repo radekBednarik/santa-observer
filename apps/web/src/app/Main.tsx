@@ -15,6 +15,7 @@ import { Summary } from '../panels/Summary.tsx';
 import { Notices, TIME_NOTICE } from '../panels/Notices.tsx';
 import { StopDetails } from '../panels/StopDetails.tsx';
 import { StandDetails } from '../panels/StandDetails.tsx';
+import { LandmarkCard } from '../panels/LandmarkCard.tsx';
 import { ViewToggle } from '../panels/ViewToggle.tsx';
 import { BasemapToggle } from '../panels/BasemapToggle.tsx';
 import { BringerToggle } from '../bringer/BringerToggle.tsx';
@@ -143,6 +144,7 @@ export function Main() {
             <Summary />
             <StopDetails />
             <StandDetails />
+            <LandmarkCard />
             <ViewToggle />
             <BasemapToggle />
             <BringerToggle />

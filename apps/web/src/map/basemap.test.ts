@@ -8,10 +8,11 @@ const style = buildStyle(DEFAULT_CONFIG);
 const styleLayer = (id: string) => style.layers.find((layer) => layer.id === id);
 
 /** A fake map that records the last layout/paint value per layer and property. */
-function fakeMap(): BasemapMap & { state: Map<string, unknown> } {
+function fakeMap(present: string[] = []): BasemapMap & { state: Map<string, unknown> } {
   const state = new Map<string, unknown>();
   return {
     state,
+    getLayer: (id) => (present.includes(id) ? { id } : undefined),
     setLayoutProperty: (layer, name, value) => {
       state.set(`${layer}/layout/${name}`, value);
     },
@@ -87,5 +88,20 @@ describe('imageryFadeMs (low quality adds no animation)', () => {
   it('fades new imagery tiles in only in high quality', () => {
     expect(imageryFadeMs('high')).toBe(300);
     expect(imageryFadeMs('low')).toBe(0);
+  });
+});
+
+describe('applyBasemap and the place names (specs/020 FR-012)', () => {
+  it('restyles the place layers once they exist, and leaves them alone before', () => {
+    const before = fakeMap();
+    applyBasemap(before, 'satellite');
+    expect([...before.state.keys()].some((k) => k.startsWith('geo-'))).toBe(false);
+
+    const after = fakeMap(['geo-ocean-label', 'geo-landmark']);
+    applyBasemap(after, 'satellite');
+    expect(after.state.get('geo-ocean-label/paint/text-halo-color')).toBe('#000814');
+    applyBasemap(after, 'night');
+    expect(after.state.get('geo-ocean-label/paint/text-halo-color')).toBe('#06122b');
+    expect(after.state.has('geo-region-label/paint/text-color')).toBe(false);
   });
 });

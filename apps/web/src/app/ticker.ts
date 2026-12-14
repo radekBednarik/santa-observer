@@ -82,6 +82,15 @@ declare global {
     __SANTA_BRINGER__?: 'santa' | 'jezisek';
     /** Santa's direction of travel in degrees, each frame (specs/005). */
     __SANTA_HEADING__?: number;
+    /** The place names on the map (specs/020 contracts/ui-and-data.md). */
+    __SANTA_GEO__?: {
+      /** The `geo-*` layer ids present. */
+      layers: string[];
+      /** Names of the `geo-*` symbols drawn now, with their layer. */
+      rendered(): { layer: string; name: string }[];
+      /** Screen point of a landmark (CSS px in the map), or null when it is unknown. */
+      landmarkPoint(id: string): [number, number] | null;
+    };
   }
 }
 
