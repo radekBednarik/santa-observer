@@ -21,6 +21,11 @@ Cloudflare Workers straight from GitHub. Same app, same behaviour, two ways to r
 - **How fast and how high.** The journey summary shows his speed in km/h and his altitude in
   metres: climbing after every take-off, cruising up to 10,000 m on long legs, dipping for the
   eggnog hand-over, and 0 on the rooftops.
+- **What's down there?** "Flying over" in the journey summary names the country and continent, the
+  sea or the desert below him ("Sahara · Libya", "Mediterranean Sea"). From high above, the globe
+  names the continents and oceans; closer in (also in the tilted view where the curvature shows)
+  the seas, mountain ranges, deserts, rivers and about 60 famous landmarks. Tap a landmark for a
+  short fact.
 - **A trail of twinkling Christmas lights** marks the path he has flown.
 - **Santa's workshop at the North Pole.** A snowy island floating in the sky with a log house,
   reindeer stables, a lit tree, chimney smoke and three elves (zoom right in). In the last 12
@@ -277,6 +282,15 @@ Enrichment sets the world population, scales stop gifts to half of it and marks 
 crosses land (where gifts drop in flight). Review and commit `packages/route-data/data/route.json`
 and `route-meta.json`, then rebuild the image.
 
+The place names ("Flying over" and the map's geography names) come from Natural Earth plus the
+hand-written `packages/route-data/data/landmarks.json`:
+
+```bash
+pnpm --filter @santa/route-data places   # Natural Earth into .cache/, writes data/places.json
+```
+
+It prints the file's gzip size, which must stay under 600 KB.
+
 ## Data and licences
 
 - Places: [GeoNames](https://www.geonames.org/) cities1000 and country info, CC BY 4.0.
@@ -292,6 +306,8 @@ and `route-meta.json`, then rebuild the image.
   public domain (`apps/web/public/textures/README.md`).
 - Land and sea: [Natural Earth](https://www.naturalearthdata.com/) 10m land, public domain (route
   generation only).
+- Place names: [Natural Earth](https://www.naturalearthdata.com/) countries, regions, seas, lakes
+  and rivers, public domain, bundled in `places.json`. Landmark facts are written for this project.
 - World population: UN World Population Prospects 2024, medium variant.
 - Jingle bells:
   [Soft Jingle Bells 01](https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-01-439600/)

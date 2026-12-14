@@ -167,6 +167,10 @@ export function About() {
             <ExternalLink href="https://www.naturalearthdata.com/">Natural Earth</ExternalLink>{' '}
             (public domain).
           </li>
+          <li data-testid="about-places">
+            Place names (continents, countries, seas, natural regions, lakes and rivers): Natural
+            Earth too (public domain). Landmark facts are written for this project.
+          </li>
           <li data-testid="about-bells">
             Jingle bells:{' '}
             <ExternalLink href={BELL_CREDIT.sourceUrl}>{BELL_CREDIT.title}</ExternalLink> by{' '}
