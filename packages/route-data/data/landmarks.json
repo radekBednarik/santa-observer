@@ -1,0 +1,490 @@
+[
+  {
+    "id": "eiffel-tower",
+    "name": "Eiffel Tower",
+    "country": "France",
+    "kind": "built",
+    "at": [2.2945, 48.8584],
+    "fact": "Built for the 1889 World's Fair, this iron tower was meant to stand for only 20 years."
+  },
+  {
+    "id": "colosseum",
+    "name": "Colosseum",
+    "country": "Italy",
+    "kind": "built",
+    "at": [12.4922, 41.8902],
+    "fact": "Rome's great amphitheatre held about 50,000 spectators nearly 2,000 years ago."
+  },
+  {
+    "id": "acropolis",
+    "name": "Acropolis of Athens",
+    "country": "Greece",
+    "kind": "built",
+    "at": [23.7257, 37.9715],
+    "fact": "The Parthenon has crowned this rocky hill above Athens since 432 BC."
+  },
+  {
+    "id": "sagrada-familia",
+    "name": "Sagrada Família",
+    "country": "Spain",
+    "kind": "built",
+    "at": [2.1744, 41.4036],
+    "fact": "Gaudí's basilica in Barcelona has been under construction since 1882."
+  },
+  {
+    "id": "stonehenge",
+    "name": "Stonehenge",
+    "country": "United Kingdom",
+    "kind": "built",
+    "at": [-1.8262, 51.1789],
+    "fact": "A ring of standing stones raised about 5,000 years ago, aligned with the midwinter sunset."
+  },
+  {
+    "id": "matterhorn",
+    "name": "Matterhorn",
+    "country": "Switzerland",
+    "kind": "natural",
+    "at": [7.6586, 45.9763],
+    "fact": "The pyramid-shaped peak of the Alps rises to 4,478 m on the Swiss-Italian border."
+  },
+  {
+    "id": "prague-castle",
+    "name": "Prague Castle",
+    "country": "Czechia",
+    "kind": "built",
+    "at": [14.4005, 50.0911],
+    "fact": "One of the largest castle complexes in the world, home of Czech kings and presidents."
+  },
+  {
+    "id": "neuschwanstein",
+    "name": "Neuschwanstein Castle",
+    "country": "Germany",
+    "kind": "built",
+    "at": [10.7498, 47.5576],
+    "fact": "A fairy-tale castle built for King Ludwig II of Bavaria in the 1870s and 1880s."
+  },
+  {
+    "id": "geirangerfjord",
+    "name": "Geirangerfjord",
+    "country": "Norway",
+    "kind": "natural",
+    "at": [7.2059, 62.1049],
+    "fact": "A deep blue fjord lined with waterfalls tumbling down steep mountain walls."
+  },
+  {
+    "id": "mount-etna",
+    "name": "Mount Etna",
+    "country": "Italy",
+    "kind": "natural",
+    "at": [14.9934, 37.751],
+    "fact": "Europe's most active volcano towers over Sicily at about 3,300 m."
+  },
+  {
+    "id": "st-basils",
+    "name": "Saint Basil's Cathedral",
+    "country": "Russia",
+    "kind": "built",
+    "at": [37.6231, 55.7525],
+    "fact": "Its colourful onion domes have stood on Moscow's Red Square since 1561."
+  },
+  {
+    "id": "great-wall",
+    "name": "Great Wall of China",
+    "country": "China",
+    "kind": "built",
+    "at": [116.5704, 40.4319],
+    "fact": "Walls and watchtowers built over centuries stretch thousands of kilometres across northern China."
+  },
+  {
+    "id": "mount-everest",
+    "name": "Mount Everest",
+    "country": "Nepal",
+    "kind": "natural",
+    "at": [86.925, 27.9881],
+    "fact": "At 8,849 m it is the highest mountain on Earth, on the Nepal-China border."
+  },
+  {
+    "id": "taj-mahal",
+    "name": "Taj Mahal",
+    "country": "India",
+    "kind": "built",
+    "at": [78.0421, 27.1751],
+    "fact": "A white marble mausoleum built by Shah Jahan in memory of his wife Mumtaz Mahal."
+  },
+  {
+    "id": "angkor-wat",
+    "name": "Angkor Wat",
+    "country": "Cambodia",
+    "kind": "built",
+    "at": [103.867, 13.4125],
+    "fact": "The largest religious monument in the world, built in the 12th century."
+  },
+  {
+    "id": "mount-fuji",
+    "name": "Mount Fuji",
+    "country": "Japan",
+    "kind": "natural",
+    "at": [138.7274, 35.3606],
+    "fact": "Japan's highest peak, a snow-capped volcano of 3,776 m."
+  },
+  {
+    "id": "petra",
+    "name": "Petra",
+    "country": "Jordan",
+    "kind": "built",
+    "at": [35.4444, 30.3285],
+    "fact": "A city carved into rose-red sandstone cliffs more than 2,000 years ago."
+  },
+  {
+    "id": "burj-khalifa",
+    "name": "Burj Khalifa",
+    "country": "United Arab Emirates",
+    "kind": "built",
+    "at": [55.2744, 25.1972],
+    "fact": "At 828 m the tallest building in the world rises above Dubai."
+  },
+  {
+    "id": "ha-long-bay",
+    "name": "Ha Long Bay",
+    "country": "Vietnam",
+    "kind": "natural",
+    "at": [107.1839, 20.9101],
+    "fact": "Nearly 2,000 limestone islands rise from emerald water in northern Vietnam."
+  },
+  {
+    "id": "lake-baikal",
+    "name": "Lake Baikal",
+    "country": "Russia",
+    "kind": "natural",
+    "at": [108.165, 53.5587],
+    "fact": "The deepest lake on Earth holds about a fifth of the world's unfrozen fresh water."
+  },
+  {
+    "id": "forbidden-city",
+    "name": "Forbidden City",
+    "country": "China",
+    "kind": "built",
+    "at": [116.3972, 39.9169],
+    "fact": "The imperial palace of Beijing has some 980 buildings behind its red walls."
+  },
+  {
+    "id": "bethlehem-nativity",
+    "name": "Church of the Nativity",
+    "country": "Palestine",
+    "kind": "built",
+    "at": [35.2075, 31.7043],
+    "fact": "Built over the grotto where tradition places the birth of Jesus."
+  },
+  {
+    "id": "borobudur",
+    "name": "Borobudur",
+    "country": "Indonesia",
+    "kind": "built",
+    "at": [110.2038, -7.6079],
+    "fact": "The world's largest Buddhist temple, built in Java in the 9th century."
+  },
+  {
+    "id": "dead-sea",
+    "name": "Dead Sea",
+    "country": "Jordan",
+    "kind": "natural",
+    "at": [35.4732, 31.559],
+    "fact": "Its shore is the lowest land on Earth, and its water is so salty that people float."
+  },
+  {
+    "id": "k2",
+    "name": "K2",
+    "country": "Pakistan",
+    "kind": "natural",
+    "at": [76.5133, 35.8825],
+    "fact": "The second-highest mountain on Earth, 8,611 m, in the Karakoram."
+  },
+  {
+    "id": "pyramids-giza",
+    "name": "Pyramids of Giza",
+    "country": "Egypt",
+    "kind": "built",
+    "at": [31.1342, 29.9792],
+    "fact": "The only one of the Seven Wonders of the Ancient World still standing."
+  },
+  {
+    "id": "kilimanjaro",
+    "name": "Mount Kilimanjaro",
+    "country": "Tanzania",
+    "kind": "natural",
+    "at": [37.3556, -3.0674],
+    "fact": "Africa's highest mountain, 5,895 m, carries snow close to the equator."
+  },
+  {
+    "id": "victoria-falls",
+    "name": "Victoria Falls",
+    "country": "Zambia",
+    "kind": "natural",
+    "at": [25.8572, -17.9243],
+    "fact": "The Zambezi plunges 108 m here; locals call it the Smoke that Thunders."
+  },
+  {
+    "id": "table-mountain",
+    "name": "Table Mountain",
+    "country": "South Africa",
+    "kind": "natural",
+    "at": [18.4038, -33.9628],
+    "fact": "The flat-topped mountain above Cape Town is often covered by a 'tablecloth' of cloud."
+  },
+  {
+    "id": "serengeti",
+    "name": "Serengeti",
+    "country": "Tanzania",
+    "kind": "natural",
+    "at": [34.8333, -2.3333],
+    "fact": "Vast plains where over a million wildebeest migrate each year."
+  },
+  {
+    "id": "djenne-mosque",
+    "name": "Great Mosque of Djenné",
+    "country": "Mali",
+    "kind": "built",
+    "at": [-4.555, 13.9056],
+    "fact": "The largest mud-brick building in the world, re-plastered by the town every year."
+  },
+  {
+    "id": "okavango-delta",
+    "name": "Okavango Delta",
+    "country": "Botswana",
+    "kind": "natural",
+    "at": [22.85, -19.3],
+    "fact": "A river that never reaches the sea spreads into a huge green delta in the Kalahari."
+  },
+  {
+    "id": "lalibela",
+    "name": "Rock-Hewn Churches of Lalibela",
+    "country": "Ethiopia",
+    "kind": "built",
+    "at": [39.0473, 12.0317],
+    "fact": "Eleven churches carved downward into solid rock in the 12th and 13th centuries."
+  },
+  {
+    "id": "ngorongoro",
+    "name": "Ngorongoro Crater",
+    "country": "Tanzania",
+    "kind": "natural",
+    "at": [35.5876, -3.1618],
+    "fact": "A huge volcanic caldera that is home to lions, rhinos and elephants."
+  },
+  {
+    "id": "sahara-erg-chebbi",
+    "name": "Erg Chebbi",
+    "country": "Morocco",
+    "kind": "natural",
+    "at": [-4.0157, 31.1499],
+    "fact": "Golden Sahara dunes rising up to 150 m at the edge of the desert."
+  },
+  {
+    "id": "grand-canyon",
+    "name": "Grand Canyon",
+    "country": "United States",
+    "kind": "natural",
+    "at": [-112.1129, 36.1069],
+    "fact": "The Colorado River carved this canyon up to 1.8 km deep over millions of years."
+  },
+  {
+    "id": "statue-of-liberty",
+    "name": "Statue of Liberty",
+    "country": "United States",
+    "kind": "built",
+    "at": [-74.0445, 40.6892],
+    "fact": "A gift from France in 1886, she welcomes ships into New York Harbor."
+  },
+  {
+    "id": "niagara-falls",
+    "name": "Niagara Falls",
+    "country": "Canada",
+    "kind": "natural",
+    "at": [-79.0742, 43.0799],
+    "fact": "Three waterfalls on the US-Canada border pour about 2,400 tonnes of water a second."
+  },
+  {
+    "id": "chichen-itza",
+    "name": "Chichén Itzá",
+    "country": "Mexico",
+    "kind": "built",
+    "at": [-88.5678, 20.6843],
+    "fact": "A great Maya city whose stepped pyramid casts a serpent shadow at the equinoxes."
+  },
+  {
+    "id": "yellowstone",
+    "name": "Yellowstone",
+    "country": "United States",
+    "kind": "natural",
+    "at": [-110.5885, 44.428],
+    "fact": "The world's first national park, full of geysers such as Old Faithful."
+  },
+  {
+    "id": "golden-gate",
+    "name": "Golden Gate Bridge",
+    "country": "United States",
+    "kind": "built",
+    "at": [-122.4783, 37.8199],
+    "fact": "Its orange-red towers have spanned the entrance to San Francisco Bay since 1937."
+  },
+  {
+    "id": "denali",
+    "name": "Denali",
+    "country": "United States",
+    "kind": "natural",
+    "at": [-151.0074, 63.0692],
+    "fact": "North America's highest peak, 6,190 m, in the Alaska Range."
+  },
+  {
+    "id": "banff",
+    "name": "Banff National Park",
+    "country": "Canada",
+    "kind": "natural",
+    "at": [-116.0, 51.4968],
+    "fact": "Turquoise lakes and the Rocky Mountains in Canada's oldest national park."
+  },
+  {
+    "id": "teotihuacan",
+    "name": "Teotihuacan",
+    "country": "Mexico",
+    "kind": "built",
+    "at": [-98.8438, 19.6925],
+    "fact": "The Pyramid of the Sun rises over the ruins of a city older than the Aztecs."
+  },
+  {
+    "id": "panama-canal",
+    "name": "Panama Canal",
+    "country": "Panama",
+    "kind": "built",
+    "at": [-79.9167, 9.08],
+    "fact": "An 82 km waterway that lets ships cross between the Atlantic and the Pacific."
+  },
+  {
+    "id": "machu-picchu",
+    "name": "Machu Picchu",
+    "country": "Peru",
+    "kind": "built",
+    "at": [-72.545, -13.1631],
+    "fact": "An Inca citadel high in the Andes, rediscovered by the wider world in 1911."
+  },
+  {
+    "id": "christ-redeemer",
+    "name": "Christ the Redeemer",
+    "country": "Brazil",
+    "kind": "built",
+    "at": [-43.2105, -22.9519],
+    "fact": "The 30 m statue has looked over Rio de Janeiro from Corcovado since 1931."
+  },
+  {
+    "id": "iguazu-falls",
+    "name": "Iguazu Falls",
+    "country": "Argentina",
+    "kind": "natural",
+    "at": [-54.4367, -25.6953],
+    "fact": "About 275 waterfalls on the Argentina-Brazil border, the largest system in the world."
+  },
+  {
+    "id": "angel-falls",
+    "name": "Angel Falls",
+    "country": "Venezuela",
+    "kind": "natural",
+    "at": [-62.5356, 5.9701],
+    "fact": "The world's highest uninterrupted waterfall drops 979 m from a table mountain."
+  },
+  {
+    "id": "galapagos",
+    "name": "Galápagos Islands",
+    "country": "Ecuador",
+    "kind": "natural",
+    "at": [-90.9656, -0.9538],
+    "fact": "Volcanic islands whose giant tortoises and finches inspired Charles Darwin."
+  },
+  {
+    "id": "uyuni",
+    "name": "Salar de Uyuni",
+    "country": "Bolivia",
+    "kind": "natural",
+    "at": [-67.4891, -20.1338],
+    "fact": "The world's largest salt flat turns into a giant mirror after rain."
+  },
+  {
+    "id": "torres-del-paine",
+    "name": "Torres del Paine",
+    "country": "Chile",
+    "kind": "natural",
+    "at": [-73.0, -50.9423],
+    "fact": "Three granite towers rise above glaciers and lakes in Patagonia."
+  },
+  {
+    "id": "aconcagua",
+    "name": "Aconcagua",
+    "country": "Argentina",
+    "kind": "natural",
+    "at": [-70.0109, -32.6532],
+    "fact": "The highest mountain outside Asia, 6,961 m, in the Andes."
+  },
+  {
+    "id": "easter-island",
+    "name": "Easter Island Moai",
+    "country": "Chile",
+    "kind": "built",
+    "at": [-109.3497, -27.1127],
+    "fact": "Nearly 1,000 giant stone heads stand on one of the remotest inhabited islands."
+  },
+  {
+    "id": "sydney-opera-house",
+    "name": "Sydney Opera House",
+    "country": "Australia",
+    "kind": "built",
+    "at": [151.2153, -33.8568],
+    "fact": "Its white shell roofs on Sydney Harbour opened to the public in 1973."
+  },
+  {
+    "id": "uluru",
+    "name": "Uluru",
+    "country": "Australia",
+    "kind": "natural",
+    "at": [131.0369, -25.3444],
+    "fact": "A giant sandstone monolith in the red centre that glows at sunset."
+  },
+  {
+    "id": "great-barrier-reef",
+    "name": "Great Barrier Reef",
+    "country": "Australia",
+    "kind": "natural",
+    "at": [146.8239, -18.2871],
+    "fact": "The largest coral reef system on Earth, visible from space."
+  },
+  {
+    "id": "milford-sound",
+    "name": "Milford Sound",
+    "country": "New Zealand",
+    "kind": "natural",
+    "at": [167.9263, -44.6414],
+    "fact": "A fjord where waterfalls drop from cliffs rising straight out of the sea."
+  },
+  {
+    "id": "aoraki",
+    "name": "Aoraki / Mount Cook",
+    "country": "New Zealand",
+    "kind": "natural",
+    "at": [170.1418, -43.595],
+    "fact": "New Zealand's highest mountain, 3,724 m, in the Southern Alps."
+  },
+  {
+    "id": "bora-bora",
+    "name": "Bora Bora",
+    "country": "French Polynesia",
+    "kind": "natural",
+    "at": [-151.7415, -16.5004],
+    "fact": "A volcanic island ringed by a turquoise lagoon in the South Pacific."
+  },
+  {
+    "id": "mount-erebus",
+    "name": "Mount Erebus",
+    "country": "Antarctica",
+    "kind": "natural",
+    "at": [167.153, -77.53],
+    "fact": "The southernmost active volcano on Earth has a lake of lava in its crater."
+  }
+]
