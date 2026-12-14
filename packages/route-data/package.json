@@ -12,15 +12,20 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "enrich": "node scripts/enrich.ts",
-    "refreshments": "node scripts/refreshments.ts"
+    "refreshments": "node scripts/refreshments.ts",
+    "places": "node scripts/places.ts"
   },
   "dependencies": {
     "@santa/core": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0",
-    "vitest": "^5.1.2",
+    "@turf/area": "^7.5.1",
     "@turf/boolean-point-in-polygon": "^7.5.1",
-    "@turf/helpers": "^7.5.1"
+    "@turf/helpers": "^7.5.1",
+    "@turf/simplify": "^7.5.1",
+    "@types/node": "^26.0.0",
+    "@types/polylabel": "2.0.0",
+    "polylabel": "2.1.0",
+    "vitest": "^5.1.2"
   }
 }

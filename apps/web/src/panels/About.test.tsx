@@ -147,6 +147,8 @@ describe('About', () => {
     expect(gifts.textContent).toContain(route.worldPopulation.source);
     expect(gifts.textContent.replace(/\D/g, '')).toContain(String(route.worldPopulation.count));
     expect(within(gifts).getByRole('link', { name: /^Natural Earth/, hidden: true })).toBeTruthy();
+    // The place names' source (specs/020 FR-015).
+    expect(screen.getByTestId('about-places').textContent).toContain('Natural Earth');
     const bells = screen.getByTestId('about-bells');
     const link = within(bells).getByRole('link', {
       name: new RegExp(`^${BELL_CREDIT.title}`),

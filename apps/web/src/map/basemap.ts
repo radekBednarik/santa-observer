@@ -4,8 +4,11 @@
 import type { Basemap } from '@santa/core';
 import type { Quality } from './quality.ts';
 import { NIGHT_OVERLAY_PAINT, SATELLITE_LAYER } from './style.ts';
+import { applyPlacePaint } from './placeLayers.ts';
 
 export interface BasemapMap {
+  /** Place names (specs/020) arrive after the style: their layers may not exist yet. */
+  getLayer(id: string): unknown;
   setLayoutProperty(layer: string, name: string, value: unknown): unknown;
   setPaintProperty(layer: string, name: string, value: unknown): unknown;
 }
@@ -51,6 +54,8 @@ export function applyBasemap(map: BasemapMap, basemap: Basemap): void {
       map.setPaintProperty(id, name, value);
     }
   }
+  // The place names stay legible on both basemaps (specs/020 FR-012).
+  applyPlacePaint(map, basemap);
 }
 
 /** MapLibre's default raster fade-in (ms). */

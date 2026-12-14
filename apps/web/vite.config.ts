@@ -62,11 +62,14 @@ export default defineConfig({
     target: 'es2022',
     rolldownOptions: {
       output: {
-        // The route is fetched at runtime; give it a stable, cacheable path (contracts/http-api.md).
+        // The route and the place names (specs/020) are fetched at runtime; give them a stable,
+        // cacheable path (contracts/http-api.md).
         assetFileNames: (asset) =>
           asset.names.includes('route.json')
             ? 'data/route.[hash].json'
-            : 'assets/[name]-[hash][extname]',
+            : asset.names.includes('places.json')
+              ? 'data/places.[hash].json'
+              : 'assets/[name]-[hash][extname]',
       },
     },
   },

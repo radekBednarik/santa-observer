@@ -12,3 +12,4 @@ packages/route-data/data/route.json
 specs/
 .claude/
 packages/route-data/data/route-meta.json
+packages/route-data/data/places.json

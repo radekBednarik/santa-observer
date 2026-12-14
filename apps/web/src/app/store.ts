@@ -7,6 +7,8 @@ import {
   type Basemap,
   type Bringer,
   departureUtc,
+  type FlyoverIndex,
+  type PlaceData,
   returnUtc,
   seasonYear,
   type JourneyState,
@@ -21,6 +23,9 @@ export type Mode = 'live' | 'preview';
 export type View = '2d' | '3d';
 export type LoadStatus = 'loading' | 'ready' | 'error';
 export type LoadError = 'invalid' | 'unavailable';
+
+/** The place data for the flyover readout and the geography names (specs/020 research R4). */
+export type PlacesState = { data: PlaceData; index: FlyoverIndex } | 'loading' | 'failed';
 
 export interface Notice {
   /** Stable id: pushing the same id again replaces the notice instead of stacking it. */
@@ -59,6 +64,10 @@ export interface AppState {
   selectedStopIndex: number | null;
   /** The refreshment stand whose card is open (specs/016 FR-012): index into route.refreshments. */
   selectedStandIndex: number | null;
+  /** The landmark whose fact card is open (specs/020 FR-010): a landmark id. */
+  selectedLandmark: string | null;
+  /** Loaded after the first render; 'failed' hides the feature quietly (specs/020 FR-017). */
+  places: PlacesState;
   areaStopIndex: number | null;
   /** Whether the My location panel is open (closed when a stop is selected: one card at a time). */
   locationPanelOpen: boolean;
@@ -91,6 +100,9 @@ export interface AppState {
   selectStop(index: number | null): void;
   /** Open (or close with null) a stand's card; one card at a time (specs/016 FR-012). */
   selectStand(index: number | null): void;
+  /** Open (or close with null) a landmark's fact card; one card at a time (specs/020). */
+  selectLandmark(id: string | null): void;
+  setPlaces(places: PlacesState): void;
   setLocationPanelOpen(open: boolean): void;
   openGuide(trigger: 'auto' | 'button'): void;
   closeGuide(): void;
@@ -127,6 +139,8 @@ export const initialAppState = {
   renderQuality: 'high',
   selectedStopIndex: null,
   selectedStandIndex: null,
+  selectedLandmark: null,
+  places: 'loading',
   areaStopIndex: null,
   locationPanelOpen: false,
   guideOpen: false,
@@ -246,15 +260,40 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set(
       selectedStopIndex === null
         ? { selectedStopIndex }
-        : { selectedStopIndex, selectedStandIndex: null, locationPanelOpen: false },
+        : {
+            selectedStopIndex,
+            selectedStandIndex: null,
+            selectedLandmark: null,
+            locationPanelOpen: false,
+          },
     );
   },
   selectStand: (selectedStandIndex) => {
     set(
       selectedStandIndex === null
         ? { selectedStandIndex }
-        : { selectedStandIndex, selectedStopIndex: null, locationPanelOpen: false },
+        : {
+            selectedStandIndex,
+            selectedStopIndex: null,
+            selectedLandmark: null,
+            locationPanelOpen: false,
+          },
     );
+  },
+  selectLandmark: (selectedLandmark) => {
+    set(
+      selectedLandmark === null
+        ? { selectedLandmark }
+        : {
+            selectedLandmark,
+            selectedStopIndex: null,
+            selectedStandIndex: null,
+            locationPanelOpen: false,
+          },
+    );
+  },
+  setPlaces: (places) => {
+    set({ places });
   },
   openGuide: (guideTrigger) => {
     set({ guideOpen: true, guideTrigger });
@@ -265,7 +304,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
   setLocationPanelOpen: (locationPanelOpen) => {
     set(
       locationPanelOpen
-        ? { locationPanelOpen, selectedStopIndex: null, selectedStandIndex: null }
+        ? {
+            locationPanelOpen,
+            selectedStopIndex: null,
+            selectedStandIndex: null,
+            selectedLandmark: null,
+          }
         : { locationPanelOpen },
     );
   },

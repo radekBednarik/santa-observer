@@ -432,6 +432,75 @@ describe('bindStopClicks', () => {
     expect(onSelect).toHaveBeenLastCalledWith(null);
   });
 
+  /** Stops as in clickMap, plus landmarks on their own layer (specs/020). */
+  function landmarkMap(landmarks: { id: string; at: { x: number; y: number } }[]) {
+    const env = clickMap();
+    const query = env.map.queryRenderedFeatures;
+    const withLayers = Object.assign(env.map, {
+      getLayer: (id: string) => (id === 'geo-landmark' ? { id } : undefined),
+      queryRenderedFeatures: (
+        box: [[number, number], [number, number]],
+        options?: { layers: string[] },
+      ) =>
+        options?.layers[0] === 'geo-landmark'
+          ? landmarks
+              .filter(
+                ({ at }) =>
+                  at.x >= box[0][0] && at.x <= box[1][0] && at.y >= box[0][1] && at.y <= box[1][1],
+              )
+              .map(({ id, at }) => ({
+                properties: { id },
+                geometry: { type: 'Point', coordinates: [at.x, at.y] },
+              }))
+          : query(box),
+    });
+    return { ...env, map: withLayers };
+  }
+
+  it('opens a landmark under a click away from stops, and a stop wins over a landmark (specs/020)', () => {
+    const env = landmarkMap([
+      { id: 'giza', at: { x: 200, y: 200 } },
+      { id: 'near-stop', at: { x: 104, y: 100 } },
+    ]);
+    const onSelect = vi.fn();
+    const onLandmark = vi.fn();
+    bindStopClicks(env.map, onSelect, undefined, { layer: 'geo-landmark', onSelect: onLandmark });
+    env.handlers.get('click')?.({ point: { x: 203, y: 198 } });
+    expect(onLandmark).toHaveBeenLastCalledWith('giza');
+    expect(onSelect).not.toHaveBeenCalled();
+    // A stop under the same click wins (FR-009).
+    env.handlers.get('click')?.({ point: { x: 103, y: 100 } });
+    expect(onSelect).toHaveBeenLastCalledWith(7);
+    expect(onLandmark).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the landmark card on a click away from everything (FR-010)', () => {
+    const env = landmarkMap([{ id: 'giza', at: { x: 200, y: 200 } }]);
+    const onSelect = vi.fn();
+    const onLandmark = vi.fn();
+    bindStopClicks(env.map, onSelect, undefined, { layer: 'geo-landmark', onSelect: onLandmark });
+    env.handlers.get('click')?.({ point: { x: 400, y: 400 } });
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+    expect(onLandmark).toHaveBeenLastCalledWith(null);
+  });
+
+  it('shows a pointer over a landmark, and does not query it before its layer exists', () => {
+    const env = landmarkMap([{ id: 'giza', at: { x: 200, y: 200 } }]);
+    bindStopClicks(env.map, vi.fn(), undefined, { layer: 'geo-landmark', onSelect: vi.fn() });
+    env.handlers.get('mousemove')?.({ point: { x: 201, y: 201 } });
+    expect(env.canvas.style.cursor).toBe('pointer');
+
+    const missing = landmarkMap([{ id: 'giza', at: { x: 200, y: 200 } }]);
+    missing.map.getLayer = () => undefined;
+    const onLandmark = vi.fn();
+    bindStopClicks(missing.map, vi.fn(), undefined, {
+      layer: 'geo-landmark',
+      onSelect: onLandmark,
+    });
+    missing.handlers.get('click')?.({ point: { x: 200, y: 200 } });
+    expect(onLandmark).toHaveBeenLastCalledWith(null);
+  });
+
   it('shows a pointer near a stop and unbinds cleanly', () => {
     const env = clickMap();
     const unbind = bindStopClicks(env.map, vi.fn());

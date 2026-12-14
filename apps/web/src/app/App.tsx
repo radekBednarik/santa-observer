@@ -5,6 +5,7 @@ import { loadAppRoute } from '../services/routeLoader.ts';
 import { useAppStore, type LoadError } from './store.ts';
 import { Main } from './Main.tsx';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
+import { usePlaces } from '../geo/usePlaces.ts';
 
 const ERROR_MESSAGES: Record<Bringer, Record<LoadError, { title: string; body: string }>> = {
   santa: {
@@ -39,6 +40,8 @@ export function App() {
   const status = useAppStore((s) => s.status);
   const loadError = useAppStore((s) => s.loadError);
   const bringer = useAppStore((s) => s.bringer);
+  // Place names load once the journey is on screen, never ahead of it (specs/020 SC-006).
+  usePlaces(status === 'ready');
 
   // The interface theme follows the chosen gift-bringer from the first paint (specs/012 FR-020).
   useEffect(() => {

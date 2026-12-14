@@ -201,7 +201,7 @@ export const glowColour = (bringer: Bringer): string =>
   bringer === 'jezisek' ? colors.stardustGlow : colors.path;
 
 /** Load an image element, preferring decode() but falling back to onload (Safari SVG quirk). */
-async function loadImage(src: string): Promise<HTMLImageElement> {
+export async function loadImage(src: string): Promise<HTMLImageElement> {
   const image = new Image(64, 64);
   const loaded = new Promise<void>((resolve, reject) => {
     image.onload = () => {
@@ -508,6 +508,8 @@ export interface StopClickMap {
   project(lngLat: [number, number]): { x: number; y: number };
   getCenter(): { lng: number };
   getCanvas(): { style: { cursor: string } };
+  /** Needed for landmarks only: their layer arrives after the place data (specs/020). */
+  getLayer?(id: string): unknown;
 }
 
 interface StopClickEvent {
@@ -517,12 +519,13 @@ interface StopClickEvent {
 /** Pixels around the pointer that count as hitting a stop (stops are only a few px wide). */
 export const STOP_HIT_RADIUS = 12;
 
-/** The stop (or, with `layer`, other indexed point) nearest to `point` within STOP_HIT_RADIUS. */
-function nearestStop(
+/** The value `pick` reads from the point feature of `layer` nearest to `point`, within the radius. */
+function nearestPoint<T>(
   map: StopClickMap,
   point: { x: number; y: number },
-  layer: string = STOPS_LAYER,
-): number | null {
+  layer: string,
+  pick: (properties: Record<string, unknown>) => T | undefined,
+): T | null {
   const r = STOP_HIT_RADIUS;
   const features = map.queryRenderedFeatures(
     [
@@ -531,12 +534,12 @@ function nearestStop(
     ],
     { layers: [layer] },
   );
-  let best: number | null = null;
+  let best: T | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const feature of features) {
-    const index = feature.properties.index;
+    const value = pick(feature.properties);
     const geometry = feature.geometry as { type?: string; coordinates?: unknown };
-    if (typeof index !== 'number' || geometry.type !== 'Point') continue;
+    if (value === undefined || geometry.type !== 'Point') continue;
     // Features carry their canonical longitude even when drawn in a neighbouring world copy;
     // map.project() does not wrap, so move the longitude to the copy nearest the centre.
     const [lon, lat] = geometry.coordinates as [number, number];
@@ -545,11 +548,22 @@ function nearestStop(
     const projected = map.project([wrapped, lat]);
     const distance = Math.hypot(projected.x - point.x, projected.y - point.y);
     if (distance <= r && distance < bestDistance) {
-      best = index;
+      best = value;
       bestDistance = distance;
     }
   }
   return best;
+}
+
+/** The stop (or, with `layer`, other indexed point) nearest to `point` within STOP_HIT_RADIUS. */
+function nearestStop(
+  map: StopClickMap,
+  point: { x: number; y: number },
+  layer: string = STOPS_LAYER,
+): number | null {
+  return nearestPoint(map, point, layer, (p) =>
+    typeof p.index === 'number' ? p.index : undefined,
+  );
 }
 
 /**
@@ -561,16 +575,41 @@ export function bindStopClicks(
   onSelect: (index: number | null) => void,
   /** Refreshment stands (specs/016 FR-012): a hit on one wins over a stop and opens its card. */
   stands?: { layer: string; onSelect: (index: number) => void },
+  /**
+   * Landmarks (specs/020 FR-009, FR-010): a hit opens its card only when no stand or stop is
+   * under the pointer; a click away from everything closes it.
+   */
+  landmarks?: { layer: string; onSelect: (id: string | null) => void },
 ): () => void {
   const standAt = (point: { x: number; y: number }) =>
     stands ? nearestStop(map, point, stands.layer) : null;
+  const landmarkAt = (point: { x: number; y: number }) =>
+    landmarks && map.getLayer?.(landmarks.layer)
+      ? nearestPoint(map, point, landmarks.layer, (p) =>
+          typeof p.id === 'string' ? p.id : undefined,
+        )
+      : null;
   const onClick = (event: StopClickEvent) => {
     const stand = standAt(event.point);
-    if (stand !== null && stands) stands.onSelect(stand);
-    else onSelect(nearestStop(map, event.point));
+    if (stand !== null && stands) {
+      stands.onSelect(stand);
+      return;
+    }
+    const stop = nearestStop(map, event.point);
+    if (stop !== null) {
+      onSelect(stop);
+      return;
+    }
+    const landmark = landmarkAt(event.point);
+    if (landmark !== null && landmarks) {
+      landmarks.onSelect(landmark);
+      return;
+    }
+    onSelect(null);
+    landmarks?.onSelect(null);
   };
   const onMove = (event: StopClickEvent) => {
-    const hit = standAt(event.point) ?? nearestStop(map, event.point);
+    const hit = standAt(event.point) ?? nearestStop(map, event.point) ?? landmarkAt(event.point);
     map.getCanvas().style.cursor = hit === null ? '' : 'pointer';
   };
   map.on('click', onClick);

@@ -41,6 +41,7 @@ import {
   TRAVELLED_HEAD_SOURCE,
   TRAVELLED_SOURCE,
   trailImage,
+  loadImage,
 } from './layers.ts';
 import {
   createDayNightController,
@@ -85,6 +86,7 @@ import { poleConstrain } from './poleConstrain.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
+import { addPlaceLayers, applyPlacePaint, LANDMARK_LAYER, PLACE_LAYERS } from './placeLayers.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
 const LOW_QUALITY_STEP_KM = 300;
@@ -661,6 +663,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             useAppStore.getState().selectStand(index);
           },
         },
+        {
+          layer: LANDMARK_LAYER,
+          onSelect: (id) => {
+            useAppStore.getState().selectLandmark(id);
+          },
+        },
       );
       unsubscribe = () => {
         unsubscribeFrames();
@@ -828,6 +836,41 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     applyCameraControls(map, cameraControlPlan(shownViewRef.current ?? '2d', follow));
     orbitRef.current?.sync();
   }, [map, styleReady, styleGeneration, view, quality, follow]);
+
+  // Geography names (specs/020 US2, US3): added once the place data is there, again on every new
+  // style (a WebGL context restore rebuilds it). The basemap effect below restyles them.
+  const places = useAppStore((s) => s.places);
+  useEffect(() => {
+    if (!map || !styleReady || places === 'loading' || places === 'failed') return;
+    let cancelled = false;
+    addPlaceLayers(map, places.data, useAppStore.getState().basemap, loadImage, () => cancelled)
+      .then(() => {
+        if (cancelled) return;
+        // The basemap may have changed while the pictures loaded.
+        applyPlacePaint(map, useAppStore.getState().basemap);
+        const at = new Map(places.data.landmarks.map((l) => [l.id, l.at]));
+        window.__SANTA_GEO__ = {
+          layers: PLACE_LAYERS.filter((id) => map.getLayer(id)),
+          rendered: () =>
+            map
+              .queryRenderedFeatures({ layers: PLACE_LAYERS.filter((id) => map.getLayer(id)) })
+              .map((f) => ({ layer: f.layer.id, name: String(f.properties.name) })),
+          landmarkPoint: (id) => {
+            const lngLat = at.get(id);
+            if (!lngLat) return null;
+            const point = map.project([lngLat[0], lngLat[1]]);
+            return [point.x, point.y];
+          },
+        };
+        if (container.current) container.current.dataset.places = 'ready';
+      })
+      .catch((error: unknown) => {
+        console.error('Place names could not be added:', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [map, styleReady, styleGeneration, places]);
 
   // Night map / satellite (specs/004): layer visibility and paint only, the same in both views.
   useEffect(() => {
