@@ -85,13 +85,15 @@
   |---|---|---|---|
   | `geo-ocean-label` | ocean | 0 - 5.5 | 18 → 14 |
   | `geo-continent-label` | continent | 0 - 4.5 | 20 → 15 |
-  | `geo-region-label` | sea, gulf, bay, strait, channel, lake, natural region | 4.5 - 8 | 13 → 15 |
-  | `geo-river-label` | river (line placement) | 4.5 - 9 | 12 |
-  | `geo-landmark` | landmark icon + name | 4.5 - 24 | 12 |
+  | `geo-region-label` | sea, gulf, bay, strait, channel, lake, natural region | 3.5 - 8 | 12 → 15 |
+  | `geo-river-label` | river (line placement) | 3.5 - 9 | 11 |
+  | `geo-landmark` | landmark icon + name | 3.5 - 24 | 11 → 13 |
 
   A 1000 px wide view spans about 4,900 km at zoom 4 and 3,500 km at 4.5 near the equator, and
-  800 km at about 6.6, matching the spec's 4,000 / 800 km spans. The globe follow camera's
-  farthest zoom (4, tilted 50°) is inside the far tier, which is the user's curvature view.
+  800 km at about 6.6. Revised after the visual check: the globe follow camera's farthest zoom
+  (4, tilted 50°) is the user's curvature view, and with the middle tier from 4.5 it showed no
+  new names at all, so the middle tier starts at 3.5 and overlaps the far one up to 4.5, where
+  the continent names have faded out.
   Text opacity fades over the last 0.5 zoom of each range. On a narrower phone screen the
   span at a given zoom is smaller; the spec's spans are approximate, so one zoom scale serves all
   screens.

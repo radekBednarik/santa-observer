@@ -23,6 +23,7 @@ import {
   riverFeatures,
   type PlaceLayerMap,
 } from './placeLayers.ts';
+import { FOLLOW_MIN_ZOOM_3D } from './follow.ts';
 
 const data = parsePlaces(
   JSON.parse(
@@ -82,8 +83,10 @@ describe('placeLayerSpecs (contracts/ui-and-data.md)', () => {
     expect(spec(REGION_LABEL_LAYER)).toMatchObject({ minzoom: MIDDLE_MIN_ZOOM, maxzoom: 8 });
     expect(spec(RIVER_LABEL_LAYER)).toMatchObject({ minzoom: MIDDLE_MIN_ZOOM, maxzoom: 9 });
     expect(spec(LANDMARK_LAYER)).toMatchObject({ minzoom: MIDDLE_MIN_ZOOM });
-    // The far tier ends where the middle one begins (spec FR-007).
-    expect(FAR_MAX_ZOOM).toBe(MIDDLE_MIN_ZOOM);
+    // The middle tier is there at the globe's tilted follow view (zoom 4, FOLLOW_MIN_ZOOM_3D)
+    // and overlaps the far tier while the continent names fade out (spec FR-007).
+    expect(MIDDLE_MIN_ZOOM).toBeLessThanOrEqual(FOLLOW_MIN_ZOOM_3D - 0.5);
+    expect(FAR_MAX_ZOOM).toBeGreaterThan(FOLLOW_MIN_ZOOM_3D);
   });
 
   it('reads each layer from its source, with filters by kind', () => {
@@ -192,6 +195,13 @@ describe('addPlaceLayers', () => {
     expect(env.layers).toContain(LANDMARK_LAYER);
     expect(env.images.size).toBe(0);
   });
+});
+
+it('adds nothing when the caller gave up while the pictures loaded (a replaced style)', async () => {
+  const env = fakeMap();
+  await addPlaceLayers(env.map, data, 'night', loadIcon, () => true);
+  expect(env.layers.some((id) => id.startsWith('geo-'))).toBe(false);
+  expect(env.sources.size).toBe(0);
 });
 
 describe('applyPlacePaint', () => {

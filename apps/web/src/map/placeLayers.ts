@@ -36,12 +36,13 @@ export type PlaceLayerId = (typeof PLACE_LAYERS)[number];
 export const PLACE_ANCHOR_LAYER = 'city-label';
 
 /**
- * Height tiers as zoom ranges (research R6): far out (the view spans about 4,000 km or more)
- * names continents and oceans, middle heights seas, regions, rivers and landmarks.
+ * Height tiers as zoom ranges (research R6): far out (the whole globe in view) names continents
+ * and oceans only; from the globe's tilted follow view (zoom 4, the horizon and the curvature in
+ * view) seas, regions, rivers and landmarks join them while the continent names fade out.
  */
 export const FAR_MAX_ZOOM = 4.5;
 export const OCEAN_MAX_ZOOM = 5.5;
-export const MIDDLE_MIN_ZOOM = 4.5;
+export const MIDDLE_MIN_ZOOM = 3.5;
 export const REGION_MAX_ZOOM = 8;
 export const RIVER_MAX_ZOOM = 9;
 /** Zoom over which a name fades out before its layer ends. */
@@ -291,6 +292,8 @@ export async function addPlaceLayers(
   data: PlaceData,
   basemap: Basemap,
   loadIcon: (src: string) => Promise<HTMLImageElement | ImageBitmap>,
+  /** True once the caller no longer wants the layers (its style may be gone): add nothing. */
+  isCancelled: () => boolean = () => false,
 ): Promise<void> {
   await Promise.all(
     landmarkIconSources().map(async ({ id, url }) => {
@@ -303,6 +306,7 @@ export async function addPlaceLayers(
       }
     }),
   );
+  if (isCancelled()) return;
   if (!map.getSource(PLACE_LABELS_SOURCE)) {
     map.addSource(PLACE_LABELS_SOURCE, { type: 'geojson', data: placeLabelFeatures(data) });
   }

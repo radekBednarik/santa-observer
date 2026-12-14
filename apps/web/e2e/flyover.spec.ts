@@ -145,7 +145,10 @@ for (const view of ['3d', '2d'] as const) {
       .poll(async () => (await geo(page)).filter((f) => f.layer === 'geo-landmark').length)
       .toBeGreaterThan(0);
 
-    await wheelTo(page, view === '3d' ? 4.2 : 3.5, 'out');
+    // Far out: on the globe following stops at zoom 4 (the tilted follow view, which already
+    // names the middle tier), so let go of the gift-bringer first.
+    if (view === '3d') await page.getByTestId('follow-button').click();
+    await wheelTo(page, 3.2, 'out');
     await expect
       .poll(async () =>
         (await geo(page)).filter(

@@ -68,10 +68,11 @@ Resolved by the agent with the recommended option (the user delegated all post-i
 - Q: Rivers are lines, not areas: do they count for the readout? → A: No. Rivers (and other line
   features such as long mountain chains drawn as lines) are named on the map only; the readout
   uses areas (continents, countries, oceans, seas, lakes, natural regions drawn as areas).
-- Q: How are "far out", "middle" and "close in" heights measured? → A: By how much of the Earth
-  spans the view: far out is when the view spans about 4,000 km or more across (the globe's curve
-  shows), middle is about 800 to 4,000 km, close in is below about 800 km. The same spans apply in
-  the 2D map, so both views name the same kinds of places at the same span.
+- Q: How are "far out", "middle" and "close in" heights measured? → A: By the map's zoom, the same
+  in both views: far out is the whole globe in view; the middle tier starts at the globe's tilted
+  follow view (horizon and curvature in view), so the user's main view names the seas, regions
+  and landmarks around the gift-bringer; close in is about 800 km across or less. (Revised during
+  implementation: a 4,000 km threshold left the tilted follow view with no new names at all.)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -135,6 +136,9 @@ middle height and check that seas and natural regions in view appear; repeat in 
    kinds of places are named as on the globe.
 5. **Given** a name lies on the far side of the globe, **When** the visitor looks at it, **Then**
    that name is not shown.
+6. **Given** the globe's tilted follow view (the closest-out view while following, horizon and
+   curvature in view), **When** the visitor looks at it, **Then** the seas, natural regions and
+   landmarks in view are named around the gift-bringer.
 
 ---
 
@@ -208,9 +212,9 @@ sentence; close it and check following still runs.
 - **FR-006**: The map MUST name the continents and the oceans, the big seas, a set of natural regions
   (mountain ranges, deserts, big lakes, big rivers, peninsulas, island groups and similar) and about
   60 famous landmarks spread over every inhabited continent.
-- **FR-007**: The names MUST be tiered by camera height: from far out (the view spans about
-  4,000 km or more, the curvature or the whole globe in view) only continents and oceans; from a
-  middle height (about 800 to 4,000 km, about one continent in view)
+- **FR-007**: The names MUST be tiered by camera height: from far out (the whole globe in view)
+  only continents and oceans; from the globe's tilted follow view (the horizon and the curvature in
+  view) and closer, down to a view about one continent across,
   seas, natural regions and landmarks, with the continent names gone; close in, the existing country
   and city names as today. Ocean names MAY stay longer than continent names. Higher tiers MUST use
   larger lettering than lower ones.

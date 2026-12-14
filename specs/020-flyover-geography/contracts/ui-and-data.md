@@ -13,9 +13,9 @@ Added after the place data loads, right after `city-label` in the layer order:
 
 | Layer id | Source id | Type | minzoom | maxzoom |
 |---|---|---|---|---|
-| `geo-landmark` | `geo-landmarks` | symbol (icon + text) | 4.5 | 24 |
-| `geo-river-label` | `geo-rivers` | symbol (line) | 4.5 | 9 |
-| `geo-region-label` | `geo-labels` (filter kind in sea, lake, region) | symbol | 4.5 | 8 |
+| `geo-landmark` | `geo-landmarks` | symbol (icon + text) | 3.5 | 24 |
+| `geo-river-label` | `geo-rivers` | symbol (line) | 3.5 | 9 |
+| `geo-region-label` | `geo-labels` (filter kind in sea, lake, region) | symbol | 3.5 | 8 |
 | `geo-continent-label` | `geo-labels` (filter kind continent) | symbol | 0 | 4.5 |
 | `geo-ocean-label` | `geo-labels` (filter kind ocean) | symbol | 0 | 5.5 |
 

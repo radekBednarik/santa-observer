@@ -86,7 +86,7 @@ import { poleConstrain } from './poleConstrain.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
-import { addPlaceLayers, LANDMARK_LAYER, PLACE_LAYERS } from './placeLayers.ts';
+import { addPlaceLayers, applyPlacePaint, LANDMARK_LAYER, PLACE_LAYERS } from './placeLayers.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
 const LOW_QUALITY_STEP_KM = 300;
@@ -843,9 +843,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   useEffect(() => {
     if (!map || !styleReady || places === 'loading' || places === 'failed') return;
     let cancelled = false;
-    addPlaceLayers(map, places.data, useAppStore.getState().basemap, loadImage)
+    addPlaceLayers(map, places.data, useAppStore.getState().basemap, loadImage, () => cancelled)
       .then(() => {
         if (cancelled) return;
+        // The basemap may have changed while the pictures loaded.
+        applyPlacePaint(map, useAppStore.getState().basemap);
         const at = new Map(places.data.landmarks.map((l) => [l.id, l.at]));
         window.__SANTA_GEO__ = {
           layers: PLACE_LAYERS.filter((id) => map.getLayer(id)),
