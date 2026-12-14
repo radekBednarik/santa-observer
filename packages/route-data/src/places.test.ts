@@ -88,6 +88,11 @@ describe('flyover readout over the real world (SC-001)', () => {
     ['Canada (Canadian Shield)', -95, 57, 'Canadian Shield · Canada'],
     ['Poland', 19, 52, 'Poland · Europe'],
     ['Czechia', 15.5, 49.8, 'Czechia · Europe'],
+    // Coasts: land wins over a coarse sea outline; a strait gets the nearest water.
+    ['New York', -74, 40.71, 'United States · North America'],
+    ['Lisbon', -9.14, 38.72, 'Portugal · Europe'],
+    ['Hong Kong', 114.17, 22.3, 'China · Asia'],
+    ['Istanbul (Bosphorus)', 28.98, 41.01, 'Black Sea'],
   ])('%s', (_name, lon, lat, expected) => {
     expect(below(lon, lat)).toBe(expected);
   });

@@ -57,12 +57,12 @@ points for the nearest-ocean fallback. Immutable.
 `flyoverText(index, point): string`, by rule (research R3):
 
 1. lake containing the point → `"<lake> · <country containing it>"` (or `"<lake>"`).
-2. else smallest sea/ocean containing the point → its name.
-3. else country containing the point → smallest region containing the point ?
+2. else country containing the point → smallest region containing the point ?
    `"<region> · <country>"` : `"<country> · <continent>"` (no continent: `"<country> · <nearest
-   ocean>"`).
+   water>"`).
+3. else smallest sea/ocean containing the point → its name.
 4. else continent containing the point → `"<continent>"`.
-5. else nearest ocean label point → its name.
+5. else the sea or ocean with the nearest outline → its name.
 
 ## Map label features (derived)
 

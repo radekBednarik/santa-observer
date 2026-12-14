@@ -3,7 +3,6 @@
 import { booleanPointInPolygon } from '@turf/boolean-point-in-polygon';
 import { multiPolygon, point } from '@turf/helpers';
 import type { GeoPoint } from '../route/schema.ts';
-import { greatCircleDistanceKm } from '../geo/geo.ts';
 import type { Area, PlaceData } from './places.ts';
 
 /** Between the two names of the readout (space, middle dot, space). */
@@ -21,8 +20,6 @@ export interface FlyoverIndex {
   readonly countries: readonly IndexedArea[];
   readonly regions: readonly IndexedArea[];
   readonly continents: readonly IndexedArea[];
-  /** Label points of the oceans, for the nearest-ocean fallback. */
-  readonly oceanLabels: readonly { readonly name: string; readonly at: GeoPoint }[];
 }
 
 /** Build the lookup index once per data set. */
@@ -42,9 +39,6 @@ export function createFlyoverIndex(data: PlaceData): FlyoverIndex {
     countries: of('country'),
     regions: of('region'),
     continents: of('continent'),
-    oceanLabels: data.areas
-      .filter((a) => a.kind === 'ocean' && a.label !== undefined)
-      .map((a) => ({ name: a.name, at: { lon: a.label?.[0] ?? 0, lat: a.label?.[1] ?? 0 } })),
   });
 }
 
@@ -69,49 +63,77 @@ function smallestContaining(
   return list.find((entry) => contains(entry, lon, lat))?.area;
 }
 
-function nearestOcean(index: FlyoverIndex, at: GeoPoint): string {
+/** Longitude difference in [-180, 180]: the short way round, across the date line too. */
+const wrapDelta = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+
+/**
+ * Squared distance in degrees from a point to a segment, on a plane around the point (longitudes
+ * shrunk by cos(lat)). Only used to rank nearby outlines, so the approximation is enough.
+ */
+function segmentDistance2(lon: number, lat: number, a: number[], b: number[], k: number): number {
+  const ax = wrapDelta((a[0] ?? 0) - lon) * k;
+  const ay = (a[1] ?? 0) - lat;
+  const bx = ax + wrapDelta((b[0] ?? 0) - (a[0] ?? 0)) * k;
+  const by = (b[1] ?? 0) - lat;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
+  const x = ax + t * dx;
+  const y = ay + t * dy;
+  return x * x + y * y;
+}
+
+/** The sea or ocean whose outline is nearest to the point (FR-005 fallback, e.g. a strait). */
+function nearestWater(index: FlyoverIndex, lon: number, lat: number): string {
+  const k = Math.max(Math.cos((lat * Math.PI) / 180), 0.01);
   let best = '';
-  let bestKm = Infinity;
-  for (const ocean of index.oceanLabels) {
-    const km = greatCircleDistanceKm(at, ocean.at);
-    if (km < bestKm) {
-      bestKm = km;
-      best = ocean.name;
+  let bestD2 = Infinity;
+  for (const { area } of index.marine) {
+    for (const polygon of area.polygons) {
+      for (const ring of polygon) {
+        for (let i = 1; i < ring.length; i++) {
+          const d2 = segmentDistance2(lon, lat, ring[i - 1] ?? [], ring[i] ?? [], k);
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = area.name;
+          }
+        }
+      }
     }
   }
   return best;
 }
 
-/** The readout for a point (research R3 order: lake, sea/ocean, country, continent, ocean). */
+/**
+ * The readout for a point (research R3 order: lake, country, sea/ocean, continent, nearest water).
+ * Countries come before seas: where a coarse sea outline overlaps the coast, the land wins.
+ */
 export function flyoverText(index: FlyoverIndex, at: GeoPoint): string {
   const lon = normaliseLon(at.lon);
   const lat = Math.max(-90, Math.min(90, at.lat));
-  const here = { lon, lat };
-
-  const lake = smallestContaining(index.lakes, lon, lat);
-  if (lake) {
-    const country = smallestContaining(index.countries, lon, lat);
-    return country ? `${lake.name}${FLYOVER_SEPARATOR}${country.name}` : lake.name;
-  }
-
-  const marine = smallestContaining(index.marine, lon, lat);
-  if (marine) return marine.name;
 
   const country = smallestContaining(index.countries, lon, lat);
+  const lake = smallestContaining(index.lakes, lon, lat);
+  if (lake) return country ? `${lake.name}${FLYOVER_SEPARATOR}${country.name}` : lake.name;
+
   if (country) {
     const region = smallestContaining(index.regions, lon, lat);
     if (region && region.name !== country.name) {
       return `${region.name}${FLYOVER_SEPARATOR}${country.name}`;
     }
-    const tail = country.continent ?? nearestOcean(index, here);
+    const tail = country.continent ?? nearestWater(index, lon, lat);
     // Antarctica is both a country and a continent: name it once.
     return tail && tail !== country.name
       ? `${country.name}${FLYOVER_SEPARATOR}${tail}`
       : country.name;
   }
 
+  const marine = smallestContaining(index.marine, lon, lat);
+  if (marine) return marine.name;
+
   const continent = smallestContaining(index.continents, lon, lat);
   if (continent) return continent.name;
 
-  return nearestOcean(index, here);
+  return nearestWater(index, lon, lat);
 }

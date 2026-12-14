@@ -40,11 +40,13 @@
   release 2025) behind a bounding-box prefilter. Planar lon/lat tests, as Natural Earth draws
   its polygons (Antarctica's ring closes along the ±180 meridian and -90 latitude, so the planar
   test is correct there; the date line is handled because no Natural Earth polygon crosses it).
-- **Order**: lake (→ "<lake> · <country>", country from the lake's centre or its own country
-  field) → marine (smallest area containing the point; a sea beats its ocean) → country (+
-  smallest containing region, else continent from `CONTINENT`) → continent polygon (land in no
-  country, e.g. a gap) → nearest ocean label point (great-circle distance) as the fallback
-  (FR-005). "Seven seas (open ocean)" countries (small islands) read "<country> · <nearest
+- **Order**: lake (→ "<lake> · <country>") → country (+ smallest containing region, else
+  continent from `CONTINENT`) → marine (smallest area containing the point; a sea beats its
+  ocean) → continent polygon (land in no country, e.g. a gap) → the sea or ocean with the
+  nearest outline as the fallback (FR-005). Countries come before seas because the 50m sea
+  outlines overlap the 110m coasts (independent review: New York, Lisbon and Hong Kong read
+  as sea); the nearest-outline fallback replaced a nearest-label one that called Istanbul
+  "Arctic Ocean". "Seven seas (open ocean)" countries (small islands) read "<country> · <nearest
   ocean>".
 - **Rationale**: Constitution I and II (pure, shared by both views and the text-only view); the
   lookup runs at most once per shown second with ~350 bbox checks, far below a millisecond.

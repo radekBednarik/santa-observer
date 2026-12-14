@@ -103,7 +103,7 @@ describe('flyoverText', () => {
   });
 
   it('uses the nearest ocean for a country with no continent', () => {
-    // (29, 10) is 51° from East Ocean's label (80, 0) and 59° from West Ocean's (-30, 0).
+    // (29, 10) is 12° from East Ocean's edge (lon 41) and 30° from West Ocean's (lon -1).
     expect(at(29, 10)).toBe('Beta · East Ocean');
   });
 
@@ -126,6 +126,45 @@ describe('flyoverText', () => {
   it('falls back to the nearest ocean when nothing matches', () => {
     expect(at(-100, 0)).toBe('West Ocean');
     expect(at(150, 0)).toBe('East Ocean');
+  });
+
+  it('falls back to the nearest sea or ocean edge, not the nearest label (a strait)', () => {
+    // A narrow strait between two seas, far from any ocean label: the nearest water is named.
+    const strait = createFlyoverIndex({
+      ...data,
+      areas: [
+        area('ocean:far', 'ocean', 'Far Ocean', [box(-60, -30, -40, 30)], { label: [-50, 0] }),
+        area('marine:inner', 'sea', 'Inner Sea', [box(20, 30, 28.9, 40)], { label: [24, 35] }),
+        area('marine:outer', 'sea', 'Outer Sea', [box(29.1, 41, 40, 46)], { label: [35, 43] }),
+      ],
+    });
+    expect(flyoverText(strait, { lon: 29, lat: 41 })).toBe('Outer Sea');
+    expect(flyoverText(strait, { lon: 29, lat: 39 })).toBe('Inner Sea');
+  });
+
+  it('measures the nearest edge across the date line', () => {
+    const across = createFlyoverIndex({
+      ...data,
+      areas: [
+        area('ocean:east', 'ocean', 'Dateline Ocean', [box(-180, -10, -170, 10)], {
+          label: [-175, 0],
+        }),
+        area('ocean:west', 'ocean', 'Prime Ocean', [box(0, -10, 10, 10)], { label: [5, 0] }),
+      ],
+    });
+    expect(flyoverText(across, { lon: 178, lat: 0 })).toBe('Dateline Ocean');
+  });
+
+  it('prefers the country over a sea outline that overlaps the coast', () => {
+    const coast = createFlyoverIndex({
+      ...data,
+      areas: [
+        area('country:shore', 'country', 'Shore', [box(0, 0, 10, 10)], { continent: 'Europe' }),
+        area('marine:bay', 'sea', 'Bay', [box(9, 0, 20, 10)], { label: [15, 5] }),
+      ],
+    });
+    expect(flyoverText(coast, { lon: 9.5, lat: 5 })).toBe('Shore · Europe');
+    expect(flyoverText(coast, { lon: 12, lat: 5 })).toBe('Bay');
   });
 
   it('respects polygon holes', () => {
