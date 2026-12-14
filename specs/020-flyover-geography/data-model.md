@@ -74,7 +74,7 @@ points for the nearest-ocean fallback. Immutable.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `places` | `FlyoverIndex & { data } \| 'loading' \| 'failed'` | lazily loaded place data |
+| `places` | `{ data: PlaceData; index: FlyoverIndex } \| 'loading' \| 'failed'` | lazily loaded place data |
 | `selectedLandmark` | `string \| null` | id of the landmark whose fact card is open |
 
 `selectStop(i)` clears `selectedLandmark`; `selectLandmark(id)` clears `selectedStopIndex`.

@@ -90,7 +90,9 @@
   A 1000 px wide view spans about 4,900 km at zoom 4 and 3,500 km at 4.5 near the equator, and
   800 km at about 6.6, matching the spec's 4,000 / 800 km spans. The globe follow camera's
   farthest zoom (4, tilted 50°) is inside the far tier, which is the user's curvature view.
-  Text opacity fades over the last 0.5 zoom of each range.
+  Text opacity fades over the last 0.5 zoom of each range. On a narrower phone screen the
+  span at a given zoom is smaller; the spec's spans are approximate, so one zoom scale serves all
+  screens.
 - **Collision**: each layer `text-allow-overlap: false`; MapLibre places symbols from the top
   layer down, so the order is landmark < river < region < continent < ocean (ocean on top).
   The layers go right after `city-label`, below every journey layer, so the journey's own
