@@ -26,6 +26,8 @@
       "!/assets/*.glb",
       "!/assets/*.mp3",
       "!/assets/*.wav",
+      // Landmark photos (specs/021).
+      "!/assets/*.webp",
       "!/assets/*.woff",
       "!/assets/*.woff2",
       "!/data/*",

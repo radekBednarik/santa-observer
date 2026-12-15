@@ -15,6 +15,8 @@ function LandmarkPhoto({ entry, onError }: { entry: PhotoEntry; onError: () => v
         width={photo.width}
         height={photo.height}
         decoding="async"
+        // The card is open and waiting for it: fetch it ahead of map tiles.
+        fetchPriority="high"
         onError={onError}
       />
       <figcaption className="caption">

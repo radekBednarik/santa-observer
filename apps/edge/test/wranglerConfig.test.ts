@@ -34,6 +34,10 @@ describe('wrangler.jsonc', () => {
     expect(skipped).not.toContain('/assets/*.mjs');
   });
 
+  it('serves the landmark photos without the Worker (specs/021): one metered call each otherwise', () => {
+    expect(config().assets.run_worker_first).toContain('!/assets/*.webp');
+  });
+
   it('leaves the fallback to the Worker and keeps dashboard variables', () => {
     const { assets, keep_vars, vars } = config();
     expect(assets.not_found_handling).toBe('none');

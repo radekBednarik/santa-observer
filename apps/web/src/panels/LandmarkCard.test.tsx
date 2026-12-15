@@ -121,6 +121,7 @@ describe('LandmarkCard photo (specs/021)', () => {
     expect(img.getAttribute('src')).toBe('/assets/pyramids-giza-hash.webp');
     expect(img.getAttribute('width')).toBe('640');
     expect(img.getAttribute('height')).toBe('427');
+    expect(img.getAttribute('fetchpriority')).toBe('high');
     const heading = screen.getByRole('heading');
     expect(figure.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

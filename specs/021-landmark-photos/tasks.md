@@ -54,7 +54,7 @@ in a 3:2 frame; the text is there at once.
 
 - [X] T011 [US1] Write failing tests in apps/web/src/panels/LandmarkCard.test.tsx: with photos loaded and a pictured landmark, `figure[data-testid="landmark-photo"]` precedes the `h2`, the `img` has the record's `alt`, `width="640"`, `height="427"`, `src` = the photo URL; switching to another landmark shows that landmark's `src` only; with photos `'loading'` an empty 3:2 frame is reserved (no img, no caption) and it is removed when the loaded data has no photo for the landmark; with `'failed'` no figure; the image has no click handler and is not focusable; close/Escape behaviour unchanged
 - [X] T012 [US1] Implement the banner in apps/web/src/panels/LandmarkCard.tsx (figure keyed by landmark id, `decoding="async"`) and styles in apps/web/src/styles/ (full card width with negative margins to the card edge, rounded top corners, `aspect-ratio: 3 / 2`, `object-fit: cover`; close button on a round semi-opaque background over the photo, 2 rem target, FR-014; `h2` keeps its margin)
-- [ ] T013 [US1] Write apps/web/e2e/landmark-photo.spec.ts: open the Milford Sound card (as in flyover.spec.ts), check the photo is visible above the name, has a non-empty alt, is loaded from the app's own origin (`naturalWidth` 640), and the card's text box does not move between before and after the image loads (SC-005); run the existing specs that open the landmark card (`grep -rl landmark-card apps/web/e2e`) and fix any that the taller card breaks by moving the test's tap spot, not the layout
+- [X] T013 [US1] Write apps/web/e2e/landmark-photo.spec.ts: open the Milford Sound card (as in flyover.spec.ts), check the photo is visible above the name, has a non-empty alt, is loaded from the app's own origin (`naturalWidth` 640), and the card's text box does not move between before and after the image loads (SC-005); run the existing specs that open the landmark card (`grep -rl landmark-card apps/web/e2e`) and fix any that the taller card breaks by moving the test's tap spot, not the layout
 
 **Checkpoint**: MVP: photos visible in the card.
 
@@ -68,7 +68,7 @@ in a 3:2 frame; the text is there at once.
 
 - [X] T014 [P] [US2] Extend apps/web/src/panels/LandmarkCard.test.tsx with failing tests and implement the caption in apps/web/src/panels/LandmarkCard.tsx: `figcaption a[data-testid="landmark-photo-credit"]` with text `Photo: <author> · <licence>`, `href` = `sourceUrl`, `target="_blank"`, `rel="noopener noreferrer"`; small, muted, readable in every basemap and in Jezisek mode
 - [X] T015 [P] [US2] Write failing tests in apps/web/src/panels/About.test.tsx and implement in apps/web/src/panels/About.tsx a "Landmark photos" heading and `ul[data-testid="photo-credits"]` with one `li` per photo: `<a href=sourceUrl>Landmark name</a> by <author> (<licence>).` (names from the landmarks in the places data, falling back to the id), "Loading…" while the photo module loads
-- [ ] T016 [US2] Extend apps/web/e2e/landmark-photo.spec.ts: caption text matches `Photo: .+ · (Public domain|CC0)` and links to commons.wikimedia.org in a new tab; About lists at least 55 photo credits
+- [X] T016 [US2] Extend apps/web/e2e/landmark-photo.spec.ts: caption text matches `Photo: .+ · (Public domain|CC0)` and links to commons.wikimedia.org in a new tab; About lists at least 55 photo credits
 
 ---
 
@@ -80,16 +80,16 @@ in a 3:2 frame; the text is there at once.
 the card as before.
 
 - [X] T017 [US3] Extend apps/web/src/panels/LandmarkCard.test.tsx with failing tests and implement in apps/web/src/panels/LandmarkCard.tsx: a landmark without a photo record shows no figure; an `img` `error` event removes the figure and caption for that landmark only (another landmark's photo still shows); closing the card while the image loads leaves no error
-- [ ] T018 [US3] Extend apps/web/e2e/landmark-photo.spec.ts: with `**/*.webp` routed to abort, opening the Milford Sound card shows no `landmark-photo` and no caption, and the name, country and fact are visible
+- [X] T018 [US3] Extend apps/web/e2e/landmark-photo.spec.ts: with `**/*.webp` routed to abort, opening the Milford Sound card shows no `landmark-photo` and no caption, and the name, country and fact are visible
 
 ---
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T019 [P] Measure the main JS chunk on `main` and on the branch (`pnpm --filter @santa/web build`, gzip sizes) and the total size of data/photos; record the numbers in specs/021-landmark-photos/results.md (SC-003, FR-011), plus the largest photo's size as the SC-004 proxy
+- [X] T019 [P] Measure the main JS chunk on `main` and on the branch (`pnpm --filter @santa/web build`, gzip sizes) and the total size of data/photos; record the numbers in specs/021-landmark-photos/results.md (SC-003, FR-011), plus the largest photo's size as the SC-004 proxy
 - [X] T020 [P] Update README.md: the feature, where the photos come from, how to regenerate them (`pnpm --filter @santa/route-data photos`), the licence rule
-- [ ] T021 Visual check on the docker compose stack (desktop 1280 × 800 and phone 360 × 740 and 412 × 915): screenshots of the Milford Sound card in 2D and 3D and in Jezisek mode; record in results.md; delete scratch specs from apps/web/e2e before committing
-- [ ] T022 Run the full gate: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm audit --audit-level=critical`, the full e2e suite alone (no parallel Playwright runs), Workers smoke (`pnpm cf:dev` + contract e2e), `docker compose build` (sharp is now in the web image's build stage through route-data's dev dependencies; confirm it installs without build-script approval); mark tasks done
+- [X] T021 Visual check on the docker compose stack (desktop 1280 × 800 and phone 360 × 740 and 412 × 915): screenshots of the Milford Sound card in 2D and 3D and in Jezisek mode; record in results.md; delete scratch specs from apps/web/e2e before committing
+- [X] T022 Run the full gate: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm audit --audit-level=critical`, the full e2e suite alone (no parallel Playwright runs), Workers smoke (`pnpm cf:dev` + contract e2e), `docker compose build` (sharp is now in the web image's build stage through route-data's dev dependencies; confirm it installs without build-script approval); mark tasks done
 
 ---
 
