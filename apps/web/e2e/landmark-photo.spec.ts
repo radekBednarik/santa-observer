@@ -32,14 +32,14 @@ test('the landmark card shows its photo above the name, credited (US1, US2)', as
   const src = await img.evaluate((el: HTMLImageElement) => el.currentSrc);
   expect(new URL(src).origin).toBe(new URL(page.url()).origin);
 
-  // A 3:2 banner, as wide as the card, above the name.
-  const [imgBox, cardBox, nameBox] = await Promise.all([
+  // A 3:2 banner, as wide as the card inside its border, above the name.
+  const [imgBox, cardInner, nameBox] = await Promise.all([
     img.boundingBox(),
-    card.boundingBox(),
+    card.evaluate((el) => el.clientWidth),
     card.getByRole('heading').boundingBox(),
   ]);
-  if (!imgBox || !cardBox || !nameBox) throw new Error('no layout');
-  expect(Math.abs(imgBox.width - cardBox.width)).toBeLessThan(1);
+  if (!imgBox || !nameBox) throw new Error('no layout');
+  expect(Math.abs(imgBox.width - cardInner)).toBeLessThan(1);
   expect(imgBox.width / imgBox.height).toBeCloseTo(1.5, 1);
   expect(imgBox.y + imgBox.height).toBeLessThanOrEqual(nameBox.y);
 

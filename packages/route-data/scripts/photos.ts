@@ -159,7 +159,9 @@ function readPicks(landmarks: readonly Landmark[]): Pick[] {
   return picks;
 }
 
-async function photoFor(pick: Pick & { file: string }): Promise<LandmarkPhoto> {
+async function photoFor(
+  pick: Pick & { file: string },
+): Promise<{ photo: LandmarkPhoto; webp: Buffer }> {
   const file = await commonsFile(pick.file);
   const licenceTag = classifyLicence(file.licenceShortName, file.templates);
   if (licenceTag === null) {
@@ -175,9 +177,8 @@ async function photoFor(pick: Pick & { file: string }): Promise<LandmarkPhoto> {
     await download(file.thumbUrl, pick.landmark),
     pick.focus ?? 'centre',
   );
-  writeFileSync(`${PHOTO_DIR}/${pick.landmark}.webp`, webp);
   console.log(`${pick.landmark}: ${licenceTag}, ${String(Math.round(webp.length / 1024))} KB`);
-  return {
+  const photo: LandmarkPhoto = {
     landmark: pick.landmark,
     author,
     licence: licenceForTag(licenceTag),
@@ -187,6 +188,7 @@ async function photoFor(pick: Pick & { file: string }): Promise<LandmarkPhoto> {
     width: PHOTO_WIDTH,
     height: PHOTO_HEIGHT,
   };
+  return { photo, webp };
 }
 
 async function main(): Promise<void> {
@@ -204,6 +206,8 @@ async function main(): Promise<void> {
   const photos: LandmarkPhoto[] = [];
   const none: { landmark: string; reason: string }[] = [];
   const failures: string[] = [];
+  // Images are written only once every pick passed, so an image never sits next to a stale credit.
+  const images = new Map<string, Buffer>();
   for (const pick of picks) {
     if (pick.file === null) {
       none.push({ landmark: pick.landmark, reason: pick.reason ?? '' });
@@ -215,7 +219,9 @@ async function main(): Promise<void> {
       continue;
     }
     try {
-      photos.push(await photoFor({ ...pick, file: pick.file }));
+      const { photo, webp } = await photoFor({ ...pick, file: pick.file });
+      photos.push(photo);
+      images.set(photo.landmark, webp);
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
@@ -227,6 +233,7 @@ async function main(): Promise<void> {
   }
 
   const data = parseLandmarkPhotos({ version: 1, photos, none });
+  for (const [landmark, webp] of images) writeFileSync(`${PHOTO_DIR}/${landmark}.webp`, webp);
   const wanted = new Set(data.photos.map((p) => `${p.landmark}.webp`));
   for (const name of readdirSync(PHOTO_DIR)) {
     if (!wanted.has(name)) rmSync(`${PHOTO_DIR}/${name}`);
