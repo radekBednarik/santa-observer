@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./photos": "./src/photos.ts"
   },
   "scripts": {
     "generate": "node scripts/generate.ts",
@@ -13,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "enrich": "node scripts/enrich.ts",
     "refreshments": "node scripts/refreshments.ts",
-    "places": "node scripts/places.ts"
+    "places": "node scripts/places.ts",
+    "photos": "node scripts/photos.ts"
   },
   "dependencies": {
     "@santa/core": "workspace:*"
@@ -26,6 +28,7 @@
     "@types/node": "^26.0.0",
     "@types/polylabel": "2.0.0",
     "polylabel": "2.1.0",
+    "sharp": "0.35.5",
     "vitest": "^5.1.2"
   }
 }

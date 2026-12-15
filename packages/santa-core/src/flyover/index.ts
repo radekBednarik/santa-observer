@@ -17,3 +17,17 @@ export {
   flyoverText,
   type FlyoverIndex,
 } from './flyover.ts';
+export {
+  COMMONS_FILE_PAGE,
+  isAllowedLicenceTag,
+  LandmarkPhotosValidationError,
+  licenceForTag,
+  parseLandmarkPhotos,
+  PHOTO_HEIGHT,
+  PHOTO_LICENCE_TAGS,
+  PHOTO_LICENCES,
+  PHOTO_WIDTH,
+  type LandmarkPhoto,
+  type LandmarkPhotoData,
+  type PhotoLicence,
+} from './photos.ts';
