@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { parseRoute } from '@santa/core';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createFlyoverIndex, parseLandmarkPhotos, parsePlaces, parseRoute } from '@santa/core';
+import { preloadLandmarkPhotos, resetLandmarkPhotos } from '../geo/useLandmarkPhotos.ts';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from '../audio/credits.ts';
@@ -18,9 +19,15 @@ const route = parseRoute(
   ),
 );
 
+beforeEach(() => {
+  // Photo credits stay loading unless a test loads them (specs/021).
+  resetLandmarkPhotos(() => new Promise(() => undefined));
+});
+
 afterEach(() => {
   cleanup();
   useAppStore.setState(initialAppState);
+  resetLandmarkPhotos();
 });
 
 describe('About', () => {
@@ -166,5 +173,66 @@ describe('About', () => {
     expect(screen.getByTestId('about-jezisek').textContent).toMatch(
       /Ježíšek is the Czech Christmas gift-bringer, the Christ Child, who brings gifts on\s+Christmas Eve evening\./,
     );
+  });
+});
+
+describe('About photo credits (specs/021 FR-009)', () => {
+  const placeData = parsePlaces(
+    JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../../packages/route-data/data/places.json'),
+        'utf8',
+      ),
+    ),
+  );
+  const landmarkPhotos = parseLandmarkPhotos({
+    version: 1,
+    photos: [
+      {
+        landmark: 'milford-sound',
+        author: 'Jane Doe',
+        licence: 'CC0',
+        licenceTag: 'Cc-zero',
+        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Milford.jpg',
+        alt: 'Mitre Peak above the still fjord',
+        width: 640,
+        height: 427,
+      },
+    ],
+    none: [],
+  });
+
+  it('lists each photo with landmark name, source link, author and licence', async () => {
+    resetLandmarkPhotos(() =>
+      Promise.resolve({ landmarkPhotos, photoUrl: () => '/assets/m.webp' }),
+    );
+    useAppStore.setState({
+      route,
+      config: DEFAULT_CONFIG,
+      places: { data: placeData, index: createFlyoverIndex(placeData) },
+    });
+    render(<About />);
+    expect(screen.getByTestId('about-photos').textContent).toContain('Loading…');
+    await act(() => preloadLandmarkPhotos());
+    const items = within(screen.getByTestId('photo-credits')).getAllByRole('listitem', {
+      hidden: true,
+    });
+    expect(items.map((li) => li.textContent)).toEqual([
+      'Milford Sound (opens in a new tab) by Jane Doe (CC0).',
+    ]);
+    const link = within(items[0] as HTMLElement).getByRole('link', { hidden: true });
+    expect(link.getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:Milford.jpg');
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
+  it('leaves the photo credits out when the photos cannot load', async () => {
+    const warn = console.warn;
+    console.warn = () => undefined;
+    resetLandmarkPhotos(() => Promise.reject(new Error('offline')));
+    await preloadLandmarkPhotos();
+    console.warn = warn;
+    useAppStore.setState({ route, config: DEFAULT_CONFIG });
+    render(<About />);
+    expect(screen.queryByTestId('about-photos')).toBeNull();
   });
 });
