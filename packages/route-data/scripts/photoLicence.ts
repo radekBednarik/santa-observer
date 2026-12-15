@@ -6,7 +6,15 @@ import { isAllowedLicenceTag } from '@santa/core';
 const LICENCE_LIKE = /^(pd-|cc-|cc0|gfdl|fal\b|attribution|copyrighted|ogl|licen[cs]e)/i;
 
 /** Layout and text helpers that licence templates transclude; they carry no licence. */
-const HELPERS = new Set(['pd-layout', 'cc-layout']);
+const HELPERS = new Set([
+  'pd-layout',
+  'cc-layout',
+  'cc-country-flags',
+  'cc-pd-mark-footer',
+  'license template tag',
+  'licensereview',
+  'license migration',
+]);
 
 const CC0 = /^(cc-zero|cc0)$/i;
 
@@ -15,18 +23,23 @@ const CC0 = /^(cc-zero|cc0)$/i;
  * `templates` are template names without the `Template:` prefix; subpages (`X/layout`) are
  * folded into their template.
  */
-export function classifyLicence(
-  shortName: string | undefined,
-  templates: readonly string[],
-): string | null {
-  if (shortName !== 'Public domain' && shortName !== 'CC0') return null;
+/** The licence-like templates of a file (helpers dropped), for error messages and checks. */
+export function licenceTemplates(templates: readonly string[]): string[] {
   const names = new Set(templates.map((t) => t.split('/')[0] ?? t));
-  const licences = [...names].filter(
+  return [...names].filter(
     (name) =>
       LICENCE_LIKE.test(name) &&
       !HELPERS.has(name.toLowerCase()) &&
       !/-(text|warning)$/i.test(name),
   );
+}
+
+export function classifyLicence(
+  shortName: string | undefined,
+  templates: readonly string[],
+): string | null {
+  if (shortName !== 'Public domain' && shortName !== 'CC0') return null;
+  const licences = licenceTemplates(templates);
   const hasOld100 = licences.some((name) => /^pd-old-100$/i.test(name));
   const allowed: string[] = [];
   for (const name of licences) {
@@ -58,6 +71,8 @@ export function cleanAuthor(html: string | undefined): string {
         : (ENTITIES[code.toLowerCase()] ?? match),
     )
     .replace(/[<>]/g, '')
+    // Commons user links: "Name ( talk · contribs )".
+    .replace(/\(\s*talk\s*·\s*contribs\s*\)/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
   return text.slice(0, 120).trim();

@@ -85,6 +85,7 @@ describe('isAllowedLicenceTag', () => {
     'PD-author-FlickrPDM',
     'PD-USGov',
     'PD-USGov-NPS',
+    'PD-USCG',
     'PD-old-100',
   ])('accepts %s', (tag) => {
     expect(isAllowedLicenceTag(tag)).toBe(true);

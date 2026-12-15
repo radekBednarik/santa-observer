@@ -24,7 +24,7 @@ import {
   type LandmarkPhoto,
   type LandmarkPhotoData,
 } from '@santa/core';
-import { classifyLicence, cleanAuthor } from './photoLicence.ts';
+import { classifyLicence, cleanAuthor, licenceTemplates } from './photoLicence.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CACHE = `${ROOT}.cache/photos`;
@@ -70,8 +70,10 @@ async function getJson(params: Record<string, string>): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
     if (response.ok) return response.json();
-    if (attempt >= 3) throw new Error(`Commons API: HTTP ${String(response.status)} for ${url}`);
-    await sleep(2000 * (attempt + 1));
+    if (attempt >= 8) throw new Error(`Commons API: HTTP ${String(response.status)} for ${url}`);
+    // Commons rate-limits with 429 and says how long to wait.
+    const retryAfter = Number(response.headers.get('retry-after')) || 0;
+    await sleep(Math.max(retryAfter * 1000, 5000 * (attempt + 1)));
   }
 }
 
@@ -120,8 +122,9 @@ async function download(url: string, landmark: string): Promise<Buffer> {
       writeFileSync(cached, bytes);
       return bytes;
     }
-    if (attempt >= 3) throw new Error(`Download failed: HTTP ${String(response.status)} ${url}`);
-    await sleep(3000 * (attempt + 1));
+    if (attempt >= 8) throw new Error(`Download failed: HTTP ${String(response.status)} ${url}`);
+    const retryAfter = Number(response.headers.get('retry-after')) || 0;
+    await sleep(Math.max(retryAfter * 1000, 5000 * (attempt + 1)));
   }
 }
 
@@ -162,7 +165,7 @@ async function photoFor(pick: Pick & { file: string }): Promise<LandmarkPhoto> {
   if (licenceTag === null) {
     throw new Error(
       `${pick.landmark}: licence of '${pick.file}' is not public domain worldwide or CC0 ` +
-        `(${String(file.licenceShortName)}; ${file.templates.filter((t) => /^(PD|Cc|CC)/.test(t)).join(', ')})`,
+        `(${String(file.licenceShortName)}; ${licenceTemplates(file.templates).join(', ')})`,
     );
   }
   const author =
@@ -200,6 +203,7 @@ async function main(): Promise<void> {
 
   const photos: LandmarkPhoto[] = [];
   const none: { landmark: string; reason: string }[] = [];
+  const failures: string[] = [];
   for (const pick of picks) {
     if (pick.file === null) {
       none.push({ landmark: pick.landmark, reason: pick.reason ?? '' });
@@ -210,8 +214,16 @@ async function main(): Promise<void> {
       photos.push(kept);
       continue;
     }
-    photos.push(await photoFor({ ...pick, file: pick.file }));
-    await sleep(500);
+    try {
+      photos.push(await photoFor({ ...pick, file: pick.file }));
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+    }
+    await sleep(1500);
+  }
+  // Report every refused pick at once and write nothing, so a bad pick is never shipped.
+  if (failures.length > 0) {
+    throw new Error(`${String(failures.length)} pick(s) refused:\n${failures.join('\n')}`);
   }
 
   const data = parseLandmarkPhotos({ version: 1, photos, none });

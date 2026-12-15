@@ -13,3 +13,4 @@ specs/
 .claude/
 packages/route-data/data/route-meta.json
 packages/route-data/data/places.json
+packages/route-data/data/landmark-photos.json

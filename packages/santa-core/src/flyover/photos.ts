@@ -14,6 +14,8 @@ export const PHOTO_LICENCE_TAGS = [
   'PD-user-w',
   'PD-release',
   'PD-USGov',
+  // U.S. Coast Guard, a federal agency whose template is not named PD-USGov-*.
+  'PD-USCG',
   'PD-old-100',
   'PD-old-100-expired',
   'PD-old-auto-expired',
