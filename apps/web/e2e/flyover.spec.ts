@@ -1,29 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { Page } from '@playwright/test';
-import {
-  createFlyoverIndex,
-  departFromStopUtc,
-  flyoverText,
-  greatCircleDistanceKm,
-  getJourneyState,
-  parsePlaces,
-} from '@santa/core';
+import { createFlyoverIndex, departFromStopUtc, flyoverText, getJourneyState } from '@santa/core';
 import { expect, readSantaState, test } from './fixtures.ts';
+import { flightNearLonelyLandmark, geo, openLandmarkCard, places, wheelTo } from './landmarks.ts';
 import { journeyRoute } from './route.ts';
 
 // specs/020 quickstart A-D. The suite stubs the basemap's glyphs with empty ranges, so names that
 // are text only are not drawn here; the landmark pictures are (their text is optional). The far
 // tier's continent and ocean names are checked by the unit tests of the layer plan and visually.
 const Y = 2026;
-const places = parsePlaces(
-  JSON.parse(
-    readFileSync(
-      join(import.meta.dirname, '../../../packages/route-data/data/places.json'),
-      'utf8',
-    ),
-  ),
-);
 const index = createFlyoverIndex(places);
 const continentOf = new Map(
   places.areas.filter((a) => a.kind === 'country').map((a) => [a.name, a.continent]),
@@ -51,46 +34,9 @@ function flightOver(continent: string): number {
   throw new Error(`no flight over ${continent}`);
 }
 
-/**
- * 40 s into a leg that passes within 300 km of a landmark with no stop within 40 km of it (a
- * stop under the tap would rightly win, FR-009), with the landmark.
- */
-function flightNearLonelyLandmark(): { t: number; id: string; name: string } {
-  const lonely = places.landmarks.filter((l) =>
-    journeyRoute.stops.every((s) => greatCircleDistanceKm({ lon: l.at[0], lat: l.at[1] }, s) > 40),
-  );
-  for (let k = 61; k < journeyRoute.stops.length; k++) {
-    const t = departFromStopUtc(journeyRoute, Y, k - 1) + 40_000;
-    const state = getJourneyState(journeyRoute, Y, t);
-    if (state.phase !== 'in-flight' || (state.nextArrivalUtc ?? 0) - t < 40_000) continue;
-    const near = lonely.find(
-      (l) => greatCircleDistanceKm({ lon: l.at[0], lat: l.at[1] }, state.position) < 300,
-    );
-    if (near) return { t, id: near.id, name: near.name };
-  }
-  throw new Error('no flight near a lonely landmark');
-}
-
 /** The readout as the panel computes it: on the position rounded to 0.01°. */
 const expectedAt = (lon: number, lat: number) =>
   flyoverText(index, { lon: Math.round(lon * 100) / 100, lat: Math.round(lat * 100) / 100 });
-
-const geo = (page: Page) => page.evaluate(() => window.__SANTA_GEO__?.rendered() ?? []);
-const zoom = (page: Page) => page.evaluate(() => window.__SANTA_MAP_ZOOM__ ?? 0);
-
-/** Wheel the map until its zoom is past `target` (in: above it, out: below it). */
-async function wheelTo(page: Page, target: number, direction: 'in' | 'out') {
-  const box = await page.getByTestId('map').boundingBox();
-  if (!box) throw new Error('no map');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  for (let i = 0; i < 20; i++) {
-    const z = await zoom(page);
-    if (direction === 'in' ? z >= target : z <= target) return;
-    await page.mouse.wheel(0, direction === 'in' ? -300 : 300);
-    await page.waitForTimeout(250);
-  }
-  throw new Error(`zoom did not reach ${String(target)} (${String(await zoom(page))})`);
-}
 
 test('the panel names what lies below in flight and hides it on the ground', async ({
   page,
@@ -166,26 +112,7 @@ test('tapping a landmark opens its fact card, following stays on, Escape closes 
   const target = flightNearLonelyLandmark();
   await setJourneyTime(new Date(target.t).toISOString());
   await page.goto('./');
-  await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
-  // On the globe a zoom keeps following (specs/005), so the tap can be checked against it.
-  await page.getByTestId('view-3d').click();
-  await expect(page.getByTestId('map')).toHaveAttribute('data-view', '3d');
-  await expect(page.locator('[data-places="ready"]')).toBeVisible();
-  await wheelTo(page, 5.6, 'in');
-  await expect(page.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(async () => (await geo(page)).some((f) => f.name === target.name)).toBe(true);
-
-  // The camera follows the gift-bringer, so the landmark drifts: read its point right before
-  // the tap, and tap again if it moved away in between.
-  const box = await page.getByTestId('map').boundingBox();
-  if (!box) throw new Error('no map');
-  const card = page.getByRole('dialog', { name: `Landmark: ${target.name}` });
-  await expect(async () => {
-    const point = await page.evaluate((id) => window.__SANTA_GEO__?.landmarkPoint(id), target.id);
-    if (!point) throw new Error('no point');
-    await page.mouse.click(box.x + point[0], box.y + point[1]);
-    await expect(card).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
+  await openLandmarkCard(page, target);
 
   const landmark = places.landmarks.find((l) => l.id === target.id);
   await expect(page.getByTestId('landmark-country')).toHaveText(landmark?.country ?? '');

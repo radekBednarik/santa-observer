@@ -1,0 +1,309 @@
+[
+  {
+    "landmark": "eiffel-tower",
+    "file": "Paris Eiffel Tower (28246159121).jpg",
+    "alt": "The Eiffel Tower framed by the Palais de Chaillot wings under a cloudy sky, seen from the Trocadero"
+  },
+  {
+    "landmark": "colosseum",
+    "file": "Colosseum, Aug 22, 2021.jpg",
+    "alt": "The tiered stone arches of the Colosseum under a clear blue sky in Rome"
+  },
+  {
+    "landmark": "acropolis",
+    "file": "2432 July 2018 in Athens.jpg",
+    "alt": "The Parthenon standing on the rocky Acropolis hill under a blue sky"
+  },
+  {
+    "landmark": "sagrada-familia",
+    "file": "La Sagrada Familia Barcelona.jpg",
+    "alt": "The towering spires of the Sagrada Familia basilica against a blue sky in Barcelona"
+  },
+  {
+    "landmark": "stonehenge",
+    "file": "Stonehenge 2011 4.jpg",
+    "alt": "The standing stones and lintels of Stonehenge on green grass under a pale sky"
+  },
+  {
+    "landmark": "matterhorn",
+    "file": "Mt. Matterhorn (Unsplash).jpg",
+    "alt": "The snow-capped pyramid of the Matterhorn above green Alpine valleys and forest"
+  },
+  {
+    "landmark": "prague-castle",
+    "file": "Château ésotérique - Ezoterický zámek - Flickr - Zéphyrios.jpg",
+    "alt": "Prague Castle and the Gothic spires of St Vitus Cathedral above the red roofs of Hradcany"
+  },
+  {
+    "landmark": "neuschwanstein",
+    "file": "Neuschwanstein Castle (532850).jpg",
+    "alt": "Neuschwanstein Castle's white towers rising above green forest, with lakes and Bavarian farmland behind"
+  },
+  {
+    "landmark": "geirangerfjord",
+    "file": "Geirangerfjord View from Løsta.JPG",
+    "alt": "The turquoise Geirangerfjord winding between steep green mountains, seen from above"
+  },
+  {
+    "landmark": "mount-etna",
+    "file": "Panorama (Floresta) 26 07 2026 03.jpg",
+    "alt": "The broad cone of Mount Etna rising above green Sicilian hills under a hazy sky"
+  },
+  {
+    "landmark": "st-basils",
+    "file": "St. Basil’s Cathedral on Red Square in Moscow.jpg",
+    "alt": "The colourful onion domes of Saint Basil's Cathedral on Red Square under a blue sky"
+  },
+  {
+    "landmark": "great-wall",
+    "file": "20200108 Great Wall of China hillside-8.jpg",
+    "alt": "The Great Wall of China snaking along steep brown mountain ridges under a clear blue sky"
+  },
+  {
+    "landmark": "mount-everest",
+    "file": "GoWildImages MtEverest NEP0555.jpg",
+    "alt": "Snowy Himalayan ridges leading up to the summit of Mount Everest under a blue sky"
+  },
+  {
+    "landmark": "taj-mahal",
+    "file": "Taj Mahal (22593938713).jpg",
+    "alt": "The white marble dome and minarets of the Taj Mahal beyond green gardens"
+  },
+  {
+    "landmark": "angkor-wat",
+    "file": "ថ្ងៃរះនៅប្រាសាទអង្គរវត្ត១៤ - Sunnrise at Angkor Wat 14.jpg",
+    "alt": "The five lotus-bud towers of Angkor Wat beyond a reflecting pond with pink water lilies"
+  },
+  {
+    "landmark": "mount-fuji",
+    "file": "Yamanakako - Yamanaka6757.jpg",
+    "alt": "Snow-capped Mount Fuji above a lake shore lined with autumn trees"
+  },
+  {
+    "landmark": "petra",
+    "file": "Al Khazneh 2025.jpg",
+    "alt": "The rose-red facade of the Treasury, Al-Khazneh, carved into a sandstone cliff at Petra"
+  },
+  {
+    "landmark": "burj-khalifa",
+    "file": "Dubai, United Arab Emirates (Unsplash suv4vuJsH6g).jpg",
+    "alt": "The needle-like Burj Khalifa towering over the Dubai skyline and desert haze"
+  },
+  {
+    "landmark": "ha-long-bay",
+    "file": "Ha Long Bay, Vietnam2.jpg",
+    "alt": "Limestone karst islets rising from the calm green water of Ha Long Bay"
+  },
+  {
+    "landmark": "lake-baikal",
+    "file": "Chamar-Daban.jpg",
+    "alt": "The wide blue waters of Lake Baikal stretching to distant mountains on the horizon"
+  },
+  {
+    "landmark": "forbidden-city",
+    "file": "Forbidden City Northwest Corner (9862028855).jpg",
+    "alt": "A corner tower of the Forbidden City rising above its wide moat under a clear sky"
+  },
+  {
+    "landmark": "bethlehem-nativity",
+    "file": "Church of the Nativity (Bethlehem, 2008).jpg",
+    "alt": "The old stone walls and bell tower of the Church of the Nativity on Manger Square in Bethlehem"
+  },
+  {
+    "landmark": "borobudur",
+    "file": "Borobodur-IMG 3866.JPG",
+    "alt": "Bell-shaped stone stupas on the upper terrace of Borobudur with green hills beyond"
+  },
+  {
+    "landmark": "dead-sea",
+    "file": "2022-11-15 10-02-43 JO day3 Dead Sea JH (52594775449).jpg",
+    "alt": "Turquoise water lapping a pale salty beach of the Dead Sea below desert cliffs"
+  },
+  {
+    "landmark": "k2",
+    "file": "K2 Peak.jpg",
+    "alt": "The snowy summit pyramid of K2 rising out of clouds into a deep blue sky"
+  },
+  {
+    "landmark": "pyramids-giza",
+    "file": "Giza, Dahshur and Saqqara - Giza8278.jpg",
+    "alt": "The Great Sphinx of Giza in front of a pyramid under a clear blue sky"
+  },
+  {
+    "landmark": "kilimanjaro",
+    "file": "Lemosho Route Panorama.jpg",
+    "alt": "The broad volcanic cone of Kibo on Mount Kilimanjaro with snow patches above high moorland"
+  },
+  {
+    "landmark": "victoria-falls",
+    "file": "Victoria Falls - VicFalls3456.jpg",
+    "alt": "The Zambezi River spreading among islands before plunging over Victoria Falls, seen from the air"
+  },
+  {
+    "landmark": "table-mountain",
+    "file": "Das Tischtuchphänomen auf dem Tafelberg in Kapstadt im Januar 2024.jpg",
+    "alt": "Clouds spilling over flat-topped Table Mountain above the Cape Town waterfront"
+  },
+  {
+    "landmark": "serengeti",
+    "file": "Zebras grazing among acacia trees, Serengeti National Park.jpg",
+    "alt": "Zebras grazing among acacia trees on the dry grass of the Serengeti"
+  },
+  {
+    "landmark": "djenne-mosque",
+    "file": "MLI-2006-D078 (5620331898).jpg",
+    "alt": "The mud-brick towers and walls of the Great Mosque of Djenne under a blue sky"
+  },
+  {
+    "landmark": "okavango-delta",
+    "file": "Okavangolodge.jpg",
+    "alt": "Blue channels winding through green islands and grassland of the Okavango Delta, seen from the air"
+  },
+  {
+    "landmark": "lalibela",
+    "file": null,
+    "reason": "The only usable photo of the churches is also licensed CC BY-SA and GFDL, so it is not public domain alone."
+  },
+  {
+    "landmark": "ngorongoro",
+    "file": "Ngorongoro crater scenic.jpg",
+    "alt": "The grassy floor and shallow lake of the Ngorongoro Crater seen from its rim"
+  },
+  {
+    "landmark": "sahara-erg-chebbi",
+    "file": "Erg chebbi sunrise.jpg",
+    "alt": "Wind-rippled orange sand dunes of Erg Chebbi in the Moroccan Sahara"
+  },
+  {
+    "landmark": "grand-canyon",
+    "file": "Grand Canyon (52931490880).jpg",
+    "alt": "Layered red and orange cliffs of the Grand Canyon stretching to the horizon under white clouds"
+  },
+  {
+    "landmark": "statue-of-liberty",
+    "file": "Cruising past Lady Liberty.jpg",
+    "alt": "The green copper Statue of Liberty raising her torch above the New York harbour skyline"
+  },
+  {
+    "landmark": "niagara-falls",
+    "file": "Horseshoe Falls, Niagara Falls, Ontario (49553298213).jpg",
+    "alt": "The curving Horseshoe Falls at Niagara pouring into mist, with snowy trees in the foreground"
+  },
+  {
+    "landmark": "chichen-itza",
+    "file": "Vecchia piramide.jpg",
+    "alt": "The stepped El Castillo pyramid of Chichen Itza under a blue sky with white clouds",
+    "authorOverride": "PxHere"
+  },
+  {
+    "landmark": "yellowstone",
+    "file": "04-39-17-falls.jpg",
+    "alt": "The Lower Falls plunging into the yellow and ochre walls of the Grand Canyon of the Yellowstone"
+  },
+  {
+    "landmark": "golden-gate",
+    "file": "Golden Gate Bridge from the Presidio in fog (July 2022) - 3.JPG",
+    "alt": "The red Golden Gate Bridge spanning the strait beyond a sandy beach and rolling surf"
+  },
+  {
+    "landmark": "denali",
+    "file": "Denali National Park and Preserve, United States (Unsplash r9nRSjUI6Xs).jpg",
+    "alt": "The snowy massif of Denali towering above glaciers and clouds in the Alaska Range"
+  },
+  {
+    "landmark": "banff",
+    "file": "Lake Louise, Canada (Unsplash iJTXWlMmoOg).jpg",
+    "alt": "Red canoes on the turquoise water of Lake Louise below a glacier in Banff National Park"
+  },
+  {
+    "landmark": "teotihuacan",
+    "file": "Teotihuacan Pyramid of the Moon and Avenue of the Dead (10513502173).jpg",
+    "alt": "The Avenue of the Dead leading to the Pyramid of the Moon at Teotihuacan below a mountain"
+  },
+  {
+    "landmark": "panama-canal",
+    "file": "Coast Guard Cutter Eagle transits the Panama Canal (9356485).jpg",
+    "alt": "A white tall ship passing through the Miraflores Locks of the Panama Canal"
+  },
+  {
+    "landmark": "machu-picchu",
+    "file": "Peru'24 - 53730815807.jpg",
+    "alt": "Stone ruins of Machu Picchu on a green terrace ringed by steep forested Andes peaks"
+  },
+  {
+    "landmark": "christ-redeemer",
+    "file": "Cristo Redentor on the Corcovado, Rio de Janeiro.jpg",
+    "alt": "The Christ the Redeemer statue with outstretched arms atop the forested Corcovado peak"
+  },
+  {
+    "landmark": "iguazu-falls",
+    "file": "Brazillian-Iguazu 22 57 58 634000.jpeg",
+    "alt": "Many curtains of white water of the Iguazu Falls tumbling into the river through green rainforest"
+  },
+  {
+    "landmark": "angel-falls",
+    "file": null,
+    "reason": "No public-domain or CC0 photo of the falls found on Wikimedia Commons."
+  },
+  {
+    "landmark": "galapagos",
+    "file": "Galapagos Penguin.jpg",
+    "alt": "A Galapagos penguin standing on a dark lava rock at the edge of calm sea water"
+  },
+  {
+    "landmark": "uyuni",
+    "file": "Uyuni, Bolívia.jpeg",
+    "alt": "A thin layer of water on the Salar de Uyuni salt flat mirroring the blue sky and clouds"
+  },
+  {
+    "landmark": "torres-del-paine",
+    "file": "Cuernos del Paine from Lake Pehoé.jpg",
+    "alt": "The jagged Cuernos del Paine peaks rising above a turquoise lake and golden grass in Patagonia"
+  },
+  {
+    "landmark": "aconcagua",
+    "file": "Aconcagua fjell.jpg",
+    "alt": "The snowy summit of Aconcagua above glaciers and a sea of clouds in the high Andes"
+  },
+  {
+    "landmark": "easter-island",
+    "file": "Papa Nui, Chile. Pixabay 1740813.jpg",
+    "alt": "Moai statues standing on the green grassy slopes of Rano Raraku on Easter Island"
+  },
+  {
+    "landmark": "sydney-opera-house",
+    "file": "On Sydney Harbour. (21408646646).jpg",
+    "alt": "The white sail-shaped roofs of the Sydney Opera House above the harbour with a passing ferry"
+  },
+  {
+    "landmark": "uluru",
+    "file": "Australie Uluru 1.JPG",
+    "alt": "The red sandstone flank of Uluru rising above desert grass under a deep blue sky",
+    "authorOverride": "Bruno.Menetrier"
+  },
+  {
+    "landmark": "great-barrier-reef",
+    "file": "P1060238 a.jpg",
+    "alt": "Shoals of small fish swimming over branching corals on the Great Barrier Reef"
+  },
+  {
+    "landmark": "milford-sound",
+    "file": "Milford Sound - Piopiotahi, Part II - MilfordSound8958.jpg",
+    "alt": "Mitre Peak rising above the dark still waters of Milford Sound under a blue sky"
+  },
+  {
+    "landmark": "aoraki",
+    "file": "Aoraki Mount Cook. (36249626443).jpg",
+    "alt": "The snowy pyramid of Aoraki / Mount Cook above a glacial valley in the Southern Alps"
+  },
+  {
+    "landmark": "bora-bora",
+    "file": "Borabora.jpg",
+    "alt": "Mount Otemanu rising behind overwater bungalows on the turquoise lagoon of Bora Bora"
+  },
+  {
+    "landmark": "mount-erebus",
+    "file": "428-GX-K-129239 (28464967312).jpg",
+    "alt": "The snowy cone of Mount Erebus rising above broken sea ice and dark open water in Antarctica"
+  }
+]

@@ -232,6 +232,43 @@ body,
   opacity: 0.7;
 }
 
+/* Landmark photo banner (specs/021): full card width, a fixed 3:2 frame so the text never moves
+   when the picture arrives, with its credit underneath. */
+.landmark-photo {
+  margin: -1rem -1.25rem 0.75rem;
+}
+
+.landmark-photo img,
+.landmark-photo .frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: rgb(255 255 255 / 8%);
+}
+
+.landmark-photo .caption {
+  margin: 0;
+  padding: 0.3rem 1.25rem 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.landmark-photo .caption a {
+  color: inherit;
+}
+
+/* Over a photo the close button needs its own backdrop to stay visible (FR-014). */
+.landmark-card.has-photo .close {
+  z-index: 1;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 50%);
+}
+
 .notices {
   position: absolute;
   /* Above the follow button and view toggle (bottom right) so notices never cover them. */

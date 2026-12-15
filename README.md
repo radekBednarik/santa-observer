@@ -25,7 +25,7 @@ Cloudflare Workers straight from GitHub. Same app, same behaviour, two ways to r
   sea or the desert below him ("Sahara · Libya", "Mediterranean Sea"). From high above, the globe
   names the continents and oceans; closer in (also in the tilted view where the curvature shows)
   the seas, mountain ranges, deserts, rivers and about 60 famous landmarks. Tap a landmark for a
-  short fact.
+  short fact and a photo of the place.
 - **A trail of twinkling Christmas lights** marks the path he has flown.
 - **Santa's workshop at the North Pole.** A snowy island floating in the sky with a log house,
   reindeer stables, a lit tree, chimney smoke and three elves (zoom right in). In the last 12
@@ -291,6 +291,18 @@ pnpm --filter @santa/route-data places   # Natural Earth into .cache/, writes da
 
 It prints the file's gzip size, which must stay under 600 KB.
 
+The landmark photos are picked by hand in `packages/route-data/scripts/photoPicks.json` (one
+Wikimedia Commons file per landmark, with its text alternative and crop anchor). The script checks
+each file's licence on Commons, accepting only CC0 and public domain that holds worldwide (released
+by the author, U.S. federal government works, author dead over 100 years), and refuses anything
+else. It writes 640 x 427 WebP files of at most 80 KB into `data/photos/` and their credits into
+`data/landmark-photos.json`:
+
+```bash
+pnpm --filter @santa/route-data photos            # every landmark
+pnpm --filter @santa/route-data photos uluru      # one landmark, keeps the others
+```
+
 ## Data and licences
 
 - Places: [GeoNames](https://www.geonames.org/) cities1000 and country info, CC BY 4.0.
@@ -308,6 +320,8 @@ It prints the file's gzip size, which must stay under 600 KB.
   generation only).
 - Place names: [Natural Earth](https://www.naturalearthdata.com/) countries, regions, seas, lakes
   and rivers, public domain, bundled in `places.json`. Landmark facts are written for this project.
+- Landmark photos: [Wikimedia Commons](https://commons.wikimedia.org/), public domain or CC0
+  only, credited on each card and in About (`packages/route-data/data/landmark-photos.json`).
 - World population: UN World Population Prospects 2024, medium variant.
 - Jingle bells:
   [Soft Jingle Bells 01](https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-01-439600/)

@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from '../audio/credits.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
+import { useLandmarkPhotos } from '../geo/useLandmarkPhotos.ts';
 import { formatGifts } from './format.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 
@@ -33,6 +34,33 @@ export function imagerySourceLinks(imageryUrl: string) {
     { href: 'https://s2maps.eu/', label: 'Sentinel-2 cloudless' },
     { href: 'https://creativecommons.org/licenses/by-nc-sa/4.0/', label: 'CC BY-NC-SA 4.0' },
   ];
+}
+
+/** Credits of the landmark photos (specs/021 FR-009), loaded with the photos themselves. */
+function PhotoCredits() {
+  const photos = useLandmarkPhotos();
+  const places = useAppStore((s) => s.places);
+  if (photos === 'failed') return null;
+  const nameOf = (id: string) =>
+    (typeof places === 'string' ? undefined : places.data.landmarks.find((l) => l.id === id))
+      ?.name ?? id;
+  return (
+    <li data-testid="about-photos">
+      Landmark photos (public domain or CC0, from Wikimedia Commons):
+      {photos === 'loading' ? (
+        ' Loading…'
+      ) : (
+        <ul data-testid="photo-credits">
+          {[...photos.values()].map(({ photo }) => (
+            <li key={photo.landmark}>
+              <ExternalLink href={photo.sourceUrl}>{nameOf(photo.landmark)}</ExternalLink> by{' '}
+              {photo.author} ({photo.licence}).
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
 }
 
 function ExternalLink({ href, children }: { href: string; children: string }) {
@@ -171,6 +199,7 @@ export function About() {
             Place names (continents, countries, seas, natural regions, lakes and rivers): Natural
             Earth too (public domain). Landmark facts are written for this project.
           </li>
+          <PhotoCredits />
           <li data-testid="about-bells">
             Jingle bells:{' '}
             <ExternalLink href={BELL_CREDIT.sourceUrl}>{BELL_CREDIT.title}</ExternalLink> by{' '}

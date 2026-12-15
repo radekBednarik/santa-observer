@@ -1,11 +1,45 @@
-// Fact card of the landmark tapped on the map (specs/020 FR-010, FR-016). Opening it moves no
-// camera and leaves "Follow" as it is.
-import { useEffect, useRef } from 'react';
+// Fact card of the landmark tapped on the map (specs/020 FR-010, FR-016), with its photo on top
+// (specs/021). Opening it moves no camera and leaves "Follow" as it is.
+import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../app/store.ts';
+import { useLandmarkPhotos, type PhotoEntry } from '../geo/useLandmarkPhotos.ts';
+
+/** The photo banner with its credit; not focusable and without a tap action (FR-010). */
+function LandmarkPhoto({ entry, onError }: { entry: PhotoEntry; onError: () => void }) {
+  const { photo, url } = entry;
+  return (
+    <figure className="landmark-photo" data-testid="landmark-photo">
+      <img
+        src={url}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        decoding="async"
+        // The card is open and waiting for it: fetch it ahead of map tiles.
+        fetchPriority="high"
+        onError={onError}
+      />
+      <figcaption className="caption">
+        <a
+          href={photo.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="landmark-photo-credit"
+        >
+          Photo: {photo.author} · {photo.licence}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </figcaption>
+    </figure>
+  );
+}
 
 export function LandmarkCard() {
   const id = useAppStore((s) => s.selectedLandmark);
   const places = useAppStore((s) => s.places);
+  const photos = useLandmarkPhotos();
+  // Landmarks whose image did not load: their card shows no photo (FR-006).
+  const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
   const closeRef = useRef<HTMLButtonElement>(null);
   const landmark =
     id === null || places === 'loading' || places === 'failed'
@@ -27,9 +61,16 @@ export function LandmarkCard() {
   }, [landmark]);
 
   if (!landmark) return null;
+  // Until the photos are known the frame is reserved, so the text never moves (FR-004).
+  const pending = photos === 'loading';
+  const entry =
+    typeof photos === 'string' || broken.has(landmark.id) ? undefined : photos.get(landmark.id);
+  const markBroken = () => {
+    setBroken((ids) => new Set(ids).add(landmark.id));
+  };
   return (
     <section
-      className="stop-details"
+      className={`stop-details landmark-card${pending || entry ? ' has-photo' : ''}`}
       data-testid="landmark-card"
       role="dialog"
       aria-label={`Landmark: ${landmark.name}`}
@@ -45,6 +86,13 @@ export function LandmarkCard() {
       >
         ×
       </button>
+      {pending && (
+        <div className="landmark-photo" data-testid="landmark-photo-pending" aria-hidden="true">
+          <div className="frame" />
+          <p className="caption">&nbsp;</p>
+        </div>
+      )}
+      {entry && <LandmarkPhoto key={landmark.id} entry={entry} onError={markBroken} />}
       <h2>{landmark.name}</h2>
       <p className="hint" data-testid="landmark-country">
         {landmark.country}
