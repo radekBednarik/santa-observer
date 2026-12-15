@@ -20,9 +20,11 @@ behave as in specs/020.
 
 ## About
 
-Inside "Data and credits": heading "Landmark photos", then
-`ul[data-testid="photo-credits"]` with one `li` per photo:
-`<a href=sourceUrl>Landmark name</a> by <author> (<licence>).`
+Inside "Data and credits", one entry `li[data-testid="about-photos"]` reading "Landmark photos
+(public domain or CC0, from Wikimedia Commons):", holding `ul[data-testid="photo-credits"]` with
+one `li` per photo: `<a href=sourceUrl>Landmark name</a> by <author> (<licence>).`, like the 3D
+model credits. While the credits load it reads "Loading…"; if they cannot load, the entry is left
+out.
 
 ## Data
 

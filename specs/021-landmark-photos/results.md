@@ -32,6 +32,8 @@ Docker compose stack, Great Wall of China card in the 3D view:
 - 1280 x 800: banner across the full card, caption under it, round close button visible on the
   photo, name, country and fact below.
 - 412 x 915: the whole card fits on screen.
+- 2D map and Ježíšek mode (1280 x 800): same layout; the caption stays readable on both the
+  Santa (green) and Ježíšek (blue) panel themes.
 - 360 x 740: the card keeps its existing height limit and scrolls inside, as stop details already
   do on small phones; the photo, caption and close button are visible, the text is one swipe away.
   The 3:2 banner was kept on phones as chosen in the interview.

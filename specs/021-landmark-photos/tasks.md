@@ -110,3 +110,11 @@ the card as before.
 MVP is Phase 1 + 2 + US1: every landmark card shows its photo. Then credits (US2), then the
 fallback (US3), then polish. Each task follows the constitution's per-task loop: failing test,
 implementation, lint/type/test/audit, independent reviewer sub-agent (max 3 rounds).
+
+---
+
+## Phase 7: Convergence
+
+- [X] T023 Take screenshots of a pictured landmark card in the 2D map and in Ježíšek mode (docker compose stack, 1280 x 800), check the caption stays readable on both themes and record the result in specs/021-landmark-photos/results.md per T021 / spec edge case "Dark map styles and the Jezisek mode" (partial)
+- [X] T024 Align specs/021-landmark-photos/contracts/ui-and-data.md "About" with the implemented markup (a "Landmark photos" credits entry in the Data and credits list holding `ul[data-testid="photo-credits"]`, like the 3D model credits) per contracts/ui-and-data.md About (partial)
+- [X] T025 Record the user-requested loading decisions (photos served without the Worker on Cloudflare via `!/assets/*.webp`, card image fetched with `fetchpriority="high"`) as research R9 in specs/021-landmark-photos/research.md per plan: loading on demand (unrequested)

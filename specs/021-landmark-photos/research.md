@@ -104,3 +104,17 @@
   details are unaffected because the photo is only in the landmark card.
 - **Rationale**: Memory of earlier features: taller panels break tap-spot based specs; this
   change is limited to the landmark card.
+
+## R9 - Serving and fetch priority (added during implementation, at the user's request)
+
+- **Decision**: On Cloudflare, `!/assets/*.webp` joins the asset-first list in
+  `apps/edge/wrangler.jsonc`, so photos are served from static assets with the generated
+  `_headers` (immutable caching) without running, and metering, the Worker. The card's `<img>`
+  carries `fetchpriority="high"`, since the visitor is waiting for it while map tiles may be
+  loading at the same moment.
+- **Rationale**: The user asked for the photos to be as cheap and fast to serve as possible.
+  Per-card loading stays (R5): fetching all 59 photos (2.3 MB) up front would cost every visitor
+  for cards most never open.
+- **Alternatives considered**: bulk prefetch after load (rejected, see above); `srcset` variants
+  (R3).
+
