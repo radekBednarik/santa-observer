@@ -292,7 +292,7 @@ body,
    compass, right of the info panel (which ends 25.6rem from the left, or 35.6rem in short wide windows)
    and above the stack of switches. Where height is short its photo gives way. Phones never open one. */
 @media (min-width: 601px) and (min-height: 501px) {
-  .app .landmark-card.auto {
+  .app .stop-details.landmark-card.auto {
     top: 4.5rem;
     display: flex;
     flex-direction: column;
@@ -332,14 +332,14 @@ body,
 }
 
 @media (min-width: 900px) and (min-height: 501px) and (max-height: 720px) {
-  .app .landmark-card.auto {
+  .app .stop-details.landmark-card.auto {
     width: min(20rem, calc(100% - 37.5rem));
   }
 }
 
 /* The narrowest windows leave the tile about 10rem. */
 @media (min-width: 601px) and (max-width: 46.5rem) and (min-height: 501px) {
-  .app .landmark-card.auto {
+  .app .stop-details.landmark-card.auto {
     padding-inline: 0.75rem;
     overflow-wrap: anywhere;
   }
@@ -563,6 +563,13 @@ body,
 @media (min-width: 601px) and (max-width: 60rem) and (min-height: 501px) {
   .notices {
     bottom: 12rem;
+  }
+}
+
+/* The round switches stand beside the map switches here (specs/022): notices go above them too. */
+@media (min-width: 601px) and (max-width: 52rem) and (min-height: 501px) {
+  .notices {
+    bottom: 15rem;
   }
 }
 

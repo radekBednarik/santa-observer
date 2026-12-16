@@ -72,11 +72,10 @@ export function readLandmarksInView(
   });
 }
 
-/** The visitor is watching the flight on the globe and wants the tiles (FR-001, FR-015, FR-016). */
+/** The visitor is watching the flight where tiles open by themselves (FR-001, FR-015, FR-016). */
 export function tourActive(s: AppState, phone: boolean): boolean {
   const phase = s.snapshot?.phase;
   return (
-    s.autoLandmarks &&
     s.view === '3d' &&
     s.follow &&
     !phone &&
@@ -85,7 +84,20 @@ export function tourActive(s: AppState, phone: boolean): boolean {
   );
 }
 
-function holdNow(): TourInput['hold'] {
+const otherOpen = (s: AppState): boolean =>
+  s.selectedStopIndex !== null || s.selectedStandIndex !== null || s.locationPanelOpen;
+
+/**
+ * What a store change closed without opening anything instead: a landmark, something else (null), or
+ * nothing (undefined).
+ */
+export function closedBy(now: AppState, before: AppState): string | null | undefined {
+  if (now.selectedLandmark !== null || otherOpen(now)) return undefined;
+  if (before.selectedLandmark !== null) return before.selectedLandmark;
+  return otherOpen(before) ? null : undefined;
+}
+
+export function holdNow(): TourInput['hold'] {
   if (document.hidden || document.querySelector('dialog[open]')) return 'blocked';
   const reading = document.querySelector('.landmark-card')?.matches(':hover, :focus-within');
   return reading ? 'reading' : 'none';
@@ -99,28 +111,50 @@ export function useLandmarkTour(
   useEffect(() => {
     if (!map || places === 'loading' || places === 'failed') return;
     const tour = createLandmarkTour();
-    const step = () => {
+    /** The tour itself is changing the store. */
+    let touring = false;
+    const apply = (show: string | null) => {
+      touring = true;
+      useAppStore.getState().showAutoLandmark(show);
+      touring = false;
+    };
+    const step = (hold: TourInput['hold']) => {
       const element = container.current;
       if (!element) return;
       const s = useAppStore.getState();
-      const active = tourActive(s, isPhoneLayout());
+      const active = s.autoLandmarks && tourActive(s, isPhoneLayout());
       const show = tour.step({
         nowMs: performance.now(),
+        enabled: s.autoLandmarks,
         active,
-        hold: holdNow(),
+        hold,
         inView: active ? readLandmarksInView(map, element, places.data.landmarks) : [],
         open: {
           landmark: s.selectedLandmark,
           origin: s.landmarkOrigin,
-          other:
-            s.selectedStopIndex !== null || s.selectedStandIndex !== null || s.locationPanelOpen,
+          other: otherOpen(s),
         },
       });
-      if (show !== undefined) s.showAutoLandmark(show);
+      if (show !== undefined) apply(show);
     };
-    const timer = window.setInterval(step, STEP_MS);
+    const timer = window.setInterval(() => {
+      step(holdNow());
+    }, STEP_MS);
+    // Timers are rare while the page is hidden: end the visible time, and the hidden time, on the spot.
+    const onVisibility = () => {
+      step('blocked');
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const unsubscribe = useAppStore.subscribe((now, before) => {
+      // Switching the feature off closes the tile too, but is no verdict on its landmark.
+      if (touring || !now.autoLandmarks) return;
+      const closed = closedBy(now, before);
+      if (closed !== undefined) tour.closedByVisitor(closed);
+    });
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      unsubscribe();
       // Nothing would close it any more.
       useAppStore.getState().showAutoLandmark(null);
     };

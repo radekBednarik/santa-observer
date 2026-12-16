@@ -8,8 +8,9 @@
   Output: open this landmark, close the automatic tile, or leave everything as it is.
 - **Rationale**: the rules (round order, skips, pauses, holds) are the risky part; a pure machine with
   an injected time is testable without a map (constitution I, III).
-- **Dismissals** are worked out from the store: a landmark the tour saw open that is now closed, not
-  by the tour, was closed by the visitor. So ×, Esc and a click on the empty map need no wiring.
+- **Dismissals** come from a store subscription: a change that closes something without opening
+  anything else, not made by the tour, is the visitor's. So ×, Esc and a click on the empty map need
+  no wiring, and nothing is missed between two steps.
 - **Alternatives**: timers in the card component (cannot know the view, hard to test); driving it from
   the per-frame ticker (60 times a second for a decision that is needed twice a second).
 

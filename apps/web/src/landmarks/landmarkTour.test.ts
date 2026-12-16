@@ -18,9 +18,20 @@ function setup() {
   const tour = createLandmarkTour();
   let nowMs = 1000;
   let open: TourOpen = NOTHING;
-  const run = (input: Partial<Pick<TourInput, 'active' | 'hold' | 'inView'>>, ms = 500) => {
+  const run = (
+    input: Partial<Pick<TourInput, 'enabled' | 'active' | 'hold' | 'inView'>>,
+    ms = 500,
+  ) => {
     for (let t = 0; t < ms; t += 500) {
-      const show = tour.step({ nowMs, active: true, hold: 'none', inView: [], ...input, open });
+      const show = tour.step({
+        nowMs,
+        enabled: true,
+        active: true,
+        hold: 'none',
+        inView: [],
+        ...input,
+        open,
+      });
       if (show !== undefined) {
         open = show === null ? NOTHING : { landmark: show, origin: 'auto', other: false };
       }
@@ -32,6 +43,7 @@ function setup() {
     run,
     /** The visitor opens or closes something. */
     visitor: (next: TourOpen) => {
+      if (next === NOTHING && open !== NOTHING) tour.closedByVisitor(open.landmark);
       open = next;
     },
   };
@@ -131,16 +143,44 @@ describe('landmark tour (specs/022)', () => {
     expect(run({ inView })).toBe('b');
   });
 
-  it('closes its tile when not active, also while blocked, and starts afresh (FR-009)', () => {
-    const { run, visitor } = setup();
+  it('closes its tile when not active, also while blocked (FR-009)', () => {
+    const { run } = setup();
     const inView = [at('a', 1)];
     run({ inView });
     expect(run({ inView, active: false, hold: 'blocked' })).toBeNull();
     expect(run({ inView })).toBe('a');
+  });
+
+  it('remembers closed landmarks while not active, until they leave the view (FR-011)', () => {
+    const { run, visitor } = setup();
+    const inView = [at('a', 1)];
+    run({ inView });
     visitor(NOTHING);
+    run({ active: false }, 10_000);
     expect(run({ inView }, 10_000)).toBeNull();
     run({ active: false });
+    run({ inView: [] });
     expect(run({ inView })).toBe('a');
+  });
+
+  it('starts afresh when the feature was switched off and on (FR-011)', () => {
+    const { run, visitor } = setup();
+    const inView = [at('a', 1)];
+    run({ inView });
+    visitor(NOTHING);
+    run({ enabled: false });
+    expect(run({ inView })).toBe('a');
+  });
+
+  it('notices a close followed at once by another tile (FR-011)', () => {
+    const { run, visitor } = setup();
+    const inView = [at('a', 1)];
+    run({ inView });
+    visitor(NOTHING);
+    visitor({ landmark: null, origin: 'visitor', other: true });
+    run({ inView });
+    visitor(NOTHING);
+    expect(run({ inView }, 10_000)).toBeNull();
   });
 
   it("does not close the visitor's tile when not active", () => {

@@ -160,7 +160,7 @@ test('an automatic tile covers no panel and no button in any window (FR-017)', a
   }
 });
 
-test('tiles open in a 60x preview, clear of its controls, and not at 600x (FR-016, FR-017)', async ({
+test('tiles open in a 60x preview, clear of its controls in any window, and not at 600x (FR-016, FR-017)', async ({
   page,
   setJourneyTime,
 }) => {
@@ -173,6 +173,18 @@ test('tiles open in a 60x preview, clear of its controls, and not at 600x (FR-01
   await wheelTo(page, 4.3, 'out');
   await expect(card(page)).toBeVisible();
   expect(await coveredByTile(page)).toEqual([]);
+  await page.getByTestId('preview-pause').click();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  for (const [width, height] of [
+    [601, 720],
+    [744, 700],
+    [768, 1024],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await coveredByTile(page), `${String(width)}x${String(height)}`).toEqual([]);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.clock.resume();
   await page.getByTestId('preview-speed-600').click();
   await expect(card(page)).toHaveCount(0);
 });
@@ -218,6 +230,50 @@ test('the visitor stays in control (US3)', async ({ page, setJourneyTime }) => {
   await expect(button(page)).toHaveAttribute('aria-pressed', 'false');
   await page.clock.fastForward(5_000);
   await expect(card(page)).toHaveCount(0);
+});
+
+test('a tile stays while it is read or a dialog is open (FR-014)', async ({
+  page,
+  setJourneyTime,
+}) => {
+  await setJourneyTime(overLandmarks);
+  await watch(page);
+  await expect(card(page)).toBeVisible();
+  const name = (await card(page).locator('h2').textContent()) ?? '';
+  await card(page).getByTestId('landmark-fact').hover();
+  await page.clock.fastForward(20_000);
+  await page.clock.fastForward(1_000);
+  await expect(card(page).locator('h2')).toHaveText(name);
+  await page.getByTestId('about-open').click();
+  await page.clock.fastForward(20_000);
+  await page.clock.fastForward(1_000);
+  await expect(card(page).locator('h2')).toHaveText(name);
+  await page.keyboard.press('Escape');
+  await page.clock.fastForward(10_500);
+  await expect(card(page).locator('h2')).not.toHaveText(name);
+});
+
+test('the highlight comes back after the browser resets the map graphics (US2)', async ({
+  page,
+  setJourneyTime,
+}) => {
+  await setJourneyTime(overLandmarks);
+  await watch(page);
+  await expect(card(page)).toBeVisible();
+  // As in context-restore.spec.ts: the standard extension takes the path of a real loss.
+  const context = await page.evaluateHandle(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.maplibregl-canvas');
+    const ext = canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+    if (!ext) throw new Error('WEBGL_lose_context unavailable');
+    ext.loseContext();
+    return ext;
+  });
+  await expect(page.getByTestId('landmark-ring')).toHaveCount(0);
+  await context.evaluate((ext) => {
+    ext.restoreContext();
+  });
+  await expect(page.getByTestId('landmark-ring')).toHaveCount(1);
+  expect(await highlighted(page)).toBe(await shown(page));
 });
 
 test('a phone opens no tile and shows no button, the choice stays (US4)', async ({

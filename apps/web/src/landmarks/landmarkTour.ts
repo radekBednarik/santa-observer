@@ -29,7 +29,9 @@ export interface TourOpen {
 
 export interface TourInput {
   nowMs: number;
-  /** The feature is on and the visitor is watching the flight on the globe. */
+  /** The feature is switched on; off forgets everything. */
+  enabled: boolean;
+  /** The visitor is watching the flight on the globe, where tiles open by themselves. */
   active: boolean;
   /** `reading`: the tile is in use, its time stands still. `blocked`: nothing may change. */
   hold: 'none' | 'reading' | 'blocked';
@@ -41,6 +43,8 @@ export interface TourInput {
 export interface LandmarkTour {
   /** The landmark to open, null to close the automatic tile, undefined to leave things as they are. */
   step(input: TourInput): string | null | undefined;
+  /** The visitor closed a landmark's tile, or (null) something else of theirs. */
+  closedByVisitor(landmark: string | null): void;
 }
 
 export function createLandmarkTour(): LandmarkTour {
@@ -48,8 +52,8 @@ export function createLandmarkTour(): LandmarkTour {
   let waitUntil = 0;
   let lastMs: number | null = null;
   let turn = 0;
-  /** What was open at the last step: a landmark's id, something else, or nothing. */
-  let wasOpen: { landmark: string | null } | null = null;
+  /** The visitor closed something since the last step: pause. */
+  let pause = false;
   /** The turn each landmark was last shown in, since it came into view. */
   const shown = new Map<string, number>();
   /** Closed by the visitor since they came into view. */
@@ -64,22 +68,30 @@ export function createLandmarkTour(): LandmarkTour {
   const show = (id: string) => {
     shown.set(id, turn++);
     elapsedMs = 0;
-    wasOpen = { landmark: id };
     return id;
   };
 
   return {
-    step({ nowMs, active, hold, inView, open }) {
+    closedByVisitor(landmark) {
+      if (landmark !== null) closed.add(landmark);
+      pause = true;
+    },
+    step({ nowMs, enabled, active, hold, inView, open }) {
       const passedMs = lastMs === null ? 0 : nowMs - lastMs;
       lastMs = nowMs;
       const auto = open.landmark !== null && open.origin === 'auto';
 
-      if (!active) {
+      if (!enabled) {
         shown.clear();
         closed.clear();
+        pause = false;
         waitUntil = 0;
-        wasOpen = null;
-        return auto ? null : undefined;
+      }
+      // The histories stay: what left the view meanwhile is forgotten by the next active step.
+      if (!enabled || !active) return auto ? null : undefined;
+      if (pause) {
+        pause = false;
+        waitUntil = nowMs + PAUSE_MS;
       }
       if (hold === 'blocked') {
         waitUntil += passedMs;
@@ -90,14 +102,10 @@ export function createLandmarkTour(): LandmarkTour {
       for (const id of shown.keys()) if (!visible.has(id)) shown.delete(id);
       for (const id of closed) if (!visible.has(id)) closed.delete(id);
 
-      if (open.other || (open.landmark !== null && !auto)) {
-        wasOpen = { landmark: open.landmark };
-        return undefined;
-      }
+      if (open.other || (open.landmark !== null && !auto)) return undefined;
 
       if (auto && open.landmark !== null) {
         const current = open.landmark;
-        wasOpen = { landmark: current };
         if (hold === 'none') elapsedMs += passedMs;
         const fit = inView.find((l) => l.id === current)?.fit;
         if (fit === 'good' || fit === 'edge') {
@@ -106,18 +114,9 @@ export function createLandmarkTour(): LandmarkTour {
           return id === undefined ? undefined : show(id);
         }
         const id = next(inView, current);
-        if (id !== undefined) return show(id);
-        wasOpen = null;
-        return null;
+        return id === undefined ? null : show(id);
       }
 
-      // Nothing is open. If something was, the visitor closed it.
-      if (wasOpen) {
-        if (wasOpen.landmark !== null && visible.has(wasOpen.landmark))
-          closed.add(wasOpen.landmark);
-        wasOpen = null;
-        waitUntil = nowMs + PAUSE_MS;
-      }
       if (nowMs < waitUntil) return undefined;
       const id = next(inView, null);
       return id === undefined ? undefined : show(id);

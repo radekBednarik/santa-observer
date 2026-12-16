@@ -24,24 +24,26 @@ Transitions:
 
 ## Tour state (in memory, one per map)
 
-| Field       | Meaning                                                                |
-| ----------- | ---------------------------------------------------------------------- |
-| `current`   | landmark the tour shows now, or null                                   |
-| `elapsed`   | time it has been shown, not counting holds                             |
-| `shown`     | landmark id to the order it was last shown in, since it came into view |
-| `closed`    | landmarks the visitor closed, since they came into view                |
-| `waitUntil` | end of the 3 s pause after the visitor closed something                |
+| Field                | Meaning                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `current`            | landmark the tour shows now, or null                                                  |
+| `elapsed`            | time it has been shown, not counting holds                                            |
+| `shown`              | landmark id to the order it was last shown in, since it came into view                |
+| `closed`             | landmarks the visitor closed, since they came into view                               |
+| `pause`, `waitUntil` | the visitor closed something; end of the 3 s pause after the visitor closed something |
 
-Step input: `nowMs`, `active`, `hold` (`none`, `reading`, `blocked`), `inView`
+The visitor's closes are reported as they happen (`closedByVisitor`), not worked out between steps.
+
+Step input: `nowMs`, `enabled` (the switch), `active` (following on the globe, journey underway, ...), `hold` (`none`, `reading`, `blocked`), `inView`
 (`id`, `distanceKm`, `fit`), `open` (`landmark`, `origin`, `other`).
 
 Rules, in order:
 
-1. Not `active`: close an automatic tile, forget everything.
+1. Not `enabled`: close an automatic tile, forget everything. Not `active`: close it, keep the history.
 2. `blocked` (a dialog is open, the page is hidden): no change, time stands still.
 3. Forget `shown` and `closed` of landmarks no longer in view.
-4. Something of the visitor's is open: remember it, no change.
-5. Something closed that the tour did not close: wait 3 s; if it was a landmark, add it to `closed`.
+4. Something of the visitor's is open: no change.
+5. The visitor closed something: wait 3 s; if it was a landmark, it is in `closed`.
 6. Current landmark still `good` or `edge`: after 10 s (not counting `reading`) go to the next
    candidate; with no other candidate it stays.
 7. Current landmark not visible any more: next candidate at once, or close.
