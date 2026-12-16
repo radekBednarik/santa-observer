@@ -5,6 +5,7 @@ import { useSleighBells } from '../audio/useSleighBells.ts';
 import { ChaseButton } from '../panels/ChaseButton.tsx';
 import { SoundButton } from '../panels/SoundButton.tsx';
 import { SnowButton } from '../festive/SnowButton.tsx';
+import { AutoLandmarksButton } from '../landmarks/AutoLandmarksButton.tsx';
 import { Snowfall } from '../festive/Snowfall.tsx';
 import { FollowButton } from '../panels/FollowButton.tsx';
 import { Countdown } from '../panels/Countdown.tsx';
@@ -150,12 +151,13 @@ export function Main() {
             <BringerToggle />
             <MyLocation />
             {/* Follow Santa with "Behind Santa" beside it on the globe (specs/005), then the
-                sleigh-bells and snowfall switches (specs/008, specs/011). */}
+                sleigh-bells, snowfall and landmark-tile switches (specs/008, specs/011, specs/022). */}
             <div className="follow-controls">
               <FollowButton />
               <ChaseButton />
               <SoundButton />
               <SnowButton />
+              <AutoLandmarksButton />
             </div>
           </>
         )}

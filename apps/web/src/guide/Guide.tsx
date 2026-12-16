@@ -29,10 +29,10 @@ export function GuideButton() {
 
 export function GuideDialog() {
   const open = useAppStore((s) => s.guideOpen);
-  const { bringer, pointer, phase, preview, mapView, globe, audio } = useGuideSituation();
+  const { bringer, pointer, phase, preview, mapView, globe, phone, audio } = useGuideSituation();
   const pages = useMemo(
-    () => buildGuide({ bringer, pointer, phase, preview, mapView, globe, audio }),
-    [bringer, pointer, phase, preview, mapView, globe, audio],
+    () => buildGuide({ bringer, pointer, phase, preview, mapView, globe, phone, audio }),
+    [bringer, pointer, phase, preview, mapView, globe, phone, audio],
   );
   const [wanted, setWanted] = useState(0);
   // The page list can shrink while open (a preview ends): stay on the nearest page (FR-015).

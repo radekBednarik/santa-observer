@@ -158,6 +158,25 @@ body,
   gap: 0.5rem;
 }
 
+/* Narrow desktop windows and upright tablets: no room for the round switches between My location and
+   "Behind Santa" (specs/022 added the third), so they stand beside the map switches, one per row. */
+@media (min-width: 601px) and (max-width: 52rem) and (min-height: 501px) {
+  .follow-controls .sound-button,
+  .follow-controls .snow-button {
+    position: absolute;
+    right: 13.75rem;
+    bottom: 3.25rem;
+  }
+
+  .follow-controls .snow-button {
+    bottom: 6.25rem;
+  }
+
+  .follow-controls .auto-landmarks-button {
+    bottom: 9.25rem;
+  }
+}
+
 .follow-button,
 .chase-button {
   padding: 0.6rem 1rem;
@@ -267,6 +286,75 @@ body,
   border-radius: 50%;
   color: #fff;
   background: rgb(0 0 0 / 50%);
+}
+
+/* A landmark tile that opened by itself (specs/022 FR-017) stays clear of everything else: below the
+   compass, right of the info panel (which ends 25.6rem from the left, or 35.6rem in short wide windows)
+   and above the stack of switches. Where height is short its photo gives way. Phones never open one. */
+@media (min-width: 601px) and (min-height: 501px) {
+  .app .stop-details.landmark-card.auto {
+    top: 4.5rem;
+    display: flex;
+    flex-direction: column;
+    width: min(20rem, calc(100% - 27.5rem));
+    max-height: calc(100% - 4.5rem - 15.5rem);
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+
+  .landmark-card.auto > * {
+    flex-shrink: 0;
+  }
+
+  .landmark-card.auto .landmark-photo {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .landmark-card.auto .landmark-photo img,
+  .landmark-card.auto .landmark-photo .frame {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 601px) and (min-height: 501px) and (max-height: 640px) {
+  .landmark-card.auto .landmark-photo {
+    display: none;
+  }
+
+  .landmark-card.auto.has-photo .close {
+    color: var(--text);
+    background: transparent;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 501px) and (max-height: 720px) {
+  .app .stop-details.landmark-card.auto {
+    width: min(20rem, calc(100% - 37.5rem));
+  }
+}
+
+/* The narrowest windows leave the tile about 10rem. */
+@media (min-width: 601px) and (max-width: 46.5rem) and (min-height: 501px) {
+  .app .stop-details.landmark-card.auto {
+    padding-inline: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .landmark-card.auto .landmark-photo {
+    margin-inline: -0.75rem;
+  }
+
+  .landmark-card.auto .landmark-photo .caption {
+    padding-inline: 0.75rem;
+  }
+
+  .landmark-card.auto h2 {
+    font-size: 1.15rem;
+  }
 }
 
 .notices {
@@ -432,6 +520,16 @@ body,
 @media (min-width: 601px) and (max-width: 60rem) and (min-height: 501px) {
   .notices {
     bottom: 12rem;
+  }
+}
+
+/* The round switches stand beside the map switches here (specs/022): notices keep to
+   their left. */
+@media (min-width: 601px) and (max-width: 52rem) and (min-height: 501px) {
+  .notices {
+    left: 1rem;
+    width: calc(100% - 19rem);
+    transform: none;
   }
 }
 

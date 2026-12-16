@@ -86,6 +86,15 @@ import { poleConstrain } from './poleConstrain.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
+import {
+  createLandmarkHighlight,
+  HIGHLIGHT_LAYER,
+  type LandmarkHighlight,
+  PULSE_LAYER,
+  RING_LAYER,
+  RING_PX,
+} from '../landmarks/landmarkHighlight.ts';
+import { readLandmarksInView, useLandmarkTour } from '../landmarks/useLandmarkTour.ts';
 import { addPlaceLayers, applyPlacePaint, LANDMARK_LAYER, PLACE_LAYERS } from './placeLayers.ts';
 
 /** Path point spacing in low quality: about a third of the points of the default 100 km. */
@@ -305,6 +314,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const homeTarget = useRef<HomeView | null>(null);
   // Day and night (specs/015): the shading layers and the daylight tick, per attached style.
   const dayNightRef = useRef<DayNightController | null>(null);
+  const highlightRef = useRef<LandmarkHighlight | null>(null);
 
   useEffect(() => {
     const unsubscribe = monitor.subscribe(setQuality);
@@ -458,6 +468,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       // Under the journey layers: the gift-bringer, his trail and gifts are never darkened.
       dayNight.add(TRAVELLED_GLOW_LAYER);
       dayNightRef.current = dayNight;
+      // The open tile's landmark is not darkened either (specs/022).
+      highlightRef.current?.raise();
       // The style's drawing order (custom layers included), for tests (contracts/daynight.md).
       if (container.current) container.current.dataset.layerOrder = map.getLayersOrder().join(',');
       const updater = createMapUpdater({
@@ -664,7 +676,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           },
         },
         {
-          layer: LANDMARK_LAYER,
+          layers: [LANDMARK_LAYER, HIGHLIGHT_LAYER],
           onSelect: (id) => {
             useAppStore.getState().selectLandmark(id);
           },
@@ -843,9 +855,34 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   useEffect(() => {
     if (!map || !styleReady || places === 'loading' || places === 'failed') return;
     let cancelled = false;
+    let stopHighlight: (() => void) | undefined;
     addPlaceLayers(map, places.data, useAppStore.getState().basemap, loadImage, () => cancelled)
       .then(() => {
         if (cancelled) return;
+        // The open tile's landmark stands out, however the tile was opened (specs/022 FR-006).
+        const highlight = createLandmarkHighlight({
+          map,
+          landmarks: places.data.landmarks,
+          isStill: () => monitor.quality === 'low',
+        });
+        highlightRef.current = highlight;
+        const showHighlight = (id: string | null) => {
+          highlight.set(id);
+          if (!container.current) return;
+          if (id === null) delete container.current.dataset.highlight;
+          else container.current.dataset.highlight = id;
+        };
+        showHighlight(useAppStore.getState().selectedLandmark);
+        const unsubscribe = useAppStore.subscribe((state, before) => {
+          if (state.selectedLandmark !== before.selectedLandmark) {
+            showHighlight(state.selectedLandmark);
+          }
+        });
+        stopHighlight = () => {
+          unsubscribe();
+          highlight.remove();
+          highlightRef.current = null;
+        };
         // The basemap may have changed while the pictures loaded.
         applyPlacePaint(map, useAppStore.getState().basemap);
         const at = new Map(places.data.landmarks.map((l) => [l.id, l.at]));
@@ -861,16 +898,44 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             const point = map.project([lngLat[0], lngLat[1]]);
             return [point.x, point.y];
           },
+          layerOrder: () => map.getLayersOrder(),
+          ring: () => {
+            const [feature] = map.queryRenderedFeatures({ layers: [RING_LAYER] });
+            return feature
+              ? {
+                  id: String(feature.properties.id),
+                  pulsing:
+                    map.getPaintProperty(PULSE_LAYER, 'circle-radius') !== RING_PX ||
+                    map.getPaintProperty(PULSE_LAYER, 'circle-stroke-opacity') !== 0,
+                }
+              : null;
+          },
+          landmarksInView: () =>
+            container.current
+              ? readLandmarksInView(map, container.current, places.data.landmarks)
+              : [],
         };
         if (container.current) container.current.dataset.places = 'ready';
       })
       .catch((error: unknown) => {
         console.error('Place names could not be added:', error);
       });
-    return () => {
+    // A lost WebGL context destroys the style at once: leave it alone until it is rebuilt and this
+    // effect runs again (specs/010 FR-005).
+    const stop = () => {
       cancelled = true;
+      stopHighlight?.();
+      stopHighlight = undefined;
     };
-  }, [map, styleReady, styleGeneration, places]);
+    map.on('webglcontextlost', stop);
+    return () => {
+      map.off('webglcontextlost', stop);
+      stop();
+    };
+  }, [map, styleReady, styleGeneration, places, monitor]);
+
+  // Landmark tiles that open by themselves (specs/022 US1).
+  useLandmarkTour(map, container);
 
   // Night map / satellite (specs/004): layer visibility and paint only, the same in both views.
   useEffect(() => {

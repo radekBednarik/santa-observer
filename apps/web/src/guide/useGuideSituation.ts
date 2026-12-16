@@ -2,6 +2,7 @@
 // the guide follows a phase change, a preview ending or the globe being refused (FR-015).
 import { useAppStore } from '../app/store.ts';
 import { isAudioSupported } from '../audio/bellPlayer.ts';
+import { usePhoneLayout } from '../landmarks/phoneLayout.ts';
 import type { GuideSituation } from './guideContent.ts';
 import { usePointerKind } from './usePointerKind.ts';
 
@@ -19,6 +20,7 @@ export function useGuideSituation(): GuideSituation {
   const mapView = useAppStore((s) => s.webgl2Supported === true);
   const globeSupported = useAppStore((s) => s.globeSupported);
   const pointer = usePointerKind();
+  const phone = usePhoneLayout();
   return {
     bringer,
     pointer,
@@ -26,6 +28,7 @@ export function useGuideSituation(): GuideSituation {
     preview,
     mapView,
     globe: mapView && globeSupported,
+    phone,
     audio: isAudioSupported(),
   };
 }

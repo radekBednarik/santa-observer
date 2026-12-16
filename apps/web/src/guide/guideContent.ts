@@ -15,6 +15,8 @@ export interface GuideSituation {
   mapView: boolean;
   /** The 3D globe can be shown. */
   globe: boolean;
+  /** The phone layout: no automatic landmark tiles (specs/022). */
+  phone: boolean;
   /** Sound can be played. */
   audio: boolean;
 }
@@ -103,6 +105,10 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
       follow.push(
         `Behind ${name} turns the globe with his direction of travel; turning it by hand stops this.`,
       );
+      if (!s.phone)
+        follow.push(
+          'Meanwhile tiles about the landmarks in view open by themselves; the monument button turns them on or off.',
+        );
     }
   }
 
