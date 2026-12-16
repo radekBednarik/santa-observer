@@ -31,6 +31,7 @@ describe('preferences storage', () => {
       chase: false,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
       areaStopId: route.stops[3]!.id,
     });
@@ -42,6 +43,7 @@ describe('preferences storage', () => {
       chase: false,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
       areaStopId: route.stops[3]!.id,
     });
@@ -65,6 +67,7 @@ describe('preferences storage', () => {
           chase: true,
           sound: true,
           snow: true,
+          autoLandmarks: true,
           bringer: 'santa',
         },
         broken,

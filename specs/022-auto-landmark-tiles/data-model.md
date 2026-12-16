@@ -2,17 +2,17 @@
 
 ## Saved view preferences (`@santa/core`)
 
-| Field | Type | Default | Missing or invalid |
-|---|---|---|---|
-| `autoLandmarks` | boolean | `true` | `true` |
+| Field           | Type    | Default | Missing or invalid |
+| --------------- | ------- | ------- | ------------------ |
+| `autoLandmarks` | boolean | `true`  | `true`             |
 
 ## App state (store)
 
-| Field | Type | Meaning |
-|---|---|---|
-| `autoLandmarks` | boolean | the switch; persisted |
-| `selectedLandmark` | string or null | existing: the open tile's landmark |
-| `landmarkOrigin` | `'visitor'` / `'auto'` / `'kept'` | who opened it (research R4); meaningless while nothing is open |
+| Field              | Type                              | Meaning                                                        |
+| ------------------ | --------------------------------- | -------------------------------------------------------------- |
+| `autoLandmarks`    | boolean                           | the switch; persisted                                          |
+| `selectedLandmark` | string or null                    | existing: the open tile's landmark                             |
+| `landmarkOrigin`   | `'visitor'` / `'auto'` / `'kept'` | who opened it (research R4); meaningless while nothing is open |
 
 Transitions:
 
@@ -24,13 +24,13 @@ Transitions:
 
 ## Tour state (in memory, one per map)
 
-| Field | Meaning |
-|---|---|
-| `current` | landmark the tour shows now, or null |
-| `elapsed` | time it has been shown, not counting holds |
-| `shown` | landmark id to the order it was last shown in, since it came into view |
-| `closed` | landmarks the visitor closed, since they came into view |
-| `waitUntil` | end of the 3 s pause after the visitor closed something |
+| Field       | Meaning                                                                |
+| ----------- | ---------------------------------------------------------------------- |
+| `current`   | landmark the tour shows now, or null                                   |
+| `elapsed`   | time it has been shown, not counting holds                             |
+| `shown`     | landmark id to the order it was last shown in, since it came into view |
+| `closed`    | landmarks the visitor closed, since they came into view                |
+| `waitUntil` | end of the 3 s pause after the visitor closed something                |
 
 Step input: `nowMs`, `active`, `hold` (`none`, `reading`, `blocked`), `inView`
 (`id`, `distanceKm`, `fit`), `open` (`landmark`, `origin`, `other`).

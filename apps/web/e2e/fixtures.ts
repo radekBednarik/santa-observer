@@ -55,6 +55,8 @@ const SUITE_PREFERENCES = {
   chase: false,
   sound: true,
   snow: false,
+  // Off: landmark tiles would open by themselves over other specs (auto-landmarks.spec.ts).
+  autoLandmarks: false,
 };
 
 const TILES_ORIGIN = 'https://tiles.openfreemap.org';

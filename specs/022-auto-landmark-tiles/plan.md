@@ -36,14 +36,14 @@ e2e (`auto-landmarks.spec.ts`) with the injected clock
 
 ## Constitution Check
 
-| Principle | Check | Status |
-|---|---|---|
-| I. Deterministic simulation | No simulation change; the tour takes its time as input | Pass |
-| II. 2D/3D parity | Automatic tiles are 3D only: asked for by the user, recorded in the spec with the reason. The highlight is delivered in both views | Pass |
-| III. Test-first | TDD for the tour, view classification, preferences, store rules, card and highlight; e2e with the fake clock, no real-time waits | Pass |
-| IV. Reuse, secure deps | No new dependency; MapLibre Marker and layers | Pass |
-| V. Pi first, Workers second | Browser only | Pass |
-| VI. Simplicity, browsers | One interval, one pure module, existing tile reused | Pass |
+| Principle                   | Check                                                                                                                              | Status |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| I. Deterministic simulation | No simulation change; the tour takes its time as input                                                                             | Pass   |
+| II. 2D/3D parity            | Automatic tiles are 3D only: asked for by the user, recorded in the spec with the reason. The highlight is delivered in both views | Pass   |
+| III. Test-first             | TDD for the tour, view classification, preferences, store rules, card and highlight; e2e with the fake clock, no real-time waits   | Pass   |
+| IV. Reuse, secure deps      | No new dependency; MapLibre Marker and layers                                                                                      | Pass   |
+| V. Pi first, Workers second | Browser only                                                                                                                       | Pass   |
+| VI. Simplicity, browsers    | One interval, one pure module, existing tile reused                                                                                | Pass   |
 
 Post-design re-check: unchanged, all pass.
 

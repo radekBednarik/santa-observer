@@ -90,6 +90,8 @@ declare global {
       rendered(): { layer: string; name: string }[];
       /** Screen point of a landmark (CSS px in the map), or null when it is unknown. */
       landmarkPoint(id: string): [number, number] | null;
+      /** The landmarks the visitor can see now, as the tour sees them (specs/022 contracts/ui.md). */
+      landmarksInView(): { id: string; fit: string; distanceKm: number }[];
     };
   }
 }

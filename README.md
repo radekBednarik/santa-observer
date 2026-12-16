@@ -26,6 +26,9 @@ Cloudflare Workers straight from GitHub. Same app, same behaviour, two ways to r
   names the continents and oceans; closer in (also in the tilted view where the curvature shows)
   the seas, mountain ranges, deserts, rivers and about 60 famous landmarks. Tap a landmark for a
   short fact and a photo of the place.
+- **A guided tour on the way.** While you follow him over the globe, tiles about the landmarks in view
+  open by themselves, one after the other, with the place highlighted on the globe. The monument
+  button turns this off; phones stay uncluttered.
 - **A trail of twinkling Christmas lights** marks the path he has flown.
 - **Santa's workshop at the North Pole.** A snowy island floating in the sky with a log house,
   reindeer stables, a lit tree, chimney smoke and three elves (zoom right in). In the last 12

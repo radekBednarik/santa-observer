@@ -215,6 +215,7 @@ describe('app store', () => {
         chase: false,
         sound: true,
         snow: true,
+        autoLandmarks: true,
         bringer: 'santa',
         areaStopId: route.stops[7]!.id,
       });
@@ -226,6 +227,7 @@ describe('app store', () => {
         chase: false,
         sound: true,
         snow: true,
+        autoLandmarks: true,
         bringer: 'santa',
       });
     });
@@ -574,5 +576,79 @@ describe('app store', () => {
       expect(clock.speed).toBe(600);
       expect(clock.status).toBe('paused');
     });
+  });
+});
+
+describe('automatic landmark tiles (specs/022)', () => {
+  const state = () => useAppStore.getState();
+
+  it('opens and changes automatic tiles', () => {
+    state().showAutoLandmark('colosseum');
+    expect(state()).toMatchObject({ selectedLandmark: 'colosseum', landmarkOrigin: 'auto' });
+    state().showAutoLandmark('eiffel-tower');
+    expect(state()).toMatchObject({ selectedLandmark: 'eiffel-tower', landmarkOrigin: 'auto' });
+    state().showAutoLandmark(null);
+    expect(state().selectedLandmark).toBeNull();
+  });
+
+  it.each([
+    [
+      'a stop',
+      () => {
+        state().selectStop(0);
+      },
+      { selectedStopIndex: 0 },
+    ],
+    [
+      'a stand',
+      () => {
+        state().selectStand(1);
+      },
+      { selectedStandIndex: 1 },
+    ],
+    [
+      'My location',
+      () => {
+        state().setLocationPanelOpen(true);
+      },
+      { locationPanelOpen: true },
+    ],
+    [
+      'a landmark',
+      () => {
+        state().selectLandmark('colosseum');
+      },
+      { selectedLandmark: 'colosseum' },
+    ],
+  ] as const)('never replaces or closes %s the visitor opened (FR-010)', (_, open, expected) => {
+    open();
+    state().showAutoLandmark('eiffel-tower');
+    expect(state()).toMatchObject(expected);
+    expect(state().selectedLandmark).not.toBe('eiffel-tower');
+    state().showAutoLandmark(null);
+    state().setAutoLandmarks(false);
+    expect(state()).toMatchObject(expected);
+  });
+
+  it("becomes the visitor's when they choose its landmark (FR-012)", () => {
+    state().showAutoLandmark('colosseum');
+    state().selectLandmark('colosseum');
+    expect(state().landmarkOrigin).toBe('kept');
+    state().selectLandmark('colosseum');
+    expect(state().landmarkOrigin).toBe('kept');
+    state().showAutoLandmark('eiffel-tower');
+    expect(state().selectedLandmark).toBe('colosseum');
+    state().selectLandmark('eiffel-tower');
+    expect(state().landmarkOrigin).toBe('visitor');
+  });
+
+  it('switching it off closes an automatic tile and is remembered (FR-008, FR-009)', () => {
+    localStorage.clear();
+    state().showAutoLandmark('colosseum');
+    state().setAutoLandmarks(false);
+    expect(state()).toMatchObject({ autoLandmarks: false, selectedLandmark: null });
+    expect(saved().autoLandmarks).toBe(false);
+    state().ready(route, DEFAULT_CONFIG);
+    expect(state().autoLandmarks).toBe(false);
   });
 });

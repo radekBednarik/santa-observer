@@ -23,8 +23,8 @@
 - **Horizon**: `map.project` also returns a point for the far side of the globe. `map.unproject` of that
   point gives the near-side place, so a round trip that lands more than 50 km away means the landmark
   is behind the horizon. Public API only; MapLibre has no public occlusion query.
-- **Height**: from zoom 4, where landmark icons are fully drawn (they fade in from 3.5). The follow
-  view never goes below 4.
+- **Height**: from zoom 3.75, where landmark icons are clearly drawn (they fade in from 3.5 to 4). Not 4:
+  the follow view's furthest zoom is 4 and the globe's camera settles at 3.9995.
 - **Obstacles**: the on-screen boxes of the info panel, preview banner, My location, notices, compass,
   the switches and buttons, plus the automatic tile's place, which counts also while no tile is open:
   otherwise a landmark under the tile would open, hide and reopen it forever.
@@ -75,5 +75,5 @@
 
 ## R8 - Guide
 
-- **Decision**: one line on the Settings page when the globe is available and the layout is not a
+- **Decision**: one line on the Following page (Settings already has its maximum of 7) when the globe is available and the layout is not a
   phone's. The guide version is not raised: earlier features did not re-open the guide either.

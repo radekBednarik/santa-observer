@@ -523,7 +523,7 @@ export const STOP_HIT_RADIUS = 12;
 function nearestPoint<T>(
   map: StopClickMap,
   point: { x: number; y: number },
-  layer: string,
+  layers: string[],
   pick: (properties: Record<string, unknown>) => T | undefined,
 ): T | null {
   const r = STOP_HIT_RADIUS;
@@ -532,7 +532,7 @@ function nearestPoint<T>(
       [point.x - r, point.y - r],
       [point.x + r, point.y + r],
     ],
-    { layers: [layer] },
+    { layers },
   );
   let best: T | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
@@ -561,7 +561,7 @@ function nearestStop(
   point: { x: number; y: number },
   layer: string = STOPS_LAYER,
 ): number | null {
-  return nearestPoint(map, point, layer, (p) =>
+  return nearestPoint(map, point, [layer], (p) =>
     typeof p.index === 'number' ? p.index : undefined,
   );
 }
@@ -577,18 +577,19 @@ export function bindStopClicks(
   stands?: { layer: string; onSelect: (index: number) => void },
   /**
    * Landmarks (specs/020 FR-009, FR-010): a hit opens its card only when no stand or stop is
-   * under the pointer; a click away from everything closes it.
+   * under the pointer; a click away from everything closes it. The highlighted landmark is on a
+   * layer of its own (specs/022).
    */
-  landmarks?: { layer: string; onSelect: (id: string | null) => void },
+  landmarks?: { layers: readonly string[]; onSelect: (id: string | null) => void },
 ): () => void {
   const standAt = (point: { x: number; y: number }) =>
     stands ? nearestStop(map, point, stands.layer) : null;
-  const landmarkAt = (point: { x: number; y: number }) =>
-    landmarks && map.getLayer?.(landmarks.layer)
-      ? nearestPoint(map, point, landmarks.layer, (p) =>
-          typeof p.id === 'string' ? p.id : undefined,
-        )
+  const landmarkAt = (point: { x: number; y: number }) => {
+    const layers = landmarks?.layers.filter((id) => map.getLayer?.(id)) ?? [];
+    return layers.length > 0
+      ? nearestPoint(map, point, layers, (p) => (typeof p.id === 'string' ? p.id : undefined))
       : null;
+  };
   const onClick = (event: StopClickEvent) => {
     const stand = standAt(event.point);
     if (stand !== null && stands) {

@@ -59,6 +59,8 @@ export interface AppState {
   sound: boolean;
   /** Snowfall switch (specs/011 FR-026); on by default; persisted. */
   snow: boolean;
+  /** Landmark cards open by themselves on the globe (specs/022); on by default; persisted. */
+  autoLandmarks: boolean;
   /** The map's rendering quality (specs/011 R6): snowfall stops in low quality. Not persisted. */
   renderQuality: 'high' | 'low';
   selectedStopIndex: number | null;
@@ -66,6 +68,11 @@ export interface AppState {
   selectedStandIndex: number | null;
   /** The landmark whose fact card is open (specs/020 FR-010): a landmark id. */
   selectedLandmark: string | null;
+  /**
+   * Who opened that card (specs/022 research R4): the visitor, the tour (`auto`), or the tour with
+   * the visitor then choosing the landmark to keep it (`kept`). Meaningless while none is open.
+   */
+  landmarkOrigin: 'visitor' | 'auto' | 'kept';
   /** Loaded after the first render; 'failed' hides the feature quietly (specs/020 FR-017). */
   places: PlacesState;
   areaStopIndex: number | null;
@@ -94,6 +101,8 @@ export interface AppState {
   setBasemap(basemap: Basemap): void;
   setSound(sound: boolean): void;
   setSnow(snow: boolean): void;
+  /** Turning it off also closes a card that opened by itself (specs/022 FR-009). */
+  setAutoLandmarks(autoLandmarks: boolean): void;
   /** Swap the gift-bringer; a running preview continues at the same point of his night. */
   setBringer(bringer: Bringer): void;
   setRenderQuality(quality: 'high' | 'low'): void;
@@ -102,6 +111,11 @@ export interface AppState {
   selectStand(index: number | null): void;
   /** Open (or close with null) a landmark's fact card; one card at a time (specs/020). */
   selectLandmark(id: string | null): void;
+  /**
+   * The tour's own open and close (specs/022 FR-010): never replaces or closes a card or panel the
+   * visitor opened.
+   */
+  showAutoLandmark(id: string | null): void;
   setPlaces(places: PlacesState): void;
   setLocationPanelOpen(open: boolean): void;
   openGuide(trigger: 'auto' | 'button'): void;
@@ -136,10 +150,12 @@ export const initialAppState = {
   basemap: 'night',
   sound: true,
   snow: true,
+  autoLandmarks: true,
   renderQuality: 'high',
   selectedStopIndex: null,
   selectedStandIndex: null,
   selectedLandmark: null,
+  landmarkOrigin: 'visitor',
   places: 'loading',
   areaStopIndex: null,
   locationPanelOpen: false,
@@ -163,6 +179,7 @@ function persist(state: AppState): void {
     chase: state.chase,
     sound: state.sound,
     snow: state.snow,
+    autoLandmarks: state.autoLandmarks,
     bringer: state.bringer,
     ...(areaStopId === undefined ? {} : { areaStopId }),
   });
@@ -194,6 +211,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       basemap: prefs.basemap,
       sound: prefs.sound,
       snow: prefs.snow,
+      autoLandmarks: prefs.autoLandmarks,
       areaStopIndex: areaIndex >= 0 ? areaIndex : null,
     }));
   },
@@ -230,6 +248,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
   setSnow: (snow) => {
     set({ snow });
+    persist(get());
+  },
+  setAutoLandmarks: (autoLandmarks) => {
+    set({ autoLandmarks });
+    if (!autoLandmarks) get().showAutoLandmark(null);
     persist(get());
   },
   setBringer: (bringer) => {
@@ -281,16 +304,27 @@ export const useAppStore = create<AppState>()((set, get) => ({
     );
   },
   selectLandmark: (selectedLandmark) => {
+    const { selectedLandmark: open, landmarkOrigin: origin } = get();
     set(
       selectedLandmark === null
         ? { selectedLandmark }
         : {
             selectedLandmark,
+            landmarkOrigin: open === selectedLandmark && origin !== 'visitor' ? 'kept' : 'visitor',
             selectedStopIndex: null,
             selectedStandIndex: null,
             locationPanelOpen: false,
           },
     );
+  },
+  showAutoLandmark: (selectedLandmark) => {
+    const s = get();
+    const visitors =
+      s.selectedStopIndex !== null ||
+      s.selectedStandIndex !== null ||
+      s.locationPanelOpen ||
+      (s.selectedLandmark !== null && s.landmarkOrigin !== 'auto');
+    if (!visitors) set({ selectedLandmark, landmarkOrigin: 'auto' });
   },
   setPlaces: (places) => {
     set({ places });

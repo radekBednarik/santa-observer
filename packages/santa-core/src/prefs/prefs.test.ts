@@ -13,6 +13,7 @@ const FALLBACKS = {
   chase: false,
   sound: true,
   snow: true,
+  autoLandmarks: true,
   bringer: 'santa',
 };
 
@@ -25,6 +26,7 @@ describe('parsePreferences', () => {
       chase: true,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
     });
   });
@@ -38,6 +40,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
     });
     expect(parsePreferences(JSON.stringify({ follow: false }), route).view).toBe('2d');
@@ -69,6 +72,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
       areaStopId: knownId,
     });
@@ -83,6 +87,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
     });
   });
@@ -125,6 +130,7 @@ describe('parsePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
     });
   });
@@ -149,6 +155,7 @@ describe('serializePreferences', () => {
       chase: true,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
       areaStopId: knownId,
     } as const;
@@ -168,6 +175,7 @@ describe('serializePreferences', () => {
           chase: false,
           sound: true,
           snow: true,
+          autoLandmarks: true,
           bringer: 'santa',
         }),
       ),
@@ -178,6 +186,7 @@ describe('serializePreferences', () => {
       chase: false,
       sound: true,
       snow: true,
+      autoLandmarks: true,
       bringer: 'santa',
     });
   });
@@ -245,5 +254,20 @@ describe('bringer preference (specs/012 FR-002)', () => {
     const raw = serializePreferences({ ...DEFAULT_PREFERENCES, bringer: 'jezisek' });
     expect(JSON.parse(raw)).toHaveProperty('bringer', 'jezisek');
     expect(parsePreferences(raw, route).bringer).toBe('jezisek');
+  });
+});
+
+describe('automatic landmark tiles preference (specs/022 FR-008)', () => {
+  it('is on for a first visit and for preferences saved before it existed', () => {
+    expect(DEFAULT_PREFERENCES.autoLandmarks).toBe(true);
+    expect(parsePreferences(JSON.stringify({ view: '3d' }), route).autoLandmarks).toBe(true);
+    expect(parsePreferences(JSON.stringify({ autoLandmarks: 'no' }), route).autoLandmarks).toBe(
+      true,
+    );
+  });
+
+  it('keeps a saved choice', () => {
+    const raw = serializePreferences({ ...DEFAULT_PREFERENCES, autoLandmarks: false });
+    expect(parsePreferences(raw, route).autoLandmarks).toBe(false);
   });
 });

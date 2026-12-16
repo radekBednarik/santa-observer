@@ -8,6 +8,7 @@ const FULL: GuideSituation = {
   preview: false,
   mapView: true,
   globe: true,
+  phone: false,
   audio: true,
 };
 
@@ -27,8 +28,9 @@ for (const bringer of ['santa', 'jezisek'] as const)
           [true, false],
           [false, false],
         ] as const)
-          for (const audio of [true, false])
-            SITUATIONS.push({ bringer, pointer, phase, preview, mapView, globe, audio });
+          for (const phone of [true, false])
+            for (const audio of [true, false])
+              SITUATIONS.push({ bringer, pointer, phase, preview, mapView, globe, phone, audio });
 
 describe('buildGuide shape (FR-007, FR-009, FR-014, SC-003)', () => {
   it('orders the pages welcome, map, follow, location, settings, preview', () => {
@@ -216,6 +218,7 @@ describe('nothing is left out, nothing unusable shown (SC-002, FR-011, research 
       ['follow', new RegExp(`Follow ${name}`), map],
       ['orbit', new RegExp(`circle around ${name}`), globe],
       ['behind', new RegExp(`Behind ${name}`), globe],
+      ['landmark tiles', /monument button/, (x) => globe(x) && !x.phone],
       ['search', /My location: type your city/, always],
       ['geolocation', /Use my location/, always],
       ['arrival and distance', new RegExp(`${name} arrives.*how far`), always],

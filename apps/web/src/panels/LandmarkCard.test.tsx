@@ -215,3 +215,52 @@ describe('LandmarkCard photo (specs/021)', () => {
     expect(screen.getByTestId('landmark-card').classList.contains('has-photo')).toBe(true);
   });
 });
+
+describe('a landmark card that opened by itself (specs/022)', () => {
+  const show = (landmarkOrigin: 'auto' | 'kept' | 'visitor') => {
+    useAppStore.setState({ places, selectedLandmark: 'pyramids-giza', landmarkOrigin });
+  };
+
+  it('is a region that leaves the focus where it is (FR-013)', () => {
+    render(
+      <>
+        <button type="button">elsewhere</button>
+        <LandmarkCard />
+      </>,
+    );
+    screen.getByText('elsewhere').focus();
+    act(() => {
+      show('auto');
+    });
+    const card = screen.getByRole('region', { name: 'Landmark: Pyramids of Giza' });
+    expect(card.dataset.origin).toBe('auto');
+    expect(card.classList.contains('auto')).toBe(true);
+    expect(document.activeElement).toBe(screen.getByText('elsewhere'));
+  });
+
+  it('closes with × and Escape (FR-013)', () => {
+    show('auto');
+    render(<LandmarkCard />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useAppStore.getState().selectedLandmark).toBeNull();
+    act(() => {
+      show('auto');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(useAppStore.getState().selectedLandmark).toBeNull();
+  });
+
+  it('becomes a dialog in the same place once the visitor keeps it (FR-012)', () => {
+    show('auto');
+    render(<LandmarkCard />);
+    act(() => {
+      show('kept');
+    });
+    expect(screen.getByRole('dialog').classList.contains('auto')).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+    act(() => {
+      show('visitor');
+    });
+    expect(screen.getByRole('dialog').classList.contains('auto')).toBe(false);
+  });
+});

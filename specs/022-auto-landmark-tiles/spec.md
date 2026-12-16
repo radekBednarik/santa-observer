@@ -69,7 +69,7 @@ Resolved by the agent with the recommended option (the user delegated all post-i
 - Q: Why is 2D out of scope for automatic tiles (parity principle)? → A: The user asked for the 3D
   globe and confirmed it in the interview. The highlight is delivered in both views.
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Learn about landmarks while watching the flight (Priority: P1)
 
@@ -177,7 +177,7 @@ On a phone nothing opens by itself and there is no extra button.
 - The map has to rebuild itself (lost graphics context): an open tile's highlight comes back.
 - Landmarks beyond the horizon never count as visible.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -228,7 +228,7 @@ On a phone nothing opens by itself and there is no extra button.
   they came into view, and which ones the visitor closed. Lives only while the page is open.
 - **Landmark tile preference**: on or off, remembered in the browser with the other choices.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

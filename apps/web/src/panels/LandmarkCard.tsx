@@ -1,5 +1,6 @@
 // Fact card of the landmark tapped on the map (specs/020 FR-010, FR-016), with its photo on top
-// (specs/021). Opening it moves no camera and leaves "Follow" as it is.
+// (specs/021). Opening it moves no camera and leaves "Follow" as it is. It may also open by itself
+// (specs/022): then it is a plain region that never takes the focus.
 import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../app/store.ts';
 import { useLandmarkPhotos, type PhotoEntry } from '../geo/useLandmarkPhotos.ts';
@@ -36,6 +37,8 @@ function LandmarkPhoto({ entry, onError }: { entry: PhotoEntry; onError: () => v
 
 export function LandmarkCard() {
   const id = useAppStore((s) => s.selectedLandmark);
+  const origin = useAppStore((s) => s.landmarkOrigin);
+  const automatic = origin === 'auto';
   const places = useAppStore((s) => s.places);
   const photos = useLandmarkPhotos();
   // Landmarks whose image did not load: their card shows no photo (FR-006).
@@ -49,7 +52,7 @@ export function LandmarkCard() {
   // Escape closes the card, unless it is closing a modal dialog on top (the guide, About).
   useEffect(() => {
     if (!landmark) return;
-    closeRef.current?.focus();
+    if (!automatic) closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
       useAppStore.getState().selectLandmark(null);
@@ -58,7 +61,7 @@ export function LandmarkCard() {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [landmark]);
+  }, [landmark, automatic]);
 
   if (!landmark) return null;
   // Until the photos are known the frame is reserved, so the text never moves (FR-004).
@@ -70,9 +73,13 @@ export function LandmarkCard() {
   };
   return (
     <section
-      className={`stop-details landmark-card${pending || entry ? ' has-photo' : ''}`}
+      className={`stop-details landmark-card${pending || entry ? ' has-photo' : ''}${
+        // One the visitor took over stays where it opened.
+        origin === 'visitor' ? '' : ' auto'
+      }`}
       data-testid="landmark-card"
-      role="dialog"
+      data-origin={origin}
+      role={automatic ? 'region' : 'dialog'}
       aria-label={`Landmark: ${landmark.name}`}
     >
       <button

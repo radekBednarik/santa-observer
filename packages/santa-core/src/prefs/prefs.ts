@@ -17,6 +17,8 @@ export interface ViewPreferences {
   sound: boolean;
   /** Snowfall over the page (specs/011 FR-026); on by default, also for earlier visitors. */
   snow: boolean;
+  /** Landmark tiles open by themselves (specs/022 FR-008); on by default, also for earlier visitors. */
+  autoLandmarks: boolean;
   /** Who is observed (specs/012 FR-002): Santa unless Ježíšek was chosen. */
   bringer: Bringer;
   /** A route stop id, never coordinates (FR-030). */
@@ -34,6 +36,7 @@ export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
   chase: true,
   sound: true,
   snow: true,
+  autoLandmarks: true,
   bringer: 'santa',
 });
 
@@ -49,6 +52,7 @@ const FIELD_FALLBACKS: Readonly<ViewPreferences> = Object.freeze({
   chase: false,
   sound: true,
   snow: true,
+  autoLandmarks: true,
   bringer: 'santa',
 });
 
@@ -74,6 +78,10 @@ export function parsePreferences(raw: string | null, route: Route): ViewPreferen
     chase: typeof record.chase === 'boolean' ? record.chase : FIELD_FALLBACKS.chase,
     sound: typeof record.sound === 'boolean' ? record.sound : FIELD_FALLBACKS.sound,
     snow: typeof record.snow === 'boolean' ? record.snow : FIELD_FALLBACKS.snow,
+    autoLandmarks:
+      typeof record.autoLandmarks === 'boolean'
+        ? record.autoLandmarks
+        : FIELD_FALLBACKS.autoLandmarks,
     bringer: parseBringer(record.bringer),
   };
   const area = record.areaStopId;
@@ -97,6 +105,7 @@ export function serializePreferences(prefs: ViewPreferences): string {
     chase: prefs.chase,
     sound: prefs.sound,
     snow: prefs.snow,
+    autoLandmarks: prefs.autoLandmarks,
     bringer: prefs.bringer,
     ...(prefs.areaStopId === undefined ? {} : { areaStopId: prefs.areaStopId }),
   });
