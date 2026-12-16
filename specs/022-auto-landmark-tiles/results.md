@@ -19,3 +19,14 @@ build measured 103.6 and 133.6 ms/s.
 
 The second round was noisier (quartiles of `off`: 106.9 to 117.2), so the shipped variant's exact share
 is uncertain; it was the cheapest in its round.
+
+## Gates
+
+- Unit tests: 2713 passed over all packages. Lint and typecheck clean, no known vulnerabilities.
+- Full e2e suite on the final build: 149 passed, 1 skipped, 1 failed (`tab-return.spec.ts` "busy return",
+  a race in the test's own clock: "Cannot fast-forward to the past"; it failed 2 of 8 repeats). The run
+  before it had only a `festive.spec.ts` test-harness error instead ("Test ended" in a route
+  callback), 8 of 8 on repeat. Both were known to be flaky before this feature and are not touched by it.
+- Independent reviews: 3 rounds. The fixes to round 3's findings (highlight order after a graphics
+  reset, test and doc gaps) are covered by new tests but were not reviewed again (limit of 3 rounds).
+- Convergence: nothing to append.

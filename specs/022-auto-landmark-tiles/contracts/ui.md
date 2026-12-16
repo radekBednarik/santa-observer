@@ -23,6 +23,8 @@ tiles on" / "... off"; crossed out and dimmed when off.
 
 `window.__SANTA_GEO__.ring(): { id, pulsing } | null`: the ring as drawn.
 
+`window.__SANTA_GEO__.layerOrder(): string[]`: the style's drawing order now.
+
 `window.__SANTA_GEO__.landmarksInView(): { id, fit, distanceKm }[]`: the tour's view of the map now.
 
 ## Preferences

@@ -81,6 +81,9 @@ test('tiles open by themselves and go round the landmarks in view (US1, US2)', a
   await expect(card(page)).toHaveAttribute('data-origin', 'auto');
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
 
+  // Early on: a slow machine falls to low quality later, where the ring rests.
+  await expect.poll(async () => (await ring(page))?.pulsing).toBe(true);
+
   const seen = new Set<string>();
   for (let i = 0; i < 3; i++) {
     const id = await shown(page);
@@ -271,6 +274,11 @@ test('the highlight comes back after the browser resets the map graphics (US2)',
       return id !== undefined && id === (await shown(page));
     })
     .toBe(true);
+  // Both the place names and the journey came back: the highlight is still above the shading.
+  const order = await page.evaluate(() => window.__SANTA_GEO__?.layerOrder() ?? []);
+  const shading = Math.max(...order.map((id, i) => (id.startsWith('daynight') ? i : -1)));
+  expect(shading).toBeGreaterThan(-1);
+  expect(order.indexOf('geo-landmark-pulse')).toBeGreaterThan(shading);
 });
 
 test('a phone opens no tile and shows no button, the choice stays (US4)', async ({

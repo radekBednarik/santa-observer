@@ -89,6 +89,7 @@ import { BRINGER_TEXT } from '../bringer/bringer.ts';
 import {
   createLandmarkHighlight,
   HIGHLIGHT_LAYER,
+  type LandmarkHighlight,
   PULSE_LAYER,
   RING_LAYER,
   RING_PX,
@@ -313,6 +314,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const homeTarget = useRef<HomeView | null>(null);
   // Day and night (specs/015): the shading layers and the daylight tick, per attached style.
   const dayNightRef = useRef<DayNightController | null>(null);
+  const highlightRef = useRef<LandmarkHighlight | null>(null);
 
   useEffect(() => {
     const unsubscribe = monitor.subscribe(setQuality);
@@ -466,6 +468,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       // Under the journey layers: the gift-bringer, his trail and gifts are never darkened.
       dayNight.add(TRAVELLED_GLOW_LAYER);
       dayNightRef.current = dayNight;
+      // The open tile's landmark is not darkened either (specs/022).
+      highlightRef.current?.raise();
       // The style's drawing order (custom layers included), for tests (contracts/daynight.md).
       if (container.current) container.current.dataset.layerOrder = map.getLayersOrder().join(',');
       const updater = createMapUpdater({
@@ -861,6 +865,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
           landmarks: places.data.landmarks,
           isStill: () => monitor.quality === 'low',
         });
+        highlightRef.current = highlight;
         const showHighlight = (id: string | null) => {
           highlight.set(id);
           if (!container.current) return;
@@ -876,6 +881,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         stopHighlight = () => {
           unsubscribe();
           highlight.remove();
+          highlightRef.current = null;
         };
         // The basemap may have changed while the pictures loaded.
         applyPlacePaint(map, useAppStore.getState().basemap);
@@ -892,6 +898,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             const point = map.project([lngLat[0], lngLat[1]]);
             return [point.x, point.y];
           },
+          layerOrder: () => map.getLayersOrder(),
           ring: () => {
             const [feature] = map.queryRenderedFeatures({ layers: [RING_LAYER] });
             return feature

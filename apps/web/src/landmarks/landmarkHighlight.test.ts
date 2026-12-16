@@ -84,17 +84,18 @@ describe('landmark highlight (specs/022 FR-006)', () => {
 
   it('is not dimmed by the night shading, and stays under the journey', () => {
     const { create, order } = setup();
+    const top = [PULSE_LAYER, RING_LAYER, HIGHLIGHT_LAYER, TRAVELLED_GLOW_LAYER, 'stops'];
+    const addShading = () => order.splice(order.indexOf(TRAVELLED_GLOW_LAYER), 0, 'shading');
+    order.splice(order.indexOf('stops'), 0, TRAVELLED_GLOW_LAYER);
+    // Whichever comes first.
+    addShading();
     const highlight = create();
-    order.splice(order.indexOf('stops'), 0, 'night-shading', TRAVELLED_GLOW_LAYER);
+    expect(order.slice(-6)).toEqual(['shading', ...top]);
     highlight.set('a');
-    expect(order.slice(-6)).toEqual([
-      'night-shading',
-      PULSE_LAYER,
-      RING_LAYER,
-      HIGHLIGHT_LAYER,
-      TRAVELLED_GLOW_LAYER,
-      'stops',
-    ]);
+    order.splice(order.indexOf('shading'), 1);
+    addShading();
+    highlight.raise();
+    expect(order.slice(-6)).toEqual(['shading', ...top]);
   });
 
   it('moves to the landmark and takes it out of the normal layer', () => {

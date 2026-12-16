@@ -42,6 +42,9 @@
   the highlighted one out.
 - **Rationale**: it stays under the sleigh like every landmark and stays clickable through the usual
   lookup. On the globe the map redraws every frame anyway, so drawing it there costs next to nothing.
+- **2D**: the pulse keeps the flat map redrawing while a tile is open. It already redraws while following
+  (the camera moves) and for the trail's twinkling lights in high quality, and a tile is open there only
+  when the visitor opened one. Not measured separately.
 - **Still ring**: the map's rendering quality, which is low under reduced motion too.
 - **Measured alternatives** (results.md): a MapLibre `Marker` animated by CSS has to be moved every
   frame and cost 11.6 % processor time; stepping the pulse from a timer 7.3 %; transitions 2.8 %.

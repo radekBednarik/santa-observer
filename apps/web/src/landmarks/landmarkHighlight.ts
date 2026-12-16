@@ -37,6 +37,8 @@ export interface HighlightMap {
 export interface LandmarkHighlight {
   /** Highlight this landmark only; null (or an unknown id) for none. */
   set(id: string | null): void;
+  /** Back above the night shading, after that was added (again). */
+  raise(): void;
   /** Stop the pulse; the layers go with their style. */
   remove(): void;
 }
@@ -145,7 +147,15 @@ export function createLandmarkHighlight(options: {
     }, REST_MS);
   };
 
+  // Just under the journey, whose layers may be added after this.
+  const raise = () => {
+    if (!map.getLayer(TRAVELLED_GLOW_LAYER)) return;
+    for (const { id } of LAYERS) map.moveLayer(id, TRAVELLED_GLOW_LAYER);
+  };
+  raise();
+
   return {
+    raise,
     set(id) {
       const landmark = landmarks.find((l) => l.id === id);
       const source = map.getSource(HIGHLIGHT_SOURCE) as
@@ -156,10 +166,6 @@ export function createLandmarkHighlight(options: {
       }
       stop();
       if (!landmark) return;
-      // Just under the journey, so above the night shading, which may have been added after this.
-      if (map.getLayer(TRAVELLED_GLOW_LAYER)) {
-        for (const { id: layer } of LAYERS) map.moveLayer(layer, TRAVELLED_GLOW_LAYER);
-      }
       start();
     },
     remove: stop,

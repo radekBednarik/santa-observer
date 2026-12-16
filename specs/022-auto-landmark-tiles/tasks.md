@@ -58,7 +58,7 @@ uses the injected clock; no real-time waits on animation.
 - [x] T011 [US2] Failing tests, then apps/web/src/landmarks/landmarkHighlight.ts: layer `geo-landmark-highlight` (same picture 1.6 times larger, name, overlap allowed, above the other `geo-*` layers), the filter that takes the landmark out of the normal layer, the ring layers, `set(landmark | null)`, basemap colours, `remove()` (FR-006, research R3)
 - [x] T012 [US2] Connect it in apps/web/src/map/MapView.tsx (every landmark tile, both views, again after a style rebuild and a basemap change; `data-highlight` on the container) and let the click lookup in apps/web/src/map/layers.ts find the highlighted landmark, test in apps/web/src/map/layers.test.ts (FR-012)
 - [x] T013 [P] [US2] The pulse in apps/web/src/landmarks/landmarkHighlight.ts: at rest in low quality, which reduced motion implies (FR-006)
-- [x] T014 [US2] Extend apps/web/e2e/auto-landmarks.spec.ts: quickstart C in 3D (automatic) and 2D (tapped), ring at the landmark's point, gone after closing; still ring with reduced motion
+- [x] T014 [US2] Extend apps/web/e2e/auto-landmarks.spec.ts: quickstart C in 3D (automatic) and 2D (tapped), ring drawn for the tile's landmark and pulsing, gone after closing; still ring with reduced motion
 
 - [x] T014a Independent review of the Phase 2, US1 and US2 diff (constitution per-task loop, max 3 rounds)
 
@@ -83,7 +83,7 @@ uses the injected clock; no real-time waits on animation.
 **Independent test**: quickstart E.
 
 - [x] T018 [US4] Extend apps/web/e2e/auto-landmarks.spec.ts: at 390x844 no tile and no button; shrinking a desktop window closes the automatic tile and keeps the saved choice (FR-015)
-- [ ] T018a Independent review of the US3 and US4 diff and of the fixes since T014a (max 3 rounds)
+- [X] T018a Independent review of the US3 and US4 diff and of the fixes since T014a (max 3 rounds)
 
 ---
 
@@ -91,9 +91,9 @@ uses the injected clock; no real-time waits on animation.
 
 - [x] T019 [P] README.md: the feature in the feature list
 - [x] T020 Look at it: screenshots of an automatic tile with its highlight on night and satellite basemaps, small windows and a phone; fix what looks wrong
-- [ ] T021 Processor time on and off with `pnpm --filter @santa/web perf`; record in specs/022-auto-landmark-tiles/results.md (SC-006)
-- [ ] T022 Full gates: lint, typecheck, unit tests, `pnpm audit --audit-level=critical`, full e2e suite
-- [ ] T023 `/speckit-converge` and whatever it appends
+- [X] T021 Processor time on and off with `pnpm --filter @santa/web perf`; record in specs/022-auto-landmark-tiles/results.md (SC-006)
+- [X] T022 Full gates: lint, typecheck, unit tests, `pnpm audit --audit-level=critical`, full e2e suite
+- [X] T023 `/speckit-converge` and whatever it appends
 
 ---
 
