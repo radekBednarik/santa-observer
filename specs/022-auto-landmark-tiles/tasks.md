@@ -39,7 +39,7 @@ uses the injected clock; no real-time waits on animation.
 **Independent test**: quickstart A and B.
 
 - [x] T005 [P] [US1] Failing tests, then apps/web/src/landmarks/landmarkTour.ts: every rule of data-model.md "Tour state" (order, 10 s, single landmark stays, leaving the view, 3 s pause, closed landmarks, holds, not active) (FR-001, FR-003 to FR-005, FR-010, FR-011, FR-014)
-- [x] T006 [P] [US1] Failing tests, then apps/web/src/landmarks/landmarkView.ts: `good` / `edge` / `covered` / not in view from projected points, horizon round trip over 50 km, zoom below 3.75, obstacles (FR-002, research R2)
+- [x] T006 [P] [US1] Failing tests, then apps/web/src/landmarks/landmarkView.ts: `good` / `edge` / `covered` / not in view from projected points, horizon round trip over 50 km, zoom below 3.5, obstacles (FR-002, research R2)
 - [x] T007 [US1] apps/web/src/landmarks/useLandmarkTour.ts: every 500 ms build the step input from the map, the store (view 3D, follow, phase `in-flight` or `at-stop`, preview speed at most 60, phone layout) and the DOM (obstacles, the tile's reserved place, hover and focus, open dialog, hidden page) and apply the result through `showAutoLandmark`; use it in apps/web/src/map/MapView.tsx; expose `landmarksInView()` on `__SANTA_GEO__` (apps/web/src/app/ticker.ts) (FR-001, FR-009, FR-015, FR-016)
 - [x] T008 [US1] Failing tests in apps/web/src/panels/LandmarkCard.test.tsx, then apps/web/src/panels/LandmarkCard.tsx: an `auto` tile is a `region`, does not take focus, closes with × and Esc, carries `data-origin` and the class `auto` (also `kept`); a `kept` tile is a dialog (FR-013)
 - [x] T009 [US1] Tile place in apps/web/src/styles/app.css for `.landmark-card.auto` outside the phone layout: below the compass, clear of the info panel, preview banner and all buttons, lower photo and then no photo in short windows (FR-017, research R5)
@@ -55,12 +55,12 @@ uses the injected clock; no real-time waits on animation.
 
 **Independent test**: quickstart C.
 
-- [x] T011 [US2] Failing tests, then apps/web/src/landmarks/landmarkHighlight.ts: layer `geo-landmark-highlight` (same picture 1.6 times larger, name, overlap allowed, above the other `geo-*` layers), the filter that takes the landmark out of the normal layer, the ring marker, `set(landmark | null)`, basemap colours, `remove()` (FR-006, research R3)
+- [x] T011 [US2] Failing tests, then apps/web/src/landmarks/landmarkHighlight.ts: layer `geo-landmark-highlight` (same picture 1.6 times larger, name, overlap allowed, above the other `geo-*` layers), the filter that takes the landmark out of the normal layer, the ring layers, `set(landmark | null)`, basemap colours, `remove()` (FR-006, research R3)
 - [x] T012 [US2] Connect it in apps/web/src/map/MapView.tsx (every landmark tile, both views, again after a style rebuild and a basemap change; `data-highlight` on the container) and let the click lookup in apps/web/src/map/layers.ts find the highlighted landmark, test in apps/web/src/map/layers.test.ts (FR-012)
-- [x] T013 [P] [US2] Ring styles in apps/web/src/styles/app.css: pulse, still with `prefers-reduced-motion` and under `data-quality="low"` (FR-006)
+- [x] T013 [P] [US2] The pulse in apps/web/src/landmarks/landmarkHighlight.ts: at rest in low quality, which reduced motion implies (FR-006)
 - [x] T014 [US2] Extend apps/web/e2e/auto-landmarks.spec.ts: quickstart C in 3D (automatic) and 2D (tapped), ring at the landmark's point, gone after closing; still ring with reduced motion
 
-- [X] T014a Independent review of the Phase 2, US1 and US2 diff (constitution per-task loop, max 3 rounds)
+- [x] T014a Independent review of the Phase 2, US1 and US2 diff (constitution per-task loop, max 3 rounds)
 
 ---
 

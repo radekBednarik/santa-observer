@@ -86,7 +86,13 @@ import { poleConstrain } from './poleConstrain.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
-import { createLandmarkHighlight, HIGHLIGHT_LAYER } from '../landmarks/landmarkHighlight.ts';
+import {
+  createLandmarkHighlight,
+  HIGHLIGHT_LAYER,
+  PULSE_LAYER,
+  RING_LAYER,
+  RING_PX,
+} from '../landmarks/landmarkHighlight.ts';
 import { readLandmarksInView, useLandmarkTour } from '../landmarks/useLandmarkTour.ts';
 import { addPlaceLayers, applyPlacePaint, LANDMARK_LAYER, PLACE_LAYERS } from './placeLayers.ts';
 
@@ -847,15 +853,13 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     let cancelled = false;
     let stopHighlight: (() => void) | undefined;
     addPlaceLayers(map, places.data, useAppStore.getState().basemap, loadImage, () => cancelled)
-      // maplibre-gl is loaded lazily and already in memory here: take its Marker from it.
-      .then(() => import('maplibre-gl'))
-      .then(({ Marker }) => {
+      .then(() => {
         if (cancelled) return;
         // The open tile's landmark stands out, however the tile was opened (specs/022 FR-006).
         const highlight = createLandmarkHighlight({
           map,
-          Marker,
           landmarks: places.data.landmarks,
+          isStill: () => monitor.quality === 'low',
         });
         const showHighlight = (id: string | null) => {
           highlight.set(id);
@@ -888,6 +892,17 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             const point = map.project([lngLat[0], lngLat[1]]);
             return [point.x, point.y];
           },
+          ring: () => {
+            const [feature] = map.queryRenderedFeatures({ layers: [RING_LAYER] });
+            return feature
+              ? {
+                  id: String(feature.properties.id),
+                  pulsing:
+                    map.getPaintProperty(PULSE_LAYER, 'circle-radius') !== RING_PX ||
+                    map.getPaintProperty(PULSE_LAYER, 'circle-stroke-opacity') !== 0,
+                }
+              : null;
+          },
           landmarksInView: () =>
             container.current
               ? readLandmarksInView(map, container.current, places.data.landmarks)
@@ -910,7 +925,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       map.off('webglcontextlost', stop);
       stop();
     };
-  }, [map, styleReady, styleGeneration, places]);
+  }, [map, styleReady, styleGeneration, places, monitor]);
 
   // Landmark tiles that open by themselves (specs/022 US1).
   useLandmarkTour(map, container);

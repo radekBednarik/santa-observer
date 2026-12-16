@@ -29,9 +29,7 @@ export interface TourOpen {
 
 export interface TourInput {
   nowMs: number;
-  /** The feature is switched on; off forgets everything. */
-  enabled: boolean;
-  /** The visitor is watching the flight on the globe, where tiles open by themselves. */
+  /** The feature is on and the visitor is watching the flight on the globe. */
   active: boolean;
   /** `reading`: the tile is in use, its time stands still. `blocked`: nothing may change. */
   hold: 'none' | 'reading' | 'blocked';
@@ -45,6 +43,8 @@ export interface LandmarkTour {
   step(input: TourInput): string | null | undefined;
   /** The visitor closed a landmark's tile, or (null) something else of theirs. */
   closedByVisitor(landmark: string | null): void;
+  /** The feature was switched off: forget everything. */
+  reset(): void;
 }
 
 export function createLandmarkTour(): LandmarkTour {
@@ -72,27 +72,27 @@ export function createLandmarkTour(): LandmarkTour {
   };
 
   return {
+    reset() {
+      shown.clear();
+      closed.clear();
+      pause = false;
+      waitUntil = 0;
+    },
     closedByVisitor(landmark) {
       if (landmark !== null) closed.add(landmark);
       pause = true;
     },
-    step({ nowMs, enabled, active, hold, inView, open }) {
+    step({ nowMs, active, hold, inView, open }) {
       const passedMs = lastMs === null ? 0 : nowMs - lastMs;
       lastMs = nowMs;
       const auto = open.landmark !== null && open.origin === 'auto';
 
-      if (!enabled) {
-        shown.clear();
-        closed.clear();
-        pause = false;
-        waitUntil = 0;
-      }
-      // The histories stay: what left the view meanwhile is forgotten by the next active step.
-      if (!enabled || !active) return auto ? null : undefined;
       if (pause) {
         pause = false;
         waitUntil = nowMs + PAUSE_MS;
       }
+      // The histories stay: what left the view meanwhile is forgotten by the next active step.
+      if (!active) return auto ? null : undefined;
       if (hold === 'blocked') {
         waitUntil += passedMs;
         return undefined;

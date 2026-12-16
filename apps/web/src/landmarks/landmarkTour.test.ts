@@ -18,14 +18,10 @@ function setup() {
   const tour = createLandmarkTour();
   let nowMs = 1000;
   let open: TourOpen = NOTHING;
-  const run = (
-    input: Partial<Pick<TourInput, 'enabled' | 'active' | 'hold' | 'inView'>>,
-    ms = 500,
-  ) => {
+  const run = (input: Partial<Pick<TourInput, 'active' | 'hold' | 'inView'>>, ms = 500) => {
     for (let t = 0; t < ms; t += 500) {
       const show = tour.step({
         nowMs,
-        enabled: true,
         active: true,
         hold: 'none',
         inView: [],
@@ -40,6 +36,7 @@ function setup() {
     return open.landmark;
   };
   return {
+    tour,
     run,
     /** The visitor opens or closes something. */
     visitor: (next: TourOpen) => {
@@ -163,12 +160,21 @@ describe('landmark tour (specs/022)', () => {
     expect(run({ inView })).toBe('a');
   });
 
-  it('starts afresh when the feature was switched off and on (FR-011)', () => {
+  it('does not carry a pause over from before it was active (FR-001)', () => {
     const { run, visitor } = setup();
+    visitor({ landmark: null, origin: 'visitor', other: true });
+    run({ active: false });
+    visitor(NOTHING);
+    run({ active: false }, 10_000);
+    expect(run({ inView: [at('a', 1)] })).toBe('a');
+  });
+
+  it('starts afresh when the feature was switched off and on (FR-011)', () => {
+    const { run, visitor, tour } = setup();
     const inView = [at('a', 1)];
     run({ inView });
     visitor(NOTHING);
-    run({ enabled: false });
+    tour.reset();
     expect(run({ inView })).toBe('a');
   });
 

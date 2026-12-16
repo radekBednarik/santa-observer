@@ -49,8 +49,8 @@ describe('landmarks in view (specs/022 FR-002)', () => {
   });
 
   it('sees nothing below the height where landmark icons are drawn', () => {
-    expect(run([landmark('a', 0, 0)], { map: map({ getZoom: () => 3.7 }) })).toEqual([]);
-    // The follow view settles just below zoom 4.
-    expect(run([landmark('a', 0, 0)], { map: map({ getZoom: () => 3.9995 }) })).toHaveLength(1);
+    expect(run([landmark('a', 0, 0)], { map: map({ getZoom: () => 3.4 }) })).toEqual([]);
+    // The follow view can settle this far out.
+    expect(run([landmark('a', 0, 0)], { map: map({ getZoom: () => 3.68 }) })).toHaveLength(1);
   });
 });

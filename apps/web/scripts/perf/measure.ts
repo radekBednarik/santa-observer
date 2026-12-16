@@ -43,6 +43,8 @@ interface Scenario {
   /** The journey moment, as UTC ms. */
   at: number;
   snow: boolean;
+  /** Landmark tiles open by themselves (specs/022); off unless given. */
+  autoLandmarks?: boolean;
 }
 
 interface Sample {
@@ -56,6 +58,8 @@ interface Sample {
 /** Journey moments, as a fake server time: the app trusts /api/time (specs/001 FR-006). */
 const EARLY = Date.parse('2026-12-24T12:30:00.000Z');
 const LATE = Date.parse('2026-12-25T06:00:00.000Z');
+/** Over the Mediterranean, more than ten landmarks in view. */
+const LANDMARKS = Date.parse('2026-12-24T22:20:30.000Z');
 
 /** Fixed scenarios (contracts/perf-cli.md). */
 const SCENARIOS: Record<string, Scenario> = {
@@ -64,6 +68,9 @@ const SCENARIOS: Record<string, Scenario> = {
   '3d-early': { view: '3d', at: EARLY, snow: false },
   '3d-late': { view: '3d', at: LATE, snow: false },
   '2d-late-snow': { view: '2d', at: LATE, snow: true },
+  // Landmark tiles do not open in the phone layout: give these --width 1280 --height 720.
+  '3d-landmarks-off': { view: '3d', at: LANDMARKS, snow: false },
+  '3d-landmarks-on': { view: '3d', at: LANDMARKS, snow: false, autoLandmarks: true },
 };
 
 const TILES_ORIGIN = 'https://tiles.openfreemap.org';
@@ -135,7 +142,7 @@ async function runOnce(browser: Browser, name: string, scenario: Scenario): Prom
     const offset = scenario.at - Date.now();
     if (values.hz !== undefined) await context.addInitScript(simulateDisplay, Number(values.hz));
     await context.addInitScript(
-      ({ view, snow }) => {
+      ({ view, snow, autoLandmarks }) => {
         // The script also runs in the initial blank document, which has no storage.
         if (location.protocol === 'about:') return;
         localStorage.setItem(
@@ -147,6 +154,7 @@ async function runOnce(browser: Browser, name: string, scenario: Scenario): Prom
             chase: false,
             sound: false,
             snow,
+            autoLandmarks,
           }),
         );
         localStorage.setItem('santa-observer:guide:v', '1');
@@ -162,7 +170,11 @@ async function runOnce(browser: Browser, name: string, scenario: Scenario): Prom
           },
         });
       },
-      { view: scenario.view, snow: scenario.snow },
+      {
+        view: scenario.view,
+        snow: scenario.snow,
+        autoLandmarks: scenario.autoLandmarks ?? false,
+      },
     );
     // An empty basemap and fixed settings, as in the e2e suite: the network never adds noise.
     await context.route(`${TILES_ORIGIN}/**`, (route) => {

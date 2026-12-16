@@ -10,7 +10,7 @@ While the visitor follows the gift-bringer on the 3D globe, the tiles of landmar
 themselves, 10 seconds each. A pure state machine decides what to show (research R1) from the
 landmarks in view, classified by projecting their points (R2). It opens tiles through a store action
 that never touches what the visitor opened (R4). Every open landmark tile highlights its landmark
-with a larger icon layer and a CSS-animated ring (R3). A round button turns the feature off; phones do
+with a larger icon and a pulsing ring, drawn by the map (R3). A round button turns the feature off; phones do
 not have it (R6, R7).
 
 ## Technical Context
@@ -41,7 +41,7 @@ e2e (`auto-landmarks.spec.ts`) with the injected clock
 | I. Deterministic simulation | No simulation change; the tour takes its time as input                                                                             | Pass   |
 | II. 2D/3D parity            | Automatic tiles are 3D only: asked for by the user, recorded in the spec with the reason. The highlight is delivered in both views | Pass   |
 | III. Test-first             | TDD for the tour, view classification, preferences, store rules, card and highlight; e2e with the fake clock, no real-time waits   | Pass   |
-| IV. Reuse, secure deps      | No new dependency; MapLibre Marker and layers                                                                                      | Pass   |
+| IV. Reuse, secure deps      | No new dependency; MapLibre layers                                                                                                 | Pass   |
 | V. Pi first, Workers second | Browser only                                                                                                                       | Pass   |
 | VI. Simplicity, browsers    | One interval, one pure module, existing tile reused                                                                                | Pass   |
 

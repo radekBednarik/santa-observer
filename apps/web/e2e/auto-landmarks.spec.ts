@@ -43,6 +43,7 @@ const card = (page: Page) => page.getByTestId('landmark-card');
 const button = (page: Page) => page.getByTestId('auto-landmarks-button');
 const inView = (page: Page) => page.evaluate(() => window.__SANTA_GEO__?.landmarksInView() ?? []);
 const highlighted = (page: Page) => page.getByTestId('map').getAttribute('data-highlight');
+const ring = (page: Page) => page.evaluate(() => window.__SANTA_GEO__?.ring() ?? null);
 const names = new Map(places.landmarks.map((l) => [l.name, l.id]));
 /** The landmark the open tile names. */
 const shown = async (page: Page) => names.get((await card(page).locator('h2').textContent()) ?? '');
@@ -86,20 +87,10 @@ test('tiles open by themselves and go round the landmarks in view (US1, US2)', a
     expect(id).toBeDefined();
     expect(seen.has(id ?? '')).toBe(false);
     seen.add(id ?? '');
-    // It is in view, and it is the one highlighted, with the ring at its place.
+    // It is in view, and it is the one highlighted, ring included.
     expect((await inView(page)).map((l) => l.id)).toContain(id);
     expect(await highlighted(page)).toBe(id);
-    const off = await page.evaluate((landmark) => {
-      const ring = document.querySelector('.landmark-ring')?.getBoundingClientRect();
-      const map = document.querySelector('.map')?.getBoundingClientRect();
-      const point = window.__SANTA_GEO__?.landmarkPoint(landmark);
-      if (!ring || !map || !point) return Infinity;
-      return Math.hypot(
-        ring.x + ring.width / 2 - map.x - point[0],
-        ring.y + ring.height / 2 - map.y - point[1],
-      );
-    }, id ?? '');
-    expect(off).toBeLessThan(4);
+    await expect.poll(async () => (await ring(page))?.id).toBe(id);
     const name = (await card(page).locator('h2').textContent()) ?? '';
     await page.clock.fastForward(10_500);
     await expect(card(page).locator('h2')).not.toHaveText(name);
@@ -169,11 +160,12 @@ test('tiles open in a 60x preview, clear of its controls in any window, and not 
   await expect(card(page)).toHaveCount(0);
   await page.getByTestId('preview-start').click();
   await page.clock.fastForward((Date.parse(overLandmarks) - departureUtc(journeyRoute, Y)) / 60);
+  // Paused, he stays over the landmarks; tiles open all the same.
+  await page.getByTestId('preview-pause').click();
   // The camera comes from the close look at his home.
   await wheelTo(page, 4.3, 'out');
   await expect(card(page)).toBeVisible();
   expect(await coveredByTile(page)).toEqual([]);
-  await page.getByTestId('preview-pause').click();
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   for (const [width, height] of [
     [601, 720],
@@ -224,7 +216,7 @@ test('the visitor stays in control (US3)', async ({ page, setJourneyTime }) => {
   // Off: closed at once, and still off after a reload.
   await button(page).click();
   await expect(card(page)).toHaveCount(0);
-  await expect(page.getByTestId('landmark-ring')).toHaveCount(0);
+  await expect.poll(() => ring(page)).toBeNull();
   await page.reload();
   await expect(page.locator('[data-places="ready"]')).toBeVisible();
   await expect(button(page)).toHaveAttribute('aria-pressed', 'false');
@@ -268,12 +260,17 @@ test('the highlight comes back after the browser resets the map graphics (US2)',
     ext.loseContext();
     return ext;
   });
-  await expect(page.getByTestId('landmark-ring')).toHaveCount(0);
+  await expect(page.getByTestId('map')).not.toHaveAttribute('data-journey-ready', 'true');
   await context.evaluate((ext) => {
     ext.restoreContext();
   });
-  await expect(page.getByTestId('landmark-ring')).toHaveCount(1);
-  expect(await highlighted(page)).toBe(await shown(page));
+  await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
+  await expect
+    .poll(async () => {
+      const id = (await ring(page))?.id;
+      return id !== undefined && id === (await shown(page));
+    })
+    .toBe(true);
 });
 
 test('a phone opens no tile and shows no button, the choice stays (US4)', async ({
@@ -313,9 +310,9 @@ test('a landmark tapped on the 2D map is highlighted until its tile closes (US2)
   }).toPass({ timeout: 10_000 });
   await expect(card(page)).toHaveAttribute('data-origin', 'visitor');
   expect(await highlighted(page)).toBe(target.id);
-  await expect(page.getByTestId('landmark-ring')).toBeVisible();
+  await expect.poll(async () => (await ring(page))?.id).toBe(target.id);
   await card(page).getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByTestId('landmark-ring')).toHaveCount(0);
+  await expect.poll(() => ring(page)).toBeNull();
   expect(await highlighted(page)).toBeNull();
 });
 
@@ -324,13 +321,9 @@ test.describe('with reduced motion', () => {
   test('the ring is drawn but still (FR-006)', async ({ page, setJourneyTime }) => {
     await setJourneyTime(overLandmarks);
     await watch(page);
-    const ring = page.getByTestId('landmark-ring');
-    await expect(ring).toBeVisible();
-    expect(
-      await ring.evaluate((el) => [
-        getComputedStyle(el, '::before').borderTopWidth,
-        getComputedStyle(el, '::after').display,
-      ]),
-    ).toEqual(['3px', 'none']);
+    await expect(card(page)).toBeVisible();
+    await expect.poll(() => ring(page)).toMatchObject({ pulsing: false });
+    await page.waitForTimeout(500);
+    expect(await ring(page)).toMatchObject({ pulsing: false });
   });
 });

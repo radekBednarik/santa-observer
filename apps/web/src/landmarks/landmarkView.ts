@@ -1,12 +1,8 @@
 // Which landmarks the visitor can see now (specs/022 FR-002, research R2).
 import { greatCircleDistanceKm } from '@santa/core';
+import { MIDDLE_MIN_ZOOM } from '../map/placeLayers.ts';
 import type { LandmarkFit, LandmarkInView } from './landmarkTour.ts';
 
-/**
- * From here landmark icons are clearly drawn: they fade in from 3.5 to 4 (specs/020 research R6). Not
- * 4: the follow view's furthest zoom is 4, and the globe's camera settles a hair below it.
- */
-export const LANDMARK_VIEW_MIN_ZOOM = 3.75;
 /** A tile opens only for a landmark this far (px) inside the free part of the map. */
 const MARGIN_PX = 24;
 /** A point that comes back from the screen further away than this lies behind the horizon. */
@@ -42,7 +38,9 @@ export function landmarksInView(options: {
   from: { lon: number; lat: number };
 }): LandmarkInView[] {
   const { map, size, obstacles, from } = options;
-  if (map.getZoom() < LANDMARK_VIEW_MIN_ZOOM) return [];
+  // Where landmark icons start to be drawn. Not higher: following on the globe settles anywhere from
+  // about 3.6 up, depending on the latitude, and the highlight is fully drawn at any zoom.
+  if (map.getZoom() < MIDDLE_MIN_ZOOM) return [];
   const view: Box = { left: 0, top: 0, right: size.width, bottom: size.height };
   const fitOf = (x: number, y: number): LandmarkFit => {
     if (obstacles.some((box) => inside(x, y, box, 0))) return 'covered';

@@ -357,49 +357,6 @@ body,
   }
 }
 
-/* The ring round the landmark of the open tile (specs/022 FR-006). */
-.landmark-ring {
-  width: 46px;
-  height: 46px;
-  pointer-events: none;
-}
-
-.landmark-ring::before,
-.landmark-ring::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 3px solid var(--accent);
-  border-radius: 50%;
-  box-shadow: 0 0 6px rgb(0 0 0 / 60%);
-}
-
-.landmark-ring::after {
-  animation: landmark-pulse 1.8s ease-out infinite;
-}
-
-@keyframes landmark-pulse {
-  from {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-
-  to {
-    opacity: 0;
-    transform: scale(1.8);
-  }
-}
-
-.map[data-quality='low'] .landmark-ring::after {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landmark-ring::after {
-    display: none;
-  }
-}
-
 .notices {
   position: absolute;
   /* Above the follow button and view toggle (bottom right) so notices never cover them. */
@@ -566,10 +523,13 @@ body,
   }
 }
 
-/* The round switches stand beside the map switches here (specs/022): notices go above them too. */
+/* The round switches stand beside the map switches here (specs/022): notices keep to
+   their left. */
 @media (min-width: 601px) and (max-width: 52rem) and (min-height: 501px) {
   .notices {
-    bottom: 15rem;
+    left: 1rem;
+    width: calc(100% - 19rem);
+    transform: none;
   }
 }
 

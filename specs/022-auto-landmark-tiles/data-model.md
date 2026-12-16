@@ -34,12 +34,13 @@ Transitions:
 
 The visitor's closes are reported as they happen (`closedByVisitor`), not worked out between steps.
 
-Step input: `nowMs`, `enabled` (the switch), `active` (following on the globe, journey underway, ...), `hold` (`none`, `reading`, `blocked`), `inView`
+Step input: `nowMs`, `active` (switched on, following on the globe, journey underway, ...), `hold` (`none`, `reading`, `blocked`), `inView`
 (`id`, `distanceKm`, `fit`), `open` (`landmark`, `origin`, `other`).
 
 Rules, in order:
 
-1. Not `enabled`: close an automatic tile, forget everything. Not `active`: close it, keep the history.
+1. Not `active`: close an automatic tile, keep the history. Switching the feature off forgets everything
+   (`reset`).
 2. `blocked` (a dialog is open, the page is hidden): no change, time stands still.
 3. Forget `shown` and `closed` of landmarks no longer in view.
 4. Something of the visitor's is open: no change.

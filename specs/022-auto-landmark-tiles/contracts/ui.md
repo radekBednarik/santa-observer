@@ -14,12 +14,14 @@ tiles on" / "... off"; crossed out and dimmed when off.
 
 ## Highlight
 
-- Layer `geo-landmark-highlight`, source of the same name, at most one point with `id`, `name`,
-  `icon`; placed right above the other `geo-*` layers.
-- Ring: `.landmark-ring`, `data-testid="landmark-ring"`, `aria-hidden`, no pointer events.
+- Layers `geo-landmark-pulse`, `geo-landmark-ring`, `geo-landmark-highlight` (bottom to top) on the
+  source `geo-landmark-highlight`, with at most one point with `id`, `name`, `icon`; placed above
+  the night shading and below the journey layers.
 - `data-highlight="<landmark id>"` on the map container while a landmark is highlighted.
 
 ## Debug hook (tests)
+
+`window.__SANTA_GEO__.ring(): { id, pulsing } | null`: the ring as drawn.
 
 `window.__SANTA_GEO__.landmarksInView(): { id, fit, distanceKm }[]`: the tour's view of the map now.
 

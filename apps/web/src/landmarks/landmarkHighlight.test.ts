@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Landmark } from '@santa/core';
+import { TRAVELLED_GLOW_LAYER } from '../map/layers.ts';
 import { LANDMARK_LAYER, PLACE_LAYERS } from '../map/placeLayers.ts';
 import {
   createLandmarkHighlight,
   HIGHLIGHT_LAYER,
+  PULSE_LAYER,
+  RING_LAYER,
   type HighlightMap,
-  type RingOptions,
 } from './landmarkHighlight.ts';
 
 const LANDMARKS: Pick<Landmark, 'id' | 'name' | 'kind' | 'at'>[] = [
@@ -15,8 +17,9 @@ const LANDMARKS: Pick<Landmark, 'id' | 'name' | 'kind' | 'at'>[] = [
 
 function setup() {
   const order: string[] = ['water', ...PLACE_LAYERS, 'stops'];
-  const data: { features: { properties: { id: string } }[] }[] = [];
+  const data: GeoJSON.FeatureCollection<GeoJSON.Point, { id: string }>[] = [];
   const filters: unknown[] = [];
+  const paint = new Map<string, unknown>();
   let hasSource = false;
   const map: HighlightMap = {
     getSource: () =>
@@ -28,74 +31,127 @@ function setup() {
     addLayer: (layer: { id: string }, before) => {
       order.splice(before ? order.indexOf(before) : order.length, 0, layer.id);
     },
-    getLayersOrder: () => order,
+    getLayersOrder: () => [...order],
+    moveLayer: (id, before) => {
+      order.splice(order.indexOf(id), 1);
+      order.splice(before ? order.indexOf(before) : order.length, 0, id);
+    },
     setFilter: (id, filter) => {
       filters.push([id, filter]);
     },
+    setPaintProperty: (id, name, value) => {
+      expect(id).toBe(PULSE_LAYER);
+      paint.set(name, value);
+    },
   };
-  const rings: { at?: [number, number]; on: boolean; element: HTMLElement }[] = [];
-  class Marker {
-    ring: (typeof rings)[number];
-    constructor(options: RingOptions) {
-      this.ring = { on: false, element: options.element };
-      rings.push(this.ring);
-    }
-    setLngLat(at: [number, number]) {
-      this.ring.at = at;
-    }
-    addTo() {
-      this.ring.on = true;
-    }
-    remove() {
-      this.ring.on = false;
-    }
-  }
-  const create = () => createLandmarkHighlight({ map, Marker, landmarks: LANDMARKS });
-  const ids = () => data.at(-1)?.features.map((f) => f.properties.id);
-  return { create, order, filters, rings, ids };
+  let still = false;
+  const create = () => createLandmarkHighlight({ map, landmarks: LANDMARKS, isStill: () => still });
+  const shown = () =>
+    data.at(-1)?.features.map((f) => [f.properties.id, f.geometry.coordinates] as const);
+  return {
+    create,
+    order,
+    filters,
+    paint,
+    shown,
+    setStill: (value: boolean) => {
+      still = value;
+    },
+  };
 }
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('landmark highlight (specs/022 FR-006)', () => {
   it('draws above the place names and below the journey, once', () => {
     const { create, order } = setup();
     create();
     create();
-    expect(order).toEqual(['water', ...PLACE_LAYERS, HIGHLIGHT_LAYER, 'stops']);
+    expect(order).toEqual([
+      'water',
+      ...PLACE_LAYERS,
+      PULSE_LAYER,
+      RING_LAYER,
+      HIGHLIGHT_LAYER,
+      'stops',
+    ]);
   });
 
-  it('moves the icon and the ring to the landmark and takes it out of the normal layer', () => {
-    const { create, filters, rings, ids } = setup();
+  it('is not dimmed by the night shading, and stays under the journey', () => {
+    const { create, order } = setup();
+    const highlight = create();
+    order.splice(order.indexOf('stops'), 0, 'night-shading', TRAVELLED_GLOW_LAYER);
+    highlight.set('a');
+    expect(order.slice(-6)).toEqual([
+      'night-shading',
+      PULSE_LAYER,
+      RING_LAYER,
+      HIGHLIGHT_LAYER,
+      TRAVELLED_GLOW_LAYER,
+      'stops',
+    ]);
+  });
+
+  it('moves to the landmark and takes it out of the normal layer', () => {
+    const { create, filters, shown } = setup();
     const highlight = create();
     highlight.set('a');
-    expect(ids()).toEqual(['a']);
-    expect(rings[0]).toMatchObject({ at: [10, 20], on: true });
-    expect(rings[0]?.element.getAttribute('aria-hidden')).toBe('true');
+    expect(shown()).toEqual([['a', [10, 20]]]);
     expect(filters.at(-1)).toEqual([LANDMARK_LAYER, ['!=', ['get', 'id'], 'a']]);
     highlight.set('b');
-    expect(ids()).toEqual(['b']);
-    expect(rings[0]).toMatchObject({ at: [30, 40], on: true });
+    expect(shown()).toEqual([['b', [30, 40]]]);
   });
 
   it('leaves nothing behind when the tile closes or the landmark is unknown', () => {
-    const { create, filters, rings, ids } = setup();
+    const { create, filters, shown } = setup();
     const highlight = create();
     for (const none of [null, 'unknown']) {
       highlight.set('a');
       highlight.set(none);
-      expect(ids()).toEqual([]);
-      expect(rings[0]?.on).toBe(false);
+      expect(shown()).toEqual([]);
       expect(filters.at(-1)).toEqual([LANDMARK_LAYER, null]);
+      expect(vi.getTimerCount()).toBe(0);
     }
   });
 
-  it('removes its ring without touching a style that may be gone', () => {
-    const { create, filters, rings } = setup();
+  it('pulses while a landmark is shown, and rests with reduced motion or in low quality', () => {
+    const { create, paint, setStill } = setup();
+    const pulse = () => [paint.get('circle-radius'), paint.get('circle-stroke-opacity')];
+    const duration = () =>
+      (paint.get('circle-radius-transition') as { duration: number } | undefined)?.duration;
+    create().set('a');
+    // From the ring at once, then growing and fading, over and over.
+    for (let i = 0; i < 2; i++) {
+      expect(pulse()).toEqual([22, 0.9]);
+      expect(duration()).toBe(0);
+      vi.advanceTimersByTime(150);
+      expect(Number(pulse()[0])).toBeGreaterThan(22);
+      expect(pulse()[1]).toBe(0);
+      expect(duration()).toBe(1700);
+      vi.advanceTimersByTime(1700);
+    }
+    setStill(true);
+    vi.advanceTimersByTime(1850);
+    expect(pulse()).toEqual([22, 0]);
+    paint.clear();
+    vi.advanceTimersByTime(5000);
+    expect(paint.size).toBe(0);
+  });
+
+  it('stops without touching a style that may be gone', () => {
+    const { create, filters, paint } = setup();
     const highlight = create();
     highlight.set('a');
-    const calls = vi.fn();
-    filters.push = calls;
+    const before = filters.length;
+    paint.clear();
     highlight.remove();
-    expect(rings[0]?.on).toBe(false);
-    expect(calls).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(5000);
+    expect(filters.length).toBe(before);
+    expect(paint.size).toBe(0);
   });
 });

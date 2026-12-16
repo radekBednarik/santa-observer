@@ -24,8 +24,8 @@
 - **Horizon**: `map.project` also returns a point for the far side of the globe. `map.unproject` of that
   point gives the near-side place, so a round trip that lands more than 50 km away means the landmark
   is behind the horizon. Public API only; MapLibre has no public occlusion query.
-- **Height**: from zoom 3.75, where landmark icons are clearly drawn (they fade in from 3.5 to 4). Not 4:
-  the follow view's furthest zoom is 4 and the globe's camera settles at 3.9995.
+- **Height**: from zoom 3.5, where the landmark layer starts (its own constant). A higher limit was
+  wrong twice: following on the globe settles at 3.9995, or as low as 3.68, depending on the latitude.
 - **Obstacles**: the on-screen boxes of the info panel, preview banner, My location, notices, compass,
   the switches and buttons, plus the automatic tile's place, which counts also while no tile is open:
   otherwise a landmark under the tile would open, hide and reopen it forever.
@@ -34,17 +34,17 @@
 
 ## R3 - Highlight
 
-- **Decision**: one symbol layer `geo-landmark-highlight` (own one-point source) with the same picture
-  at 1.6 times the size and the name, allowed to overlap, above the other place names and below the
-  journey layers; the normal landmark layer filters the highlighted one out. Around it a pulsing ring
-  as a MapLibre `Marker` with a CSS animation, pointer events off.
-- **Rationale**: the picture stays under the sleigh like every landmark and stays clickable through the
-  usual lookup. A CSS ring needs no map repaint: on the 2D map a pulsing layer would redraw the map
-  every frame (specs/019 removed exactly that for Santa's marker). Marker hides itself behind the
-  globe (`opacityWhenCovered`).
-- **Still ring**: CSS `prefers-reduced-motion` and the map container's `data-quality="low"`.
-- **Alternatives**: a circle layer animated by paint properties (redraws); the whole highlight as a
-  marker (would cover the sleigh and lose the click lookup).
+- **Decision**: three layers on one one-point source, above the night shading and below the
+  journey: the same picture at 1.6 times the size with the name, allowed to overlap
+  (`geo-landmark-highlight`), a gold ring (`geo-landmark-ring`) and a second ring that grows and fades
+  (`geo-landmark-pulse`), animated by the map's own paint
+  transitions. The normal landmark layer filters
+  the highlighted one out.
+- **Rationale**: it stays under the sleigh like every landmark and stays clickable through the usual
+  lookup. On the globe the map redraws every frame anyway, so drawing it there costs next to nothing.
+- **Still ring**: the map's rendering quality, which is low under reduced motion too.
+- **Measured alternatives** (results.md): a MapLibre `Marker` animated by CSS has to be moved every
+  frame and cost 11.6 % processor time; stepping the pulse from a timer 7.3 %; transitions 2.8 %.
 
 ## R4 - What is open, and who opened it
 

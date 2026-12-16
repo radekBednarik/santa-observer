@@ -125,7 +125,6 @@ export function useLandmarkTour(
       const active = s.autoLandmarks && tourActive(s, isPhoneLayout());
       const show = tour.step({
         nowMs: performance.now(),
-        enabled: s.autoLandmarks,
         active,
         hold,
         inView: active ? readLandmarksInView(map, element, places.data.landmarks) : [],
@@ -147,7 +146,11 @@ export function useLandmarkTour(
     document.addEventListener('visibilitychange', onVisibility);
     const unsubscribe = useAppStore.subscribe((now, before) => {
       // Switching the feature off closes the tile too, but is no verdict on its landmark.
-      if (touring || !now.autoLandmarks) return;
+      if (!now.autoLandmarks) {
+        tour.reset();
+        return;
+      }
+      if (touring) return;
       const closed = closedBy(now, before);
       if (closed !== undefined) tour.closedByVisitor(closed);
     });
