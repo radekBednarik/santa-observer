@@ -59,6 +59,7 @@ describe('About', () => {
       'https://s2maps.eu/',
       'https://creativecommons.org/licenses/by-nc-sa/4.0/',
       'https://earthobservatory.nasa.gov/features/NightLights',
+      'https://svs.gsfc.nasa.gov/4851',
       ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
       'https://www.naturalearthdata.com/',
       BELL_CREDIT.sourceUrl,
@@ -105,6 +106,19 @@ describe('About', () => {
     expect(text).toContain('NASA Black Marble');
     expect(text).toContain('public domain');
     expect(text).not.toMatch(/\.\./);
+  });
+
+  it('credits the night sky around the globe (specs/023 FR-016)', () => {
+    useAppStore.setState({ route, config: DEFAULT_CONFIG });
+    render(<About />);
+    const text = screen.getByTestId('about-sky').textContent;
+    expect(text).toContain('Yale Bright Star Catalogue');
+    expect(text).toContain('NASA/Goddard Space Flight Center Scientific Visualization Studio');
+    expect(text).toContain('Gaia DR2: ESA/Gaia/DPAC');
+    expect(screen.getByRole('link', { name: /Deep Star Maps 2020/, hidden: true })).toHaveProperty(
+      'href',
+      'https://svs.gsfc.nasa.gov/4851',
+    );
   });
 
   it('credits replacement city lights by their own attribution', () => {

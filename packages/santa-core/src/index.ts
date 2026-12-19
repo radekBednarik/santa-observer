@@ -100,6 +100,7 @@ export {
   sunPosition,
   type SunPosition,
 } from './sun/sun.ts';
+export { SIDEREAL_DAY_MS, siderealAngleDeg } from './sky/sidereal.ts';
 export type { Refreshment, RefreshmentKind } from './route/schema.ts';
 export {
   AIR_DROP_PHASES,

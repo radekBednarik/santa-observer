@@ -56,6 +56,8 @@ import { CompassButton } from './CompassButton.tsx';
 import { createFollowController, type FollowController, type HomeView } from './follow.ts';
 import { createOrbitHandler, type OrbitHandler } from './orbit.ts';
 import { createQualityMonitor, type Quality } from './quality.ts';
+import { SKY_LAYER, createSkyLayer } from './sky/skyLayer.ts';
+import { skyPlan } from './sky/skyPlan.ts';
 import { createMapUpdater, type MapUpdater } from './updateMap.ts';
 import { createSantaMarker, type SantaMarker } from './santaMarker.ts';
 import {
@@ -314,6 +316,9 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const homeTarget = useRef<HomeView | null>(null);
   // Day and night (specs/015): the shading layers and the daylight tick, per attached style.
   const dayNightRef = useRef<DayNightController | null>(null);
+  // The night sky around the globe (specs/023): one layer per map, so the star catalogue is loaded
+  // once and survives style rebuilds and context restores.
+  const [sky] = useState(() => createSkyLayer());
   const highlightRef = useRef<LandmarkHighlight | null>(null);
 
   useEffect(() => {
@@ -465,6 +470,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         },
       });
       dayNight.setPlan(useAppStore.getState().basemap, monitor.quality);
+      // The sky under everything: Earth, its layers and the halo draw over it (specs/023 R3).
+      sky.setClock(() => lastNowRef.current);
+      sky.setPlan(skyPlan(monitor.quality));
+      if (!map.getLayer(SKY_LAYER)) map.addLayer(sky, map.getLayersOrder()[0]);
+      window.__SANTA_SKY__ = sky.debug;
       // Under the journey layers: the gift-bringer, his trail and gifts are never darkened.
       dayNight.add(TRAVELLED_GLOW_LAYER);
       dayNightRef.current = dayNight;
@@ -740,7 +750,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       map.off('webglcontextlost', onContextLost);
       unsubscribe?.();
     };
-  }, [map, styleReady, styleGeneration, ticker, route, monitor, config.nightLightsUrl]);
+  }, [map, styleReady, styleGeneration, ticker, route, monitor, config.nightLightsUrl, sky]);
 
   // The gift-bringer shown (specs/012), for tests and debugging like data-view; the journey
   // layers are dressed for him (picture, trail, gifts) and the globe redraws his figure.
@@ -948,7 +958,9 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   useEffect(() => {
     if (!layersReady) return;
     dayNightRef.current?.setPlan(basemap, quality);
-  }, [layersReady, styleGeneration, basemap, quality]);
+    // Low quality keeps the stars, without twinkle or Milky Way (specs/023 FR-010).
+    sky.setPlan(skyPlan(quality));
+  }, [layersReady, styleGeneration, basemap, quality, sky]);
 
   // Low quality adds no animation: imagery tiles appear without a fade (specs/004 Edge Cases).
   useEffect(() => {
