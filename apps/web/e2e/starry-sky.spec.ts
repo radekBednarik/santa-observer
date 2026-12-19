@@ -45,17 +45,27 @@ async function spots(page: Page, points: { x: number; y: number }[]) {
           }
         }
         let ring = 0;
+        const ringRgb: [number, number, number] = [0, 0, 0];
         let n = 0;
         for (let a = 0; a < 16; a++) {
           const angle = (a / 16) * 2 * Math.PI;
           for (const r of [8, 10]) {
-            ring += lum(
-              rgb(Math.round(cx + r * Math.cos(angle)), Math.round(cy + r * Math.sin(angle))),
+            const c = rgb(
+              Math.round(cx + r * Math.cos(angle)),
+              Math.round(cy + r * Math.sin(angle)),
             );
+            ring += lum(c);
+            ringRgb[0] += c[0];
+            ringRgb[1] += c[1];
+            ringRgb[2] += c[2];
             n++;
           }
         }
-        return { peak, ring: ring / n };
+        return {
+          peak,
+          ring: ring / n,
+          ringRgb: [ringRgb[0] / n, ringRgb[1] / n, ringRgb[2] / n] as [number, number, number],
+        };
       });
     },
     { data: shot.toString('base64'), at: points },
@@ -183,6 +193,34 @@ test.describe('starry sky around the globe', () => {
       const [spot] = await spots(page, [at]);
       if (!spot) throw new Error('no pixels');
       expect(luminance(spot.peak)).toBeGreaterThan(spot.ring + 40);
+    });
+  }
+
+  // A star's own light (its brightest pixel minus the sky around it) keeps its colour (FR-007):
+  // Vega blue-white, Antares orange-red. No instant in these views has both in open space, so each
+  // is checked against its own side of neutral.
+  for (const [iso, star, bluer] of [
+    ['2026-12-24T18:00:00.000Z', 'Vega', true],
+    ['2026-12-25T00:00:00.000Z', 'Antares', false],
+  ] as const) {
+    test(`draws ${star} in its true colour (US3)`, async ({ page, setJourneyTime }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openSky(page, setJourneyTime, iso);
+      const at = await locate(page, star);
+      if (!at) throw new Error(`${star} not located`);
+      expect(at.visibility).toBe(1);
+      // Only the map's own drawing: the controls and panels may sit over the star.
+      await page.addStyleTag({
+        content:
+          'body * { visibility: hidden !important; } .maplibregl-canvas { visibility: visible !important; }',
+      });
+      const [spot] = await spots(page, [at]);
+      if (!spot) throw new Error('no pixels');
+      const red = spot.peak[0] - spot.ringRgb[0];
+      const blue = spot.peak[2] - spot.ringRgb[2];
+      expect(blue).toBeGreaterThan(20);
+      if (bluer) expect(red / blue).toBeLessThan(1);
+      else expect(red / blue).toBeGreaterThan(1.15);
     });
   }
 

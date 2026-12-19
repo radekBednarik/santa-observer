@@ -103,3 +103,7 @@ T013 starLook colour/twinkle  |  T017 skyPlan.ts
 
 MVP = US1 (stars placed correctly need US2's sidereal turn too, which costs one uniform, so T011
 lands right after). Then the look (US3), then the quality rules (US4), then polish and gates.
+
+## Phase 8: Convergence
+
+- [X] T025 Add an e2e pixel check in `apps/web/e2e/starry-sky.spec.ts` that a red catalogue star (Betelgeuse, Antares or Aldebaran) is drawn with a higher red/blue ratio than a blue-white one (Rigel, Spica or Vega), at an instant and camera where both are in open space, per FR-007 / US3/AC1 (partial)
