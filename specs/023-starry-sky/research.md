@@ -100,12 +100,12 @@
 ## R7. Star look (subtle, natural)
 
 - **Brightness**: `t = clamp((6.0 − V) / 7.5, 0, 1)` (V = −1.5 Sirius → 1, V = 6 → 0).
-  Alpha `0.16 + 0.84 · t^1.4`; size (CSS px) `1.1 + 2.0 · t^1.6`, times the device pixel ratio
+  Alpha `0.3 + 0.7 · t^1.2`; size (CSS px) `1.3 + 2.2 · t^1.5` (tuned on screen from a first `0.16 + 0.84 · t^1.4`, `1.1 + 2.0 · t^1.6`, which left the sky nearly empty), times the device pixel ratio
   (capped like the map's). Each point is a soft disc (Gaussian core, 1 px feather) so faint stars
   are sub-pixel-looking dots and bright ones small and crisp.
 - **Colour**: B−V → temperature with Ballesteros (2012), `T = 4600 K (1/(0.92 BV + 1.7) +
   1/(0.92 BV + 0.62))`; temperature → sRGB with a blackbody fit (Tanner Helland's approximation);
-  then mixed 55 % towards white to stay natural (Rigel blue-white, Betelgeuse orange, Antares
+  then mixed 40 % towards white to stay natural (Rigel blue-white, Betelgeuse orange, Antares
   orange-red). Precomputed per star on load (tested).
 - **Twinkle (high quality only)**: a fixed hash of the star's catalogue index picks about 1 star in 5; each has a
   period of 2–6 s and a phase from the same hash; brightness `1 − 0.25 · (0.5 + 0.5 sin(2πt/P + φ))`

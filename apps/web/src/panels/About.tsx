@@ -174,6 +174,13 @@ export function About() {
             )}
             .
           </li>
+          <li data-testid="about-sky">
+            Night sky on the globe: stars from the Yale Bright Star Catalogue (Hoffleit &amp;
+            Warren, NASA Astronomical Data Center); Milky Way from{' '}
+            <ExternalLink href="https://svs.gsfc.nasa.gov/4851">Deep Star Maps 2020</ExternalLink>,
+            NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2:
+            ESA/Gaia/DPAC.
+          </li>
           <li data-testid="about-model">
             3D sleigh team on the globe:
             <ul>

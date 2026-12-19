@@ -9,7 +9,7 @@
 | `stars` | integer[] | flat quadruples `[ra, dec, vmag, bv]` in hundredths; length a multiple of 4; 4,000 to 6,000 stars |
 
 Per quadruple: `ra` 0…35,999 (centi-degrees, J2000), `dec` −9,000…9,000, `vmag` −200…600
-(V ≤ 6.00), `bv` −50…250 (missing B−V written as 60). Sorted brightest first, so the brightest
+(V ≤ 6.00), `bv` −50…400 (carbon stars reach 3.86) (missing B−V written as 60). Sorted brightest first, so the brightest
 stars draw last and stay on top where points overlap. The HR number is not shipped; the twinkle
 hash uses the star's index in this order (stable for a given file version).
 

@@ -70,6 +70,8 @@ declare global {
       light: [number, number, number] | null;
       giftDaylight: Record<number, number>;
     };
+    /** The night sky around the globe (specs/023 contracts/sky-debug.md). */
+    __SANTA_SKY__?: import('../map/sky/skyLayer.ts').SkyDebug;
     /** Map pitch in degrees after each follow update or view switch. */
     __SANTA_MAP_PITCH__?: number;
     /** Map bearing in degrees after each frame or view switch (specs/005). */

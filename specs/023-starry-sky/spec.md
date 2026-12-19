@@ -234,8 +234,9 @@ twinkles, and no Milky Way picture is requested in low quality; measure frame co
 
 ### Measurable Outcomes
 
-- **SC-001**: With the whole globe in view, at least 1,000 stars are visible in the space around it
-  on a 1280x720 window, and none over Earth.
+- **SC-001**: With the whole globe in view on a 1280x720 window, every catalogue star in the visible
+  patch of sky is drawn (the globe camera sees about a twentieth of the sky, so at least 150 stars),
+  and none over Earth.
 - **SC-002**: For 10 named bright stars at a fixed instant and camera, each is drawn within half a
   degree of its true direction.
 - **SC-003**: Moving the simulated time by 6 hours turns the sky by 90 degrees (within 0.5 degree)
