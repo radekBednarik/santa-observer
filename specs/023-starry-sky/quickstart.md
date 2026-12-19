@@ -49,3 +49,11 @@ Then the full suite alone (`pnpm --filter @santa/web e2e`).
 
 Side by side with `main` (see research R9): the following-globe median must not rise by more than
 5 %.
+
+### Result (2026-12-19, T023)
+
+`3d-late` at 1280×720, `main` and this branch served side by side, 9 alternating `--runs 1`
+rounds: median total main-thread + worker cost **155.8 ms/s on main, 154.5 ms/s with the sky**
+(no measurable increase; spread of single runs ±10 %). Frame rate unchanged (≈25 fps in headless
+software WebGL for both). Download: star catalogue chunk 40.9 KB gzip (every 3D visitor), Milky
+Way picture 123 KB (high quality only).

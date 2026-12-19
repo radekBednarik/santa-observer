@@ -239,11 +239,15 @@ export function createSkyLayer(options: SkyLayerOptions = {}): SkyLayer {
   let catalogue: Catalogue | null = null;
   let catalogueLoading = false;
   let milkyLoading = false;
+  /** A failed picture is not asked for again until the plan or the graphics context changes. */
+  let milkyFailed = false;
   /** Bumped to drop a picture load that finishes after a release or removal. */
   let milkyGeneration = 0;
   /** True when the GPU objects for the current context exist. */
   let gpuReady = false;
   let failed = false;
+  /** The shaders or buffers could not be set up on this context: no sky until the next one. */
+  let gpuFailed = false;
 
   // The last frame, for the test hook.
   let lastMatrix: number[] | null = null;
@@ -299,13 +303,14 @@ export function createSkyLayer(options: SkyLayerOptions = {}): SkyLayer {
   const releaseMilkyWay = () => {
     milkyGeneration++;
     milkyLoading = false;
+    milkyFailed = false;
     debug.milkyWayReady = false;
     if (gl && milkyTexture) gl.deleteTexture(milkyTexture);
     milkyTexture = null;
   };
 
   const loadMilkyWay = () => {
-    if (milkyLoading || milkyTexture || !gl) return;
+    if (milkyLoading || milkyTexture || milkyFailed || !gl) return;
     milkyLoading = true;
     const generation = ++milkyGeneration;
     const webgl = gl;
@@ -341,7 +346,10 @@ export function createSkyLayer(options: SkyLayerOptions = {}): SkyLayer {
       })
       .catch(() => {
         // No Milky Way is not an error the visitor needs to see (FR-012): the stars still show.
-        if (generation === milkyGeneration) milkyLoading = false;
+        if (generation === milkyGeneration) {
+          milkyLoading = false;
+          milkyFailed = true;
+        }
       });
   };
 
@@ -438,7 +446,9 @@ export function createSkyLayer(options: SkyLayerOptions = {}): SkyLayer {
       starBuffer = null;
       milkyTexture = null;
       milkyLoading = false;
+      milkyFailed = false;
       milkyGeneration++;
+      gpuFailed = false;
       debug.milkyWayReady = false;
       debug.drawn = false;
     },
@@ -480,7 +490,7 @@ export function createSkyLayer(options: SkyLayerOptions = {}): SkyLayer {
       const nowUtc = getNowUtc();
       const globe = args.shaderData.define.includes('GLOBE');
       const fade = globe ? args.defaultProjectionData.projectionTransition : 0;
-      if (!map || nowUtc === null || !plan.stars || fade <= 0 || failed) {
+      if (!map || nowUtc === null || !plan.stars || fade <= 0 || failed || gpuFailed) {
         debug.drawn = false;
         return;
       }
@@ -491,12 +501,28 @@ export function createSkyLayer(options: SkyLayerOptions = {}): SkyLayer {
         return;
       }
       const webgl = context;
-      if (!gpuReady) setUpGpu(webgl);
+      try {
+        if (!gpuReady) setUpGpu(webgl);
+        if (programs && !starVao) uploadStars(webgl, catalogue, programs);
+      } catch (error: unknown) {
+        // Never let the sky break the map's frame: draw the rest without it.
+        gpuFailed = true;
+        debug.drawn = false;
+        webgl.bindVertexArray(null);
+        console.error('The night sky could not be drawn:', error);
+        return;
+      }
       if (!programs) return;
-      if (!starVao) uploadStars(webgl, catalogue, programs);
 
       const matrix = Array.from(args.defaultProjectionData.mainMatrix);
-      const inverse = invert4(matrix);
+      let inverse: number[];
+      try {
+        inverse = invert4(matrix);
+      } catch {
+        // A degenerate camera for one frame (e.g. mid-transition): skip the sky this frame.
+        debug.drawn = false;
+        return;
+      }
       const camera = cameraFromMatrix(matrix, inverse);
       const sidereal = siderealAngleDeg(nowUtc);
       const rotation = skyRotation(sidereal);

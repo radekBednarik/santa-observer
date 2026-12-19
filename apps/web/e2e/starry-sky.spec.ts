@@ -163,8 +163,11 @@ test.describe('starry sky around the globe', () => {
   });
 
   // Six hours apart: the sky has turned by 90.25° relative to Earth (SC-003, with the unit tests).
-  for (const iso of ['2026-12-24T14:00:00.000Z', EVENING]) {
-    test(`turns the sky to the sidereal time of the shown moment, ${iso} (US2)`, async ({
+  for (const [iso, star] of [
+    ['2026-12-24T14:00:00.000Z', 'Polaris'],
+    [EVENING, 'Altair'],
+  ] as const) {
+    test(`turns the sky to the sidereal time of the shown moment: ${star} at ${iso} (US2)`, async ({
       page,
       setJourneyTime,
     }) => {
@@ -173,6 +176,13 @@ test.describe('starry sky around the globe', () => {
       const shown = (await sky(page))?.siderealDeg ?? Number.NaN;
       // The displayed instant has moved on by a few seconds of loading at most (0.004°/s).
       expect(Math.abs(shown - siderealAngleDeg(Date.parse(iso)))).toBeLessThan(0.5);
+      // The GPU turned the sky the same way: the star the hook places on screen is drawn there.
+      const at = await locate(page, star);
+      if (!at) throw new Error(`${star} not located`);
+      expect(at.visibility).toBe(1);
+      const [spot] = await spots(page, [at]);
+      if (!spot) throw new Error('no pixels');
+      expect(luminance(spot.peak)).toBeGreaterThan(spot.ring + 40);
     });
   }
 
@@ -206,7 +216,9 @@ test.describe('starry sky around the globe', () => {
     });
     await openSky(page, setJourneyTime, EVENING);
     await expect.poll(() => refused).toBeGreaterThan(0);
-    await page.waitForTimeout(500);
+    // Asked for once, not again on every frame (independent review of aec335a).
+    await page.waitForTimeout(1500);
+    expect(refused).toBe(1);
     const state = await sky(page);
     expect(state?.milkyWayReady).toBe(false);
     expect(state?.drawn).toBe(true);

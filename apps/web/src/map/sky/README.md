@@ -34,3 +34,13 @@ centred on right ascension 0h with right ascension increasing to the left: `u = 
   ```
 
   The layer dims it further when drawing (see `MILKY_WAY_STRENGTH` in `skyLayer.ts`).
+
+## Look (tuned on screen, specs/023 T022)
+
+- Stars (`starLook.ts`): with `t = clamp((6 − V) / 7.5, 0, 1)`, opacity `0.3 + 0.7 · t^1.2` and
+  diameter `1.3 + 2.2 · t^1.5` CSS px (times the pixel ratio); colours from B−V mixed 40 % towards
+  white; about one star in five twinkles, at most 25 % dimmer over 2 to 6 s.
+- Milky Way (`skyLayer.ts`): `MILKY_WAY_STRENGTH = 0.1`, added onto the sky colour. A first try at
+  0.32 washed out the space around the globe.
+- Both are added light (blend ONE, ONE) under every other layer; MapLibre's atmosphere halo draws
+  over them, so they fade towards Earth's limb.

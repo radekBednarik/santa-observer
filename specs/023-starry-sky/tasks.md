@@ -81,8 +81,8 @@ loaded, Betelgeuse redder than Rigel in pixels.
 
 - [X] T020 [P] Credits in `apps/web/src/panels/About.tsx` (FR-016): "Stars: Yale Bright Star Catalogue (Hoffleit & Warren, NASA ADC)" and "Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC", with a test in `apps/web/src/panels/About.test.tsx` if one exists for credits
 - [X] T021 Context restore and view switch: verify the layer comes back after `context-restore.spec.ts`'s flow and 2D→3D→2D (add a check to `apps/web/e2e/starry-sky.spec.ts`)
-- [ ] T022 Visual check with a scratch screenshot (deleted before commit): tune the Milky Way strength and star sizes for the "subtle, natural" look; record the final constants in `apps/web/src/map/sky/README.md`
-- [ ] T023 Performance: side-by-side perf against `main` (research R9), ≤ 5 % median increase following on the globe; record results in `specs/023-starry-sky/quickstart.md`
+- [X] T022 Visual check with a scratch screenshot (deleted before commit): tune the Milky Way strength and star sizes for the "subtle, natural" look; record the final constants in `apps/web/src/map/sky/README.md`
+- [X] T023 Performance: side-by-side perf against `main` (research R9), ≤ 5 % median increase following on the globe; record results in `specs/023-starry-sky/quickstart.md`
 - [ ] T024 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm audit --audit-level=critical`, the Workers check (`pnpm cf:dev` + contract e2e with `E2E_BASE_URL=http://localhost:8787/`), `docker compose up -d --build` then the full e2e suite alone; check the download sizes (SC-005) from the build output
 
 ## Dependencies & Execution Order
