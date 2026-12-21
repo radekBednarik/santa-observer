@@ -41,7 +41,7 @@ description: 'Task list for Funny Encounters on the Way'
       packages/santa-core/src/journey/state.ts and export the API from
       packages/santa-core/src/index.ts; fix test fixtures that build JourneyState
 - [ ] T008 Write failing planner tests in packages/route-data/scripts/encounterPlan.test.ts
-      (each kind ≥ 1, 11 to 14 total, no two same kind in a row, ≥ 10 min from refreshments,
+      (each kind ≥ 1, 11 to 14 total on the shipped route, no gap between starts > 2 h 30 min, no two same kind in a row, ≥ 10 min from refreshments,
       inside one flight, stork/geese/jets over land, ufo over desert when available, deterministic)
 - [ ] T009 Implement the seeded planner packages/route-data/scripts/encounterPlan.ts and the CLI
       packages/route-data/scripts/encounters.ts (place via `flyoverText`, routeVersion 2026.4,
@@ -71,7 +71,8 @@ description: 'Task list for Funny Encounters on the Way'
       apps/web/src/app/ticker.ts
 - [ ] T015 [P] [US1] 2D icons apps/web/src/map/encounterIcons.ts (SVG per kind) and overlay
       apps/web/src/map/encounterLayers.ts (+ tests), registered in apps/web/src/map/layers.ts and
-      updated in apps/web/src/map/MapView.tsx (`data-encounter-overlay`)
+      updated in apps/web/src/map/MapView.tsx (`data-encounter-overlay`); the layer is not
+      interactive (FR-015: catches no clicks)
 - [ ] T016 [US1] Headline caption `info-encounter` in apps/web/src/panels/InfoPanel.tsx (+ test)
 
 ## Phase 4: User Story 2 - Every kind at least once (P1)
@@ -110,7 +111,7 @@ description: 'Task list for Funny Encounters on the Way'
 ## Phase 9: Polish
 
 - [ ] T024 e2e checks in apps/web/e2e/encounters.spec.ts for 3D figure, 2D icon, caption,
-      countdown hiding the kind, log, camera close-up; run the full suite and fix existing specs
+      countdown hiding the kind, log, camera close-up, a click through the figure still reaches the map; run the full suite and fix existing specs
       whose fixed instants now fall into an encounter
 - [ ] T025 Panel height measurement at desktop, short desktop, phone and landscape phone (SC-006)
 - [ ] T026 Perf side-by-side during an encounter (SC-005) with `pnpm --filter @santa/web perf`

@@ -40,14 +40,14 @@ planner's randomness is a fixed seed in the generator, never at runtime
 
 ## Constitution Check
 
-| Principle | Check | Status |
-| --- | --- | --- |
-| I. Deterministic simulation | Encounters are versioned route data from a seeded generator; state is pure `(route, year, now)`; Ježíšek's times follow `scheduleShiftMinutes` | PASS |
-| II. 2D/3D parity | Both views show the encounter (3D figure, 2D icon); panel and text-only view share the core state | PASS |
-| III. Test-first | TDD for planner (each kind ≥1, spacing, no overlap, themes), core state/phases, poses, zoom, cues, panel text; one e2e spec for both views | PASS |
-| IV. Dependencies | None added | PASS |
-| V. Pi first / Workers second | Static assets only; no server change, no new asset types | PASS |
-| VI. Simplicity | Mirrors the refreshment design; figures procedural (no model files) | PASS |
+| Principle                    | Check                                                                                                                                          | Status |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| I. Deterministic simulation  | Encounters are versioned route data from a seeded generator; state is pure `(route, year, now)`; Ježíšek's times follow `scheduleShiftMinutes` | PASS   |
+| II. 2D/3D parity             | Both views show the encounter (3D figure, 2D icon); panel and text-only view share the core state                                              | PASS   |
+| III. Test-first              | TDD for planner (each kind ≥1, spacing, no overlap, themes), core state/phases, poses, zoom, cues, panel text; one e2e spec for both views     | PASS   |
+| IV. Dependencies             | None added                                                                                                                                     | PASS   |
+| V. Pi first / Workers second | Static assets only; no server change, no new asset types                                                                                       | PASS   |
+| VI. Simplicity               | Mirrors the refreshment design; figures procedural (no model files)                                                                            | PASS   |
 
 Post-design re-check: PASS (no new service or package; the zoom module is generalised, not
 duplicated).

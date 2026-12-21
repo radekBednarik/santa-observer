@@ -242,7 +242,7 @@ and is restored; move the camera during it and check the automatic zoom stops.
 - **FR-003**: No encounter MAY overlap a refreshment or a delivery stop's parked time; each MUST lie
   wholly inside one flight.
 - **FR-004**: Placement MUST be themed where the route allows: UFO over a desert when one lies on
-  the available stretch, stork and geese over land; other kinds anywhere in flight.
+  the available stretch, stork, geese and jets over land; other kinds anywhere in flight.
 - **FR-005**: Each encounter MUST last about 2 minutes of journey time (arrive, act, leave phases)
   and MUST NOT change the gift-bringer's position, speed or any arrival time.
 - **FR-006**: Whether an encounter is in progress, which one, its phase and the next upcoming one
@@ -293,7 +293,8 @@ and is restored; move the camera during it and check the automatic zoom stops.
   arrival time is unchanged by the feature.
 - **SC-003**: At any instant inside an encounter, both views and the panel agree on which encounter
   is happening (checked at fixed instants for every kind).
-- **SC-004**: A viewer following the live journey for 2 hours sees at least one encounter.
+- **SC-004**: A viewer following the live journey for 2.5 hours sees at least one encounter (no
+  gap between encounter starts exceeds 2.5 hours).
 - **SC-005**: The app's frame rate during an encounter stays within the existing render budget.
 - **SC-006**: The info panel height on phone and desktop layouts is unchanged.
 

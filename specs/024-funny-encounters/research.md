@@ -14,7 +14,8 @@
 ## R2 Seeded planner
 
 - **Decision**: Targets at 1 h, 3 h, 5 h ... after departure (halfway between the refreshment
-  targets) plus a seeded jitter of ±30 min (mulberry32, fixed seed in the script). For each target,
+  targets) plus a seeded jitter of ±20 min, and a slot never starts more than 2 h 30 min after the previous
+  one (SC-004) (mulberry32, fixed seed in the script). For each target,
   collect candidate start times on every leg whose flight is long enough (encounter + 2 × 60 s
   margin inside the flight) and whose window keeps ≥ 10 min from any refreshment. Kinds come from a
   seeded "bag": a shuffled list of all seven, refilled when empty, never starting a refill with the
@@ -61,7 +62,7 @@
 ## R5 Camera close-up
 
 - **Decision**: Generalise `refreshmentZoom` to take `current: { key: string; endUtc: number } |
-  null`; `follow.ts` passes the refreshment (key `r<index>`) or the encounter (key `e<index>`).
+null`; `follow.ts` passes the refreshment (key `r<index>`) or the encounter (key `e<index>`).
   Same two levels, same cancel rule.
 
 ## R6 Sound
