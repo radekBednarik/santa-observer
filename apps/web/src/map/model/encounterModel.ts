@@ -5,11 +5,13 @@
 import {
   BoxGeometry,
   CircleGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   SphereGeometry,
   TorusGeometry,
@@ -24,7 +26,7 @@ import { teamLayout } from './layout.ts';
 import { FIGURE_COUNT } from './encounterPose.ts';
 
 /** Self-glow, as a fraction of each colour, so the figures read on the dark night globe. */
-const SELF_GLOW = 0.4;
+const SELF_GLOW = 0.6;
 
 const COLOUR = {
   jetGrey: 0x9aa4ae,
@@ -89,7 +91,8 @@ function buildJets(): BuiltEncounter {
       [-0.2, COLOUR.trailGreen, 'trail-green'],
     ] as const) {
       const trail = new Mesh(
-        kit.keep(new ConeGeometry(0.025, 0.9, 8, 1, true).rotateX(-Math.PI / 2)),
+        // Apex forward: thin at the wingtip, widening behind the jet.
+        kit.keep(new ConeGeometry(0.025, 0.9, 8, 1, true).rotateX(Math.PI / 2)),
         kit.glowing(colour, 0.55, true),
       );
       trail.name = name;
@@ -164,29 +167,36 @@ function buildUfo(): BuiltEncounter {
   };
 }
 
-/** See-through copies of a model: every mesh gets its own transparent, bluish material. */
-function ghostly(root: Object3D): { materials: MeshStandardMaterial[]; dispose(): void } {
-  const materials: MeshStandardMaterial[] = [];
+/** See-through copies of a model: every mesh gets its own transparent, unlit, bluish material. */
+function ghostly(root: Object3D): { setFade(fade: number): void; dispose(): void } {
+  const materials: { material: MeshBasicMaterial; base: number }[] = [];
+  const tint = new Color(0xd8e8ff);
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const source = o.material as Material | Material[];
     const one = Array.isArray(source) ? source[0] : source;
-    const colour = one instanceof MeshStandardMaterial ? one.color.getHex() : 0xffffff;
-    const ghost = new MeshStandardMaterial({
-      color: colour,
+    const colour =
+      one instanceof MeshStandardMaterial || one instanceof MeshBasicMaterial
+        ? one.color.clone()
+        : new Color(0xffffff);
+    // Unlit, so the visitor reads on the night side too; glows keep their own faintness.
+    const base = 0.85 * (one?.transparent ? one.opacity : 1);
+    const ghost = new MeshBasicMaterial({
+      color: colour.lerp(tint, 0.55),
       transparent: true,
-      opacity: 0.45,
+      opacity: base,
       depthWrite: false,
-      roughness: 0.4,
+      toneMapped: false,
     });
-    ghost.emissive.setHex(0x6a8cff).multiplyScalar(0.6);
     o.material = ghost;
-    materials.push(ghost);
+    materials.push({ material: ghost, base });
   });
   return {
-    materials,
+    setFade(fade) {
+      for (const { material, base } of materials) material.opacity = base * fade;
+    },
     dispose: () => {
-      for (const m of materials) m.dispose();
+      for (const { material } of materials) material.dispose();
     },
   };
 }
@@ -244,7 +254,7 @@ function buildParallel(watched: Bringer): BuiltEncounter {
       if (!still) ring.rotation.z = seconds * 1.5;
       innerMaterial.opacity = 0.25 + (still ? 0.1 : 0.15 * Math.sin(seconds * 6));
       visitor.visible = fade > 0.01;
-      for (const m of ghost.materials) m.opacity = 0.5 * fade;
+      ghost.setFade(fade);
     },
     dispose() {
       ghost.dispose();
@@ -353,6 +363,8 @@ function buildStation(): BuiltEncounter {
   }
   const group = station.done();
   group.name = 'station';
+  // Smaller than its neighbours: it is meant to look far above them.
+  group.scale.setScalar(0.6);
   const blinkMaterial = kit.glowing(COLOUR.blink, 1);
   const blink = new Mesh(kit.keep(new SphereGeometry(0.05, 8, 6)), blinkMaterial);
   blink.name = 'blink';

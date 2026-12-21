@@ -29,6 +29,12 @@ Cloudflare Workers straight from GitHub. Same app, same behaviour, two ways to r
 - **A guided tour on the way.** While you follow him over the globe, tiles about the landmarks in view
   open by themselves, one after the other, with the place highlighted on the globe. The monument
   button turns this off; phones stay uncluttered.
+- **Funny encounters on the way.** About every two hours something odd turns up beside the
+  sleigh: fighter jets fly an honour escort, a UFO beams down for a look, the other gift-bringer
+  waves through a portal from a parallel world, a stork courier races by with its bundle, the
+  space station crew flash a hello, a V of geese tags along and Santa catches a lost party
+  balloon. Every kind happens at least once a night, the same for everyone. The panel teases
+  "next in…" without spoiling what, and "Encounters" lists the ones so far.
 - **A trail of twinkling Christmas lights** marks the path he has flown.
 - **Santa's workshop at the North Pole.** A snowy island floating in the sky with a log house,
   reindeer stables, a lit tree, chimney smoke and three elves (zoom right in). In the last 12

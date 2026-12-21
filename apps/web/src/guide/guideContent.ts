@@ -57,6 +57,8 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
       `The panel shows where ${name} is, the next stop and when he arrives, stops visited and gifts delivered.`,
       // specs/016: the refreshments and their counter.
       `About every two hours ${name} has a mug of ${drink}: at a pit stop on land or from an air drop over the sea. The panel shows the next one and counts the mugs.`,
+      // specs/024: the funny encounters and their log.
+      `Keep an eye on the sky: funny encounters happen on the way, from a fighter jet escort to a UFO. Open "Encounters" in the panel to see the ones so far.`,
     );
   if (s.phase === 'after')
     welcome.push(

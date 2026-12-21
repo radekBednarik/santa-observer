@@ -920,6 +920,11 @@ body,
   display: none;
 }
 
+/* The "Encounters" fact's button reads like the other facts' values (specs/024 R7). */
+.info-facts .link-button {
+  text-align: left;
+}
+
 /* The encounter log (specs/024 R8): newest first, one small block per encounter. */
 .encounter-log {
   display: grid;

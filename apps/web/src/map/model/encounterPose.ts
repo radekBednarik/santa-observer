@@ -70,17 +70,20 @@ const JETS: Triple[] = [
   [-1.1, 0.1, 0.2],
   [0, 0.65, -0.9],
 ];
+// Beside the team on its right, level with the leaders: a V ahead would sit under the panel
+// on many screens.
 const geeseSlot = (i: number): Triple => {
   const k = Math.ceil(i / 2);
-  return [i === 0 ? 0 : side(i) * 0.35 * k, 0.45, 1.9 - 0.3 * k];
+  return [-0.95 + (i === 0 ? 0 : side(i) * 0.28 * k), 0.4, 0.7 - 0.26 * k];
 };
 const balloonSlot = (i: number, p: number): Triple => [
   -0.9 + 0.12 * Math.sin(i * 2.1),
   0.5 + 0.1 * i,
   0.8 - 0.6 * p + 0.1 * Math.cos(i * 1.7),
 ];
-const PORTAL: Triple = [1.5, 0.45, 0.9];
-const VISITOR: Triple = [1.5, 0.3, 0.15];
+// Low beside the team: height goes up the tilted screen, towards the info panel.
+const PORTAL: Triple = [0.85, 0.25, 0.7];
+const VISITOR: Triple = [0.85, 0.1, 0];
 
 const CHOREOGRAPHY: Readonly<Record<EncounterKind, Choreography>> = {
   jets: {
@@ -113,10 +116,11 @@ const CHOREOGRAPHY: Readonly<Record<EncounterKind, Choreography>> = {
     bankOut: 0.4,
   },
   station: {
-    // High above, crossing slowly from one side of the sky to the other.
-    slot: (_i, p) => [1.5 - 3 * p, 3.5, 0.5 - 1 * p],
-    from: () => [4.5, 0, -6],
-    to: () => [-4.5, 0, 6],
+    // Above the team (drawn smaller, so it reads as far away), crossing slowly from one side of
+    // the sky to the other. Height goes up the tilted screen, where the info panel sits: stay low.
+    slot: (_i, p) => [1.2 - 2.4 * p, 0.75, 0.2 - 0.8 * p],
+    from: () => [3, 0, -3],
+    to: () => [-3, 0, 3],
     bankIn: 0,
     bankOut: 0,
   },

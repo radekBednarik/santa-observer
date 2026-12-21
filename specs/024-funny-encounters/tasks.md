@@ -77,7 +77,7 @@ description: 'Task list for Funny Encounters on the Way'
 
 ## Phase 4: User Story 2 - Every kind at least once (P1)
 
-- [ ] T017 [US2] e2e apps/web/e2e/encounters.spec.ts: schedule from `__SANTA_STATE__` / route has
+- [X] T017 [US2] e2e apps/web/e2e/encounters.spec.ts: schedule from `__SANTA_STATE__` / route has
       all kinds; two instants in different encounters show different kinds
 
 ## Phase 5: User Story 3 - Parallel-dimension visitor (P1)
@@ -111,11 +111,12 @@ description: 'Task list for Funny Encounters on the Way'
 ## Phase 9: Polish
 
 - [ ] T024 e2e checks in apps/web/e2e/encounters.spec.ts for 3D figure, 2D icon, caption,
-      countdown hiding the kind, log, camera close-up, a click through the figure still reaches the map; run the full suite and fix existing specs
+      countdown hiding the kind, log, camera close-up (clicks: the encounter layer is never in the
+      clicked-layer list of apps/web/src/map/layers.ts, so it cannot catch them); run the full suite and fix existing specs
       whose fixed instants now fall into an encounter
-- [ ] T025 Panel height measurement at desktop, short desktop, phone and landscape phone (SC-006)
+- [X] T025 Panel height measurement at desktop, short desktop, phone and landscape phone (SC-006)
 - [ ] T026 Perf side-by-side during an encounter (SC-005) with `pnpm --filter @santa/web perf`
-- [ ] T027 README feature bullet, guide text in apps/web/src/guide/guideContent.ts if it lists
+- [X] T027 README feature bullet, guide text in apps/web/src/guide/guideContent.ts if it lists
       journey events
 - [ ] T028 lint, typecheck, unit tests, `pnpm audit --audit-level=critical`
 
