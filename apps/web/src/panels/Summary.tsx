@@ -6,9 +6,12 @@ import { formatGifts } from './format.ts';
 import { WatchPreviewButton } from './PreviewControls.tsx';
 import { useBringer } from '../bringer/useBringer.ts';
 import { mugsLabel } from './refreshmentText.ts';
+import { seasonYear } from '@santa/core';
+import { EncountersFact } from '../encounters/EncountersDialog.tsx';
 
 export function Summary() {
   const bringer = useBringer();
+  const who = useAppStore((s) => s.bringer);
   const snapshot = useAppStore((s) => s.snapshot);
   const route = useAppStore((s) => s.route);
   const ref = useRef<HTMLElement>(null);
@@ -36,6 +39,16 @@ export function Summary() {
             <dt>{mugsLabel(bringer)}</dt>
             <dd data-testid="summary-mugs">{snapshot.refreshment.mugs}</dd>
           </div>
+        )}
+        {snapshot.encounter.count > 0 && (
+          <EncountersFact
+            route={route}
+            year={seasonYear(snapshot.departureUtc)}
+            state={snapshot.encounter}
+            bringer={who}
+            nowUtc={snapshot.returnUtc}
+            testIdPrefix="summary"
+          />
         )}
       </dl>
       <WatchPreviewButton />

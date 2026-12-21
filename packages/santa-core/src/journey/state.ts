@@ -6,6 +6,7 @@ import { legGeometries, pivotHeadingDeg, sampleLeg } from './leg.ts';
 import { insideSpan, spanOverlap } from './gifts.ts';
 import { refreshmentState, type RefreshmentState } from '../refreshment/state.ts';
 import { airDropOnLeg, legPathFraction, pitStopOnLeg, startInLegMs } from '../refreshment/times.ts';
+import { encounterState, type EncounterState } from '../encounter/state.ts';
 import { flightReadout, GROUNDED, type FlightReadout } from './flight.ts';
 
 export type JourneyPhase = 'pre-departure' | 'in-flight' | 'at-stop' | 'returned';
@@ -33,6 +34,8 @@ export interface JourneyState {
   returnUtc: number;
   /** Eggnog refreshments (specs/016): the one in progress, the next one, mugs drunk so far. */
   refreshment: RefreshmentState;
+  /** Funny encounters (specs/024): the one in progress, the next one, how many so far. */
+  encounter: EncounterState;
   /** Speed and altitude readouts (specs/017): GROUNDED unless flying. */
   flight: FlightReadout;
 }
@@ -126,6 +129,7 @@ export function getJourneyState(route: Route, year: number, nowUtc: number): Jou
     departureUtc: departure,
     returnUtc: finish,
     refreshment: refreshmentState(route, year, nowUtc),
+    encounter: encounterState(route, year, nowUtc),
   };
 
   if (nowUtc < departure) {

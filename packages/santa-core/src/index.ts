@@ -134,3 +134,26 @@ export {
   type RuntimeSettings,
 } from './deploy/runtimeDefaults.ts';
 export * from './flyover/index.ts';
+export type { Encounter } from './route/schema.ts';
+export {
+  ACT_START_SECONDS,
+  ENCOUNTER_KINDS,
+  ENCOUNTER_PHASES,
+  ENCOUNTER_SECONDS,
+  encounterPhaseAt,
+  type EncounterKind,
+  type EncounterPhase,
+  type EncounterPhaseSpan,
+} from './encounter/phases.ts';
+export {
+  encounterPoint,
+  encounterTimes,
+  type EncounterPoint,
+  type EncounterTime,
+} from './encounter/times.ts';
+export {
+  encounterState,
+  NO_ENCOUNTER,
+  type CurrentEncounter,
+  type EncounterState,
+} from './encounter/state.ts';

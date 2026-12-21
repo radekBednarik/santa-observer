@@ -72,6 +72,12 @@ import {
   standsFor3D,
   standsKey,
 } from './refreshmentLayers.ts';
+import {
+  addEncounterLayers,
+  ENCOUNTER_OVERLAY_SOURCE,
+  encounterOverlay,
+  setEncounterOverlayVisible,
+} from './encounterLayers.ts';
 import { createTurnPresenter } from './turnPresenter.ts';
 import { flatGiftsVisible } from './giftMarkers.ts';
 import { cachedLightsFrame, createLightsAnimator, LIGHTS_IMAGE } from './lights.ts';
@@ -152,6 +158,8 @@ function sleighModel(ctx: {
       setHomeIconVisible(map, iconVisible);
       // The flat helper and drinking badge go with the flat sleigh (specs/016 R7).
       setRefreshmentOverlayVisible(map, iconVisible);
+      // And so does the flat encounter visitor (specs/024 R4).
+      setEncounterOverlayVisible(map, iconVisible);
     } catch (error) {
       // The map was removed (config change) while the model was loading: nothing to update.
       console.error('Santa picture could not be updated:', error);
@@ -184,6 +192,7 @@ function sleighModel(ctx: {
     home,
     lighting,
     refreshment,
+    encounter,
   }: SleighFrameInfo) => {
     const element = container.current;
     if (!element) return;
@@ -201,6 +210,8 @@ function sleighModel(ctx: {
     if (lighting) window.__SANTA_LIGHTING__ = lighting;
     // Refreshments drawn on the globe (specs/016 contracts/refreshments.md).
     if (refreshment) window.__SANTA_REFRESHMENT__ = refreshment;
+    // The funny encounter drawn on the globe (specs/024 contracts/encounters.md).
+    if (encounter) window.__SANTA_ENCOUNTER__ = encounter;
     // The home (specs/014 contracts/home-ui.md).
     if (home) window.__SANTA_HOME__ = home;
     homeTarget.current = home?.view ?? null;
@@ -434,6 +445,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       });
       santaMarkerRef.current = santaMarker;
       addRefreshmentLayers(map);
+      addEncounterLayers(map);
       applyBringerStyle(map, useAppStore.getState().bringer);
       const dayNight = createDayNightController({
         map,
@@ -608,6 +620,29 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
             .join(',');
         }
       };
+      // The flat encounter visitor (specs/024 R4): every frame while one is shown.
+      let encounterShown = false;
+      const updateEncounter = (state: JourneyState) => {
+        const overlay = encounterOverlay(
+          state,
+          projection(),
+          reducedMotionQuery()?.matches ?? false,
+        );
+        if (overlay.features.length > 0 || encounterShown) {
+          void geojsonSource(map, ENCOUNTER_OVERLAY_SOURCE)?.setData(overlay);
+          encounterShown = overlay.features.length > 0;
+        }
+        const icon = overlay.features[0]?.properties.icon ?? '';
+        if (shownViewRef.current === '2d') {
+          window.__SANTA_ENCOUNTER__ = {
+            kind: overlay.features[0]?.properties.kind ?? null,
+            shown: icon !== '',
+          };
+        }
+        if (container.current && container.current.dataset.encounterOverlay !== icon) {
+          container.current.dataset.encounterOverlay = icon;
+        }
+      };
       // Eases Santa's drawn direction after time jumps (specs/006 FR-010); new per attach.
       const turns = createTurnPresenter();
       const unsubscribeFrames = ticker.subscribe((computed, nowUtc) => {
@@ -618,6 +653,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         lastNowRef.current = nowUtc;
         updater.update(state, nowUtc);
         updateRefreshments(state, nowUtc);
+        updateEncounter(state);
         dayNight.frame(nowUtc, monitor.quality);
         // Exposed for tests: how many cities carry a gift (specs/011 US1).
         const giftCount = String(state.stopsVisited);

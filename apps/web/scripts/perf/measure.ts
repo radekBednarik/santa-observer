@@ -61,6 +61,9 @@ const LATE = Date.parse('2026-12-25T06:00:00.000Z');
 /** Over the Mediterranean, more than ten landmarks in view. */
 const LANDMARKS = Date.parse('2026-12-24T22:20:30.000Z');
 
+/** Ten seconds into a fighter jet escort's act (specs/024); the act lasts another 50 s. */
+const ENCOUNTER = Date.parse('2026-12-24T16:59:33.000Z');
+
 /** Fixed scenarios (contracts/perf-cli.md). */
 const SCENARIOS: Record<string, Scenario> = {
   '2d-early': { view: '2d', at: EARLY, snow: false },
@@ -71,6 +74,8 @@ const SCENARIOS: Record<string, Scenario> = {
   // Landmark tiles do not open in the phone layout: give these --width 1280 --height 720.
   '3d-landmarks-off': { view: '3d', at: LANDMARKS, snow: false },
   '3d-landmarks-on': { view: '3d', at: LANDMARKS, snow: false, autoLandmarks: true },
+  // A funny encounter beside the team (specs/024 SC-005).
+  '3d-encounter': { view: '3d', at: ENCOUNTER, snow: false },
 };
 
 const TILES_ORIGIN = 'https://tiles.openfreemap.org';

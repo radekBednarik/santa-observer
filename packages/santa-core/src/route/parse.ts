@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { MIN_FIRST_FLIGHT_SECONDS, RouteSchema, type Route, type Stop } from './schema.ts';
 import type { LandSpan } from '../journey/gifts.ts';
 import { durationOf } from '../refreshment/phases.ts';
+import { ENCOUNTER_KINDS } from '../encounter/phases.ts';
 
 export class RouteValidationError extends Error {
   readonly path: string;
@@ -157,6 +158,52 @@ function checkRefreshmentRules(route: Route): void {
   });
 }
 
+/** A refreshment's window on its leg, as fractions of the leg's flight time. */
+function refreshmentWindow(route: Route, r: NonNullable<Route['refreshments']>[number]) {
+  const flight = legFlightSeconds(route, r.leg);
+  const start = r.kind === 'pit-stop' ? r.at * (flight - r.durationSeconds) : r.at * flight;
+  return [start / flight, (start + r.durationSeconds) / flight] as const;
+}
+
+/**
+ * specs/024 data-model.md: encounters between delivery stops, in time order, each inside one
+ * flight, clear of every refreshment, and every kind at least once.
+ */
+function checkEncounterRules(route: Route): void {
+  const list = route.encounters ?? [];
+  if (list.length === 0) return;
+  const ids = new Set<string>();
+  let previous: { leg: number; end: number } | null = null;
+  list.forEach((e, i) => {
+    const path = `encounters.${String(i)}`;
+    const fail = (reason: string, field?: string): never => {
+      throw new RouteValidationError(field ? `${path}.${field}` : path, reason);
+    };
+    if (ids.has(e.id)) fail(`duplicate encounter id '${e.id}'`, 'id');
+    ids.add(e.id);
+    if (e.leg > route.stops.length - 1) {
+      fail(`leg must be between 1 and ${String(route.stops.length - 1)} (between delivery stops)`);
+    }
+    const flight = legFlightSeconds(route, e.leg);
+    const end = e.at + e.durationSeconds / flight;
+    if (end > 1) fail('the encounter must end before the next stop');
+    if (previous && (e.leg < previous.leg || (e.leg === previous.leg && e.at < previous.end))) {
+      fail('encounters must be in time order and must not overlap');
+    }
+    previous = { leg: e.leg, end };
+    for (const r of route.refreshments ?? []) {
+      if (r.leg !== e.leg) continue;
+      const [from, to] = refreshmentWindow(route, r);
+      if (from < end && to > e.at) fail(`overlaps refreshment '${r.id}'`);
+    }
+  });
+  for (const kind of ENCOUNTER_KINDS) {
+    if (!list.some((e) => e.kind === kind)) {
+      throw new RouteValidationError('encounters', `every kind must appear; '${kind}' is missing`);
+    }
+  }
+}
+
 function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === 'object') {
     for (const child of Object.values(value)) deepFreeze(child);
@@ -179,5 +226,6 @@ export function parseRoute(input: unknown): Route {
   checkCrossFieldRules(result.output);
   checkGiftRules(result.output);
   checkRefreshmentRules(result.output);
+  checkEncounterRules(result.output);
   return deepFreeze(result.output);
 }

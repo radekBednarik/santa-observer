@@ -6,6 +6,9 @@ import { formatAltitude, formatCountdown, formatGifts, formatSpeed } from './for
 import { useBringer } from '../bringer/useBringer.ts';
 import { mugsLabel, nextRefreshmentLabel, refreshingHeadline } from './refreshmentText.ts';
 import { useFlyover } from '../geo/useFlyover.ts';
+import { seasonYear } from '@santa/core';
+import { encounterCaption } from '../encounters/encounterText.ts';
+import { EncountersFact } from '../encounters/EncountersDialog.tsx';
 
 export function InfoPanel() {
   const bringer = useBringer();
@@ -26,7 +29,12 @@ export function InfoPanel() {
   const last = snapshot.lastStopIndex < 0 ? null : route.stops[snapshot.lastStopIndex];
   const refreshing = refreshingHeadline(route, snapshot.refreshment, who, bringer);
   const nextRefreshment = nextRefreshmentLabel(route, snapshot.refreshment.nextIndex, who);
+  // A funny encounter (specs/024 FR-009): its caption is the headline while it happens.
+  const met = snapshot.encounter.current;
+  const metData = met ? route.encounters?.[met.index] : undefined;
+  const encounterHeadline = metData ? encounterCaption(metData.kind, metData.caption, who) : null;
   const headline =
+    encounterHeadline ??
     refreshing ??
     (snapshot.phase === 'at-stop'
       ? `Delivering gifts in ${last?.name ?? 'a town'}`
@@ -36,7 +44,14 @@ export function InfoPanel() {
 
   return (
     <section ref={ref} className="info-panel" data-testid="info-panel" aria-label="Journey summary">
-      <h2 className="info-headline" {...(refreshing ? { 'data-testid': 'info-refreshment' } : {})}>
+      <h2
+        className="info-headline"
+        {...(encounterHeadline
+          ? { 'data-testid': 'info-encounter' }
+          : refreshing
+            ? { 'data-testid': 'info-refreshment' }
+            : {})}
+      >
         {headline}
       </h2>
       <dl className="info-facts">
@@ -95,12 +110,24 @@ export function InfoPanel() {
             </dd>
           </div>
         )}
-        {(route.refreshments?.length ?? 0) > 0 && (
-          <div>
-            <dt>{mugsLabel(bringer)}</dt>
-            <dd data-testid="info-mugs">{snapshot.refreshment.mugs}</dd>
-          </div>
-        )}
+        {/* Mugs and encounters share a cell in the three-column layouts (specs/024 R7). */}
+        <div className="info-fact-pair">
+          {(route.refreshments?.length ?? 0) > 0 && (
+            <div>
+              <dt>{mugsLabel(bringer)}</dt>
+              <dd data-testid="info-mugs">{snapshot.refreshment.mugs}</dd>
+            </div>
+          )}
+          {(route.encounters?.length ?? 0) > 0 && (
+            <EncountersFact
+              route={route}
+              year={seasonYear(nowUtc)}
+              state={snapshot.encounter}
+              bringer={who}
+              nowUtc={nowUtc}
+            />
+          )}
+        </div>
       </dl>
     </section>
   );

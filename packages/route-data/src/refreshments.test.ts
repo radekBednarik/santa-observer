@@ -19,9 +19,9 @@ const plain = parseRoute(plainRaw);
 const YEAR = 2026;
 
 describe('committed refreshments', () => {
-  it('has 10 to 12 of both kinds in route version 2026.3', () => {
+  it('has 10 to 12 of both kinds from route version 2026.3 on', () => {
     const list = route.refreshments ?? [];
-    expect(route.routeVersion).toBe('2026.3');
+    expect(Number(route.routeVersion.split('.')[1])).toBeGreaterThanOrEqual(3);
     expect(list.length).toBeGreaterThanOrEqual(10);
     expect(list.length).toBeLessThanOrEqual(12);
     expect(new Set(list.map((r) => r.kind))).toEqual(new Set(['pit-stop', 'air-drop']));

@@ -21,6 +21,12 @@ import {
   type CueFrame,
   type RefreshmentSynth,
 } from './refreshmentSounds.ts';
+import {
+  createEncounterSynth,
+  encounterCue,
+  type EncounterCueFrame,
+  type EncounterSynth,
+} from './encounterSounds.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from './credits.ts';
 import { shouldPlay } from './policy.ts';
 import { bellMode, type BellMode } from './rhythm.ts';
@@ -49,6 +55,8 @@ export interface SantaAudioDebug {
   drone: boolean;
   /** Refreshment sips started so far (specs/016). */
   sips: number;
+  /** Encounter sounds played so far (specs/024). */
+  encounterSounds: number;
 }
 
 declare global {
@@ -76,6 +84,15 @@ export function useSleighBells(ticker: Ticker | null): void {
       synth = createRefreshmentSynth(shared.ctx, shared.destination);
       return synth;
     };
+    // Encounter sounds (specs/024 FR-014), on the same context.
+    let encounterSynth: EncounterSynth | null = null;
+    const ensureEncounterSynth = (): EncounterSynth | null => {
+      if (encounterSynth) return encounterSynth;
+      const shared = player.context();
+      if (!shared || !isSynthContext(shared.ctx)) return null;
+      encounterSynth = createEncounterSynth(shared.ctx, shared.destination);
+      return encounterSynth;
+    };
     const publish = (targetGain: number, distanceKm: number | null) => {
       window.__SANTA_AUDIO__ = Object.freeze({
         supported: supported && player.state.supported && !player.state.failed,
@@ -92,6 +109,7 @@ export function useSleighBells(ticker: Ticker | null): void {
         distanceKm,
         drone: synth?.state.drone ?? false,
         sips: synth?.state.sips ?? 0,
+        encounterSounds: encounterSynth?.state.played ?? 0,
       });
     };
 
@@ -116,6 +134,7 @@ export function useSleighBells(ticker: Ticker | null): void {
       if (document.visibilityState !== 'hidden') return;
       player.pauseNow();
       synth?.stopAll();
+      encounterSynth?.stopAll();
     };
     document.addEventListener('visibilitychange', onVisibility);
 
@@ -124,6 +143,7 @@ export function useSleighBells(ticker: Ticker | null): void {
     let lastRoute: unknown = null;
     // Refreshment cues compare with the previous frame; a route or bringer switch is a jump.
     let lastFrame: CueFrame | null = null;
+    let lastEncounterFrame: EncounterCueFrame | null = null;
     let lastBringer: unknown = null;
     const unsubscribe = ticker.subscribe((state, nowUtc) => {
       if (player.state.ready) stopListening();
@@ -165,6 +185,10 @@ export function useSleighBells(ticker: Ticker | null): void {
         sounds.setDrone(play && cues.drone, targetGain);
         if (play && cues.sip) sounds.sip(targetGain);
       }
+      const encounterFrame: EncounterCueFrame = { encounter: state.encounter, nowUtc };
+      const kind = encounterCue(lastEncounterFrame, encounterFrame, switched);
+      lastEncounterFrame = encounterFrame;
+      if (play && kind) ensureEncounterSynth()?.play(kind, targetGain);
       publish(targetGain, distanceKm);
     });
 
@@ -173,6 +197,7 @@ export function useSleighBells(ticker: Ticker | null): void {
       stopListening();
       document.removeEventListener('visibilitychange', onVisibility);
       synth?.dispose();
+      encounterSynth?.dispose();
       player.dispose();
     };
   }, [ticker]);

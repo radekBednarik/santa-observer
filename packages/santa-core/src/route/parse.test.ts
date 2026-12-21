@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseRoute, RouteValidationError } from './parse.ts';
 import {
+  buildEncounterFixture,
   buildRefreshmentFixture,
   buildRouteFixture,
   fixtureLegFlightSeconds,
@@ -400,5 +401,52 @@ describe('parseRoute refreshments (specs/016)', () => {
     const pit = fx.route.refreshments![0]!;
     fx.route.refreshments = [pit, { ...pit, id: 'rf-pit-2', leg: other }];
     expectInvalid(fx.route, 'refreshments.1');
+  });
+});
+
+describe('encounter rules (specs/024)', () => {
+  const valid = () => buildEncounterFixture().route;
+
+  it('accepts one encounter of every kind', () => {
+    expect(parseRoute(valid()).encounters).toHaveLength(7);
+  });
+
+  it('rejects a missing kind', () => {
+    const route = valid();
+    route.encounters = (route.encounters ?? []).filter((e) => e.kind !== 'ufo');
+    expect(() => parseRoute(route)).toThrow(/'ufo' is missing/);
+  });
+
+  it('rejects an encounter that runs past the next stop', () => {
+    const route = valid();
+    const first = route.encounters?.[0];
+    if (first) first.at = 0.99;
+    expect(() => parseRoute(route)).toThrow(/end before the next stop/);
+  });
+
+  it('rejects encounters out of time order', () => {
+    const route = valid();
+    route.encounters?.reverse();
+    expect(() => parseRoute(route)).toThrow(/time order/);
+  });
+
+  it('rejects an encounter over a refreshment', () => {
+    const fx = buildEncounterFixture();
+    const route = fx.route;
+    const first = route.encounters?.[0];
+    if (!first) throw new Error('fixture');
+    // Same leg and start as the air drop.
+    route.encounters = [
+      { ...first, leg: fx.dropLeg, at: 0.25 },
+      ...(route.encounters ?? []).slice(1),
+    ].sort((a, b) => a.leg - b.leg);
+    expect(() => parseRoute(route)).toThrow(/overlaps refreshment 'rf-drop'/);
+  });
+
+  it('rejects a wrong duration', () => {
+    const route = valid();
+    const first = route.encounters?.[0];
+    if (first) first.durationSeconds = 60;
+    expect(() => parseRoute(route)).toThrow();
   });
 });

@@ -143,6 +143,21 @@ body,
   }
 }
 
+/* Mugs and encounters (specs/024 R7): two cells of their own, except in the short desktop panel,
+   where they share one cell, stacked, so the panel keeps its rows and its width. (The wide phone
+   sheet takes four columns instead: it spans the screen anyway.) */
+.info-fact-pair {
+  display: contents;
+}
+
+@media (min-width: 900px) and (max-height: 720px) {
+  .info-fact-pair {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+  }
+}
+
 /* Holds the "Flying over" row's place while the gift-bringer is on the ground (specs/020). */
 .info-fact-placeholder {
   visibility: hidden;
@@ -419,6 +434,11 @@ body,
   @media (min-width: 640px) {
     .info-facts {
       grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* With the "Encounters" fact (specs/024 R7): four columns keep the sheet three rows tall. */
+    .info-facts:has(.info-fact-pair > :nth-child(2)) {
+      grid-template-columns: repeat(4, 1fr);
     }
   }
 
@@ -904,6 +924,28 @@ body,
 /* "How to use" next to About; a round "?" where the pill row is tight (research R8). */
 .guide-label-short {
   display: none;
+}
+
+/* The "Encounters" fact's button reads like the other facts' values (specs/024 R7). */
+.info-facts .link-button {
+  text-align: left;
+}
+
+/* The encounter log (specs/024 R8): newest first, one small block per encounter. */
+.encounter-log {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.2rem;
+}
+
+.encounter-log li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.encounter-log-when {
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 
 .about-dialog a {
