@@ -56,6 +56,30 @@ Nothing else happens in the sky around him.
 - **Map pins**: encounter icons appear **only around the gift-bringer** while it happens; past
   encounters live in the log, not on the map.
 
+## Clarifications
+
+### Session 2026-12-21
+
+Resolved by the agent with the recommended option (the user delegated all post-interview decisions).
+
+- Q: How is the 2-minute encounter split into phases? → A: Arrive 30 s, act 60 s, leave 30 s. The
+  visitor swoops in from behind (the space station from the horizon), does its act beside the
+  gift-bringer, then leaves ahead or to the side.
+- Q: Where does the caption go without making the panel taller? → A: It replaces the panel
+  headline during the encounter (as the refreshment headline does) and is kept short (at most 60
+  characters). A refreshment never coincides with an encounter, so the two never compete.
+- Q: Where do the countdown, counter and log live? → A: One new "Encounters" fact in the panel: the
+  count so far and, when one is coming, "next in 12:04" with no kind. The fact is a button that
+  opens an "Encounters" dialog listing past encounters (newest first). The panel keeps its rows: in
+  the two-column layout the new fact fills the free tenth cell; in the three-column layout the plan
+  must keep the row count (e.g. by merging cells), checked by measurement.
+- Q: Which local time and place does the log show? → A: The viewer's own clock time (like the rest of
+  the app) and the "flying over" place where the encounter happened (country or sea), falling back to
+  the next stop's country. An encounter counts (counter and log) from
+  its start.
+- Q: How close does the automatic camera zoom go? → A: The same as for refreshments (two zoom levels
+  closer than the follow zoom, capped), restored afterwards.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Watch a fighter jet honour escort (Priority: P1)
@@ -231,15 +255,15 @@ and is restored; move the camera during it and check the automatic zoom stops.
   catches.
 - **FR-008**: The 2D map MUST show an icon for the encounter's kind next to the gift-bringer during
   the encounter, and nothing for past or future encounters.
-- **FR-009**: The info panel MUST show, during an encounter, a funny caption for it in the active
-  gift-bringer's words; each kind MUST have several caption variants, chosen by the schedule so
+- **FR-009**: The info panel headline MUST show, during an encounter, a funny caption for it (at most
+  60 characters) in the active gift-bringer's words; each kind MUST have several caption variants, chosen by the schedule so
   repeats of a kind read differently.
 - **FR-010**: The info panel MUST show a countdown to the next encounter that does not reveal its
   kind, hidden when none is left.
 - **FR-011**: The info panel MUST show the number of encounters so far, and the end-of-journey
   summary MUST show the total.
-- **FR-012**: The info panel MUST offer a log of past encounters (newest first) with kind, caption,
-  place name and local time.
+- **FR-012**: The panel's "Encounters" fact MUST open a dialog logging the encounters started so far
+  (newest first) with kind, caption, place name and the viewer's clock time.
 - **FR-013**: While the camera follows the gift-bringer, it MUST ease in during an encounter and
   restore the earlier zoom afterwards, unless the user moved or zoomed the camera meanwhile.
 - **FR-014**: Each kind MUST have a short sound made without recorded audio files, played only when
@@ -279,6 +303,5 @@ and is restored; move the camera during it and check the automatic zoom stops.
   synthesised sound) and live in the same route data file.
 - The space station is shown far above the gift-bringer at a size that reads as "high up", not to
   scale.
-- The log opens from the panel (e.g. by tapping the counter) so it adds no permanent height.
 - Place names for the log come from the existing "flying over" geography.
 - Captions are written in English, like the rest of the app.
