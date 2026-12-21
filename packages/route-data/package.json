@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "enrich": "node scripts/enrich.ts",
     "refreshments": "node scripts/refreshments.ts",
+    "encounters": "node scripts/encounters.ts",
     "places": "node scripts/places.ts",
     "photos": "node scripts/photos.ts"
   },

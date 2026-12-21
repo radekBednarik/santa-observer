@@ -14,39 +14,39 @@ description: 'Task list for Funny Encounters on the Way'
 
 ## Phase 1: Setup
 
-- [ ] T001 Read specs/016 refreshment code paths (packages/santa-core/src/refreshment/,
+- [X] T001 Read specs/016 refreshment code paths (packages/santa-core/src/refreshment/,
       apps/web/src/map/model/refreshmentScene.ts, apps/web/src/map/refreshmentLayers.ts) as the
       template; no code change
 
 ## Phase 2: Foundational (blocking)
 
-- [ ] T002 Write failing tests for encounter phases in
+- [X] T002 Write failing tests for encounter phases in
       packages/santa-core/src/encounter/phases.test.ts: `ENCOUNTER_PHASES` arrive 30 / act 60 /
       leave 30, `ENCOUNTER_SECONDS` 120, `encounterPhaseAt(elapsedS)` clamps
-- [ ] T003 Implement packages/santa-core/src/encounter/phases.ts with `ENCOUNTER_KINDS`
+- [X] T003 Implement packages/santa-core/src/encounter/phases.ts with `ENCOUNTER_KINDS`
       (jets, ufo, parallel, stork, station, geese, balloons)
-- [ ] T004 Add `EncounterSchema` (id `^en-[0-9]{2}-[a-z]+$`, kind picklist, leg integer ≥ 1, at in
+- [X] T004 Add `EncounterSchema` (id `^en-[0-9]{2}-[a-z]+$`, kind picklist, leg integer ≥ 1, at in
       (0, 1), durationSeconds 120, caption integer ≥ 0, place non-empty) and optional
       `encounters` to `RouteSchema` in packages/santa-core/src/route/schema.ts; cross-field rules
       in packages/santa-core/src/route/parse.ts (legs exist, window ends inside the flight, time
       order, no overlap with refreshments, every kind present when non-empty) with tests in
       packages/santa-core/src/route/parse.test.ts
-- [ ] T005 Write failing tests then implement `encounterTimes`, `encounterPoint` in
+- [X] T005 Write failing tests then implement `encounterTimes`, `encounterPoint` in
       packages/santa-core/src/encounter/times.ts (+ times.test.ts): start = leg take-off + at ×
       flight; Ježíšek shift applies; point via `legPathFraction` on legs with a pit stop
-- [ ] T006 Write failing tests then implement `encounterState` in
+- [X] T006 Write failing tests then implement `encounterState` in
       packages/santa-core/src/encounter/state.ts (+ state.test.ts): current with phase, next,
       `count` = started so far; before take-off / after return
-- [ ] T007 Add `encounter: EncounterState` to `JourneyState` in
+- [X] T007 Add `encounter: EncounterState` to `JourneyState` in
       packages/santa-core/src/journey/state.ts and export the API from
       packages/santa-core/src/index.ts; fix test fixtures that build JourneyState
-- [ ] T008 Write failing planner tests in packages/route-data/scripts/encounterPlan.test.ts
+- [X] T008 Write failing planner tests in packages/route-data/scripts/encounterPlan.test.ts
       (each kind ≥ 1, 11 to 14 total on the shipped route, no gap between starts > 2 h 30 min, no two same kind in a row, ≥ 10 min from refreshments,
       inside one flight, stork/geese/jets over land, ufo over desert when available, deterministic)
-- [ ] T009 Implement the seeded planner packages/route-data/scripts/encounterPlan.ts and the CLI
+- [X] T009 Implement the seeded planner packages/route-data/scripts/encounterPlan.ts and the CLI
       packages/route-data/scripts/encounters.ts (place via `flyoverText`, routeVersion 2026.4,
       `pnpm --filter @santa/route-data encounters` script in packages/route-data/package.json)
-- [ ] T010 Generate packages/route-data/data/route.json; add a data test in
+- [X] T010 Generate packages/route-data/data/route.json; add a data test in
       packages/route-data/src/route-data.test.ts (every kind present for the shipped route)
 
 **Checkpoint**: core knows every encounter; nothing drawn yet.
