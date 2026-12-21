@@ -55,6 +55,17 @@ describe('encounter overlay (specs/024 FR-008)', () => {
     expect(visitor2DPose({ ...current, phase: 'leave', phaseProgress: 1 })?.opacity).toBe(0);
   });
 
+  it('stays at its rest place with reduced motion, only fading', () => {
+    const current = at(times[0]!.startUtc).encounter.current!;
+    expect(visitor2DPose({ ...current, phase: 'arrive', phaseProgress: 0.1 }, true)).toEqual({
+      offset: [-46, -30],
+      opacity: 0.4,
+    });
+    expect(visitor2DPose({ ...current, phase: 'leave', phaseProgress: 0.5 }, true)?.offset).toEqual(
+      [-46, -30],
+    );
+  });
+
   it('adds its source and layer once', () => {
     const sources = new Set<string>();
     const layers: { id: string; layout?: Record<string, unknown> }[] = [];

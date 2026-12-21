@@ -623,7 +623,11 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       // The flat encounter visitor (specs/024 R4): every frame while one is shown.
       let encounterShown = false;
       const updateEncounter = (state: JourneyState) => {
-        const overlay = encounterOverlay(state, projection());
+        const overlay = encounterOverlay(
+          state,
+          projection(),
+          reducedMotionQuery()?.matches ?? false,
+        );
         if (overlay.features.length > 0 || encounterShown) {
           void geojsonSource(map, ENCOUNTER_OVERLAY_SOURCE)?.setData(overlay);
           encounterShown = overlay.features.length > 0;

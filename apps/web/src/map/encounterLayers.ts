@@ -20,10 +20,21 @@ const REST: [number, number] = [-46, -30];
 const FROM: [number, number] = [-130, -60];
 const TO: [number, number] = [40, -110];
 
-/** Where the flat visitor is during an encounter; null otherwise. */
-export function visitor2DPose(current: CurrentEncounter | null): Visitor2DPose | null {
+/**
+ * Where the flat visitor is during an encounter; null otherwise. With reduced motion it stays at
+ * its rest place and only fades in and out (specs/024 edge case "Reduced motion").
+ */
+export function visitor2DPose(
+  current: CurrentEncounter | null,
+  reduced = false,
+): Visitor2DPose | null {
   if (!current) return null;
   const p = current.phaseProgress;
+  if (reduced) {
+    const opacity =
+      current.phase === 'arrive' ? Math.min(1, p * 4) : current.phase === 'leave' ? 1 - p : 1;
+    return { offset: REST, opacity };
+  }
   const at = (a: [number, number], b: [number, number], t: number): [number, number] => [
     a[0] + (b[0] - a[0]) * t,
     a[1] + (b[1] - a[1]) * t,
@@ -46,9 +57,13 @@ type OverlayProps = {
 };
 export type EncounterOverlay = GeoJSON.FeatureCollection<GeoJSON.Point, OverlayProps>;
 
-export function encounterOverlay(state: JourneyState, projection: Projection): EncounterOverlay {
+export function encounterOverlay(
+  state: JourneyState,
+  projection: Projection,
+  reduced = false,
+): EncounterOverlay {
   const current = state.encounter.current;
-  const pose = visitor2DPose(current);
+  const pose = visitor2DPose(current, reduced);
   if (!current || !pose) return { type: 'FeatureCollection', features: [] };
   return {
     type: 'FeatureCollection',

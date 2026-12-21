@@ -42,6 +42,12 @@ export function Countdown() {
           {formatLocalTime(snapshot.refreshment.nextStartUtc)}
         </p>
       )}
+      {snapshot.encounter.nextStartUtc !== null && (
+        <p className="hint" data-testid="countdown-first-encounter">
+          Something odd awaits on the way: first surprise at{' '}
+          {formatLocalTime(snapshot.encounter.nextStartUtc)}
+        </p>
+      )}
       <WatchPreviewButton />
     </section>
   );

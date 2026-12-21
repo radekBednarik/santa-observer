@@ -128,3 +128,12 @@ encounterModel/icons; US5 and US6 depend only on Phase 2 and the panel/follow fi
 ## Implementation Strategy
 
 MVP = Phase 2 + US1. Then US3/US4 (figures), US5 (panel), US6 (camera, sound), polish.
+
+## Phase 10: Convergence
+
+- [X] T029 Show a mystery teaser for the first encounter (its time, not its kind) in the
+      pre-departure countdown in apps/web/src/panels/Countdown.tsx per Spec edge case "Before
+      take-off" (partial)
+- [X] T030 Hold the flat encounter visitor at its rest place (fading only) when reduced motion is
+      preferred, in apps/web/src/map/encounterLayers.ts and apps/web/src/map/MapView.tsx per Spec
+      edge case "Reduced motion" / FR-015 (partial)

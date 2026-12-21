@@ -41,6 +41,13 @@ describe('phase panels', () => {
     expect(screen.queryByTestId('summary')).toBeNull();
   });
 
+  it('teases the first encounter before departure without naming it (specs/024)', () => {
+    at(departureUtc(route, Y) - 3_600_000);
+    const tease = screen.getByTestId('countdown-first-encounter').textContent;
+    expect(tease).toMatch(/^Something odd awaits on the way: first surprise at /);
+    expect(tease).not.toMatch(/UFO|jet|stork|geese|balloon|station|portal|parallel/i);
+  });
+
   it('shows only the live info panel during the journey', () => {
     at(departureUtc(route, Y) + 3_600_000);
     expect(screen.getByTestId('info-panel')).toBeTruthy();
