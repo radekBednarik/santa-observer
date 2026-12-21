@@ -115,10 +115,10 @@ description: 'Task list for Funny Encounters on the Way'
       clicked-layer list of apps/web/src/map/layers.ts, so it cannot catch them); run the full suite and fix existing specs
       whose fixed instants now fall into an encounter
 - [X] T025 Panel height measurement at desktop, short desktop, phone and landscape phone (SC-006)
-- [ ] T026 Perf side-by-side during an encounter (SC-005) with `pnpm --filter @santa/web perf`
+- [X] T026 Perf side-by-side during an encounter (SC-005) with `pnpm --filter @santa/web perf`
 - [X] T027 README feature bullet, guide text in apps/web/src/guide/guideContent.ts if it lists
       journey events
-- [ ] T028 lint, typecheck, unit tests, `pnpm audit --audit-level=critical`
+- [X] T028 lint, typecheck, unit tests, `pnpm audit --audit-level=critical`
 
 ## Dependencies
 

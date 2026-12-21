@@ -90,3 +90,19 @@ null`; `follow.ts` passes the refreshment (key `r<index>`) or the encounter (key
 - **Decision**: A `<dialog>` like About: title "Encounters", list newest first, each item: kind
   title (e.g. "Fighter jet escort"), caption, place, time `HH:MM` in the viewer's local time.
   Empty state: "Nothing odd yet. Keep watching the skies!"
+
+## R9 Measured cost (T026, SC-005)
+
+Side-by-side `vite preview` builds, `pnpm --filter @santa/web perf --scenario 3d-encounter,3d-early
+--width 1280 --height 720 --runs 1`, alternated (medians, processor ms per second, headless
+Chromium):
+
+| Scenario | main | this branch | branch without the encounter close-up |
+| --- | --- | --- | --- |
+| 3d-early (no encounter) | 138 | 146 (within run-to-run noise) | |
+| 3d-encounter (jets act) | 141 / 151 | 181 | 165 |
+
+The figures cost about 10 to 15 ms/s while shown (2 minutes in every 2 hours, nothing in
+between). Most of the rest is the camera close-up loading closer map tiles (worker time doubles),
+the same price the specs/016 refreshment close-up already pays; the close-up was asked for in the
+interview. Frame rate in software rendering: 25.5 fps on main, 23.5 during an encounter.
