@@ -11,9 +11,12 @@ import {
   departureUtc,
   getJourneyState,
   parseRoute,
+  encounterTimes,
   refreshmentTimes,
   returnUtc,
 } from '@santa/core';
+import { fireEvent, within } from '@testing-library/react';
+import { encounterCaption } from '../encounters/encounterText.ts';
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { InfoPanel } from './InfoPanel.tsx';
 import { formatAltitude, formatSpeed } from './format.ts';
@@ -205,5 +208,50 @@ describe('InfoPanel refreshments (specs/016)', () => {
       show(flying());
       expect(screen.queryByTestId('info-flyover')).toBeNull();
     });
+  });
+});
+
+describe('InfoPanel encounters (specs/024)', () => {
+  const times = encounterTimes(route, Y);
+  const first = times[0]!;
+  const second = times[1]!;
+
+  it('makes the caption the headline while an encounter happens', () => {
+    show(first.startUtc + 40_000);
+    const e = route.encounters![0]!;
+    expect(screen.getByTestId('info-encounter').textContent).toBe(
+      encounterCaption(e.kind, e.caption, 'santa'),
+    );
+  });
+
+  it('counts encounters and counts down to the next one without naming it', () => {
+    show(first.endUtc + 1000);
+    const fact = screen.getByTestId('info-encounters');
+    expect(fact.textContent).toMatch(/^1 · next in \d+:\d\d:\d\d$/);
+    const [h, m, sec] = screen
+      .getByTestId('info-next-encounter-countdown')
+      .textContent.split(':')
+      .map(Number);
+    expect(h! * 3600 + m! * 60 + sec!).toBe(
+      Math.floor((second.startUtc - first.endUtc - 1000) / 1000),
+    );
+    expect(fact.textContent).not.toMatch(/UFO|jet|stork|geese|balloon|station|portal/i);
+  });
+
+  it('lists the encounters so far, newest first, in the log', () => {
+    show(second.startUtc + 1000);
+    fireEvent.click(screen.getByTestId('info-encounters'));
+    const items = within(screen.getByTestId('encounters-dialog')).getAllByTestId(
+      'encounter-log-item',
+    );
+    expect(items).toHaveLength(2);
+    expect(items[0]!.textContent).toContain(route.encounters![1]!.place);
+    expect(items[1]!.textContent).toContain(route.encounters![0]!.place);
+  });
+
+  it('hides the countdown when no encounter is left', () => {
+    show(times.at(-1)!.endUtc + 1000);
+    expect(screen.getByTestId('info-encounters').textContent).toBe(String(times.length));
+    expect(screen.queryByTestId('info-next-encounter-countdown')).toBeNull();
   });
 });

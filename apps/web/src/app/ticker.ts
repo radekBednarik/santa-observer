@@ -64,6 +64,8 @@ declare global {
       parked: boolean;
       stands: number;
     };
+    /** The funny encounter drawn last frame (specs/024 contracts/encounters.md). */
+    __SANTA_ENCOUNTER__?: import('../map/model/encounterScene.ts').EncounterFrame;
     /** What the last daylight tick applied (specs/015 contracts/daynight.md). */
     __SANTA_DAYNIGHT__?: {
       glow: unknown;

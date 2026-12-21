@@ -181,6 +181,13 @@ describe('addJourneyLayers', () => {
       'home',
     ]);
     expect([...env.images].sort()).toEqual([
+      'encounter-balloons',
+      'encounter-geese',
+      'encounter-jets',
+      'encounter-parallel',
+      'encounter-station',
+      'encounter-stork',
+      'encounter-ufo',
       'gift-0',
       'gift-1',
       'gift-2',

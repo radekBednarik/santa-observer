@@ -12,6 +12,7 @@ import {
 } from '@santa/core';
 import { GIFT_COLOUR_COUNT } from './giftMarkers.ts';
 import { refreshmentIconSources } from './refreshmentIcons.ts';
+import { encounterIconSources } from './encounterIcons.ts';
 import { giftIconPrefix, giftIconSources } from './giftIcons.ts';
 import { STARDUST_IMAGE, stardustFrame } from './stardust.ts';
 import { SOFT_WRAPPING } from './model/gifts.ts';
@@ -423,6 +424,7 @@ export async function addJourneyLayers(
     ...giftIconSources('santa'),
     ...giftIconSources('jezisek'),
     ...refreshmentIconSources(),
+    ...encounterIconSources(),
   ];
   await Promise.all(
     images.map(async ({ id, url }) => {

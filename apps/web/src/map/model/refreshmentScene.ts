@@ -24,7 +24,8 @@ type Triple = readonly [number, number, number];
 
 /** Ježíšek's right hand in his figure (jezisekModel.ts): his cocoa goes there. */
 const JEZISEK_HAND: Triple = [0.03, 0.24, 0.07];
-const handsOf = (bringer: Bringer): Triple => (bringer === 'jezisek' ? JEZISEK_HAND : DRIVER_HANDS);
+export const handsOf = (bringer: Bringer): Triple =>
+  bringer === 'jezisek' ? JEZISEK_HAND : DRIVER_HANDS;
 
 export interface RefreshmentFrame {
   helper: 'plane' | 'angels' | null;

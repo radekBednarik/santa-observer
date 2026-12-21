@@ -141,6 +141,15 @@ body,
   .info-facts {
     grid-template-columns: repeat(3, 1fr);
   }
+
+  /* With the "Encounters" fact (specs/024 R7) ten facts need four columns to stay three rows. */
+  .info-panel:has(.info-facts > :nth-child(10)) {
+    max-width: 40rem;
+  }
+
+  .info-facts:has(> :nth-child(10)) {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 /* Holds the "Flying over" row's place while the gift-bringer is on the ground (specs/020). */
@@ -419,6 +428,11 @@ body,
   @media (min-width: 640px) {
     .info-facts {
       grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* Ten facts (specs/024 R7): four columns keep the sheet three rows tall. */
+    .info-facts:has(> :nth-child(10)) {
+      grid-template-columns: repeat(4, 1fr);
     }
   }
 
@@ -904,6 +918,23 @@ body,
 /* "How to use" next to About; a round "?" where the pill row is tight (research R8). */
 .guide-label-short {
   display: none;
+}
+
+/* The encounter log (specs/024 R8): newest first, one small block per encounter. */
+.encounter-log {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.2rem;
+}
+
+.encounter-log li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.encounter-log-when {
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 
 .about-dialog a {

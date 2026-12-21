@@ -57,23 +57,23 @@ description: 'Task list for Funny Encounters on the Way'
 
 **Independent Test**: clock inside a jets encounter: 3D jets, 2D icon, caption headline.
 
-- [ ] T011 [P] [US1] Write failing tests then implement captions and titles in
+- [X] T011 [P] [US1] Write failing tests then implement captions and titles in
       apps/web/src/encounters/encounterText.ts (+ test): ≥ 3 variants per kind, ≤ 60 chars after
       filling the bringer's name, kind titles, `nextEncounterText`
-- [ ] T012 [P] [US1] Write failing tests then implement pure poses in
+- [X] T012 [P] [US1] Write failing tests then implement pure poses in
       apps/web/src/map/model/encounterPose.ts (+ test): per kind and phase, continuous across
       phase edges, `visible` false after leave, still = act pose
-- [ ] T013 [US1] Build procedural figures in apps/web/src/map/model/encounterModel.ts (jets with
+- [X] T013 [US1] Build procedural figures in apps/web/src/map/model/encounterModel.ts (jets with
       red/green trails, no markings; the other kinds follow in US3/US4) with a parts test
-- [ ] T014 [US1] Create apps/web/src/map/model/encounterScene.ts (lazy build, hide others) and wire
+- [X] T014 [US1] Create apps/web/src/map/model/encounterScene.ts (lazy build, hide others) and wire
       it into apps/web/src/map/model/sleighLayer.ts; report `encounter: { kind, shown }` in the
       frame info and `window.__SANTA_ENCOUNTER__` in apps/web/src/map/MapView.tsx and
       apps/web/src/app/ticker.ts
-- [ ] T015 [P] [US1] 2D icons apps/web/src/map/encounterIcons.ts (SVG per kind) and overlay
+- [X] T015 [P] [US1] 2D icons apps/web/src/map/encounterIcons.ts (SVG per kind) and overlay
       apps/web/src/map/encounterLayers.ts (+ tests), registered in apps/web/src/map/layers.ts and
       updated in apps/web/src/map/MapView.tsx (`data-encounter-overlay`); the layer is not
       interactive (FR-015: catches no clicks)
-- [ ] T016 [US1] Headline caption `info-encounter` in apps/web/src/panels/InfoPanel.tsx (+ test)
+- [X] T016 [US1] Headline caption `info-encounter` in apps/web/src/panels/InfoPanel.tsx (+ test)
 
 ## Phase 4: User Story 2 - Every kind at least once (P1)
 
@@ -82,30 +82,30 @@ description: 'Task list for Funny Encounters on the Way'
 
 ## Phase 5: User Story 3 - Parallel-dimension visitor (P1)
 
-- [ ] T018 [US3] Portal and see-through other gift-bringer in
+- [X] T018 [US3] Portal and see-through other gift-bringer in
       apps/web/src/map/model/encounterModel.ts / encounterScene.ts (Ježíšek figure for Santa, a
       Santa team clone for Ježíšek); icon `encounter-parallel`
 
 ## Phase 6: User Story 4 - The other kinds (P2)
 
-- [ ] T019 [P] [US4] UFO (saucer, beam), stork (bundle), station (high above, blinking), geese
+- [X] T019 [P] [US4] UFO (saucer, beam), stork (bundle), station (high above, blinking), geese
       (V of 7), balloons (one caught) in apps/web/src/map/model/encounterModel.ts with icons in
       apps/web/src/map/encounterIcons.ts
 
 ## Phase 7: User Story 5 - Countdown, counter, log (P2)
 
-- [ ] T020 [US5] "Encounters" fact button with count and mystery countdown in
+- [X] T020 [US5] "Encounters" fact button with count and mystery countdown in
       apps/web/src/panels/InfoPanel.tsx; four-column three-column-layout replacement in
       apps/web/src/styles/app.css (R7)
-- [ ] T021 [US5] Log dialog apps/web/src/encounters/EncountersDialog.tsx (+ test), store flag in
+- [X] T021 [US5] Log dialog apps/web/src/encounters/EncountersDialog.tsx (+ test), store flag in
       apps/web/src/app/store.ts; total `summary-encounters` in apps/web/src/panels/Summary.tsx;
       text-only view shows the same panel
 
 ## Phase 8: User Story 6 - Camera and sound (P3)
 
-- [ ] T022 [P] [US6] Generalise apps/web/src/map/refreshmentZoom.ts to keyed close-ups (+ tests)
+- [X] T022 [P] [US6] Generalise apps/web/src/map/refreshmentZoom.ts to keyed close-ups (+ tests)
       and feed encounters from apps/web/src/map/follow.ts
-- [ ] T023 [P] [US6] apps/web/src/audio/encounterSounds.ts cues and synth (+ tests), wired in
+- [X] T023 [P] [US6] apps/web/src/audio/encounterSounds.ts cues and synth (+ tests), wired in
       apps/web/src/audio/useSleighBells.ts; `__SANTA_AUDIO__.encounterSounds`
 
 ## Phase 9: Polish

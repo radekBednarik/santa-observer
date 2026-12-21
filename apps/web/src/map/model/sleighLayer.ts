@@ -85,6 +85,7 @@ import { homeLayout, type HomeLayout } from '../home/homeLayout.ts';
 import { homePhase, type HomePhase } from '../home/homePhase.ts';
 import { buildHome, type BuiltHomeModel } from './homeModel.ts';
 import { createRefreshmentScene, type RefreshmentFrame } from './refreshmentScene.ts';
+import { createEncounterScene, type EncounterFrame } from './encounterScene.ts';
 import { buildStable } from './stableModel.ts';
 import { daylightAt, sunPosition } from '@santa/core';
 import { daylightBucket } from '../daynight/tick.ts';
@@ -212,6 +213,8 @@ export interface SleighFrameInfo {
   lighting?: FrameLighting;
   /** Refreshments drawn this frame (specs/016 contracts/refreshments.md). */
   refreshment?: RefreshmentFrame & { stands: number };
+  /** The funny encounter drawn this frame (specs/024 contracts/encounters.md). */
+  encounter?: EncounterFrame;
 }
 
 export interface FrameLighting {
@@ -591,6 +594,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   // Refreshments (specs/016 R6): helper and mug ride with the team, stands get their own scene.
   const refreshments = createRefreshmentScene(carrier);
   const standLights = sceneLights(refreshments.standScene);
+  // Funny encounters (specs/024 R3): their figures ride with the team, like the air-drop helper.
+  const encounters = createEncounterScene(carrier);
+  let encounterFailed = false;
   let angels: (Object3D | undefined)[] = [];
   // The homes (specs/014): their own scene, built for a gift-bringer the first time he is shown.
   const homeScene = new Scene();
@@ -938,6 +944,19 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       elapsedMs / 1000,
       still,
     );
+    // An encounter is a garnish: a failure there must not break the team's frame.
+    let encountered: EncounterFrame = { kind: null, shown: false };
+    try {
+      encountered = encounters.update(
+        bringer,
+        atHome ? null : state.encounter.current,
+        elapsedMs / 1000,
+        still,
+      );
+    } catch (error) {
+      if (!encounterFailed) console.warn('Encounter figures failed', error);
+      encounterFailed = true;
+    }
     // At the team's own size its origin hovers ALTITUDE of its own length above the ground: in
     // the home frame that is ALTITUDE · (scale - 1) lower. Landing at a pit stop brings it down
     // to the ground beside the stand (FR-008).
@@ -1057,6 +1076,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         home: homeShown,
         lighting,
         refreshment: refreshmentInfo,
+        encounter: { kind: encountered.kind, shown: false },
       });
       return;
     }
@@ -1076,6 +1096,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       home: homeShown,
       lighting,
       refreshment: refreshmentInfo,
+      encounter: encountered,
     });
   };
 
@@ -1143,6 +1164,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       homes = {};
       shownHome = null;
       refreshments.dispose();
+      encounters.dispose();
       drawnBringer = null;
       stopGifts();
       scene.remove(giftMeshes.root);

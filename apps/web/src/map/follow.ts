@@ -3,7 +3,7 @@
 import type { JourneyState } from '@santa/core';
 import { bearingDiff, CHASE_BREAK_DEG, stepBearing, stepToward } from './camera.ts';
 import { santaFeature, type Projection } from './layers.ts';
-import { createRefreshmentZoom } from './refreshmentZoom.ts';
+import { closeUpOf, createRefreshmentZoom } from './refreshmentZoom.ts';
 
 /**
  * Camera events that can come from the user. MapLibre sets `originalEvent` only for those, so our
@@ -240,7 +240,7 @@ export function createFollowController(options: {
         const zoom = refreshmentZoom.step({
           active: !atHome,
           reduced: options.isReducedMotion?.() ?? false,
-          current: state.refreshment.current,
+          current: closeUpOf(state),
           nowUtc: nowUtc ?? Number.NaN,
           zoom: map.getZoom(),
           maxZoom: map.getMaxZoom?.() ?? Number.POSITIVE_INFINITY,

@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { CurrentRefreshment } from '@santa/core';
-import { createRefreshmentZoom, ZOOM_IN_LEVELS } from './refreshmentZoom.ts';
+import { NO_ENCOUNTER, NO_REFRESHMENT, type CurrentEncounter } from '@santa/core';
+import {
+  closeUpOf,
+  createRefreshmentZoom,
+  ZOOM_IN_LEVELS,
+  type CloseUp,
+} from './refreshmentZoom.ts';
 
-const drop = (endUtc: number, index = 0): CurrentRefreshment => ({
-  index,
-  kind: 'air-drop',
-  phase: 'fly-in',
-  phaseProgress: 0,
-  startUtc: 0,
-  endUtc,
-});
+const drop = (endUtc: number, index = 0): CloseUp => ({ key: `r${String(index)}`, endUtc });
 const frame = (over: Partial<Parameters<ReturnType<typeof createRefreshmentZoom>['step']>[0]>) => ({
   active: true,
   reduced: false,
@@ -76,5 +74,33 @@ describe('refreshment auto zoom (specs/016 FR-021 to FR-023)', () => {
     settle(z, { current: drop(120_000) }, 5, 5);
     expect(z.step(frame({ active: false, current: drop(120_000) }))).toBeNull();
     expect(z.step(frame({ current: null }))).toBeNull();
+  });
+});
+
+describe('close-ups (specs/024 FR-013)', () => {
+  const encounter: CurrentEncounter = {
+    index: 0,
+    kind: 'ufo',
+    phase: 'act',
+    phaseProgress: 0,
+    startUtc: 0,
+    endUtc: 120_000,
+  };
+
+  it('takes the refreshment, else the encounter, keyed apart', () => {
+    expect(closeUpOf({ refreshment: NO_REFRESHMENT, encounter: NO_ENCOUNTER })).toBeNull();
+    expect(
+      closeUpOf({
+        refreshment: NO_REFRESHMENT,
+        encounter: { ...NO_ENCOUNTER, current: encounter },
+      }),
+    ).toEqual({ key: 'e0', endUtc: 120_000 });
+  });
+
+  it('zooms in for an encounter after a refreshment of the same index', () => {
+    const z = createRefreshmentZoom();
+    const zoom = settle(z, { current: drop(120_000) }, 5);
+    const back = settle(z, { current: null }, zoom);
+    expect(z.step(frame({ current: { key: 'e0', endUtc: 120_000 }, zoom: back }))).not.toBeNull();
   });
 });
