@@ -141,14 +141,20 @@ body,
   .info-facts {
     grid-template-columns: repeat(3, 1fr);
   }
+}
 
-  /* With the "Encounters" fact (specs/024 R7) ten facts need four columns to stay three rows. */
-  .info-panel:has(.info-facts > :nth-child(10)) {
-    max-width: 40rem;
-  }
+/* Mugs and encounters (specs/024 R7): two cells of their own, except in the short desktop panel,
+   where they share one cell, stacked, so the panel keeps its rows and its width. (The wide phone
+   sheet takes four columns instead: it spans the screen anyway.) */
+.info-fact-pair {
+  display: contents;
+}
 
-  .info-facts:has(> :nth-child(10)) {
-    grid-template-columns: repeat(4, 1fr);
+@media (min-width: 900px) and (max-height: 720px) {
+  .info-fact-pair {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
   }
 }
 
@@ -430,8 +436,8 @@ body,
       grid-template-columns: repeat(3, 1fr);
     }
 
-    /* Ten facts (specs/024 R7): four columns keep the sheet three rows tall. */
-    .info-facts:has(> :nth-child(10)) {
+    /* With the "Encounters" fact (specs/024 R7): four columns keep the sheet three rows tall. */
+    .info-facts:has(.info-fact-pair > :nth-child(2)) {
       grid-template-columns: repeat(4, 1fr);
     }
   }

@@ -77,12 +77,13 @@ null`; `follow.ts` passes the refreshment (key `r<index>`) or the encounter (key
 
 - **Decision**: The headline shows the caption during an encounter (≤ 60 chars). An
   "Encounters" fact (button) shows `"<n>"` and, if one is coming, `" · next in <countdown>"`. In the
-  two-column layout it fills the free tenth cell. In the three-column layouts it would add a row,
-  so those layouts switch to four columns (the desktop short-window panel widens from 32 rem to
-  40 rem; the wide phone sheet is already full width). Verified by measuring the existing layout
-  specs.
-- **Alternatives**: merging cells (renames existing facts, breaks the specs/016 test surface);
-  a chip in the headline row (the headline wraps on long stand names).
+  two-column layout it fills the free tenth cell. The wide phone sheet (full width anyway) takes
+  four columns. The short-desktop panel keeps its 32 rem and three columns: there the mug count
+  and the Encounters fact share one cell, stacked. Verified by the layout e2e specs.
+- **Rejected**: widening the short-desktop panel to four columns (tried: the panel then reached the
+  map centre at 1280x720 and caught wheel zooms, and pushed the automatic landmark tiles aside);
+  merging cells by renaming facts (breaks the specs/016 test surface); a chip in the headline row
+  (the headline wraps on long stand names).
 
 ## R8 Log dialog
 

@@ -110,7 +110,7 @@ description: 'Task list for Funny Encounters on the Way'
 
 ## Phase 9: Polish
 
-- [ ] T024 e2e checks in apps/web/e2e/encounters.spec.ts for 3D figure, 2D icon, caption,
+- [X] T024 e2e checks in apps/web/e2e/encounters.spec.ts for 3D figure, 2D icon, caption,
       countdown hiding the kind, log, camera close-up (clicks: the encounter layer is never in the
       clicked-layer list of apps/web/src/map/layers.ts, so it cannot catch them); run the full suite and fix existing specs
       whose fixed instants now fall into an encounter

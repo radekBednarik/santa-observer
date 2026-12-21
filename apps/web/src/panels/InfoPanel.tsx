@@ -110,21 +110,24 @@ export function InfoPanel() {
             </dd>
           </div>
         )}
-        {(route.refreshments?.length ?? 0) > 0 && (
-          <div>
-            <dt>{mugsLabel(bringer)}</dt>
-            <dd data-testid="info-mugs">{snapshot.refreshment.mugs}</dd>
-          </div>
-        )}
-        {(route.encounters?.length ?? 0) > 0 && (
-          <EncountersFact
-            route={route}
-            year={seasonYear(nowUtc)}
-            state={snapshot.encounter}
-            bringer={who}
-            nowUtc={nowUtc}
-          />
-        )}
+        {/* Mugs and encounters share a cell in the three-column layouts (specs/024 R7). */}
+        <div className="info-fact-pair">
+          {(route.refreshments?.length ?? 0) > 0 && (
+            <div>
+              <dt>{mugsLabel(bringer)}</dt>
+              <dd data-testid="info-mugs">{snapshot.refreshment.mugs}</dd>
+            </div>
+          )}
+          {(route.encounters?.length ?? 0) > 0 && (
+            <EncountersFact
+              route={route}
+              year={seasonYear(nowUtc)}
+              state={snapshot.encounter}
+              bringer={who}
+              nowUtc={nowUtc}
+            />
+          )}
+        </div>
       </dl>
     </section>
   );

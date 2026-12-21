@@ -120,15 +120,15 @@ test.describe('funny encounters', () => {
   });
 });
 
-/** Rows the info panel's facts take (the hidden "Flying over" placeholder counts). */
+/** Rows of the info panel's fact grid (its resolved row tracks). */
 const factRows = (page: Page) =>
   page.evaluate(() => {
-    const cells = [...document.querySelectorAll('[data-testid="info-panel"] .info-facts > div')];
-    return new Set(cells.map((c) => Math.round(c.getBoundingClientRect().top))).size;
+    const grid = document.querySelector('[data-testid="info-panel"] .info-facts');
+    return grid ? getComputedStyle(grid).gridTemplateRows.split(' ').length : 0;
   });
 
 // SC-006 / FR-016: the "Encounters" fact does not make the panel taller than before (nine facts:
-// five rows in two columns, three rows in the wide layouts).
+// five rows in two columns; three rows in the wide layouts, where it shares the mugs' cell).
 for (const { viewport, rows } of [
   { viewport: { width: 1280, height: 900 }, rows: 5 },
   { viewport: { width: 960, height: 600 }, rows: 3 },
