@@ -39,6 +39,17 @@ export interface FixtureRoute {
   worldPopulation: { count: number; source: string };
   landSpans: [number, number][][];
   refreshments?: FixtureRefreshment[];
+  encounters?: FixtureEncounter[];
+}
+
+export interface FixtureEncounter {
+  id: string;
+  kind: 'jets' | 'ufo' | 'parallel' | 'stork' | 'station' | 'geese' | 'balloons';
+  leg: number;
+  at: number;
+  durationSeconds: number;
+  caption: number;
+  place: string;
 }
 
 export interface FixtureRefreshment {
@@ -301,4 +312,34 @@ export function buildRefreshmentFixture(): RefreshmentFixture {
     { id: 'rf-drop', kind: 'air-drop', leg: dropLeg, at: 0.25, durationSeconds: 120 },
   ];
   return { route, pitLeg, dropLeg };
+}
+
+export interface EncounterFixture extends RefreshmentFixture {
+  /** Legs carrying the seven encounters, in kind order (jets ... balloons), each at 0.3. */
+  encounterLegs: number[];
+}
+
+/**
+ * The refreshment fixture plus one encounter of every kind (specs/024), each starting at 0.3 of a
+ * leg of at least 400 s other than the pit-stop and air-drop legs.
+ */
+export function buildEncounterFixture(): EncounterFixture {
+  const base = buildRefreshmentFixture();
+  const { route } = base;
+  const legs: number[] = [];
+  for (let k = 1; k < route.stops.length && legs.length < 7; k++) {
+    if (k === base.pitLeg || k === base.dropLeg) continue;
+    if (fixtureLegFlightSeconds(route, k) >= 400) legs.push(k);
+  }
+  const kinds = ['jets', 'ufo', 'parallel', 'stork', 'station', 'geese', 'balloons'] as const;
+  route.encounters = kinds.map((kind, i) => ({
+    id: `en-${String(i + 1).padStart(2, '0')}-${kind}`,
+    kind,
+    leg: legs[i] as number,
+    at: 0.3,
+    durationSeconds: 120,
+    caption: i % 3,
+    place: 'Testland',
+  }));
+  return { ...base, encounterLegs: legs };
 }
