@@ -27,7 +27,9 @@
 
 - `zoomstart` and the wheel are zooms: keep following.
 - `dragstart` is a pan, unless its touch event has two or more touches (a pinch's midpoint moves).
-- `movestart` fires for both. It is a pan only for an arrow key; a drag has its own `dragstart`.
+- `movestart` fires for both, so it tells nothing; a drag has its own `dragstart`.
+- Unmodified arrow keys pan: following stops on the `keydown`, before MapLibre handles it. With
+  reduced motion MapLibre draws the whole pan before `movestart`, and the lock would swallow it.
 - `rotatestart` and `pitchstart` cannot come from the visitor in 2D; they keep stopping, as before.
 
 ## R4. R1 is still needed with R2

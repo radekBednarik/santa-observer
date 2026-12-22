@@ -8,7 +8,7 @@ import { closeUpCenter, closeUpSizePx, type CloseUpView } from './closeUpScene.t
 
 /**
  * Camera events that can come from the user. MapLibre sets `originalEvent` only for those, so our
- * own jumpTo calls are ignored. `movestart` covers keyboard panning (easeTo with a keydown).
+ * own jumpTo calls are ignored. `movestart` covers keyboard zooming (easeTo with a keydown).
  */
 export const USER_CAMERA_EVENTS = [
   'movestart',
@@ -109,13 +109,12 @@ export interface FollowController {
 
 /** Whether a user camera event belongs to a zoom, not a pan, on the 2D map (specs/026 research R3). */
 function isZoomInput(type: (typeof USER_CAMERA_EVENTS)[number], original: unknown): boolean {
-  const { key, touches } = original as { key?: string; touches?: ArrayLike<unknown> };
+  const { touches } = original as { touches?: ArrayLike<unknown> };
   switch (type) {
     case 'zoomstart':
-      return true;
     case 'movestart':
-      // Every move starts with it: only the arrow keys pan without a 'dragstart'.
-      return !key?.startsWith('Arrow');
+      // Every move starts with 'movestart': pans are told by 'dragstart' and the arrow keys (onKey).
+      return true;
     case 'dragstart':
       // A pinch also moves the midpoint of the fingers.
       return (touches?.length ?? 0) > 1;
@@ -240,6 +239,14 @@ export function createFollowController(options: {
     onUserInput(true, false);
   };
   options.interactionTarget.addEventListener('wheel', onWheel);
+  // An arrow key pans the 2D map: let go before MapLibre handles it (capture). With reduced motion it
+  // draws the whole pan before 'movestart', and the centre lock would swallow it.
+  const onKey = (event: Event) => {
+    const { key, shiftKey, ctrlKey, altKey, metaKey } = event as KeyboardEvent;
+    if (!key.startsWith('Arrow') || shiftKey || ctrlKey || altKey || metaKey) return;
+    if (options.projection() !== 'globe') onUserInput(false, true);
+  };
+  options.interactionTarget.addEventListener('keydown', onKey, { capture: true });
   // Hand turns end "Behind Santa" once they add up to a deliberate turn (FR-011). Our own jumpTo
   // calls carry no originalEvent, so the chase turning never counts.
   const onRotateStart = (event: { originalEvent?: unknown }) => {
@@ -401,6 +408,7 @@ export function createFollowController(options: {
       map.setTransformCameraUpdate(null);
       for (const [type, listener] of listeners) map.off(type, listener);
       options.interactionTarget.removeEventListener('wheel', onWheel);
+      options.interactionTarget.removeEventListener('keydown', onKey, { capture: true });
       map.off('rotatestart', onRotateStart);
       map.off('rotate', onRotate);
     },

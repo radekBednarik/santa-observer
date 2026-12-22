@@ -33,7 +33,8 @@ const zoom = (page: Page) => page.evaluate(() => window.__SANTA_MAP_ZOOM__ ?? 0)
 
 /**
  * Record, every frame, how far (px) the camera centre is from the gift-bringer. During a gesture the
- * camera was drawn a frame before the sample, so it may match their place now or a frame ago: on slow
+ * camera was drawn a frame before the sample, and while the fingers rest it waits a second frame
+ * (IDLE_FRAMES in follow.ts), so it may match their place now or up to two frames ago: on slow
  * software rendering the flight alone covers a few pixels in between.
  */
 async function recordDrift(page: Page) {
@@ -41,7 +42,7 @@ async function recordDrift(page: Page) {
     const record = { max: 0, frames: 0 };
     (window as unknown as { drift: typeof record }).drift = record;
     const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-    let previous: readonly [number, number] | undefined;
+    let recent: (readonly [number, number])[] = [];
     const sample = () => {
       const centre = window.__SANTA_MAP_CENTER__;
       const drawn = window.__SANTA_RENDERED__;
@@ -51,8 +52,8 @@ async function recordDrift(page: Page) {
           const dLon = ((((centre[0] - lon) % 360) + 540) % 360) - 180;
           return Math.hypot((dLon * Math.PI) / 180, y(centre[1]) - y(lat)) * pxPerRadian;
         };
-        record.max = Math.max(record.max, Math.min(px(drawn), px(previous ?? drawn)));
-        previous = drawn;
+        recent = [drawn, ...recent].slice(0, 3);
+        record.max = Math.max(record.max, Math.min(...recent.map(px)));
         record.frames += 1;
       }
       requestAnimationFrame(sample);

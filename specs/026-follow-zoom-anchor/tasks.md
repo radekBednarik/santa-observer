@@ -52,7 +52,7 @@ None.
 
 **Independent Test**: drag or press an arrow key in 2D; Follow turns off.
 
-- [X] T006 [US3] Tests in apps/web/src/map/follow.test.ts (arrow `movestart`, one-touch and mouse
+- [X] T006 [US3] Tests in apps/web/src/map/follow.test.ts (arrow `keydown`, one-touch and mouse
       `dragstart`), and update apps/web/e2e/follow.spec.ts: a wheel notch in 2D keeps following
 
 ## Phase 6: Polish
@@ -61,7 +61,7 @@ None.
       in the centre (FR-009)
 - [X] T008 [P] Note in specs/001-santa-observer-mvp/spec.md FR-012 and specs/005-free-camera/spec.md
       FR-014 that specs/026 replaces their 2D zoom part
-- [ ] T009 Run `pnpm verify`, `pnpm format:check` and the full e2e suite; one independent
+- [X] T009 Run `pnpm verify`, `pnpm format:check` and the full e2e suite; one independent
       review over the diff of T002 to T007, which share two small files (at most 3 rounds)
 
 ## Dependencies

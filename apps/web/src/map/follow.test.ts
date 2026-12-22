@@ -137,6 +137,9 @@ function setup(
     emit,
     following: () => following,
     listeners,
+    key: (key: string, more = {}) => {
+      interactionTarget.dispatchEvent(Object.assign(new Event('keydown'), { key, ...more }));
+    },
     domEvent: (type: string) => {
       interactionTarget.dispatchEvent(new Event(type));
     },
@@ -227,12 +230,26 @@ describe('createFollowController', () => {
     expect(env.following()).toBe(false);
   });
 
-  it('stops following in 2D when an arrow key pans the map', () => {
-    const env = setup();
-    env.emit('movestart', {
-      originalEvent: Object.assign(new Event('keydown'), { key: 'ArrowUp' }),
-    });
+  it('stops following in 2D when an arrow key pans, before the map draws the pan', () => {
+    const press = (key: string, more = {}) => {
+      const env = setup();
+      env.controller.update(state);
+      env.key(key, more);
+      return env;
+    };
+    const env = press('ArrowRight');
     expect(env.following()).toBe(false);
+    expect(env.movementFrame([50, 50])).toEqual([50, 50]);
+    // These do not pan the 2D map.
+    expect(press('+').following()).toBe(true);
+    expect(press('ArrowRight', { shiftKey: true }).following()).toBe(true);
+    expect(press('ArrowRight', { ctrlKey: true }).following()).toBe(true);
+  });
+
+  it('keeps following on the globe when an arrow key orbits', () => {
+    const env = setup(true, 'globe');
+    env.key('ArrowRight');
+    expect(env.following()).toBe(true);
   });
 
   it('stops following in 2D on a one-finger drag', () => {
@@ -276,6 +293,8 @@ describe('createFollowController', () => {
     env.controller.dispose();
     expect([...env.listeners.values()].every((set) => set.size === 0)).toBe(true);
     expect(env.hasTransform()).toBe(false);
+    env.key('ArrowRight');
+    expect(env.following()).toBe(true); // key listener removed
   });
 });
 

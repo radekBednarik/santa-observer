@@ -77,6 +77,25 @@ test('keyboard panning stops following', async ({ page, setJourneyTime }) => {
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 });
 
+// specs/026 US3: with reduced motion MapLibre draws the whole pan at once, before it reports it.
+test('keyboard panning stops following and moves the map with reduced motion', async ({
+  page,
+  setJourneyTime,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const button = await readyWithFollowOn(page, setJourneyTime);
+  const lon = () => page.evaluate(() => window.__SANTA_MAP_CENTER__?.[0]);
+  await expect.poll(lon).toBeDefined();
+  const start = (await lon()) ?? 0;
+  await page.locator('.maplibregl-canvas').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  // 100 px east at zoom 1.4 is about 27 degrees.
+  await expect
+    .poll(async () => (((((await lon()) ?? 0) - start) % 360) + 360) % 360)
+    .toBeGreaterThan(10);
+});
+
 // specs/005 FR-003, FR-004: on the globe the visitor steers the camera while following; a drag
 // orbits around Santa and zooming keeps following.
 test('on the 3D globe, dragging orbits and zooming keeps following', async ({
