@@ -8,6 +8,7 @@ import {
   FOLLOW_PITCH_3D,
   HOME_VIEW_CENTER,
   type HomeView,
+  type CameraTransform,
   type FollowMap,
 } from './follow.ts';
 import { closeUpCenter, closeUpSizePx } from './closeUpScene.ts';
@@ -39,7 +40,11 @@ function setup(
   let bearing = 0;
   let pitch = 0;
   let moving = false;
+  let transform: CameraTransform | null = null;
   const map: FollowMap = {
+    setTransformCameraUpdate: (next) => {
+      transform = next;
+    },
     getZoom: () => zoom,
     isMoving: () => moving,
     getBearing: () => bearing,
@@ -100,6 +105,14 @@ function setup(
       map.jumpTo({ center: [0, 0], bearing: map.getBearing() + deg });
       emit('rotate', { originalEvent: new Event('mousemove') });
     },
+    /** The centre MapLibre draws for a movement frame that proposes `center`. */
+    movementFrame: (center: [number, number] = [50, 50]): [number, number] => {
+      const point = (lng: number, lat: number) => ({ lng, lat, wrap: () => point(lng, lat) });
+      const next = { center: point(...center), zoom, bearing, pitch };
+      const drawn = transform?.(next).center ?? next.center;
+      return [drawn.lng, drawn.lat];
+    },
+    hasTransform: () => transform !== null,
     setMoving: (next: boolean) => {
       moving = next;
     },
@@ -208,14 +221,27 @@ describe('createFollowController', () => {
     expect(env.jumps).toEqual([[10, 89.5]]);
   });
 
-  it.each(['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'])(
-    'stops following on a user %s',
-    (type) => {
-      const env = setup();
-      env.emit(type, { originalEvent: new Event('pointerdown') });
-      expect(env.following()).toBe(false);
-    },
-  );
+  it.each(['dragstart', 'rotatestart', 'pitchstart'])('stops following on a user %s', (type) => {
+    const env = setup();
+    env.emit(type, { originalEvent: new Event('pointerdown') });
+    expect(env.following()).toBe(false);
+  });
+
+  it('stops following in 2D when an arrow key pans the map', () => {
+    const env = setup();
+    env.emit('movestart', {
+      originalEvent: Object.assign(new Event('keydown'), { key: 'ArrowUp' }),
+    });
+    expect(env.following()).toBe(false);
+  });
+
+  it('stops following in 2D on a one-finger drag', () => {
+    const env = setup();
+    env.emit('dragstart', {
+      originalEvent: Object.assign(new Event('touchmove'), { touches: [{}] }),
+    });
+    expect(env.following()).toBe(false);
+  });
 
   it('keeps following on programmatic camera moves (no originalEvent)', () => {
     const env = setup();
@@ -223,10 +249,18 @@ describe('createFollowController', () => {
     expect(env.following()).toBe(true);
   });
 
-  it('stops following on mouse-wheel input (single notches emit no originalEvent)', () => {
+  it('keeps following in 2D through every kind of zoom (specs/026 FR-005)', () => {
     const env = setup();
     env.domEvent('wheel');
-    expect(env.following()).toBe(false);
+    for (const type of ['movestart', 'zoomstart']) {
+      env.emit(type, { originalEvent: new Event('wheel') });
+      env.emit(type, { originalEvent: Object.assign(new Event('keydown'), { key: '+' }) });
+    }
+    // A pinch also moves the midpoint of the fingers.
+    env.emit('dragstart', {
+      originalEvent: Object.assign(new Event('touchmove'), { touches: [{}, {}] }),
+    });
+    expect(env.following()).toBe(true);
   });
 
   it('keeps following on a plain pointer press (e.g. clicking a stop)', () => {
@@ -241,8 +275,7 @@ describe('createFollowController', () => {
     const env = setup();
     env.controller.dispose();
     expect([...env.listeners.values()].every((set) => set.size === 0)).toBe(true);
-    env.domEvent('wheel');
-    expect(env.following()).toBe(true); // wheel listener removed
+    expect(env.hasTransform()).toBe(false);
   });
 });
 
@@ -349,8 +382,10 @@ describe('free camera while following on the globe (specs/005)', () => {
     const env = setup(true, 'globe');
     env.controller.update(state);
     env.setMoving(true);
-    env.controller.update(state);
-    env.controller.update(state);
+    for (let i = 0; i < 4; i++) {
+      env.movementFrame();
+      env.controller.update(state);
+    }
     expect(env.jumps).toHaveLength(1);
     env.setMoving(false);
     env.controller.update(state);
@@ -373,6 +408,62 @@ describe('free camera while following on the globe (specs/005)', () => {
     env.controller.update(state);
     expect(env.cameras.at(-1)).not.toHaveProperty('zoom');
   });
+});
+
+describe('zoom relative to the gift-bringer (specs/026)', () => {
+  const later = { ...state, position: { lon: state.position.lon + 1, lat: state.position.lat } };
+  const at = (s: typeof state) => [s.position.lon, s.position.lat];
+
+  it.each(['mercator', 'globe'] as const)(
+    'keeps every movement frame on the gift-bringer, flight included (%s)',
+    (projection) => {
+      const env = setup(true, projection, 6);
+      env.controller.update(state);
+      env.setMoving(true);
+      expect(env.movementFrame()).toEqual(at(state));
+      env.controller.update(later);
+      expect(env.movementFrame()).toEqual(at(later));
+      // The running gesture or ease is not cut.
+      expect(env.jumps).toHaveLength(1);
+    },
+  );
+
+  it.each(['mercator', 'globe'] as const)(
+    'leaves the camera alone when not following (%s)',
+    (projection) => {
+      const env = setup(true, projection, 6);
+      env.controller.update(state);
+      env.setFollowing(false);
+      // At once, before the next follow frame.
+      expect(env.movementFrame([50, 50])).toEqual([50, 50]);
+      env.controller.update(state);
+      expect(env.movementFrame([50, 50])).toEqual([50, 50]);
+    },
+  );
+
+  it('keeps the 2D home view while zooming at home', () => {
+    const env = setup();
+    env.controller.update({ ...state, phase: 'pre-departure', position: { lat: 90, lon: 0 } });
+    expect(env.movementFrame()).toEqual(HOME_VIEW_CENTER);
+  });
+
+  it.each(['mercator', 'globe'] as const)(
+    'catches up while a gesture is held still, without cutting an ease (%s)',
+    (projection) => {
+      const env = setup(true, projection, 6);
+      env.controller.update(state);
+      env.setMoving(true);
+      for (let i = 0; i < 4; i++) {
+        env.movementFrame();
+        env.controller.update(later);
+      }
+      expect(env.jumps).toHaveLength(1);
+      // MapLibre draws no more movement frames, but still counts as moving (the wheel's end wait).
+      env.controller.update(later);
+      env.controller.update(later);
+      expect(env.jumps.at(-1)).toEqual(at(later));
+    },
+  );
 });
 
 describe('2D after the 3D close-up (specs/003 SC-006)', () => {

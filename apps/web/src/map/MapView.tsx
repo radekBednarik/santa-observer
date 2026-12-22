@@ -844,16 +844,14 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     );
     appliedViewRef.current = view;
     // On the globe the camera may centre on the North Pole, where Santa's home is (specs/014).
+    // The limits are fixed, and read here: inside the constraint they would ask for the drawn camera,
+    // which is constrained itself while following locks its centre (follow.ts), without end.
+    const minZoom = map.getMinZoom();
+    const maxZoom = map.getMaxZoom();
     map.setTransformConstrain(
       shown === '3d'
         ? (lngLat, zoom) => {
-            const c = poleConstrain(
-              lngLat.lng,
-              lngLat.lat,
-              zoom,
-              map.getMinZoom(),
-              map.getMaxZoom(),
-            );
+            const c = poleConstrain(lngLat.lng, lngLat.lat, zoom, minZoom, maxZoom);
             // maplibre-gl is loaded lazily: build the LngLat from the instance's own class.
             const Point = lngLat.constructor as typeof LngLat;
             return { center: new Point(c.lng, c.lat), zoom: c.zoom };

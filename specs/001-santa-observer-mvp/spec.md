@@ -226,7 +226,8 @@ journey moment.
 - **FR-011**: Visitors MUST be able to switch between the 2D map and the 3D globe at any time
   with a single action, without reloading the page and without losing the follow mode setting.
 - **FR-012**: Visitors MUST be able to turn "Follow Santa" on and off. When on, the active view
-  keeps Santa centred. Manual pan, zoom or rotation turns it off.
+  keeps Santa centred. Manual pan, zoom or rotation turns it off. (Zooming keeps it on since
+  specs/026.)
 - **FR-013**: An info panel MUST show Santa's current location (or "in flight to <next
   stop>"), the next stop, the countdown to the next arrival, the number of stops visited out of
   the total, and the total gifts delivered so far.

@@ -217,7 +217,8 @@ stays on.
 - **FR-014**: The 2D map MUST keep today's behaviour: no rotation or tilt, and any pan, zoom or
   rotation by the visitor turns following off. Reason for excluding 2D (Constitution II): the
   journey shown is the same in both views; this feature changes only how the globe's camera is
-  steered, and a turned or tilted flat map adds little while costing orientation.
+  steered, and a turned or tilted flat map adds little while costing orientation. (Since
+  specs/026 a zoom in 2D keeps following on.)
 - **FR-015**: Free camera MUST NOT change what is shown about the journey (Santa's position,
   route, stops, info panel) and MUST keep the app responsive (Constitution VI frame targets).
 
