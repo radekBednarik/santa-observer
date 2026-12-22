@@ -14,7 +14,7 @@ const GLOBE_SKY = {
   'sky-color': SKY_COLOR,
   'horizon-color': '#1b3a6b',
   'fog-color': SKY_COLOR,
-  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0],
+  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 4, 1, 6, 0],
 };
 
 /** Low quality (T074): the same night sky without the atmosphere halo. */

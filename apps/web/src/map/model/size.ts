@@ -2,7 +2,10 @@
 // start zoom, growing (slower than the map) when zoomed in, capped at a fifth of the screen.
 export const BASE_PX = 48;
 const BASE_ZOOM = 1.4;
-const GROWTH = 0.6;
+/** Team growth per zoom level, as an exponent of 2 (the map's own is 1). */
+export const GROWTH = 0.6;
+/** Hover height above the surface, as a fraction of the team's length (specs/003 research R5). */
+export const TEAM_ALTITUDE = 0.15;
 /** MapLibre's tile size: the world is TILE_SIZE · 2^zoom pixels wide. */
 const TILE_SIZE = 512;
 /** MapLibre's latitude limit for the planet scale. */

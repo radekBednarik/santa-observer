@@ -10,6 +10,7 @@ import {
   type HomeView,
   type FollowMap,
 } from './follow.ts';
+import { closeUpCenter, closeUpSizePx } from './closeUpScene.ts';
 import { SANTA_MARKER_MAX_LAT } from './layers.ts';
 
 const route = parseRoute(
@@ -43,6 +44,7 @@ function setup(
     isMoving: () => moving,
     getBearing: () => bearing,
     getPitch: () => pitch,
+    getCanvas: () => ({ clientWidth: 1440, clientHeight: 900 }),
     jumpTo: (options) => {
       if (options.zoom !== undefined) zoom = options.zoom;
       if (options.bearing !== undefined) bearing = options.bearing;
@@ -556,11 +558,11 @@ describe('refreshment close-up on the globe (specs/016 FR-021, FR-022)', () => {
   const during = getJourneyState(route, 2026, drop.startUtc + 1000);
   const after = getJourneyState(route, 2026, drop.endUtc + 1000);
 
-  it('zooms two levels in during a refreshment and back afterwards', () => {
+  it('zooms one level in during a refreshment and back afterwards', () => {
     const env = setup(true, 'globe', 5);
     env.frame(16); // following starts: tilt
     for (let i = 0; i < 40; i++) env.frame(100, during, drop.startUtc + 1000);
-    expect(env.zoom()).toBeCloseTo(7);
+    expect(env.zoom()).toBeCloseTo(6);
     for (let i = 0; i < 40; i++) env.frame(100, after, drop.endUtc + 1000);
     expect(env.zoom()).toBeCloseTo(5);
   });
@@ -582,5 +584,60 @@ describe('refreshment close-up on the globe (specs/016 FR-021, FR-022)', () => {
     const env = setup(true, 'mercator', 5);
     for (let i = 0; i < 10; i++) env.frame(100, during, drop.startUtc + 1000);
     expect(env.zoom()).toBe(5);
+    expect(env.controller.closeUp()).toBeNull();
+  });
+
+  it('gives the 2D map the zoom from before the close-up', () => {
+    const env = setup(true, 'globe', 5);
+    env.frame(16);
+    for (let i = 0; i < 30; i++) env.frame(100, during, drop.startUtc + 1000);
+    expect(env.zoom()).toBeCloseTo(6);
+    env.setProjection('mercator');
+    env.frame(16, during, drop.startUtc + 1000);
+    expect(env.zoom()).toBe(5);
+  });
+
+  // specs/025 FR-004 to FR-006.
+  const santaAt: [number, number] = [during.position.lon, during.position.lat];
+  const sceneCenter = (env: ReturnType<typeof setup>) => {
+    const view = env.controller.closeUp();
+    const zoom = env.zoom();
+    return closeUpCenter({
+      position: santaAt,
+      headingDeg: during.headingDeg,
+      lengthPx: closeUpSizePx(zoom, { width: 1440, height: 900 }, view),
+      zoom,
+      view,
+      ...env.camera(),
+    });
+  };
+
+  it('centres on the scene in the air, also behind the gift-bringer', () => {
+    for (const chasing of [false, true]) {
+      const env = setup(true, 'globe', 5);
+      env.setChasing(chasing);
+      env.frame(16);
+      for (let i = 0; i < 60; i++) env.frame(100, during, drop.startUtc + 1000);
+      expect(env.controller.closeUp()).toMatchObject({
+        scene: { kind: 'air-drop', bringer: 'santa' },
+        amount: 1,
+      });
+      const center = env.jumps.at(-1)!;
+      expect(center[0]).toBeCloseTo(sceneCenter(env)[0], 6);
+      expect(center[1]).toBeCloseTo(sceneCenter(env)[1], 6);
+      expect(Math.hypot(center[0] - santaAt[0], center[1] - santaAt[1])).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('keeps the gift-bringer large after visitor input and until following stops', () => {
+    const env = setup(true, 'globe', 5);
+    env.frame(16);
+    for (let i = 0; i < 30; i++) env.frame(100, during, drop.startUtc + 1000);
+    env.wheel();
+    for (let i = 0; i < 30; i++) env.frame(100, during, drop.startUtc + 1000);
+    expect(env.controller.closeUp()?.amount).toBe(1);
+    env.setFollowing(false);
+    for (let i = 0; i < 30; i++) env.frame(100, during, drop.startUtc + 1000);
+    expect(env.controller.closeUp()).toBeNull();
   });
 });

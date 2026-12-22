@@ -1,9 +1,10 @@
 // Follow Santa (FR-012): while on, keep Santa centred. In 2D any user-initiated camera change
 // turns it off; on the globe the visitor may turn, tilt and zoom while following (specs/005).
-import type { JourneyState } from '@santa/core';
+import type { Bringer, JourneyState } from '@santa/core';
 import { bearingDiff, CHASE_BREAK_DEG, stepBearing, stepToward } from './camera.ts';
 import { santaFeature, type Projection } from './layers.ts';
-import { closeUpOf, createRefreshmentZoom } from './refreshmentZoom.ts';
+import { closeUpOf, createCloseUp } from './closeUp.ts';
+import { closeUpCenter, closeUpSizePx, type CloseUpView } from './closeUpScene.ts';
 
 /**
  * Camera events that can come from the user. MapLibre sets `originalEvent` only for those, so our
@@ -37,6 +38,8 @@ export interface FollowMap {
   getPitch(): number;
   /** Closest zoom allowed (the refreshment close-up is capped by it, specs/016 FR-021). */
   getMaxZoom?(): number;
+  /** The map's canvas: its size decides how large a close-up is drawn (specs/025). */
+  getCanvas?(): { clientWidth: number; clientHeight: number };
   /** A camera animation (easeTo) or a MapLibre gesture is running. */
   isMoving(): boolean;
   jumpTo(options: {
@@ -78,6 +81,8 @@ export interface FollowController {
    * false when not following on the globe; the caller then resets the camera itself.
    */
   resetView(): boolean;
+  /** The close-up in progress, for the 3D layer to draw the team larger (specs/025). */
+  closeUp(): CloseUpView | null;
   dispose(): void;
 }
 
@@ -104,6 +109,10 @@ export function createFollowController(options: {
   homeTarget?: () => HomeView | null;
   /** The visitor prefers reduced motion: no refreshment close-up (specs/016 FR-023). */
   isReducedMotion?: () => boolean;
+  /** Who is watched: the close-up's framing depends on it (specs/025); default Santa. */
+  getBringer?: () => Bringer;
+  /** How far up the screen a close-up sits, clear of the phone's info sheet (specs/025). */
+  raisePx?: () => number;
 }): FollowController {
   const { map } = options;
   const now = options.now ?? (() => performance.now());
@@ -120,15 +129,29 @@ export function createFollowController(options: {
   /** Following and projection of the last frame, to tell when following (re)starts on the globe. */
   let wasFollowing = false;
   let lastProjection: Projection | null = null;
-  /** The closer look during a refreshment, on the globe only (specs/016 research R8). */
-  const refreshmentZoom = createRefreshmentZoom();
+  /** The closer look during a refreshment or encounter, on the globe only (specs/016, 024, 025). */
+  const closeUp = createCloseUp();
+  /** The camera centre that shows the gift-bringer, or during a close-up the whole scene. */
+  const aim = (
+    position: [number, number],
+    headingDeg: number,
+    camera: { zoom: number; bearing: number; pitch: number },
+  ): [number, number] => {
+    const view = closeUp.view();
+    const canvas = map.getCanvas?.();
+    if (!view || !canvas) return position;
+    const viewport = { width: canvas.clientWidth, height: canvas.clientHeight };
+    const lengthPx = closeUpSizePx(camera.zoom, viewport, view);
+    const raisePx = options.raisePx?.() ?? 0;
+    return closeUpCenter({ position, headingDeg, lengthPx, view, raisePx, ...camera });
+  };
 
   // 2D: any user camera change hands the camera to the visitor (specs/001 FR-012). On the globe
   // the visitor steers the camera while following (specs/005 FR-004); only a user zoom takes
   // over the zoom, so the close-up is not given back afterwards.
   const onUserInput = (zoomed: boolean) => {
-    // Any camera input ends a refreshment close-up for good (specs/016 FR-022).
-    refreshmentZoom.cancel();
+    // Any camera input ends the automatic zoom for good (specs/016 FR-022).
+    closeUp.cancel();
     if (options.projection() === 'globe') {
       if (zoomed) zoomBeforeCloseUp = null;
       // The visitor's gesture wins over a compass reset in progress.
@@ -172,6 +195,7 @@ export function createFollowController(options: {
       resetting = true;
       return true;
     },
+    closeUp: () => closeUp.view(),
     update(state, nowUtc) {
       const frameMs = now();
       // Capped, so the chase view and the compass reset never jump after a long gap (a hidden
@@ -185,14 +209,18 @@ export function createFollowController(options: {
       wasFollowing = following;
       lastProjection = projection;
       if (started) framedHome = null;
+      if (following && projection !== 'globe') {
+        // The 2D map gets the zoom from before the close-up back.
+        zoomBeforeCloseUp ??= closeUp.releaseZoom();
+      }
       if (!following || projection !== 'globe') {
-        // Not following on the globe: no refreshment close-up, and none to give back.
-        refreshmentZoom.step({
+        // Not following on the globe: the close-up eases out, and there is no zoom to give back.
+        closeUp.step({
           active: false,
           reduced: false,
           current: null,
           nowUtc: 0,
-          zoom: 0,
+          zoom: map.getZoom(),
           maxZoom: 0,
           dtMs: dt,
         });
@@ -220,13 +248,23 @@ export function createFollowController(options: {
         return;
       }
       const home = atHome ? (options.homeTarget?.() ?? null) : null;
-      const [lon, lat] =
+      const position =
         home?.center ?? (santaFeature(state, projection).geometry.coordinates as [number, number]);
       // Look at the home from the front once, as soon as it is known after following starts
       // (the 3D home may arrive a few frames later); the visitor may turn away afterwards.
       const homeBearing = home && framedHome !== home.key ? { bearing: home.bearing } : {};
       if (home) framedHome = home.key;
       if (!started) {
+        // Also while a gesture runs below: the drawn size follows the visitor's zooming.
+        const zoom = closeUp.step({
+          active: !atHome,
+          reduced: options.isReducedMotion?.() ?? false,
+          current: closeUpOf(state, options.getBringer?.() ?? 'santa'),
+          nowUtc: nowUtc ?? Number.NaN,
+          zoom: map.getZoom(),
+          maxZoom: map.getMaxZoom?.() ?? Number.POSITIVE_INFINITY,
+          dtMs: dt,
+        });
         // jumpTo would cut a running ease after one frame (keyboard +/-, Shift + arrows,
         // double-click zoom): let it finish, then catch up with Santa.
         if (map.isMoving()) return;
@@ -234,42 +272,43 @@ export function createFollowController(options: {
           const bearing = stepBearing(map.getBearing(), 0, dt);
           const pitch = stepToward(map.getPitch(), FOLLOW_PITCH_3D, dt, RESET_PITCH_DEG_PER_S);
           resetting = Math.abs(bearingDiff(bearing, 0)) > 1e-6 || pitch !== FOLLOW_PITCH_3D;
-          map.jumpTo({ center: [lon, lat], bearing, pitch });
+          const center = atHome
+            ? position
+            : aim(position, state.headingDeg, { zoom: map.getZoom(), bearing, pitch });
+          map.jumpTo({ center, bearing, pitch });
           return;
         }
-        const zoom = refreshmentZoom.step({
-          active: !atHome,
-          reduced: options.isReducedMotion?.() ?? false,
-          current: closeUpOf(state),
-          nowUtc: nowUtc ?? Number.NaN,
-          zoom: map.getZoom(),
-          maxZoom: map.getMaxZoom?.() ?? Number.POSITIVE_INFINITY,
-          dtMs: dt,
-        });
-        const closeUp = zoom === null ? {} : { zoom };
+        const zoomed = zoom === null ? {} : { zoom };
+        const camera = {
+          zoom: zoom ?? map.getZoom(),
+          bearing: map.getBearing(),
+          pitch: map.getPitch(),
+        };
         if (isChasing() && !atHome) {
           // Behind Santa: his direction of travel up the screen, turned a little each frame.
           const bearing = stepBearing(map.getBearing(), state.headingDeg, dt);
-          map.jumpTo({ center: [lon, lat], bearing, ...closeUp });
+          const center = aim(position, state.headingDeg, { ...camera, bearing });
+          map.jumpTo({ center, bearing, ...zoomed });
           return;
         }
         // The visitor's bearing, tilt and zoom stay (specs/005 FR-006); at the North Pole the
         // chase view keeps its last direction (no heading to follow).
-        map.jumpTo({ center: [lon, lat], ...homeBearing, ...closeUp });
+        const center = atHome ? position : aim(position, state.headingDeg, camera);
+        map.jumpTo({ center, ...homeBearing, ...zoomed });
         return;
       }
       // Following starts on the globe: tilt (specs/003 FR-007) and close-up (research R8).
       if (map.getZoom() < FOLLOW_MIN_ZOOM_3D) {
         zoomBeforeCloseUp ??= map.getZoom();
         map.jumpTo({
-          center: [lon, lat],
+          center: position,
           pitch: FOLLOW_PITCH_3D,
           zoom: FOLLOW_MIN_ZOOM_3D,
           ...homeBearing,
         });
         return;
       }
-      map.jumpTo({ center: [lon, lat], pitch: FOLLOW_PITCH_3D, ...homeBearing });
+      map.jumpTo({ center: position, pitch: FOLLOW_PITCH_3D, ...homeBearing });
     },
     dispose() {
       for (const [type, listener] of listeners) map.off(type, listener);

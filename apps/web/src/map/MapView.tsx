@@ -102,6 +102,7 @@ import {
   RING_LAYER,
   RING_PX,
 } from '../landmarks/landmarkHighlight.ts';
+import { isPhoneLayout } from '../landmarks/phoneLayout.ts';
 import { readLandmarksInView, useLandmarkTour } from '../landmarks/useLandmarkTour.ts';
 import { addPlaceLayers, applyPlacePaint, LANDMARK_LAYER, PLACE_LAYERS } from './placeLayers.ts';
 
@@ -139,6 +140,8 @@ function sleighModel(ctx: {
   lastNow: RefObject<number | null>;
   /** Where the team stands on its home island, for the follow camera (specs/014). */
   homeTarget: RefObject<HomeView | null>;
+  /** The follow camera: its close-up enlarges the team (specs/025). */
+  follow: RefObject<FollowController | null>;
   quality: () => Quality;
   /** Gifts on visited cities (specs/011 US1): stops and the updater's running pops. */
   route: Route;
@@ -271,6 +274,7 @@ function sleighModel(ctx: {
           onHomeParts: (names) => {
             window.__SANTA_HOME_PARTS__ = names;
           },
+          getCloseUp: () => ctx.follow.current?.closeUp() ?? null,
           getStands: () => {
             const shownRoute = useAppStore.getState().route;
             const now = ctx.lastNow.current;
@@ -283,6 +287,17 @@ function sleighModel(ctx: {
       .catch(fail);
   };
   return { sync, start };
+}
+
+/** Height of the phone's buttons over the map, above the free part between them and the sheet. */
+const PHONE_CONTROLS_PX = 110;
+
+/** On phones, how far up a close-up moves to be in the middle of the free part of the map. */
+function closeUpRaisePx(mapHeight: number): number {
+  if (!isPhoneLayout()) return 0;
+  const style = document.documentElement.style;
+  const sheet = Number.parseFloat(style.getPropertyValue('--sheet-height')) || 0;
+  return Math.min(mapHeight * 0.2, Math.max(0, (sheet - PHONE_CONTROLS_PX) / 2));
 }
 
 /** A hand turn ends "Behind Santa"; following stays on (specs/005 FR-011). */
@@ -577,6 +592,8 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
         // While at home on the globe: the team on its floating island (specs/014).
         homeTarget: () => homeTarget.current,
         isReducedMotion: () => reducedMotionQuery()?.matches ?? false,
+        getBringer: () => useAppStore.getState().bringer,
+        raisePx: () => closeUpRaisePx(map.getCanvas().clientHeight),
       });
       followRef.current = follow;
       // Refreshments (specs/016 R7): the stands only when one gets used or the gift-bringer
@@ -758,6 +775,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       lastState: lastStateRef,
       lastNow: lastNowRef,
       homeTarget,
+      follow: followRef,
       quality: () => monitor.quality,
       route,
       updater: updaterRef,
@@ -858,6 +876,7 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
       lastState: lastStateRef,
       lastNow: lastNowRef,
       homeTarget,
+      follow: followRef,
       quality: () => monitor.quality,
       route,
       updater: updaterRef,

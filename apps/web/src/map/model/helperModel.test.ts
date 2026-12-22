@@ -60,13 +60,18 @@ describe.each([
   it('moves with time, and not when still', () => {
     const snapshot = () => {
       const values: number[] = [];
-      helper.root.traverse((o) => values.push(o.rotation.x, o.rotation.y, o.rotation.z));
+      helper.root.traverse((o) => {
+        values.push(o.rotation.x, o.rotation.y, o.rotation.z);
+        // The angels' wings bend (specs/025).
+        if (o instanceof Mesh) values.push(...(o as Mesh).geometry.getAttribute('position').array);
+      });
       return values;
     };
     helper.animate(0.1, false);
     const a = snapshot();
     helper.animate(0.27, false);
     expect(snapshot()).not.toEqual(a);
+    helper.animate(0.27, true);
     const b = snapshot();
     helper.animate(1.3, true);
     expect(snapshot()).toEqual(b);

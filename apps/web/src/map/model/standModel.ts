@@ -22,6 +22,7 @@ import {
 import { SMOKE_PUFFS, smokePuff } from '../home/homeAnimation.ts';
 import { mugPieces, type DrinkKind } from './helperModel.ts';
 import { createKit, gable } from './homeModel.ts';
+import { angelBeat } from './bendyWing.ts';
 import { angelFigure, ANGEL_HEM_Y } from './jezisekModel.ts';
 
 /** The named parts per stand kind, in the order they are added. */
@@ -237,7 +238,7 @@ export function buildStand(kind: DrinkKind): BuiltStand {
       new Mesh(kit.keep(geometry), kit.material(colour));
     const figure = angelFigure(make, 'angel-figure');
     // Wings resting, a little open.
-    for (const { pivot, side } of figure.wings) pivot.rotation.z = side * 0.15;
+    for (const wing of figure.wings) wing.bend({ ...angelBeat(0, true), rest: 0.1 });
     keeper = new Group();
     keeper.name = 'angel';
     keeper.add(figure.group);
