@@ -69,7 +69,9 @@ function setup(
     getPitch: () => pitch,
     getMaxPitch: () => 60,
     getZoom: () => zoom,
-    easeTo: (o) => {
+    easeTo: (o, data) => {
+      // Marked as the visitor's, or a close-up would undo the zoom (specs/025 FR-006).
+      expect(data?.originalEvent).toBeInstanceOf(Event);
       eases.push(o);
     },
     jumpTo: (o) => {

@@ -13,8 +13,9 @@
 
 ## R2. Zoom by hand while enlarged
 
-- **Decision**: the enlarged length is multiplied by `2^(0.6 x (zoom - reference zoom))`, clamped to
-  0.4..1.6, never below `sizePx`. The reference is the zoom the close-up aims for.
+- **Decision**: the enlarged length is multiplied by `2^(0.6 x hand zoom)`, clamped to 0.4..1.6, never
+  below `sizePx`. The hand zoom counts from the moment the viewer took over the camera, so taking over
+  in the middle of the easing causes no jump.
 - **Rationale**: the same growth rate as `sizePx`, so the wheel feels as usual.
 
 ## R3. Aim at a point in the air
@@ -55,3 +56,11 @@
 - **Rationale**: continuous curve without cracks; about 100 to 400 vertices per wing, only when shown.
 - **Alternatives**: nested pivots (visible kinks), skinned mesh (heavier set-up), shader patch (fragile
   across three.js versions, and the ghost materials would need it too).
+
+## R8. Tuning from screenshots
+
+- One zoom level less put the close-up (zoom 5) under MapLibre's full atmosphere haze, which washed
+  out the figures by day. The haze now fades between zoom 4 and 6 (was 5 to 7): the close-up is as
+  clear as before, the follow view at zoom 4 unchanged.
+- Phones: the scene is raised into the free part of the map between the buttons and the info sheet.
+- Black flight feathers vanished against the night globe: slate grey instead.

@@ -1,4 +1,4 @@
-import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three';
+import { BoxGeometry, Mesh, MeshBasicMaterial, type BufferAttribute } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   angelBeat,
@@ -120,5 +120,16 @@ describe('bendyWing', () => {
     const { wing, geometry } = build(-1);
     wing.bend(beat(2.2));
     for (const n of points(geometry, 'normal')) expect(Math.hypot(...n)).toBeCloseTo(1, 5);
+  });
+
+  it('does not touch the geometry while the beat stays the same', () => {
+    const { wing, geometry } = build(1);
+    const version = () => (geometry.getAttribute('position') as BufferAttribute).version;
+    wing.bend(beat(1, { strength: 0, rest: 0.2 }));
+    const before = version();
+    wing.bend(beat(2, { strength: 0, rest: 0.2 }));
+    expect(version()).toBe(before);
+    wing.bend(beat(2, { strength: 0, rest: 0.3 }));
+    expect(version()).toBeGreaterThan(before);
   });
 });

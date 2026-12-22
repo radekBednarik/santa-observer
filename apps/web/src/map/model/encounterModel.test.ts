@@ -13,9 +13,12 @@ import { ENCOUNTER_KINDS, type Bringer, type EncounterKind } from '@santa/core';
 import { framing } from '../closeUpScene.ts';
 import { buildEncounter } from './encounterModel.ts';
 import { encounterPoseAt, FIGURE_COUNT, visitorScale } from './encounterPose.ts';
+import { buildAngelCarriers, buildBiplane } from './helperModel.ts';
 import { buildJezisek } from './jezisekModel.ts';
 import { teamLayout } from './layout.ts';
+import { DRIVER_HANDS, DROP_LENGTH, HELPER_HOVER } from './refreshmentPose.ts';
 import { handsOf } from './refreshmentScene.ts';
+import { buildStand } from './standModel.ts';
 import { buildSleigh } from './sleighModel.ts';
 
 const size = (object: Object3D) => {
@@ -172,6 +175,33 @@ describe('scenes fit the close-up (specs/025 SC-004)', () => {
             expect(p.distanceTo(centre) * share).toBeLessThanOrEqual(0.5);
           }
         }
+      }
+    });
+  }
+});
+
+describe('drinks fit the close-up (specs/025 SC-004)', () => {
+  for (const bringer of ['santa', 'jezisek'] as const) {
+    it.each(['pit-stop', 'air-drop'] as const)(`%s, watching ${bringer}`, (kind) => {
+      const { share, focus } = framing({ kind, bringer });
+      let figure: Object3D;
+      if (kind === 'pit-stop') {
+        figure = buildStand(bringer).root;
+      } else {
+        const helper = bringer === 'jezisek' ? buildAngelCarriers() : buildBiplane();
+        const shift = handsOf(bringer).map((v, i) => v - (DRIVER_HANDS[i] ?? 0));
+        helper.root.position.set(
+          HELPER_HOVER[0] + (shift[0] ?? 0),
+          HELPER_HOVER[1] + (shift[1] ?? 0),
+          HELPER_HOVER[2] + (shift[2] ?? 0),
+        );
+        helper.setPose({ basketDrop: 1, dropLength: DROP_LENGTH });
+        figure = helper.root;
+      }
+      figure.updateWorldMatrix(true, true);
+      const centre = new Vector3(...focus);
+      for (const p of corners(figure)) {
+        expect(p.distanceTo(centre) * share).toBeLessThanOrEqual(0.5);
       }
     });
   }

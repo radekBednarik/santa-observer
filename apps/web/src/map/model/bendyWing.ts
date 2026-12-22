@@ -129,7 +129,22 @@ export function bendyWing(options: {
   const ys = new Float32Array(SAMPLES + 1);
   const slopes = new Float32Array(SAMPLES + 1);
 
+  let at = 0;
+  let next = 0;
+  let t = 0;
+  const lerp = (a: Float32Array) => (a[at] ?? 0) + ((a[next] ?? 0) - (a[at] ?? 0)) * t;
+  let last: WingBeat | null = null;
+  const same = (a: WingBeat, b: WingBeat) =>
+    a.strength === b.strength &&
+    a.rest === b.rest &&
+    // Without strength, only the rest slope shows.
+    (a.strength === 0 ||
+      (a.phase === b.phase && a.amplitude === b.amplitude && a.lag === b.lag && a.fold === b.fold));
+
   const bend = (beat: WingBeat) => {
+    // Resting wings cost nothing: Ježíšek's angels ask every frame.
+    if (last && same(last, beat)) return;
+    last = beat;
     const slopeAt = (i: number) => {
       const s = Math.min(1, (i * step) / span);
       return curve(s) + wingSlope(beat, s);
@@ -144,12 +159,13 @@ export function bendyWing(options: {
     }
     for (const { position, normal, flat } of parts) {
       for (let v = 0; v < position.count; v++) {
-        const at = Math.min(SAMPLES - 1e-3, Math.max(0, (flat.position[v * 3] ?? 0) / step));
-        const i = Math.floor(at);
-        const t = at - i;
-        const lerp = (a: Float32Array) => (a[i] ?? 0) + ((a[i + 1] ?? 0) - (a[i] ?? 0)) * t;
+        const along = Math.min(SAMPLES - 1e-3, Math.max(0, (flat.position[v * 3] ?? 0) / step));
+        at = Math.floor(along);
+        next = at + 1;
+        t = along - at;
         const slope = lerp(slopes);
-        const [sin, cos] = [Math.sin(slope), Math.cos(slope)];
+        const sin = Math.sin(slope);
+        const cos = Math.cos(slope);
         const y = flat.position[v * 3 + 1] ?? 0;
         position.setXYZ(
           v,

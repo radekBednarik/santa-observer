@@ -157,6 +157,36 @@ describe('enlargement (specs/025 FR-005, FR-006)', () => {
     expect(c.view()).toBeNull();
   });
 
+  it('goes back when reduced motion is turned on in the middle', () => {
+    const c = createCloseUp();
+    const current = drop(120_000);
+    const zoom = run(c, { current }, 5, 10);
+    expect(zoom).toBeGreaterThan(5);
+    expect(run(c, { current, reduced: true }, zoom, 30)).toBeCloseTo(5, 6);
+    expect(c.view()).toBeNull();
+  });
+
+  it('hands over the zoom to give back once, unless the visitor took over', () => {
+    const c = createCloseUp();
+    run(c, { current: drop(120_000) }, 5, 30);
+    expect(c.releaseZoom()).toBe(5);
+    expect(c.releaseZoom()).toBeNull();
+    const taken = createCloseUp();
+    run(taken, { current: drop(120_000) }, 5, 30);
+    taken.cancel();
+    expect(taken.releaseZoom()).toBeNull();
+  });
+
+  it('starts anew for the other gift-bringer', () => {
+    const c = createCloseUp();
+    const santa = { ...drop(120_000), key: 'santa:r0' };
+    const jezisek = { ...drop(120_000), key: 'jezisek:r0' };
+    let zoom = run(c, { current: santa }, 5, 30);
+    zoom = run(c, { current: jezisek }, zoom, 60);
+    expect(zoom).toBeCloseTo(6, 6);
+    expect(c.view()?.amount).toBe(1);
+  });
+
   it('does not start under reduced motion or for the last seconds of an event (FR-008)', () => {
     const c = createCloseUp();
     run(c, { current: drop(120_000), reduced: true }, 5, 5);

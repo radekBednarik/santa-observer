@@ -209,6 +209,10 @@ export function createFollowController(options: {
       wasFollowing = following;
       lastProjection = projection;
       if (started) framedHome = null;
+      if (following && projection !== 'globe') {
+        // The 2D map gets the zoom from before the close-up back.
+        zoomBeforeCloseUp ??= closeUp.releaseZoom();
+      }
       if (!following || projection !== 'globe') {
         // Not following on the globe: the close-up eases out, and there is no zoom to give back.
         closeUp.step({

@@ -52,9 +52,14 @@ export interface OrbitMap {
   getPitch(): number;
   getMaxPitch(): number;
   getZoom(): number;
-  /** Used for double-click zoom at the centre, so Santa stays put. */
-  easeTo(options: { zoom: number; duration: number }): unknown;
-  /** `eventData.originalEvent` marks the move as the visitor's, like MapLibre's own gestures. */
+  /**
+   * Used for double-click zoom at the centre, so Santa stays put. `eventData.originalEvent` marks
+   * the move as the visitor's, like MapLibre's own gestures.
+   */
+  easeTo(
+    options: { zoom: number; duration: number },
+    eventData?: { originalEvent: Event },
+  ): unknown;
   jumpTo(
     options: { bearing?: number; pitch?: number },
     eventData?: { originalEvent: Event },
@@ -199,11 +204,9 @@ export function createOrbitHandler(options: {
     drag.pendingTurn = apply(event, change, drag.pendingTurn);
   };
 
-  const zoomAtCentre = (step: number) => {
-    map.easeTo({
-      zoom: map.getZoom() + step,
-      duration: options.isLowQuality?.() ? 0 : DBLCLICK_ZOOM_MS,
-    });
+  const zoomAtCentre = (step: number, originalEvent: Event) => {
+    const duration = options.isLowQuality?.() ? 0 : DBLCLICK_ZOOM_MS;
+    map.easeTo({ zoom: map.getZoom() + step, duration }, { originalEvent });
   };
 
   const onUp = (event: Event) => {
@@ -220,7 +223,7 @@ export function createOrbitHandler(options: {
       lastTap = { end: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
       if (tap && options.isActive()) {
         lastTapZoom = e.timeStamp;
-        zoomAtCentre(DBLCLICK_ZOOM_STEP);
+        zoomAtCentre(DBLCLICK_ZOOM_STEP, event);
       }
       return;
     }
@@ -261,7 +264,7 @@ export function createOrbitHandler(options: {
     event.preventDefault();
     // Touch double-taps are handled in onUp; browsers may also send a dblclick for them.
     if (event.timeStamp - lastTapZoom < DOUBLE_TAP_MS) return;
-    zoomAtCentre(event.shiftKey ? -DBLCLICK_ZOOM_STEP : DBLCLICK_ZOOM_STEP);
+    zoomAtCentre(event.shiftKey ? -DBLCLICK_ZOOM_STEP : DBLCLICK_ZOOM_STEP, event);
   };
   target.addEventListener('dblclick', onDblClick);
 

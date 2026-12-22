@@ -34,7 +34,8 @@ Cloudflare Workers straight from GitHub. Same app, same behaviour, two ways to r
   waves through a portal from a parallel world, a stork courier races by with its bundle, the
   space station crew flash a hello, a V of geese tags along and Santa catches a lost party
   balloon. Every kind happens at least once a night, the same for everyone. The panel teases
-  "next in…" without spoiling what, and "Encounters" lists the ones so far.
+  "next in…" without spoiling what, and "Encounters" lists the ones so far. While you follow him on
+  the globe, the camera moves in on him and his visitors, as it does for his drinks.
 - **A trail of twinkling Christmas lights** marks the path he has flown.
 - **Santa's workshop at the North Pole.** A snowy island floating in the sky with a log house,
   reindeer stables, a lit tree, chimney smoke and three elves (zoom right in). In the last 12

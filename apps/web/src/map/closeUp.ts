@@ -51,6 +51,11 @@ export interface CloseUpController {
   step(frame: ZoomFrame): number | null;
   /** The visitor moved the camera. */
   cancel(): void;
+  /**
+   * Leaving the globe: hands over the zoom to give back (once), or null when there is none or the
+   * visitor took over the camera.
+   */
+  releaseZoom(): number | null;
   /** The enlargement of the gift-bringer after the last step; null when there is none. */
   view(): CloseUpView | null;
 }
@@ -103,7 +108,7 @@ export function createCloseUp(): CloseUpController {
       return null;
     }
     const { current } = frame;
-    if (zoomIn && current?.key !== zoomIn.key) {
+    if (zoomIn && (frame.reduced || current?.key !== zoomIn.key)) {
       zoomBack = zoomIn.base;
       zoomIn = null;
     }
@@ -138,6 +143,12 @@ export function createCloseUp(): CloseUpController {
       if (enlarged) handFrom ??= lastZoom;
       zoomIn = null;
       zoomBack = null;
+    },
+    releaseZoom() {
+      const zoom = zoomIn?.base ?? zoomBack;
+      zoomIn = null;
+      zoomBack = null;
+      return zoom;
     },
     view() {
       if (!enlarged || progress <= 0) return null;

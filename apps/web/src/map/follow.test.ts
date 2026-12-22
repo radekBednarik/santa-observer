@@ -587,6 +587,16 @@ describe('refreshment close-up on the globe (specs/016 FR-021, FR-022)', () => {
     expect(env.controller.closeUp()).toBeNull();
   });
 
+  it('gives the 2D map the zoom from before the close-up', () => {
+    const env = setup(true, 'globe', 5);
+    env.frame(16);
+    for (let i = 0; i < 30; i++) env.frame(100, during, drop.startUtc + 1000);
+    expect(env.zoom()).toBeCloseTo(6);
+    env.setProjection('mercator');
+    env.frame(16, during, drop.startUtc + 1000);
+    expect(env.zoom()).toBe(5);
+  });
+
   // specs/025 FR-004 to FR-006.
   const santaAt: [number, number] = [during.position.lon, during.position.lat];
   const sceneCenter = (env: ReturnType<typeof setup>) => {

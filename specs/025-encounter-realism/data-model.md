@@ -8,7 +8,7 @@ No stored data changes. Runtime values:
 | --------------- | -------------------------------------------------------------------- |
 | `scene`         | Which scene: encounter kind, `pit-stop` or `air-drop`, and bringer   |
 | `amount`        | Enlargement 0..1, eased; 0 means the usual size and aim              |
-| `referenceZoom` | Zoom at which the scene is drawn at exactly its share                |
+| `handZoom` | Zoom levels the viewer added by hand since taking over the camera; 0 before |
 
 Transitions: off → easing in (event starts while following on the globe, ≥ 15 s left, no reduced
 motion) → held → easing out (event over, following off, or 2D) → off. Viewer input ends only the
