@@ -52,7 +52,7 @@ description: 'Task list for Believable Encounters and a Real Close-Up'
       the portal, never overlaps the watched gift-bringer in the act
 - [ ] T009 [US2] Failing tests, then in apps/web/src/map/model/encounterModel.ts (+ test): heads within
       10 % both ways, portal scaled to the visitor, optional herd of nine reindeer made see-through and
-      galloping, beating angel wings of the visiting Ježíšek, everything freed on dispose
+      galloping, everything freed on dispose
 - [ ] T010 [US2] Lend cloned reindeer and the gallop clip from sleighLayer.ts through
       apps/web/src/map/model/encounterScene.ts
 - [ ] T011 [US2] Test in apps/web/src/map/model/encounterModel.test.ts that every scene's act fits: all
@@ -85,7 +85,7 @@ description: 'Task list for Believable Encounters and a Real Close-Up'
       step) in apps/web/src/map/model/encounterModel.ts
 - [ ] T017 [US4] Angels' wings: layered feathers on the bending wing in
       apps/web/src/map/model/jezisekModel.ts and jezisekAnimation.ts, used by sleighLayer.ts (folded at
-      rest), helperModel.ts and standModel.ts; tests updated
+      rest), helperModel.ts and standModel.ts, beating also for the visiting Ježíšek (FR-012); tests updated
 
 ## Phase 7: Polish
 
@@ -96,12 +96,14 @@ description: 'Task list for Believable Encounters and a Real Close-Up'
 - [ ] T020 Measure drawing cost side by side with `main` outside events (SC-006) and record it in
       specs/025-encounter-realism/research.md
 - [ ] T021 Run `pnpm verify`, `pnpm format:check` and the full e2e suite
+- [ ] T022 Independent reviewer sub-agent on the diff (Constitution, Development Workflow); fix findings
+      and re-review, at most 3 rounds
 
 ## Dependencies & Execution Order
 
 - T001, T002 first. US1 (T003 to T007) in order. US2 and US3 both edit encounterPose.ts and
   encounterModel.ts: one after the other; T011 needs T003 and T012.
-- T013 and T015 are independent of the rest. T017 before T009's angel wings are final.
+- T013 and T015 are independent of the rest.
 - Polish last.
 
 ## Parallel Example

@@ -194,7 +194,8 @@ Ježíšek's journey.
 
 **General**
 
-- **FR-019**: With reduced motion or low quality, wings, trails and jets MUST be still.
+- **FR-019**: With reduced motion or low quality, wings, trails and jets MUST be still; low
+  quality alone does not turn the close-up off.
 - **FR-020**: No new downloads; schedules, captions, sounds and the 2D map MUST stay unchanged.
 
 ## Success Criteria _(mandatory)_
@@ -204,7 +205,8 @@ Ježíšek's journey.
 - **SC-001**: On a 1440x900 screen the gift-bringer is at least 1.7 times as large during an encounter
   close-up as outside it at the same map zoom, and at least 2.2 times during a refreshment (scenes
   limited by the fitting rule excepted).
-- **SC-002**: During a close-up the gift-bringer grows by a larger factor than the ground does.
+- **SC-002**: On the same screen the gift-bringer grows by a larger factor than the ground does during a
+  close-up (same exception).
 - **SC-003**: Head sizes in the parallel-world encounter differ by at most 10 % in both directions.
 - **SC-004**: Every encounter's act fits within a 390x844 and a 1440x900 screen.
 - **SC-005**: Screenshots of trails and wings at different moments show visibly different, curved shapes.
