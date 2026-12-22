@@ -929,7 +929,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       let drawn = 0;
       for (const stand of stands) {
         // The stand the team is parked at grows with it in a close-up; the others stay small.
-        const size = isBeside(stand, { lng, lat }) ? length : sizePx(zoom, viewport);
+        const size = closeUp && !isBeside(stand, { lng, lat }) ? sizePx(zoom, viewport) : length;
         const matrix = clipAt(stand.lng, stand.lat, stand.headingDeg, size);
         if (!matrix) continue;
         model.setUsed(stand.used);
