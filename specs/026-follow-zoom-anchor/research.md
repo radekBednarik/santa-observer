@@ -42,3 +42,12 @@
 - **Finding**: `poleConstrain`'s caller read `map.getMinZoom()` inside the constraint. Those getters
   read the drawn camera, which applies the centre lock, which constrains again: endless recursion.
 - **Decision**: read the limits once, when the constraint is installed; the app never changes them.
+
+## R6. A quality drop must not end a pinch
+
+- **Finding** (slow CI runner, reproduced locally): low quality calls `map.setPixelRatio()`, which
+  resizes the map, and `Map.resize()` calls `stop()`. That resets every gesture handler: a pinch
+  stops zooming until the fingers are lifted, with Follow on or off. Older than this feature.
+- **Decision**: `whenStill()` applies the pixel ratio once `map.isMoving()` is false, checked again at
+  each `moveend`, because following ends moves of its own (R2) during a gesture.
+- **Alternatives**: a looser test (hides a fault visitors on slow phones meet).

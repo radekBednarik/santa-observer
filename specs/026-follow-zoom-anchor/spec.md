@@ -88,6 +88,7 @@ off, as today.
   visitor's zoom still ends the automatic zoom.
 - Zooming at the closest or furthest allowed zoom changes nothing and moves nothing.
 - Shift-drag box zoom while following uses the box's zoom but stays on the gift-bringer.
+- Drawing quality drops during a pinch on a slow device: the pinch goes on, with Follow on or off.
 - Follow toggled between zooms takes effect from the next zoom gesture.
 
 ## Requirements *(mandatory)*

@@ -93,6 +93,7 @@ import { homeFrame, type HomeFrame } from './home/homeFrame.ts';
 import { poleConstrain } from './poleConstrain.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
+import { whenStill } from './whenStill.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
 import {
   createLandmarkHighlight,
@@ -1067,8 +1068,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   useEffect(() => {
     if (!map || quality !== 'low') return;
     let query: MediaQueryList | undefined;
+    let cancel: (() => void) | undefined;
     const apply = () => {
-      map.setPixelRatio(Math.min(window.devicePixelRatio, LOW_QUALITY_MAX_PIXEL_RATIO));
+      cancel?.();
+      cancel = whenStill(map, () => {
+        map.setPixelRatio(Math.min(window.devicePixelRatio, LOW_QUALITY_MAX_PIXEL_RATIO));
+      });
       // Follow later changes of the device pixel ratio (zoom, another screen).
       query?.removeEventListener('change', apply);
       query =
@@ -1079,9 +1084,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     };
     apply();
     return () => {
+      cancel?.();
       query?.removeEventListener('change', apply);
-      // MapLibre documents null as "no override".
-      map.setPixelRatio(null as unknown as number);
+      whenStill(map, () => {
+        // MapLibre documents null as "no override".
+        map.setPixelRatio(null as unknown as number);
+      });
     };
   }, [map, quality]);
 

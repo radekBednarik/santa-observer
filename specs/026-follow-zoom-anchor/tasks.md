@@ -64,6 +64,14 @@ None.
 - [X] T009 Run `pnpm verify`, `pnpm format:check` and the full e2e suite; one independent
       review over the diff of T002 to T007, which share two small files (at most 3 rounds)
 
+## Phase 7: Found by CI
+
+- [X] T010 Keep a pinch going when the drawing quality drops (research R6):
+      apps/web/src/map/whenStill.ts (+ test), used in apps/web/src/map/MapView.tsx; the pinch case in
+      apps/web/e2e/follow-zoom.spec.ts changes the quality half way
+- [X] T011 Room for slow runners: `test.slow()` on the older e2e tests that need nearly 60 s, and a
+      longer limit for the e2e job in .github/workflows/ci.yml
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005, T006 → T009. T007 and T008 at any time.

@@ -158,6 +158,7 @@ test('tiles open in a 60x preview, clear of its controls in any window, and not 
   page,
   setJourneyTime,
 }) => {
+  test.slow();
   await setJourneyTime('2026-12-10T12:00:00Z');
   await watch(page);
   await expect(card(page)).toHaveCount(0);
@@ -185,6 +186,7 @@ test('tiles open in a 60x preview, clear of its controls in any window, and not 
 });
 
 test('the visitor stays in control (US3)', async ({ page, setJourneyTime }) => {
+  test.slow();
   await setJourneyTime(overLandmarks);
   await watch(page);
   await expect(card(page)).toBeVisible();
@@ -302,6 +304,7 @@ test('a landmark tapped on the 2D map is highlighted until its tile closes (US2)
   page,
   setJourneyTime,
 }) => {
+  test.slow();
   const target = flightNearLonelyLandmark();
   await setJourneyTime(new Date(target.t).toISOString());
   await page.goto('./');

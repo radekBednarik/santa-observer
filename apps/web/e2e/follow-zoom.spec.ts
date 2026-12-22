@@ -52,7 +52,11 @@ async function recordDrift(page: Page) {
           const dLon = ((((centre[0] - lon) % 360) + 540) % 360) - 180;
           return Math.hypot((dLon * Math.PI) / 180, y(centre[1]) - y(lat)) * pxPerRadian;
         };
-        recent = [drawn, ...recent].slice(0, 3);
+        // Samples can outpace the drawing: count drawn places, not samples.
+        const last = recent[0];
+        if (last?.[0] !== drawn[0] || last[1] !== drawn[1]) {
+          recent = [drawn, ...recent].slice(0, 3);
+        }
         record.max = Math.max(record.max, Math.min(...recent.map(px)));
         record.frames += 1;
       }
@@ -118,20 +122,23 @@ for (const view of VIEWS) {
       setJourneyTime,
     }) => {
       test.slow();
+      // Low quality from the start, so slow frames cannot change it before the pinch is under way.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await setJourneyTime(midLatitudeFlight());
       await open(page, view);
       const box = await page.getByTestId('map').boundingBox();
       if (!box) throw new Error('no map');
       await expect.poll(() => zoom(page)).toBeGreaterThan(0);
+      await expect(page.getByTestId('map')).toHaveAttribute('data-quality', 'low');
       await page.waitForTimeout(500);
       await recordDrift(page);
 
       // Two fingers spread while their midpoint wanders, too.
       const touch = await page.context().newCDPSession(page);
       const fingers = (step: number) => {
-        const x = box.x + box.width * 0.62 + step * 4;
-        const y = box.y + box.height * 0.35 + step * 3;
-        const half = 40 + step * 10;
+        const x = box.x + box.width * 0.62 + step * 8;
+        const y = box.y + box.height * 0.35 + step * 6;
+        const half = 40 + step * 20;
         return [
           { x: x - half, y, id: 0 },
           { x: x + half, y, id: 1 },
@@ -139,15 +146,18 @@ for (const view of VIEWS) {
       };
       const before = await zoom(page);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(0) });
-      for (let step = 1; step <= 10; step++) {
+      for (let step = 1; step <= 5; step++) {
         await touch.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
           touchPoints: fingers(step),
         });
         await page.waitForTimeout(50);
+        // A change of drawing quality must not end the pinch (research R6).
+        if (step === 2) await page.emulateMedia({ reducedMotion: 'no-preference' });
       }
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await expect.poll(() => zoom(page)).toBeGreaterThan(before + 0.5);
+      // The fingers spread 3.5 times: 1.8 levels, or 1.0 if the change of quality ended the pinch.
+      await expect.poll(() => zoom(page)).toBeGreaterThan(before + 1.5);
       await page.waitForTimeout(600);
 
       await expectNoDrift(page);
@@ -163,7 +173,7 @@ for (const view of VIEWS) {
     await setJourneyTime(new Date(target.t).toISOString());
     await open(page, view);
     await expect(page.locator('[data-places="ready"]')).toBeVisible();
-    await wheelTo(page, 5.6, 'in');
+    await wheelTo(page, 4.6, 'in');
     await page.getByTestId('follow-button').click();
     await expect(page.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'false');
     await page.waitForTimeout(600);
@@ -176,13 +186,7 @@ for (const view of VIEWS) {
     const from = await point();
     if (!from) throw new Error('no landmark point');
     expect(Math.hypot(from[0] - box.width / 2, from[1] - box.height / 2)).toBeGreaterThan(20);
-    await page.mouse.move(box.x + from[0], box.y + from[1]);
-    const before = await zoom(page);
-    for (let i = 0; i < 4; i++) {
-      await page.mouse.wheel(0, -300);
-      await page.waitForTimeout(80);
-    }
-    await expect.poll(() => zoom(page)).toBeGreaterThan(before + 0.5);
+    await wheelTo(page, (await zoom(page)) + 0.5, 'in', from);
     await page.waitForTimeout(600);
     const to = await point();
     if (!to) throw new Error('no landmark point');

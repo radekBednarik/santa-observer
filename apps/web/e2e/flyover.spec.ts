@@ -69,6 +69,7 @@ for (const view of ['3d', '2d'] as const) {
     page,
     setJourneyTime,
   }) => {
+    test.slow();
     await setJourneyTime(new Date(flightOver('Europe')).toISOString());
     await page.goto('./');
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
