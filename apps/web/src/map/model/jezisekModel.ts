@@ -6,6 +6,7 @@
 //
 // Built in team space (layout.ts: +Z forward, +Y up, +X left, the team one unit long and centred
 // on his position), so the existing placement and size rules apply unchanged.
+import { bendyWing, type BendyWing } from './bendyWing.ts';
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -21,6 +22,7 @@ import {
   type Material,
   type Object3D,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** The named parts (tests and debugging read these, contracts/ui-and-prefs.md). */
 export const JEZISEK_PARTS = [
@@ -54,8 +56,8 @@ export interface BuiltJezisek {
   parts: string[];
   /** The group that floats (everything but the lights). */
   body: Group;
-  /** Wing pivots; rotate about Z by `side * angle` to beat. */
-  wings: { pivot: Object3D; side: 1 | -1 }[];
+  /** The angels' wings, to beat or rest (bendyWing.ts). */
+  wings: BendyWing[];
   dispose(): void;
 }
 
@@ -76,6 +78,34 @@ function robeShape(bottom: number, top: number, hemRadius: number, neckRadius: n
   return lathe;
 }
 
+const ANGEL_WING_SPAN = 0.095;
+
+/** An angel's wing standing in the XY plane: a rounded arm and feathers fanning out to the tip. */
+function angelWing(): BufferGeometry {
+  const parts: BufferGeometry[] = [
+    new SphereGeometry(1, 14, 6)
+      .scale(ANGEL_WING_SPAN * 0.52, 0.0095, 0.0075)
+      .translate(ANGEL_WING_SPAN * 0.5, 0, 0),
+  ];
+  const FEATHERS = 7;
+  for (let i = 0; i < FEATHERS; i++) {
+    const t = i / (FEATHERS - 1);
+    // Short and hanging at the shoulder, long and pointing outwards at the tip.
+    const length = 0.02 + 0.017 * t;
+    const angle = -Math.PI / 2 + 1.1 * t ** 1.5;
+    parts.push(
+      new SphereGeometry(1, 8, 5)
+        .scale(length, 0.0085, 0.004)
+        .translate(length * 0.85, 0, -0.001 * i)
+        .rotateZ(angle)
+        .translate(ANGEL_WING_SPAN * (0.12 + 0.82 * t), 0, 0),
+    );
+  }
+  const merged = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return merged;
+}
+
 /** Makes a mesh from a geometry and a colour; the caller owns (and frees) both. */
 export type MeshMaker = (geometry: BufferGeometry, colour: number) => Mesh;
 
@@ -87,10 +117,7 @@ export const ANGEL_HEM_Y = 0.16;
  * ANGEL_HEM_Y and the head at about 0.3. Shared with the refreshment stands and the air-drop
  * carriers (specs/016 research R6), so every angel looks the same.
  */
-export function angelFigure(
-  mesh: MeshMaker,
-  name: string,
-): { group: Group; wings: { pivot: Object3D; side: 1 | -1 }[] } {
+export function angelFigure(mesh: MeshMaker, name: string): { group: Group; wings: BendyWing[] } {
   const at = <T extends Object3D>(object: T, x: number, y: number, z: number): T => {
     object.position.set(x, y, z);
     return object;
@@ -108,16 +135,18 @@ export function angelFigure(
     ),
   );
   group.add(at(mesh(new TorusGeometry(0.036, 0.036 * 0.12, 8, 32), COLOUR.halo), 0, 0.305, -0.02));
-  const wings: { pivot: Object3D; side: 1 | -1 }[] = [];
+  const wings: BendyWing[] = [];
   for (const wingSide of [1, -1] as const) {
-    const pivot = at(new Group(), wingSide * 0.012, 0.25, -0.025);
-    const feather = mesh(new SphereGeometry(1, 16, 10), COLOUR.wing);
-    feather.scale.set(0.055, 0.03, 0.012);
-    feather.position.set(wingSide * 0.05, 0.022, 0);
-    feather.rotation.z = wingSide * 0.45;
-    pivot.add(feather);
-    group.add(pivot);
-    wings.push({ pivot, side: wingSide });
+    const wing = bendyWing({
+      parts: [{ geometry: angelWing(), colour: COLOUR.wing }],
+      span: ANGEL_WING_SPAN,
+      side: wingSide,
+      // Held high at the shoulder, arching over to a hanging tip.
+      curve: (s) => 0.95 - 1.1 * s,
+      make: mesh,
+    });
+    group.add(at(wing.group, wingSide * 0.012, 0.25, -0.025));
+    wings.push(wing);
   }
   return { group, wings };
 }

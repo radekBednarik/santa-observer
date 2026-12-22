@@ -3,7 +3,13 @@
 //
 // Offsets are in team space (layout.ts: +Z forward, +Y up, +X left, the team one unit long and
 // centred on the gift-bringer's position), like the air-drop helper (refreshmentPose.ts).
-import type { CurrentEncounter, EncounterKind } from '@santa/core';
+import {
+  ENCOUNTER_PHASES,
+  encounterPhaseAt,
+  type Bringer,
+  type CurrentEncounter,
+  type EncounterKind,
+} from '@santa/core';
 import type { Triple } from './layout.ts';
 
 export interface FigurePose {
@@ -12,6 +18,8 @@ export interface FigurePose {
   yawRad: number;
   /** Roll about the figure's forward axis, radians. */
   bankRad: number;
+  /** Uniform scale: 1 but for the parallel world's portal and visitor (specs/025). */
+  scale: number;
 }
 
 export interface EncounterPose {
@@ -40,6 +48,14 @@ export const FIGURE_COUNT: Readonly<Record<EncounterKind, number>> = Object.free
   balloons: 5,
 });
 
+/**
+ * True scale in the parallel world (specs/025 research R4): both gift-bringers are built one team
+ * unit in size, but Santa's unit holds nine reindeer. At this ratio their heads match.
+ */
+export const VISITOR_RATIO = 0.35;
+export const visitorScale = (watched: Bringer): number =>
+  watched === 'santa' ? VISITOR_RATIO : 1 / VISITOR_RATIO;
+
 const smoothstep = (t: number) => {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);
@@ -61,33 +77,69 @@ interface Choreography {
   to(i: number): Triple;
   bankIn: number;
   bankOut: number;
+  /** Roll during the act, 0 at both ends. */
+  bankAct?(i: number, p: number): number;
 }
 
 const side = (i: number) => (i % 2 === 0 ? 1 : -1);
 
 const JETS: Triple[] = [
-  [1.1, 0.1, 0.2],
-  [-1.1, 0.1, 0.2],
-  [0, 0.65, -0.9],
+  [0.85, 0.05, 0.15],
+  [-0.85, 0.05, 0.15],
+  [0, 0.4, -0.75],
 ];
+/** The escort's weave (specs/025 FR-014): this many swings to each side in the act. */
+const WEAVES = 9;
+const WEAVE_SIDE = 0.1;
+const WEAVE_UP = 0.04;
+const WEAVE_BANK = 0.4;
+/** The weave starts and ends gently, at nothing. */
+const weave = (i: number, p: number) => ({
+  size: smoothstep(p * 6) * smoothstep((1 - p) * 6),
+  angle: 2 * Math.PI * WEAVES * p - i * 0.7,
+});
 // Beside the team on its right, level with the leaders: a V ahead would sit under the panel
 // on many screens.
 const geeseSlot = (i: number): Triple => {
   const k = Math.ceil(i / 2);
-  return [-0.95 + (i === 0 ? 0 : side(i) * 0.28 * k), 0.4, 0.7 - 0.26 * k];
+  return [-1 + (i === 0 ? 0 : side(i) * 0.22 * k), 0.3, 0.55 - 0.24 * k];
 };
 const balloonSlot = (i: number, p: number): Triple => [
   -0.9 + 0.12 * Math.sin(i * 2.1),
   0.5 + 0.1 * i,
   0.8 - 0.6 * p + 0.1 * Math.cos(i * 1.7),
 ];
-// Low beside the team: height goes up the tilted screen, towards the info panel.
-const PORTAL: Triple = [0.85, 0.25, 0.7];
-const VISITOR: Triple = [0.85, 0.1, 0];
+/**
+ * The parallel world, by who is watched (specs/025): where the visitor holds, the portal's middle
+ * and size. Ježíšek floats close beside Santa's sleigh; Santa's sleigh stops beside Ježíšek with
+ * the reindeer ahead of it, having come out of a portal behind.
+ */
+const PARALLEL: Readonly<
+  Record<Bringer, { visitor: Triple; portal: Triple; portalScale: number }>
+> = {
+  santa: { visitor: [0.34, 0.02, -0.34], portal: [0.36, 0.1, 0.1], portalScale: 0.5 },
+  jezisek: { visitor: [0.75, 0, 1.06], portal: [0.75, 0.2, -0.55], portalScale: 0.95 },
+};
+/** The visitor grows out of the portal and shrinks back into it. */
+const emerged = (phase: 'arrive' | 'act' | 'leave', p: number) =>
+  phase === 'act' ? 1 : phase === 'arrive' ? smoothstep((p - 0.2) / 0.7) : 1 - smoothstep(p * 1.8);
 
 const CHOREOGRAPHY: Readonly<Record<EncounterKind, Choreography>> = {
   jets: {
-    slot: (i) => JETS[i] ?? JETS[0] ?? [0, 0, 0],
+    slot: (i, p) => {
+      const [x, y, z] = JETS[i] ?? [0, 0, 0];
+      const { size, angle } = weave(i, p);
+      return [
+        x + WEAVE_SIDE * size * Math.sin(angle),
+        y + WEAVE_UP * size * Math.sin(2 * angle),
+        z,
+      ];
+    },
+    // Leaning into the turn: at the left end of a swing (+X) the jet is pulled to the right.
+    bankAct: (i, p) => {
+      const { size, angle } = weave(i, p);
+      return WEAVE_BANK * size * Math.sin(angle);
+    },
     from: (i) => [(i === 2 ? 0 : side(i)) * 1.5, 1, -5],
     to: (i) => [(i === 2 ? 0 : side(i)) * 3, 2.5, 4],
     bankIn: 0.5,
@@ -101,10 +153,10 @@ const CHOREOGRAPHY: Readonly<Record<EncounterKind, Choreography>> = {
     bankOut: 0,
   },
   parallel: {
-    // Figure 0 is the portal (it stays put), figure 1 the visitor.
-    slot: (i) => (i === 0 ? PORTAL : VISITOR),
-    from: (i) => (i === 0 ? [0, 0, 0] : [PORTAL[0] - VISITOR[0], PORTAL[1] - VISITOR[1], 0.75]),
-    to: (i) => (i === 0 ? [0, 0, 0] : [PORTAL[0] - VISITOR[0], PORTAL[1] - VISITOR[1], 0.75]),
+    // Placed by PARALLEL below: it depends on who is watched.
+    slot: () => [0, 0, 0],
+    from: () => [0, 0, 0],
+    to: () => [0, 0, 0],
     bankIn: 0,
     bankOut: 0,
   },
@@ -152,29 +204,63 @@ const actEffect = (p: number) => Math.min(1, p * 6, (1 - p) * 6);
  */
 export function encounterPose(
   current: CurrentEncounter | null,
-  options: { still: boolean; hands: Triple },
+  options: PoseOptions,
 ): EncounterPose | null {
   if (!current) return null;
-  const { kind } = current;
+  return poseIn(current.kind, current, options);
+}
+
+export interface PoseOptions {
+  still: boolean;
+  hands: Triple;
+  /** Who is watched (default Santa): the parallel visitor is the other one. */
+  watched?: Bringer;
+}
+
+/** Seconds since the encounter started. */
+export function elapsedSeconds(current: CurrentEncounter): number {
+  let start = 0;
+  for (const { phase, seconds } of ENCOUNTER_PHASES) {
+    if (phase === current.phase) return start + clamp01(current.phaseProgress) * seconds;
+    start += seconds;
+  }
+  return start;
+}
+
+/** The pose `elapsedS` seconds into an encounter of a kind (the smoke trails look back in time). */
+export function encounterPoseAt(
+  kind: EncounterKind,
+  elapsedS: number,
+  options: PoseOptions,
+): EncounterPose {
+  return poseIn(kind, encounterPhaseAt(elapsedS), options);
+}
+
+function poseIn(
+  kind: EncounterKind,
+  current: Pick<CurrentEncounter, 'phase' | 'phaseProgress'>,
+  options: PoseOptions,
+): EncounterPose {
   const c = CHOREOGRAPHY[kind];
   const phase = options.still ? 'act' : current.phase;
   const p = options.still ? 0.5 : clamp01(current.phaseProgress);
   const figures: FigurePose[] = [];
   for (let i = 0; i < FIGURE_COUNT[kind]; i++) {
     let offset: Triple;
-    let bankRad = 0;
+    let bankRad: number;
     if (phase === 'arrive') {
       const start = c.slot(i, 0);
       offset = mix(add(start, c.from(i)), start, smoothstep(p));
       bankRad = c.bankIn * Math.sin(Math.PI * p) * (kind === 'jets' && i === 1 ? -1 : 1);
     } else if (phase === 'act') {
       offset = c.slot(i, p);
+      bankRad = c.bankAct?.(i, p) ?? 0;
     } else {
       const end = c.slot(i, 1);
       offset = mix(end, add(end, c.to(i)), p * p);
       bankRad = c.bankOut * Math.sin(Math.PI * p) * (kind === 'jets' && i === 1 ? -1 : 1);
     }
-    figures.push({ offset, yawRad: 0, bankRad });
+    figures.push({ offset, yawRad: 0, bankRad, scale: 1 });
   }
 
   let effect = 0;
@@ -188,6 +274,18 @@ export function encounterPose(
     else effect = 1 - smoothstep(p * 2 - 1);
     fade =
       phase === 'arrive' ? smoothstep(p * 2 - 0.5) : phase === 'leave' ? 1 - smoothstep(p * 2) : 1;
+    const watched = options.watched ?? 'santa';
+    const place = PARALLEL[watched];
+    const out = emerged(phase, p);
+    const [portal, visitor] = figures;
+    if (portal) {
+      portal.offset = place.portal;
+      portal.scale = place.portalScale * Math.max(0.01, effect);
+    }
+    if (visitor) {
+      visitor.offset = mix(place.portal, place.visitor, out);
+      visitor.scale = visitorScale(watched) * Math.max(0.01, out);
+    }
   }
   if (kind === 'balloons') {
     // One balloon goes to the gift-bringer's hands in the first half of the act and stays.

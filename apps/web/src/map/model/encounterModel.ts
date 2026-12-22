@@ -3,27 +3,40 @@
 // (layout.ts: +Z forward, +Y up, +X left, the team one unit long). Each built kind holds one
 // Object3D per figure (encounterPose.ts FIGURE_COUNT), posed by encounterScene.ts.
 import {
+  AnimationMixer,
   BoxGeometry,
+  BufferGeometry,
   CircleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  NormalBlending,
+  SkinnedMesh,
   SphereGeometry,
   TorusGeometry,
   type Material,
   type Object3D,
 } from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Bringer, EncounterKind } from '@santa/core';
 import { createKit } from './homeModel.ts';
 import { buildJezisek } from './jezisekModel.ts';
 import { buildSleigh } from './sleighModel.ts';
 import { teamLayout } from './layout.ts';
-import { FIGURE_COUNT } from './encounterPose.ts';
+import { angelBeat, bendyWing, gooseBeat, storkBeat, type BendyWing } from './bendyWing.ts';
+import { FIGURE_COUNT, type EncounterPose } from './encounterPose.ts';
+import type { Herd } from './encounterScene.ts';
+import { createSmokeTrail, type SmokeTrail } from './smokeTrail.ts';
+
+/** Gallop phase offset between rows, seconds, as in the watched team (sleighLayer.ts). */
+const ROW_PHASE_S = 0.17;
 
 /** Self-glow, as a fraction of each colour, so the figures read on the dark night globe. */
 const SELF_GLOW = 0.6;
@@ -48,6 +61,9 @@ const COLOUR = {
   blink: 0xff3030,
   goose: 0x8a7f72,
   gooseDark: 0x2b2b2b,
+  // Flight feathers: lighter than life, or they vanish against the night globe.
+  storkFlight: 0x59616e,
+  gooseFlight: 0x5d5146,
   string: 0xdddddd,
 } as const;
 
@@ -60,6 +76,8 @@ export interface BuiltEncounter {
   figures: Object3D[];
   /** Per-frame motion (wings, spin, blink) and the kind's effect (0..1) and fade (0..1). */
   animate(seconds: number, still: boolean, effect: number, fade: number): void;
+  /** Smoke left behind by the figures, from their poses at earlier moments (specs/025). */
+  trail?(poseAt: (elapsedS: number) => EncounterPose, elapsedS: number): void;
   dispose(): void;
 }
 
@@ -69,12 +87,18 @@ function noCulling(root: Object3D): void {
   });
 }
 
+/** Where the smoke leaves a jet's left wing. */
+const WINGTIP = { x: 0.2, y: -0.005, z: -0.17 } as const;
+
 /** Three plain grey jets, no markings (FR-017), with red and green smoke trails. */
 function buildJets(): BuiltEncounter {
   const kit = createKit(SELF_GLOW);
   const root = new Group();
   root.name = 'encounter-jets';
   const figures: Object3D[] = [];
+  // Smoke from the wingtips: red on the left (+X), green on the right. In team space, not on the
+  // jet: the smoke stays where the jet has been.
+  const trails: { jet: number; x: number; smoke: SmokeTrail }[] = [];
   for (let i = 0; i < FIGURE_COUNT.jets; i++) {
     const jet = kit.part('jet');
     jet.add(new CylinderGeometry(0.03, 0.04, 0.46, 12).rotateX(Math.PI / 2), COLOUR.jetGrey);
@@ -85,22 +109,22 @@ function buildJets(): BuiltEncounter {
     jet.add(wing, COLOUR.jetDark, 0, -0.005, -0.04);
     jet.add(new BoxGeometry(0.008, 0.1, 0.1), COLOUR.jetDark, 0, 0.06, -0.18);
     const group = jet.done();
-    // Smoke trails from the wingtips: red on the left (+X), green on the right.
-    for (const [x, colour, name] of [
-      [0.2, COLOUR.trailRed, 'trail-red'],
-      [-0.2, COLOUR.trailGreen, 'trail-green'],
-    ] as const) {
-      const trail = new Mesh(
-        // Apex forward: thin at the wingtip, widening behind the jet.
-        kit.keep(new ConeGeometry(0.025, 0.9, 8, 1, true).rotateX(Math.PI / 2)),
-        kit.glowing(colour, 0.55, true),
-      );
-      trail.name = name;
-      trail.position.set(x, -0.005, -0.62);
-      group.add(trail);
-    }
     root.add(group);
     figures.push(group);
+    for (const [x, colour, name] of [
+      [WINGTIP.x, COLOUR.trailRed, 'trail-red'],
+      [-WINGTIP.x, COLOUR.trailGreen, 'trail-green'],
+    ] as const) {
+      const smoke = createSmokeTrail((geometry) => {
+        const material = kit.glowing(colour, 0.9, true);
+        material.blending = NormalBlending;
+        material.vertexColors = true;
+        return new Mesh(kit.keep(geometry), material);
+      });
+      smoke.mesh.name = name;
+      trails.push({ jet: i, x, smoke });
+      root.add(smoke.mesh);
+    }
   }
   noCulling(root);
   return {
@@ -108,6 +132,28 @@ function buildJets(): BuiltEncounter {
     root,
     figures,
     animate: () => {},
+    trail(poseAt, elapsedS) {
+      // Every trail samples the same moments: pose the flight once for each.
+      const past = new Map<number, EncounterPose>();
+      const posed = (age: number) => {
+        let found = past.get(age);
+        if (!found) past.set(age, (found = poseAt(elapsedS - age)));
+        return found;
+      };
+      for (const { jet, x, smoke } of trails) {
+        smoke.update((age) => {
+          const figure = posed(age).figures[jet];
+          if (!figure) return [0, 0, 0];
+          const { offset, bankRad } = figure;
+          const [sin, cos] = [Math.sin(bankRad), Math.cos(bankRad)];
+          return [
+            offset[0] + x * cos - WINGTIP.y * sin,
+            offset[1] + x * sin + WINGTIP.y * cos,
+            offset[2] + WINGTIP.z,
+          ];
+        }, elapsedS);
+      }
+    },
     dispose: kit.dispose,
   };
 }
@@ -187,6 +233,7 @@ function ghostly(root: Object3D): { setFade(fade: number): void; dispose(): void
       opacity: base,
       depthWrite: false,
       toneMapped: false,
+      blending: one?.blending ?? NormalBlending,
     });
     o.material = ghost;
     materials.push({ material: ghost, base });
@@ -201,8 +248,38 @@ function ghostly(root: Object3D): { setFade(fade: number): void; dispose(): void
   };
 }
 
+/** Nine reindeer in harness, cloned from the loaded one: shared geometry, own skeletons. */
+function buildHerd({ source, gallop }: Herd) {
+  const root = new Group();
+  root.name = 'reindeer';
+  const mixers: AnimationMixer[] = [];
+  for (const { position, scale, yawRad } of teamLayout().reindeer) {
+    const deer = cloneSkinned(source);
+    deer.position.set(...position);
+    deer.scale.setScalar(scale);
+    deer.rotation.set(0, yawRad, 0);
+    root.add(deer);
+    if (!gallop) continue;
+    const mixer = new AnimationMixer(deer);
+    mixer.clipAction(gallop).play();
+    mixers.push(mixer);
+  }
+  return {
+    root,
+    gallop(seconds: number) {
+      // Pairs in step, rows one after the other, like the watched team.
+      mixers.forEach((mixer, i) => mixer.setTime(seconds + Math.ceil(i / 2) * ROW_PHASE_S));
+    },
+    dispose() {
+      root.traverse((o) => {
+        if (o instanceof SkinnedMesh) o.skeleton.dispose();
+      });
+    },
+  };
+}
+
 /** A shimmering portal and the other gift-bringer from a parallel world, see-through. */
-function buildParallel(watched: Bringer): BuiltEncounter {
+function buildParallel(watched: Bringer, herd: Herd | null): BuiltEncounter {
   const kit = createKit(SELF_GLOW);
   const root = new Group();
   root.name = 'encounter-parallel';
@@ -214,15 +291,17 @@ function buildParallel(watched: Bringer): BuiltEncounter {
   // Seen from either way along the flight.
   innerMaterial.side = DoubleSide;
   portal.add(ring, inner);
-  portal.rotation.y = Math.PI / 2;
 
   const visitor = new Group();
   visitor.name = 'visitor';
   let freeVisitor: () => void;
   let body: Object3D;
+  let wings: BendyWing[] = [];
+  let reindeer: ReturnType<typeof buildHerd> | undefined;
   if (watched === 'santa') {
     const jezisek = buildJezisek();
     body = jezisek.root;
+    wings = jezisek.wings;
     freeVisitor = () => {
       jezisek.dispose();
     };
@@ -238,9 +317,14 @@ function buildParallel(watched: Bringer): BuiltEncounter {
   body.traverse((o) => {
     if (o instanceof Mesh) originals.add(o.material as Material);
   });
+  if (watched === 'jezisek' && herd) {
+    // The whole team (specs/025 FR-010); its lent materials stay the layer's.
+    reindeer = buildHerd(herd);
+    body.add(reindeer.root);
+  }
   const ghost = ghostly(body);
   for (const m of originals) m.dispose();
-  body.scale.setScalar(watched === 'santa' ? 0.9 : 0.75);
+  // Its size is the pose's (encounterPose.ts visitorScale).
   visitor.add(body);
   root.add(portal, visitor);
   noCulling(root);
@@ -250,54 +334,122 @@ function buildParallel(watched: Bringer): BuiltEncounter {
     figures: [portal, visitor],
     animate(seconds, still, effect, fade) {
       portal.visible = effect > 0.01;
-      portal.scale.setScalar(Math.max(0.01, effect));
       if (!still) ring.rotation.z = seconds * 1.5;
       innerMaterial.opacity = 0.25 + (still ? 0.1 : 0.15 * Math.sin(seconds * 6));
       visitor.visible = fade > 0.01;
       ghost.setFade(fade);
+      if (!visitor.visible) return;
+      const beat = angelBeat(seconds, still);
+      for (const wing of wings) wing.bend(beat);
+      reindeer?.gallop(still ? 0 : seconds);
     },
     dispose() {
       ghost.dispose();
+      reindeer?.dispose();
       freeVisitor();
       kit.dispose();
     },
   };
 }
 
-/** Flapping wing pair: pivots at the shoulders, rotate about Z by `side * angle`. */
-function wingPair(
-  kit: ReturnType<typeof createKit>,
+/** A thin sheet along the span between two edges (z by span fraction), slightly arched. */
+function sheet(
   span: number,
-  chord: number,
-  colour: number,
-  tip: number,
-  y: number,
-) {
-  const pivots: { pivot: Group; side: 1 | -1 }[] = [];
-  const group = new Group();
-  group.name = 'wings';
-  for (const side of [1, -1] as const) {
-    const wing = kit.part('wing');
-    wing.add(new BoxGeometry(span * 0.65, 0.01, chord), colour, (side * span * 0.65) / 2, 0, 0);
-    wing.add(
-      new BoxGeometry(span * 0.35, 0.01, chord * 0.8),
-      tip,
-      side * (span * 0.65 + (span * 0.35) / 2),
-      0,
-      -chord * 0.05,
-    );
-    const pivot = new Group();
-    pivot.position.y = y;
-    pivot.add(wing.done());
-    group.add(pivot);
-    pivots.push({ pivot, side });
+  [from, to, steps]: readonly [number, number, number],
+  lead: (s: number) => number,
+  trail: (s: number) => number,
+  lift = 0,
+): BufferGeometry {
+  const ACROSS = 3;
+  const position: number[] = [];
+  const normal: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const s = from + ((to - from) * i) / steps;
+    const [z0, z1] = [lead(s), trail(s)];
+    for (let j = 0; j <= ACROSS; j++) {
+      const c = j / ACROSS;
+      position.push(
+        s * span,
+        lift + 0.12 * Math.abs(z0 - z1) * Math.sin(Math.PI * c),
+        z0 + (z1 - z0) * c,
+      );
+      normal.push(0, 1, 0);
+      if (i === steps || j === ACROSS) continue;
+      const v = i * (ACROSS + 1) + j;
+      index.push(v, v + ACROSS + 1, v + 1, v + 1, v + ACROSS + 1, v + ACROSS + 2);
+    }
   }
-  return { group, pivots };
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(normal, 3));
+  geometry.setIndex(index);
+  return geometry;
 }
 
-const flap = (pivots: { pivot: Group; side: 1 | -1 }[], angle: number) => {
-  for (const { pivot, side } of pivots) pivot.rotation.z = side * angle;
-};
+/** Where the hand of a bird's wing ends and the separate fingers of the tip begin. */
+const HAND = 0.72;
+
+/**
+ * A bird's pair of wings (specs/025 FR-016), lying in XZ: covert feathers in one colour in front,
+ * flight feathers with a scalloped edge behind, and spread fingers at the tip.
+ */
+function birdWings(
+  kit: ReturnType<typeof createKit>,
+  bird: { span: number; chord: number; covert: number; flight: number; fingers: number },
+): { group: Group; wings: BendyWing[] } {
+  const { span, chord } = bird;
+  // The leading edge runs forward to the wrist, then sweeps back.
+  const lead = (s: number) =>
+    chord * (0.4 + 0.35 * Math.sin(Math.PI * Math.min(1, s * 1.1)) - 0.3 * s * s);
+  const middle = (s: number) => lead(s) - chord * 0.52 * (1 - 0.35 * s);
+  const trail = (s: number) =>
+    lead(s) - chord * (1 - 0.3 * s) + chord * 0.07 * Math.abs(Math.sin(Math.PI * 9 * s));
+  const make = (geometry: BufferGeometry, colour: number) => {
+    const material = kit.material(colour);
+    material.side = DoubleSide;
+    return new Mesh(kit.keep(geometry), material);
+  };
+  const group = new Group();
+  group.name = 'wings';
+  const wings = ([1, -1] as const).map((side) => {
+    const flight = [sheet(span, [0, HAND, 27], middle, trail)];
+    for (let i = 0; i < bird.fingers; i++) {
+      const t = bird.fingers === 1 ? 0 : i / (bird.fingers - 1);
+      const root = lead(HAND) - 0.006 - (lead(HAND) - trail(HAND) - 0.012) * t;
+      const end = 1 - 0.16 * Math.abs(t - 0.25);
+      const at = (s: number) => Math.max(0, (s - HAND + 0.06) / (end - HAND + 0.06));
+      const line = (s: number) => root - chord * (0.12 + 0.75 * t) * at(s) ** 1.4;
+      const half = (s: number) => chord * 0.075 * Math.sqrt(Math.max(0, 1 - at(s) ** 3));
+      flight.push(
+        sheet(
+          span,
+          [HAND - 0.06, end, 7],
+          (s) => line(s) + half(s),
+          (s) => line(s) - half(s),
+          // The front fingers bend up a little more, as on a soaring bird.
+          0.004 * (1 - t),
+        ),
+      );
+    }
+    const merged = mergeGeometries(flight);
+    for (const part of flight) part.dispose();
+    const wing = bendyWing({
+      parts: [
+        { geometry: sheet(span, [0, HAND + 0.04, 16], lead, middle, 0.001), colour: bird.covert },
+        { geometry: merged, colour: bird.flight },
+      ],
+      span,
+      side,
+      // Rising from the shoulder and level at the wrist.
+      curve: (s) => 0.22 - 0.3 * s,
+      make,
+    });
+    group.add(wing.group);
+    return wing;
+  });
+  return { group, wings };
+}
 
 /** A white stork with black wingtips carrying a baby bundle in its beak. */
 function buildStork(): BuiltEncounter {
@@ -329,8 +481,15 @@ function buildStork(): BuiltEncounter {
   }
   body.add(new ConeGeometry(0.05, 0.1, 6).rotateX(-Math.PI / 2), COLOUR.black, 0, 0.01, -0.15);
   stork.add(body.done());
-  const wings = wingPair(kit, 0.36, 0.12, COLOUR.white, COLOUR.black, 0.03);
-  stork.add(wings.group);
+  const { group: pair, wings } = birdWings(kit, {
+    span: 0.42,
+    chord: 0.15,
+    covert: COLOUR.white,
+    flight: COLOUR.storkFlight,
+    fingers: 6,
+  });
+  pair.position.y = 0.035;
+  stork.add(pair);
   const bundle = kit.part('bundle');
   bundle.add(new CylinderGeometry(0.002, 0.002, 0.06, 4), COLOUR.string, 0, 0.05, 0.36);
   bundle.add(new SphereGeometry(0.04, 10, 8).scale(1, 0.8, 1.2), COLOUR.bundle, 0, 0.0, 0.36);
@@ -343,7 +502,8 @@ function buildStork(): BuiltEncounter {
     root,
     figures: [stork],
     animate(seconds, still) {
-      flap(wings.pivots, still ? 0.1 : 0.55 * Math.sin(seconds * 7));
+      const beat = storkBeat(seconds, still);
+      for (const wing of wings) wing.bend(beat);
     },
     dispose: kit.dispose,
   };
@@ -370,12 +530,15 @@ function buildStation(): BuiltEncounter {
   blink.name = 'blink';
   blink.position.set(0, -0.06, 0);
   group.add(blink);
-  root.add(group);
+  // The pose sets the figure's own scale and turn: hang the station inside it.
+  const figure = new Group();
+  figure.add(group);
+  root.add(figure);
   noCulling(root);
   return {
     kind: 'station',
     root,
-    figures: [group],
+    figures: [figure],
     animate(seconds, still, effect) {
       if (!still) group.rotation.y = seconds * 0.15;
       // A greeting: three quick flashes a second during the act.
@@ -391,7 +554,7 @@ function buildGeese(): BuiltEncounter {
   const root = new Group();
   root.name = 'encounter-geese';
   const figures: Object3D[] = [];
-  const allWings: { pivot: Group; side: 1 | -1 }[][] = [];
+  const flock: BendyWing[][] = [];
   for (let i = 0; i < FIGURE_COUNT.geese; i++) {
     const goose = new Group();
     goose.name = 'goose';
@@ -407,9 +570,16 @@ function buildGeese(): BuiltEncounter {
     body.add(new SphereGeometry(0.017, 8, 6), COLOUR.gooseDark, 0, 0.015, 0.145);
     body.add(new ConeGeometry(0.006, 0.03, 6).rotateX(Math.PI / 2), COLOUR.black, 0, 0.012, 0.17);
     goose.add(body.done());
-    const wings = wingPair(kit, 0.18, 0.06, COLOUR.goose, COLOUR.gooseDark, 0.01);
-    goose.add(wings.group);
-    allWings.push(wings.pivots);
+    const { group: pair, wings } = birdWings(kit, {
+      span: 0.2,
+      chord: 0.08,
+      covert: COLOUR.goose,
+      flight: COLOUR.gooseFlight,
+      fingers: 4,
+    });
+    pair.position.y = 0.012;
+    goose.add(pair);
+    flock.push(wings);
     root.add(goose);
     figures.push(goose);
   }
@@ -419,8 +589,9 @@ function buildGeese(): BuiltEncounter {
     root,
     figures,
     animate(seconds, still) {
-      allWings.forEach((pivots, i) => {
-        flap(pivots, still ? 0.1 : 0.6 * Math.sin(seconds * 9 + i));
+      flock.forEach((wings, i) => {
+        const beat = gooseBeat(seconds, i, still);
+        for (const wing of wings) wing.bend(beat);
       });
     },
     dispose: kit.dispose,
@@ -460,16 +631,20 @@ function buildBalloons(): BuiltEncounter {
 
 /**
  * Build the figures of a kind. The parallel visitor is the gift-bringer *not* watched: Ježíšek for
- * Santa, Santa's sleigh for Ježíšek.
+ * Santa, Santa's sleigh for Ježíšek, with reindeer when a loaded `herd` is lent.
  */
-export function buildEncounter(kind: EncounterKind, watched: Bringer): BuiltEncounter {
+export function buildEncounter(
+  kind: EncounterKind,
+  watched: Bringer,
+  herd: Herd | null = null,
+): BuiltEncounter {
   switch (kind) {
     case 'jets':
       return buildJets();
     case 'ufo':
       return buildUfo();
     case 'parallel':
-      return buildParallel(watched);
+      return buildParallel(watched, herd);
     case 'stork':
       return buildStork();
     case 'station':

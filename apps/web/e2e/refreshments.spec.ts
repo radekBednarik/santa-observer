@@ -82,12 +82,16 @@ test.describe('eggnog refreshments', () => {
     await page.waitForFunction(() => window.__SANTA_REFRESHMENT__?.helperShown === true);
     const info = await page.evaluate(() => window.__SANTA_REFRESHMENT__);
     expect(info).toMatchObject({ helper: 'plane', helperShown: true, mugShown: true, lift: 1 });
-    // The close-up (FR-021): two levels over the follow zoom it started from.
-    await page.waitForFunction(() => (window.__SANTA_MAP_ZOOM__ ?? 0) >= 5.9);
+    // The close-up (specs/025 FR-001, FR-003): one level over the follow zoom, the team at half
+    // of the 600 px screen height.
+    await page.waitForFunction(
+      () => (window.__SANTA_MAP_ZOOM__ ?? 0) >= 4.9 && window.__SANTA_MODEL__?.closeUp === 1,
+    );
     // SC-007: the helper hangs about 0.9 team lengths over the sleigh; a team drawn at least
     // 67 px long makes it (and its basket) well over 20 px tall.
     const size = await page.evaluate(() => window.__SANTA_MODEL__?.sizePx ?? 0);
     expect(size * 0.3).toBeGreaterThanOrEqual(20);
+    expect(size).toBeCloseTo(300, 0);
   });
 
   test('Ježíšek gets hot cocoa from two angels, six hours earlier', async ({

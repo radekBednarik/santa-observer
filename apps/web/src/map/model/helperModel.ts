@@ -19,6 +19,7 @@ import {
   type Object3D,
 } from 'three';
 import { createKit } from './homeModel.ts';
+import { angelBeat, type BendyWing } from './bendyWing.ts';
 import { angelFigure, ANGEL_HEM_Y } from './jezisekModel.ts';
 
 export type DrinkKind = 'santa' | 'jezisek';
@@ -380,7 +381,7 @@ export function buildAngelCarriers(): BuiltHelper {
   const make = (geometry: BufferGeometry, colour: number) =>
     new Mesh(kit.keep(geometry), kit.material(colour));
 
-  const wings: { pivot: Object3D; side: 1 | -1 }[] = [];
+  const wings: BendyWing[] = [];
   // Hems just above the origin, where the ribbons are held.
   const gap = 0.07;
   const angel = (side: 1 | -1) => {
@@ -427,10 +428,9 @@ export function buildAngelCarriers(): BuiltHelper {
     parts: [...ANGEL_CARRIER_PARTS],
     setPose,
     animate(seconds, still) {
-      if (still) return;
       // Quicker than Ježíšek's own angels (specs/012): they are carrying a load.
-      const angle = 0.5 * Math.sin(2 * Math.PI * 2.2 * seconds);
-      for (const { pivot, side } of wings) pivot.rotation.z = side * angle;
+      const beat = angelBeat(seconds, still, { hz: 2.2, amplitude: 0.55 });
+      for (const wing of wings) wing.bend(beat);
     },
     dispose: kit.dispose,
   };

@@ -78,7 +78,22 @@ test.describe('funny encounters', () => {
     await expect(map).toHaveAttribute('data-journey-ready', 'true');
     await page.getByTestId('view-3d').click();
     await expect(map).toHaveAttribute('data-santa-model-shown', 'true');
-    await page.waitForFunction(() => (window.__SANTA_MAP_ZOOM__ ?? 0) >= 5.9);
+    await page.waitForFunction(
+      () => (window.__SANTA_MAP_ZOOM__ ?? 0) >= 4.9 && window.__SANTA_MODEL__?.closeUp === 1,
+    );
+    // The gift-bringer is the subject (specs/025 SC-001): it was capped at a fifth of 600 px.
+    const size = () => page.evaluate(() => window.__SANTA_MODEL__?.sizePx ?? 0);
+    expect(await size()).toBeGreaterThan(0.34 * 600);
+    // Zooming by hand keeps it enlarged and leaves the zoom to the visitor (FR-006).
+    await page.mouse.move(620, 400);
+    await page.mouse.wheel(0, -200);
+    await page.waitForFunction(() => (window.__SANTA_MAP_ZOOM__ ?? 0) > 5.05);
+    expect(await page.evaluate(() => window.__SANTA_MODEL__?.closeUp)).toBe(1);
+    expect(await size()).toBeGreaterThan(0.34 * 600);
+    // Turning following off gives the usual size back.
+    await page.getByRole('button', { name: /^Follow/ }).click();
+    await page.waitForFunction(() => window.__SANTA_MODEL__?.closeUp === 0);
+    expect(await size()).toBeLessThanOrEqual(600 / 5);
   });
 
   test('Ježíšek meets a see-through Santa through a portal (US3)', async ({

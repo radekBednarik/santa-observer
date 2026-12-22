@@ -5,7 +5,13 @@ import {
   type CurrentEncounter,
   type EncounterKind,
 } from '@santa/core';
-import { encounterPose, FIGURE_COUNT } from './encounterPose.ts';
+import {
+  elapsedSeconds,
+  encounterPose,
+  encounterPoseAt,
+  FIGURE_COUNT,
+  visitorScale,
+} from './encounterPose.ts';
 import type { Triple } from './layout.ts';
 
 const HANDS: Triple = [0.1, 0.3, -0.2];
@@ -78,6 +84,58 @@ describe('encounterPose', () => {
     const held = pose('balloons', 100)?.figures[0]?.offset;
     expect(dist(held ?? [9, 9, 9], [HANDS[0], HANDS[1] + 0.35, HANDS[2]])).toBeLessThan(1e-9);
     expect(pose('balloons', 100)?.effect).toBe(1);
+  });
+
+  it('gives the same pose by elapsed time (specs/025)', () => {
+    for (const s of [0, 12, 30, 61, 90, 111, 120]) {
+      expect(elapsedSeconds(at('jets', s))).toBeCloseTo(s, 9);
+      expect(encounterPoseAt('jets', s, { still: false, hands: HANDS })).toMatchObject({
+        figures: pose('jets', s)?.figures ?? [],
+      });
+    }
+  });
+
+  it('weaves the jets, leaning into each turn, clear of the team (specs/025 FR-014)', () => {
+    const xs: number[] = [];
+    for (let s = 40; s <= 80; s += 0.1) {
+      const jet = pose('jets', s)?.figures[0];
+      if (!jet) throw new Error('no jet');
+      xs.push(jet.offset[0]);
+      // Wings reach 0.24 from the middle; the sleigh and reindeer lie within 0.1 of the path.
+      expect(jet.offset[0]).toBeGreaterThan(0.24 + 0.1 + 0.1);
+      const swing = jet.offset[0] - 0.85;
+      // Positive bank leans to -X, back towards the middle of a swing to +X.
+      if (Math.abs(swing) > 0.03) expect(Math.sign(jet.bankRad)).toBe(Math.sign(swing));
+    }
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.15);
+  });
+
+  it('keeps the bank continuous where the escort starts and ends', () => {
+    for (const edge of [30, 90]) {
+      for (const i of [0, 1, 2]) {
+        const before = pose('jets', edge - 0.001)?.figures[i]?.bankRad ?? 9;
+        expect(pose('jets', edge + 0.001)?.figures[i]?.bankRad).toBeCloseTo(before, 2);
+      }
+    }
+  });
+
+  it('grows the parallel visitor out of the portal and back, both ways (specs/025 FR-011)', () => {
+    expect(visitorScale('santa') * visitorScale('jezisek')).toBeCloseTo(1, 9);
+    for (const watched of ['santa', 'jezisek'] as const) {
+      const visit = (s: number) =>
+        encounterPose(at('parallel', s), { still: false, hands: HANDS, watched })?.figures;
+      const [portal] = visit(60) ?? [];
+      for (const s of [1, 119]) {
+        const [, visitor] = visit(s) ?? [];
+        expect(dist(visitor?.offset ?? [9, 9, 9], portal?.offset ?? [0, 0, 0])).toBeLessThan(0.05);
+        expect(visitor?.scale).toBeLessThan(0.05 * visitorScale(watched));
+      }
+      expect(visit(60)?.[1]?.scale).toBeCloseTo(visitorScale(watched), 9);
+      for (let s = 0; s < 120; s += 0.05) {
+        const [a, b] = [visit(s)?.[1], visit(s + 0.05)?.[1]];
+        expect(dist(a?.offset ?? [9, 9, 9], b?.offset ?? [0, 0, 0])).toBeLessThan(0.05);
+      }
+    }
   });
 
   it('holds the act pose with reduced motion', () => {

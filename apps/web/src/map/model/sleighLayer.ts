@@ -71,7 +71,14 @@ import {
   transformPoint,
   type Mat4,
 } from './placement.ts';
-import { homeSizePx, pxToGlobeUnits, pxToMercatorUnits, sizePx } from './size.ts';
+import {
+  homeSizePx,
+  pxToGlobeUnits,
+  pxToMercatorUnits,
+  sizePx,
+  TEAM_ALTITUDE as ALTITUDE,
+} from './size.ts';
+import { closeUpSizePx, type CloseUpView } from '../closeUpScene.ts';
 import reindeerUrl from './assets/reindeer.glb?url';
 import {
   ANGEL_FLIGHT,
@@ -85,7 +92,7 @@ import { homeLayout, type HomeLayout } from '../home/homeLayout.ts';
 import { homePhase, type HomePhase } from '../home/homePhase.ts';
 import { buildHome, type BuiltHomeModel } from './homeModel.ts';
 import { createRefreshmentScene, type RefreshmentFrame } from './refreshmentScene.ts';
-import { createEncounterScene, type EncounterFrame } from './encounterScene.ts';
+import { createEncounterScene, type EncounterFrame, type Herd } from './encounterScene.ts';
 import { buildStable } from './stableModel.ts';
 import { daylightAt, sunPosition } from '@santa/core';
 import { daylightBucket } from '../daynight/tick.ts';
@@ -93,8 +100,6 @@ import { modelLighting, type LitKind } from '../daynight/modelLighting.ts';
 
 export const SLEIGH_LAYER_ID = 'santa-model';
 
-/** Hover height above the surface, as a fraction of the team's length (research R5). */
-const ALTITUDE = 0.15;
 /** Gallop phase offset between rows, in seconds, so the team does not move in lockstep. */
 const ROW_PHASE_S = 0.17;
 const NOSE_RED = 0xff2a1a;
@@ -182,6 +187,13 @@ function initialBearing(from: [number, number], to: [number, number]): number {
   return (Math.atan2(y, xx) / rad + 360) % 360;
 }
 
+/** Whether a stand is the one the team is at: within about half a degree. */
+function isBeside(stand: { lng: number; lat: number }, team: { lng: number; lat: number }) {
+  const a = surfaceFrame(stand.lng, stand.lat).up;
+  const b = surfaceFrame(team.lng, team.lat).up;
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01;
+}
+
 /** The carrier's resting place: Santa's team lined up on the yard, Ježíšek in the stable. */
 const restOf = (layout: HomeLayout) =>
   layout.kind === 'santa' ? layout.yard.position : layout.figureRest.position;
@@ -201,6 +213,8 @@ export interface SleighFrameInfo {
     /** Lean drawn this frame, degrees, positive = right (specs/006). */
     bankDeg: number;
     sizePx: number;
+    /** How far a close-up enlarges the team, 0..1 (specs/025). */
+    closeUp: number;
     pose: number;
   };
   /** Falling gifts (specs/007), reported while the team is drawn. */
@@ -248,6 +262,8 @@ export interface SleighLayerOptions {
   getHome?: () => HomeFrame | null;
   /** The built home's part names (specs/014 contracts/home-ui.md), when built or switched. */
   onHomeParts?: (names: string[]) => void;
+  /** The follow camera's close-up in progress: the team is drawn larger (specs/025). */
+  getCloseUp?: () => CloseUpView | null;
   /** The pit-stop stands of the gift-bringer shown (specs/016 FR-010, FR-011). */
   getStands?: () => readonly { lng: number; lat: number; headingDeg: number; used: boolean }[];
 }
@@ -265,6 +281,8 @@ interface Team {
   deer: Object3D[];
   /** Hidden while the team is not harnessed together (specs/014). */
   reins: Object3D | undefined;
+  /** The loaded reindeer, for the parallel world's Santa (specs/025). */
+  herd: Herd;
 }
 
 function place(object: Object3D, placement: Placement) {
@@ -363,6 +381,7 @@ async function loadTeam(): Promise<Team> {
     sleigh: sleighPivot,
     deer: herd,
     reins: sleigh.root.getObjectByName('reins'),
+    herd: { source: reindeer.scene, gallop },
   };
 }
 
@@ -595,7 +614,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
   const refreshments = createRefreshmentScene(carrier);
   const standLights = sceneLights(refreshments.standScene);
   // Funny encounters (specs/024 R3): their figures ride with the team, like the air-drop helper.
-  const encounters = createEncounterScene(carrier);
+  const encounters = createEncounterScene(carrier, () => team?.herd ?? null);
   let encounterFailed = false;
   let angels: (Object3D | undefined)[] = [];
   // The homes (specs/014): their own scene, built for a gift-bringer the first time he is shown.
@@ -820,7 +839,8 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
     const center = map.getCenter();
     const canvas = map.getCanvas();
     const viewport = { width: canvas.clientWidth, height: canvas.clientHeight };
-    const length = sizePx(zoom, viewport);
+    const closeUp = options.getCloseUp?.() ?? null;
+    const length = closeUpSizePx(zoom, viewport, closeUp);
     const data = args.defaultProjectionData;
     const transition = data.projectionTransition;
 
@@ -908,7 +928,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       const sun = sunPosition(nowSim);
       let drawn = 0;
       for (const stand of stands) {
-        const matrix = clipAt(stand.lng, stand.lat, stand.headingDeg, length);
+        // The stand the team is parked at grows with it in a close-up; the others stay small.
+        const size = isBeside(stand, { lng, lat }) ? length : sizePx(zoom, viewport);
+        const matrix = clipAt(stand.lng, stand.lat, stand.headingDeg, size);
         if (!matrix) continue;
         model.setUsed(stand.used);
         light(
@@ -975,8 +997,9 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
       const jp = jezisekPose(elapsedMs / 1000, still);
       figure.body.position.y = jp.bob;
       const folded = refreshed.parked ? 1 : pose.wingsFolded;
-      const wing = jp.wingAngle + (FOLDED_WING_RAD - jp.wingAngle) * folded;
-      for (const { pivot, side } of figure.wings) pivot.rotation.z = side * wing;
+      const wings = { ...jp.wings, strength: jp.wings.strength * (1 - folded) };
+      wings.rest = FOLDED_WING_RAD * folded;
+      for (const wing of figure.wings) wing.bend(wings);
       figure.root.rotation.z = atHome ? 0 : bankRollRad(state.bankDeg);
       angels.forEach((angel, i) => {
         const flight = ANGEL_FLIGHT[i as 0 | 1];
@@ -1089,6 +1112,7 @@ export function createSleighLayer(options: SleighLayerOptions): SleighLayer {
         headingDeg: heading,
         bankDeg: state.bankDeg,
         sizePx: length,
+        closeUp: closeUp?.amount ?? 0,
         pose: frame.clipTime,
       },
       gifts: { active: activeGifts, released: giftPool.released },

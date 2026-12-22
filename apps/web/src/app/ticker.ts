@@ -40,6 +40,8 @@ declare global {
       /** Lean in degrees, positive = right (specs/006). */
       bankDeg: number;
       sizePx: number;
+      /** How far a close-up enlarges the team, 0..1 (specs/025). */
+      closeUp: number;
       pose: number;
     };
     /** Falling gifts in the 3D view as last drawn (specs/007); 0 active in 2D. */
