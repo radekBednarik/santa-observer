@@ -209,6 +209,7 @@ describe('nothing is left out, nothing unusable shown (SC-002, FR-011, research 
       ],
       ['pan', /move the map/, map],
       ['zoom', /zoom/, map],
+      ['zoom while following', /in the centre, also while you zoom/, map],
       ['map keys', /arrow keys move it and \+ \/ − zoom/, (x) => map(x) && mouse(x)],
       ['zoom out', /Shift \+ double-click/, (x) => map(x) && mouse(x)],
       ['view switch', /2D map \/ 3D globe/, map],

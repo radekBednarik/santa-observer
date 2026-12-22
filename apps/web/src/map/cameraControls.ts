@@ -8,7 +8,7 @@ export interface CameraControlPlan {
   dragPan: boolean;
   /** Right-drag, Ctrl-drag, two-finger twist and tilt, Shift + arrows. */
   rotateAndPitch: boolean;
-  /** Wheel and pinch zoom at the centre (keeps Santa centred) rather than at the pointer. */
+  /** Wheel and pinch zoom at the centre (on whoever is followed) rather than at the pointer. */
   zoomAroundCenter: boolean;
   /**
    * Our own orbit handler (orbit.ts): left drag and arrows turn and tilt around Santa, and
@@ -19,7 +19,7 @@ export interface CameraControlPlan {
 
 export function cameraControlPlan(view: View, following: boolean): CameraControlPlan {
   if (view === '2d') {
-    return { dragPan: true, rotateAndPitch: false, zoomAroundCenter: false, orbit: false };
+    return { dragPan: true, rotateAndPitch: false, zoomAroundCenter: following, orbit: false };
   }
   return {
     dragPan: !following,
@@ -70,8 +70,10 @@ export function applyCameraControls(map: CameraControlsMap, plan: CameraControlP
   if (plan.orbit) map.doubleClickZoom.disable();
   else map.doubleClickZoom.enable();
 
-  // enable() without options sets zooming back to the pointer.
+  // enable() without options sets zooming back to the pointer. Off first: MapLibre's scroll handler
+  // ignores enable(), anchor included, while it is on (specs/026 research R1).
   const around = plan.zoomAroundCenter ? ({ around: 'center' } as const) : undefined;
+  map.scrollZoom.disable();
   map.scrollZoom.enable(around);
   map.touchZoomRotate.enable(around);
 }

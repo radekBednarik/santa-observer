@@ -97,7 +97,9 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
         : 'Click a city for its details; close them with ×, Esc or a click elsewhere.',
     );
 
-    follow.push(`Follow ${name} keeps him in view; moving the 2D map yourself stops following.`);
+    follow.push(
+      `Follow ${name} keeps him in the centre, also while you zoom; moving the 2D map yourself stops following.`,
+    );
     if (globe) {
       follow.push(
         touch

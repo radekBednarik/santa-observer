@@ -25,11 +25,20 @@ export const places = parsePlaces(
 export const geo = (page: Page) => page.evaluate(() => window.__SANTA_GEO__?.rendered() ?? []);
 const zoom = (page: Page) => page.evaluate(() => window.__SANTA_MAP_ZOOM__ ?? 0);
 
-/** Wheel the map until its zoom is past `target` (in: above it, out: below it). */
-export async function wheelTo(page: Page, target: number, direction: 'in' | 'out') {
+/**
+ * Wheel the map until its zoom is past `target` (in: above it, out: below it), with the pointer `at`
+ * a place on the map (px), by default its centre.
+ */
+export async function wheelTo(
+  page: Page,
+  target: number,
+  direction: 'in' | 'out',
+  at?: readonly [number, number],
+) {
   const box = await page.getByTestId('map').boundingBox();
   if (!box) throw new Error('no map');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const [x, y] = at ?? [box.width / 2, box.height / 2];
+  await page.mouse.move(box.x + x, box.y + y);
   for (let i = 0; i < 20; i++) {
     const z = await zoom(page);
     if (direction === 'in' ? z >= target : z <= target) return;

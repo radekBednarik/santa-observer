@@ -93,6 +93,7 @@ import { homeFrame, type HomeFrame } from './home/homeFrame.ts';
 import { poleConstrain } from './poleConstrain.ts';
 import { SATELLITE_LAYER } from './style.ts';
 import { useMaplibre } from './useMaplibre.ts';
+import { whenStill } from './whenStill.ts';
 import { BRINGER_TEXT } from '../bringer/bringer.ts';
 import {
   createLandmarkHighlight,
@@ -844,16 +845,14 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     );
     appliedViewRef.current = view;
     // On the globe the camera may centre on the North Pole, where Santa's home is (specs/014).
+    // The limits are fixed, and read here: inside the constraint they would ask for the drawn camera,
+    // which is constrained itself while following locks its centre (follow.ts), without end.
+    const minZoom = map.getMinZoom();
+    const maxZoom = map.getMaxZoom();
     map.setTransformConstrain(
       shown === '3d'
         ? (lngLat, zoom) => {
-            const c = poleConstrain(
-              lngLat.lng,
-              lngLat.lat,
-              zoom,
-              map.getMinZoom(),
-              map.getMaxZoom(),
-            );
+            const c = poleConstrain(lngLat.lng, lngLat.lat, zoom, minZoom, maxZoom);
             // maplibre-gl is loaded lazily: build the LngLat from the instance's own class.
             const Point = lngLat.constructor as typeof LngLat;
             return { center: new Point(c.lng, c.lat), zoom: c.zoom };
@@ -1069,8 +1068,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   useEffect(() => {
     if (!map || quality !== 'low') return;
     let query: MediaQueryList | undefined;
+    let cancel: (() => void) | undefined;
     const apply = () => {
-      map.setPixelRatio(Math.min(window.devicePixelRatio, LOW_QUALITY_MAX_PIXEL_RATIO));
+      cancel?.();
+      cancel = whenStill(map, () => {
+        map.setPixelRatio(Math.min(window.devicePixelRatio, LOW_QUALITY_MAX_PIXEL_RATIO));
+      });
       // Follow later changes of the device pixel ratio (zoom, another screen).
       query?.removeEventListener('change', apply);
       query =
@@ -1081,9 +1084,12 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
     };
     apply();
     return () => {
+      cancel?.();
       query?.removeEventListener('change', apply);
-      // MapLibre documents null as "no override".
-      map.setPixelRatio(null as unknown as number);
+      whenStill(map, () => {
+        // MapLibre documents null as "no override".
+        map.setPixelRatio(null as unknown as number);
+      });
     };
   }, [map, quality]);
 

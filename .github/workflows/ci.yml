@@ -54,7 +54,8 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     needs: verify
-    timeout-minutes: 60
+    # 40 minutes on a usual runner; a slow one takes over an hour.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
