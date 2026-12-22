@@ -64,3 +64,19 @@
   clear as before, the follow view at zoom 4 unchanged.
 - Phones: the scene is raised into the free part of the map between the buttons and the info sheet.
 - Black flight feathers vanished against the night globe: slate grey instead.
+
+## R9. Drawing cost outside events (SC-006)
+
+Main plus worker thread time, `scripts/perf/measure.ts`, 1280x720, `main` and this branch in turns,
+medians in ms/s:
+
+| Batch                                | Scenario | `main` | Branch                        |
+| ------------------------------------ | -------- | ------ | ----------------------------- |
+| 1, 8 rounds                          | 3d-early | 148.6  | 148.8                         |
+| 1, 8 rounds                          | 3d-late  | 157.4  | 166.8                         |
+| 2, 9 rounds, three builds in rotation | 3d-late  | 165.1  | 164.3; with the fix 165.1     |
+| 3, 10 rounds                         | 3d-late  | 160.6  | with the fix 157.1            |
+
+Batch 1 showed 6 % more in the late scenario; the two larger batches did not repeat it, and the cause
+of that difference was not found. Looking for it turned up one needless check per stand and frame,
+which now runs only during a close-up ("the fix"). Conclusion: no growth beyond measurement noise.

@@ -93,9 +93,9 @@ description: 'Task list for Believable Encounters and a Real Close-Up'
       the scratch spec apps/web/e2e/zz-shots.spec.ts
 - [X] T019 [P] Update README.md and the guide text in apps/web/src/guide/guideContent.ts where they
       describe the close-up or encounters, if they do
-- [ ] T020 Measure drawing cost side by side with `main` outside events (SC-006) and record it in
+- [X] T020 Measure drawing cost side by side with `main` outside events (SC-006) and record it in
       specs/025-encounter-realism/research.md
-- [ ] T021 Run `pnpm verify`, `pnpm format:check` and the full e2e suite
+- [X] T021 Run `pnpm verify`, `pnpm format:check` and the full e2e suite
 - [X] T022 Independent reviewer sub-agent on the diff (Constitution, Development Workflow); fix findings
       and re-review, at most 3 rounds
 
