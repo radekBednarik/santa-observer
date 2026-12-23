@@ -87,7 +87,7 @@ description: 'Task list for Ambient Festive Music with Faint Bells'
 - [X] T020 Screenshots at 360x740, 740x360, 768x1024, 1280x720 and 1440x900; fix the layout
 - [X] T021 Listen-free audio check in a real browser: record the output level of music
       and bells, the time from first gesture to music (SC-001) and the gap at a crossfade (SC-003)
-- [ ] T022 `pnpm verify`, the edge check, the full e2e suite; independent reviews of the audio core
+- [X] T022 `pnpm verify`, the edge check, the full e2e suite; independent reviews of the audio core
       (T005-T008, T013-T015) and of the rest, then of the fixes, at most 3 rounds
 
 ## Dependencies & Execution Order
