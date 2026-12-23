@@ -7,6 +7,7 @@ import { preloadLandmarkPhotos, resetLandmarkPhotos } from '../geo/useLandmarkPh
 import { initialAppState, useAppStore } from '../app/store.ts';
 import { DEFAULT_CONFIG } from '../services/config.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from '../audio/credits.ts';
+import { MUSIC_LICENCE_URLS, MUSIC_TRACKS } from '../audio/musicTracks.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { About, mapSourceLinks } from './About.tsx';
 
@@ -62,6 +63,7 @@ describe('About', () => {
       'https://svs.gsfc.nasa.gov/4851',
       ...ASSET_CREDITS.filter((c) => c.sourceUrl !== '').map((c) => c.sourceUrl),
       'https://www.naturalearthdata.com/',
+      ...MUSIC_TRACKS.flatMap((t) => [t.sourceUrl, MUSIC_LICENCE_URLS[t.licence]]),
       BELL_CREDIT.sourceUrl,
       LITTLE_BELL_CREDIT.sourceUrl,
       'https://fonts.google.com/specimen/Mountains+of+Christmas',
@@ -71,7 +73,10 @@ describe('About', () => {
       expect(link.textContent).toMatch(/\(opens in a new tab\)$/);
     }
     const credits = screen.getByTestId('about').textContent;
-    expect(credits.match(/CC BY 4\.0/g)).toHaveLength(2); // the data's own credit + the link
+    expect(credits.match(/CC BY 4\.0/g)).toHaveLength(
+      // the data's own credit + the link + the music
+      2 + MUSIC_TRACKS.filter((t) => t.licence === 'CC BY 4.0').length,
+    );
     expect(credits).not.toMatch(/\.\./);
   });
 

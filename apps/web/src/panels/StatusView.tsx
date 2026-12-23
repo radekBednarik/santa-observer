@@ -2,6 +2,7 @@ import { useAppStore } from '../app/store.ts';
 import { Countdown } from './Countdown.tsx';
 import { InfoPanel } from './InfoPanel.tsx';
 import { MyLocation } from './MyLocation.tsx';
+import { MusicButton } from './MusicButton.tsx';
 import { SoundButton } from './SoundButton.tsx';
 import { SnowButton } from '../festive/SnowButton.tsx';
 import { Summary } from './Summary.tsx';
@@ -28,6 +29,7 @@ export function StatusView() {
       <Summary />
       <MyLocation />
       <div className="status-switches">
+        <MusicButton />
         <SoundButton />
         <SnowButton />
       </div>

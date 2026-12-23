@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test';
 // `connect-src` allows blob: for the 3D model's embedded textures (specs/003 research R9).
 const CSP_PREFIX =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' blob: ";
-const CSP_SUFFIX = "; font-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+const CSP_SUFFIX =
+  "; font-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'";
 
 /**
  * The app at the site root is the Cloudflare Workers target (specs/018-cloudflare-workers): the

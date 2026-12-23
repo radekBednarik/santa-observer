@@ -174,6 +174,7 @@ test('tiles open in a 60x preview, clear of its controls in any window, and not 
   for (const [width, height] of [
     [601, 720],
     [744, 700],
+    [880, 720],
     [768, 1024],
   ] as const) {
     await page.setViewportSize({ width, height });

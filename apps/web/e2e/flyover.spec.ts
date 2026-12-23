@@ -64,13 +64,22 @@ test('the panel names what lies below in flight and hides it on the ground', asy
   await expect(page.locator('.info-fact-placeholder')).toBeHidden();
 });
 
+/** Roughly, by position: enough to choose a landmark with named regions around it. */
+const inEurope = (id: string) => {
+  const [lon, lat] = places.landmarks.find((l) => l.id === id)?.at ?? [0, 0];
+  return lon > -10 && lon < 30 && lat > 36 && lat < 60;
+};
+
 for (const view of ['3d', '2d'] as const) {
   test(`landmarks appear from the middle height and not from far out (${view})`, async ({
     page,
     setJourneyTime,
   }) => {
     test.slow();
-    await setJourneyTime(new Date(flightOver('Europe')).toISOString());
+    // CI draws the map in software: a small window and long wheel steps keep this to seconds. So
+    // that the small window shows a landmark, he flies past one in Europe.
+    await page.setViewportSize({ width: 640, height: 480 });
+    await setJourneyTime(new Date(flightNearLonelyLandmark(inEurope).t).toISOString());
     await page.goto('./');
     await expect(page.locator('[data-journey-ready="true"]')).toBeVisible();
     if (view === '3d') {
@@ -87,7 +96,7 @@ for (const view of ['3d', '2d'] as const) {
       'geo-ocean-label',
     ]);
 
-    await wheelTo(page, 5.6, 'in');
+    await wheelTo(page, 5.6, 'in', undefined, 600);
     await expect
       .poll(async () => (await geo(page)).filter((f) => f.layer === 'geo-landmark').length)
       .toBeGreaterThan(0);
@@ -95,7 +104,7 @@ for (const view of ['3d', '2d'] as const) {
     // Far out: on the globe following stops at zoom 4 (the tilted follow view, which already
     // names the middle tier), so let go of the gift-bringer first.
     if (view === '3d') await page.getByTestId('follow-button').click();
-    await wheelTo(page, 3.2, 'out');
+    await wheelTo(page, 3.2, 'out', undefined, 900);
     await expect
       .poll(async () =>
         (await geo(page)).filter(

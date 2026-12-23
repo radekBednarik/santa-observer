@@ -79,9 +79,12 @@ test.describe('choosing the gift-bringer (US1, US2)', () => {
   test('names his bell on the sound button', async ({ page, setJourneyTime }) => {
     await open(page, setJourneyTime);
     await choose(page, 'jezisek');
-    await expect(page.getByTestId('sound-button')).toHaveAttribute('title', 'Bell on');
+    await expect(page.getByTestId('sound-button')).toHaveAttribute('title', 'Bell and effects on');
     await choose(page, 'santa');
-    await expect(page.getByTestId('sound-button')).toHaveAttribute('title', 'Sleigh bells on');
+    await expect(page.getByTestId('sound-button')).toHaveAttribute(
+      'title',
+      'Sleigh bells and effects on',
+    );
   });
 });
 

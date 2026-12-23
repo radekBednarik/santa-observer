@@ -174,8 +174,9 @@ body,
 }
 
 /* Narrow desktop windows and upright tablets: no room for the round switches between My location and
-   "Behind Santa" (specs/022 added the third), so they stand beside the map switches, one per row. */
-@media (min-width: 601px) and (max-width: 52rem) and (min-height: 501px) {
+   "Behind Santa" (specs/022 added the third, specs/027 the fourth), so they stand beside the map
+   switches, one per row. */
+@media (min-width: 601px) and (max-width: 56rem) and (min-height: 501px) {
   .follow-controls .sound-button,
   .follow-controls .snow-button {
     position: absolute;
@@ -183,12 +184,16 @@ body,
     bottom: 3.25rem;
   }
 
-  .follow-controls .snow-button {
+  .follow-controls .music-button {
     bottom: 6.25rem;
   }
 
-  .follow-controls .auto-landmarks-button {
+  .follow-controls .snow-button {
     bottom: 9.25rem;
+  }
+
+  .follow-controls .auto-landmarks-button {
+    bottom: 12.25rem;
   }
 }
 
@@ -209,7 +214,7 @@ body,
   background: var(--red);
 }
 
-/* Sleigh bells on/off (specs/007, specs/008): a round speaker icon beside Follow Santa. Off is shown dimmed. */
+/* Music and bells on/off (specs/007, 008, 027): round icons beside Follow Santa. Off is shown dimmed. */
 .sound-button {
   display: grid;
   place-items: center;
@@ -332,6 +337,13 @@ body,
   .landmark-card.auto .landmark-photo .frame {
     flex: 0 1 auto;
     min-height: 0;
+  }
+}
+
+/* Where the round switches stand in a column (above), its top one is higher than the map switches. */
+@media (min-width: 601px) and (max-width: 56rem) and (min-height: 501px) {
+  .app .stop-details.landmark-card.auto {
+    max-height: calc(100% - 4.5rem - 18.25rem);
   }
 }
 
@@ -545,7 +557,7 @@ body,
 
 /* The round switches stand beside the map switches here (specs/022): notices keep to
    their left. */
-@media (min-width: 601px) and (max-width: 52rem) and (min-height: 501px) {
+@media (min-width: 601px) and (max-width: 56rem) and (min-height: 501px) {
   .notices {
     left: 1rem;
     width: calc(100% - 19rem);
@@ -1304,6 +1316,21 @@ body {
 
   .follow-controls .snow-button {
     right: 5.75rem;
+  }
+
+  /* The compass row is full on a 360 px screen: the music goes under the speaker, beside the
+     gift-bringer switch. */
+  .follow-controls .music-button {
+    top: 8.4rem;
+    right: 2.9rem;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  /* Landscape phones are short but wide: the music goes left of the snowflake. */
+  .follow-controls .music-button {
+    top: 5.5rem;
+    right: 8.6rem;
   }
 }
 

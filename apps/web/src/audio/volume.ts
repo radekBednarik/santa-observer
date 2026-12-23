@@ -6,7 +6,7 @@ import { greatCircleDistanceKm, initialBearingDeg } from '@santa/core';
 export const NEAR_KM = 1600;
 /** Silent at or beyond this distance (about the zoom 1.4 start view). */
 export const FAR_KM = 40_000;
-/** Loudest gain: the bells are background sound, never full scale. */
+/** Loudest gain of the effects; the bells stay far below it (BELL_MAX_GAIN). */
 export const MAX_GAIN = 0.6;
 /** The status view has no camera: a fixed, moderate level (spec FR-010). */
 export const STATUS_VIEW_GAIN = MAX_GAIN / 2;
@@ -57,4 +57,16 @@ export function gainForDistance(km: number): number {
   if (km >= FAR_KM) return 0;
   const t = (Math.log(FAR_KM) - Math.log(km)) / (Math.log(FAR_KM) - Math.log(NEAR_KM));
   return MAX_GAIN * t * t;
+}
+
+/** Loudest bell gain (specs/027 research R5): about 9 dB under the music at the closest camera. */
+export const BELL_MAX_GAIN = 0.25;
+
+/**
+ * The bells' own gain for a distance gain: faint, and with a smaller spread than the effects have,
+ * so that they are neither prominent up close nor lost at the usual following distance.
+ */
+export function bellGain(distanceGain: number): number {
+  if (!(distanceGain > 0)) return 0;
+  return BELL_MAX_GAIN * Math.sqrt(Math.min(1, distanceGain / MAX_GAIN));
 }

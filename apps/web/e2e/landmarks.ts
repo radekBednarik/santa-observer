@@ -34,6 +34,8 @@ export async function wheelTo(
   target: number,
   direction: 'in' | 'out',
   at?: readonly [number, number],
+  /** Wheel travel per step: larger is quicker but may pass the target by more. */
+  step = 300,
 ) {
   const box = await page.getByTestId('map').boundingBox();
   if (!box) throw new Error('no map');
@@ -42,7 +44,7 @@ export async function wheelTo(
   for (let i = 0; i < 20; i++) {
     const z = await zoom(page);
     if (direction === 'in' ? z >= target : z <= target) return;
-    await page.mouse.wheel(0, direction === 'in' ? -300 : 300);
+    await page.mouse.wheel(0, direction === 'in' ? -step : step);
     await page.waitForTimeout(250);
   }
   throw new Error(`zoom did not reach ${String(target)} (${String(await zoom(page))})`);

@@ -121,7 +121,8 @@ test.describe('snowflake switch on a 360 px phone', () => {
         if (!snow) return ['no snow button'];
         const others = [
           '.basemap-toggle',
-          '.sound-button',
+          '.sound-button:not(.music-button)',
+          '.music-button',
           '.compass-button',
           '.chase-button',
           '.follow-button',

@@ -16,10 +16,10 @@ afterEach(() => {
 });
 
 describe('SoundButton (specs/007 FR-009, specs/008 FR-007)', () => {
-  it('is a toggle named "Sound", on by default', () => {
+  it('is a toggle named "Bells and effects", on by default', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     render(<SoundButton />);
-    const button = screen.getByRole('button', { name: 'Sound' });
+    const button = screen.getByRole('button', { name: 'Bells and effects' });
     expect(button.getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -27,9 +27,11 @@ describe('SoundButton (specs/007 FR-009, specs/008 FR-007)', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     render(<SoundButton />);
     const button = screen.getByTestId('sound-button');
-    expect(button.getAttribute('title')).toBe('Sleigh bells on');
+    expect(button.getAttribute('title')).toBe('Sleigh bells and effects on');
     fireEvent.click(button);
-    expect(screen.getByTestId('sound-button').getAttribute('title')).toBe('Sleigh bells off');
+    expect(screen.getByTestId('sound-button').getAttribute('title')).toBe(
+      'Sleigh bells and effects off',
+    );
   });
 
   it('turns sound off and on again', () => {

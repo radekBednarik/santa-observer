@@ -182,7 +182,7 @@ describe('what the device can show (FR-011)', () => {
   });
 
   it('audio not supported: no sound item', () => {
-    expect(text(guide({ audio: false }))).not.toMatch(/speaker|sleigh bells/i);
+    expect(text(guide({ audio: false }))).not.toMatch(/speaker|music|sleigh bells/i);
   });
 });
 
@@ -227,6 +227,7 @@ describe('nothing is left out, nothing unusable shown (SC-002, FR-011, research 
       ['clear', /Clear removes it/, always],
       ['basemap', /Night map \/ Satellite/, map],
       ['gift-bringer', /Gift-bringer: Santa or Ježíšek/, always],
+      ['music', /Note button: music/, (x) => x.audio],
       ['sound', /Speaker button/, (x) => x.audio],
       ['louder when zoomed', /louder/, (x) => x.audio && x.mapView],
       ['snowfall', /snowfall/, always],

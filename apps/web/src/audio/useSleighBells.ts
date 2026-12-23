@@ -1,18 +1,16 @@
-// Jingle bells while Santa is out (specs/008): unlocks audio on the first interaction, then on
-// every frame sets the volume from the camera's distance to Santa and the mode from his phase
-// (full loop in flight, softer loop at a stop). Audio is display only: it never feeds back into the
-// journey. With Ježíšek chosen, his little bell rings instead (specs/012 FR-016): soft single
-// rings in flight and three strikes on each arrival. Refreshments add a propeller drone and a sip
-// (specs/016 FR-024, FR-025) on the same context, gated the same way.
+// All the app's sound. Audio unlocks on the first interaction. The background music (specs/027)
+// plays whenever it is on and the page is visible, at a steady level, whatever the journey does.
+// While the gift-bringer is out, faint bells ring now and then and on arrival and departure (Santa's
+// sleigh bells or Ježíšek's little bell, specs/008, 012, 027), following the camera's distance to
+// him. Refreshments add a propeller drone and a sip (specs/016 FR-024, FR-025) and encounters their
+// own sounds (specs/024), on the same context, gated like the bells. Audio is display only: it
+// never feeds back into the journey.
 import { useEffect } from 'react';
+import type { JourneyPhase } from '@santa/core';
 import type { Ticker } from '../app/ticker.ts';
 import { useAppStore } from '../app/store.ts';
-import {
-  createBellPlayer,
-  isAudioSupported,
-  type BellPlayer,
-  type BellVoice,
-} from './bellPlayer.ts';
+import { bellMode, type BellMode, type BellVoice } from './bellPattern.ts';
+import { createBellPlayer, isAudioSupported, type BellPlayer } from './bellPlayer.ts';
 import { cameraProbe } from './cameraProbe.ts';
 import {
   createRefreshmentSynth,
@@ -28,11 +26,18 @@ import {
   type EncounterSynth,
 } from './encounterSounds.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from './credits.ts';
+import {
+  browserMusicDeps,
+  createMusicPlayer,
+  isMusicContext,
+  type MusicStatus,
+} from './musicPlayer.ts';
+import { MUSIC_TRACKS } from './musicTracks.ts';
 import { shouldPlay } from './policy.ts';
-import { bellMode, type BellMode } from './rhythm.ts';
-import { cameraDistanceKm, gainForDistance, STATUS_VIEW_GAIN } from './volume.ts';
+import { bellGain, cameraDistanceKm, gainForDistance, STATUS_VIEW_GAIN } from './volume.ts';
+import { mulberry32 } from '../map/model/gifts.ts';
 
-/** Read-only audio state for e2e checks (specs/008 contracts/ui-and-debug.md). */
+/** Read-only audio state for e2e checks (specs/027 contracts/audio-and-ui.md). */
 export interface SantaAudioDebug {
   supported: boolean;
   unlocked: boolean;
@@ -40,13 +45,13 @@ export interface SantaAudioDebug {
   playing: boolean;
   loaded: boolean;
   mode: BellMode;
-  /** Copies of the clip started so far. */
+  /** Copies of the jingle-bell clip started so far. */
   loops: number;
   /** Sleigh bells (Santa) or the little bell (Ježíšek, specs/012). */
   voice: BellVoice;
   /** Little-bell strikes started so far. */
   strikes: number;
-  /** The gain the player is heading for (0 while stopped). */
+  /** The bells' gain (0 while stopped). */
   gain: number;
   /** The gain the camera distance asks for, whether playing or not. */
   targetGain: number;
@@ -57,6 +62,15 @@ export interface SantaAudioDebug {
   sips: number;
   /** Encounter sounds played so far (specs/024). */
   encounterSounds: number;
+  /** The background music (specs/027). */
+  music: {
+    enabled: boolean;
+    status: MusicStatus;
+    /** File name of the current track. */
+    track: string | null;
+    /** Tracks started so far. */
+    started: number;
+  };
 }
 
 declare global {
@@ -75,6 +89,20 @@ export function useSleighBells(ticker: Ticker | null): void {
     const player: BellPlayer = createBellPlayer(BELL_CREDIT.url, undefined, {
       littleBellUrl: LITTLE_BELL_CREDIT.url,
     });
+    const music = createMusicPlayer(
+      MUSIC_TRACKS,
+      browserMusicDeps(() => {
+        const shared = player.context();
+        return shared && isMusicContext(shared.ctx)
+          ? { ctx: shared.ctx, destination: shared.destination }
+          : null;
+      }),
+      // A different order on every visit.
+      mulberry32(Date.now()),
+      () => {
+        listen();
+      },
+    );
     // Built lazily on the bell player's context once it exists (after the first gesture).
     let synth: RefreshmentSynth | null = null;
     const ensureSynth = (): RefreshmentSynth | null => {
@@ -104,12 +132,18 @@ export function useSleighBells(ticker: Ticker | null): void {
         loops: player.state.loops,
         voice: player.state.voice,
         strikes: player.state.strikes,
-        gain: player.state.playing ? targetGain : 0,
+        gain: player.state.playing ? bellGain(targetGain) : 0,
         targetGain,
         distanceKm,
         drone: synth?.state.drone ?? false,
         sips: synth?.state.sips ?? 0,
         encounterSounds: encounterSynth?.state.played ?? 0,
+        music: {
+          enabled: useAppStore.getState().music,
+          status: music.state.status,
+          track: music.state.track,
+          started: music.state.started,
+        },
       });
     };
 
@@ -122,15 +156,54 @@ export function useSleighBells(ticker: Ticker | null): void {
       for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, true);
     };
     function unlock() {
-      if (supported) player.unlock();
-      if (!supported || !player.state.supported || player.state.ready) stopListening();
+      if (supported) {
+        player.unlock();
+        watchContext();
+        music.unlock();
+      }
+      stopWhenUnlocked();
     }
-    for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, true);
-    listening = true;
+    // A phone call can take the audio away without hiding the page: the next gesture resumes it.
+    let watched: EventTarget | null = null;
+    const onContextState = () => {
+      if (!player.state.ready) listen();
+    };
+    function watchContext() {
+      const ctx = player.context()?.ctx;
+      if (watched || !(ctx instanceof EventTarget)) return;
+      watched = ctx;
+      watched.addEventListener('statechange', onContextState);
+    }
+    /** Nothing (more) needs a gesture: both the audio context and the music may play. */
+    function stopWhenUnlocked() {
+      if (!supported || !player.state.supported) stopListening();
+      else if (player.state.ready && !music.state.needsGesture) stopListening();
+    }
+    const listen = () => {
+      if (listening) return;
+      listening = true;
+      for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, true);
+    };
+    listen();
+
+    const syncMusic = () => {
+      const { status, music: on } = useAppStore.getState();
+      // Not before the saved choice is known.
+      music.setWanted(status === 'ready' && on && document.visibilityState !== 'hidden');
+      // Switched on by the button's own click, or back from a phone call that took the audio away:
+      // this may be a gesture already, and if it is not, the next one will do.
+      if (player.state.unlocked && music.state.needsGesture) music.unlock();
+      if (music.state.needsGesture || (player.state.unlocked && !player.state.ready)) listen();
+    };
+    syncMusic();
+    const unsubscribeMusic = useAppStore.subscribe((state, previous) => {
+      if (state.music !== previous.music || state.status !== previous.status) syncMusic();
+    });
 
     // Frames stop while the page is hidden, so pause here; the ticker's refresh on return
     // resumes the bells (FR-008).
     const onVisibility = () => {
+      syncMusic();
       if (document.visibilityState !== 'hidden') return;
       player.pauseNow();
       synth?.stopAll();
@@ -138,15 +211,16 @@ export function useSleighBells(ticker: Ticker | null): void {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    // Arrivals seen while watching ring the little bell; a jump in time or a switch does not.
+    // Arrivals and departures seen while watching ring the bells; a jump in time or a switch does not.
     let lastVisited: number | null = null;
+    let lastPhase: JourneyPhase | null = null;
     let lastRoute: unknown = null;
     // Refreshment cues compare with the previous frame; a route or bringer switch is a jump.
     let lastFrame: CueFrame | null = null;
     let lastEncounterFrame: EncounterCueFrame | null = null;
     let lastBringer: unknown = null;
     const unsubscribe = ticker.subscribe((state, nowUtc) => {
-      if (player.state.ready) stopListening();
+      if (listening) stopWhenUnlocked();
       const store = useAppStore.getState();
       player.setVoice(store.bringer === 'jezisek' ? 'little-bell' : 'sleigh');
       const switched = store.route !== lastRoute || store.bringer !== lastBringer;
@@ -157,11 +231,16 @@ export function useSleighBells(ticker: Ticker | null): void {
       lastBringer = store.bringer;
       const arrived =
         lastVisited !== null && state.stopsVisited === lastVisited + 1 && state.phase === 'at-stop';
+      const departed =
+        lastVisited === state.stopsVisited &&
+        lastPhase === 'at-stop' &&
+        state.phase === 'in-flight';
       lastVisited = state.stopsVisited;
+      lastPhase = state.phase;
       const camera = cameraProbe.get();
       const distanceKm = camera ? cameraDistanceKm(camera, state.position) : null;
       const targetGain = distanceKm === null ? STATUS_VIEW_GAIN : gainForDistance(distanceKm);
-      player.setGain(targetGain);
+      player.setGain(bellGain(targetGain));
       const play = shouldPlay({
         supported: supported && player.state.supported && !player.state.failed,
         unlocked: player.state.unlocked,
@@ -170,7 +249,8 @@ export function useSleighBells(ticker: Ticker | null): void {
         phase: state.phase,
       });
       player.setMode(bellMode({ play, phase: state.phase }));
-      if (arrived) player.arrive();
+      if (arrived) player.cue('arrival');
+      if (departed) player.cue('departure');
       const frame: CueFrame = { refreshment: state.refreshment, nowUtc };
       const cues = refreshmentCues({
         prev: lastFrame,
@@ -194,10 +274,13 @@ export function useSleighBells(ticker: Ticker | null): void {
 
     return () => {
       unsubscribe();
+      unsubscribeMusic();
       stopListening();
+      watched?.removeEventListener('statechange', onContextState);
       document.removeEventListener('visibilitychange', onVisibility);
       synth?.dispose();
       encounterSynth?.dispose();
+      music.dispose();
       player.dispose();
     };
   }, [ticker]);

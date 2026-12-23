@@ -64,17 +64,17 @@ test.describe('sleigh bells (specs/008)', () => {
     expect(carols).toEqual([]);
   });
 
-  test('loop at full level in flight (FR-003)', async ({ page, setJourneyTime }) => {
+  test('ring in flight, faintly (specs/027 FR-012, FR-014)', async ({ page, setJourneyTime }) => {
     await setJourneyTime(OVER_LAND);
     await page.goto('./');
     await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
     await page.keyboard.press('Shift');
     await expect.poll(async () => (await audio(page))?.mode).toBe('flying');
     await expect.poll(async () => (await audio(page))?.loaded).toBe(true);
-    // The first copy starts at the audio clock's "now", so it is scheduled whether or not that
-    // clock moves; the loop's spacing is checked in bellPlayer.test.ts (Constitution III).
+    // The first phrase starts at once; the pauses are checked in bellPattern.test.ts.
     await page.clock.runFor(100);
     await expect.poll(async () => (await audio(page))?.loops ?? 0).toBeGreaterThanOrEqual(1);
+    expect((await audio(page))?.gain).toBeLessThanOrEqual(0.25);
   });
 
   test('get louder when zooming in towards Santa (specs/007 FR-010)', async ({
@@ -132,7 +132,10 @@ test.describe('sleigh bells (specs/008)', () => {
     expect((await audio(page))?.mode).toBe('silent');
   });
 
-  test('play softer while Santa is parked at a stop (FR-004)', async ({ page, setJourneyTime }) => {
+  test('wait for events while Santa is parked at a stop (specs/027 FR-012)', async ({
+    page,
+    setJourneyTime,
+  }) => {
     await setJourneyTime(AT_KHARTOUM);
     await page.goto('./');
     await expect(page.getByTestId('map')).toHaveAttribute('data-journey-ready', 'true');
