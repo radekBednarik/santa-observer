@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { siderealAngleDeg } from '@santa/core';
-import { expect, test } from './fixtures.ts';
+import { expect, jumpClock, test } from './fixtures.ts';
 
 // specs/023-starry-sky (contracts/sky-debug.md, quickstart.md). Tiles are stubbed, so the space
 // around the globe is the flat sky colour plus the stars and the Milky Way. On Christmas Eve at
@@ -101,11 +101,19 @@ async function openSky(page: Page, setJourneyTime: (iso: string) => Promise<void
   await page.getByTestId('follow-button').click();
   await expect(page.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'false');
   await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-  for (let i = 0; i < 15; i++) {
+  // To the farthest zoom, where further steps change nothing (one unchanged reading may only be a
+  // slow frame).
+  const zoom = () => page.evaluate(() => window.__SANTA_MAP_ZOOM__ ?? 99);
+  let last = 99;
+  let unchanged = 0;
+  for (let i = 0; i < 30 && unchanged < 3; i++) {
     await page.mouse.wheel(0, 600);
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(250);
+    const now = await zoom();
+    unchanged = now < 0 && now === last ? unchanged + 1 : 0;
+    last = now;
   }
-  await expect.poll(() => page.evaluate(() => window.__SANTA_MAP_ZOOM__ ?? 99)).toBeLessThan(0);
+  expect(await zoom()).toBeLessThan(0);
   // Wait until the wheel's zoom animation has ended: the camera must be still when sampled.
   const camera = () =>
     page.evaluate(() => JSON.stringify([window.__SANTA_MAP_ZOOM__, window.__SANTA_MAP_CENTER__]));
@@ -121,6 +129,9 @@ async function openSky(page: Page, setJourneyTime: (iso: string) => Promise<void
 }
 
 test.describe('starry sky around the globe', () => {
+  // Single stars are measured pixel by pixel.
+  test.use({ deviceScaleFactor: 1 });
+
   test('draws the real stars in the space around Earth, under everything else (US1)', async ({
     page,
     setJourneyTime,
@@ -228,19 +239,14 @@ test.describe('starry sky around the globe', () => {
     page,
     setJourneyTime,
   }) => {
-    // The globe starts in high quality and asks for the picture on its first frame. Several
-    // software-WebGL workers at once may later judge the frames slow and drop to low quality
-    // (which releases the picture), so the download is asserted, not the final plan.
     const loaded: number[] = [];
     page.on('response', (response) => {
       if (response.url().includes('milky-way')) loaded.push(response.status());
     });
-    const map = await openSky(page, setJourneyTime, EVENING);
+    await openSky(page, setJourneyTime, EVENING);
     await expect.poll(() => loaded).toEqual([200]);
-    if ((await map.getAttribute('data-quality')) === 'high') {
-      expect((await sky(page))?.plan).toEqual({ stars: true, milkyWay: true, twinkle: true });
-      await expect.poll(async () => (await sky(page))?.milkyWayReady).toBe(true);
-    }
+    expect((await sky(page))?.plan).toEqual({ stars: true, milkyWay: true, twinkle: true });
+    await expect.poll(async () => (await sky(page))?.milkyWayReady).toBe(true);
   });
 
   test('keeps the stars when the Milky Way picture fails (FR-012)', async ({
@@ -252,15 +258,11 @@ test.describe('starry sky around the globe', () => {
       refused++;
       return route.abort();
     });
-    const map = await openSky(page, setJourneyTime, EVENING);
+    await openSky(page, setJourneyTime, EVENING);
     await expect.poll(() => refused).toBeGreaterThan(0);
-    // Asked for once, not again on every frame (independent review of aec335a). A quality drop and
-    // return would legitimately ask again, so the count is checked while quality stays high.
-    const qualityBefore = await map.getAttribute('data-quality');
+    // Asked for once, not again on every frame (independent review of aec335a).
     await page.waitForTimeout(1500);
-    if (qualityBefore === 'high' && (await map.getAttribute('data-quality')) === 'high') {
-      expect(refused).toBe(1);
-    }
+    expect(refused).toBe(1);
     const state = await sky(page);
     expect(state?.milkyWayReady).toBe(false);
     expect(state?.drawn).toBe(true);
@@ -279,7 +281,7 @@ test.describe('starry sky around the globe', () => {
     expect((await sky(page))?.plan).toEqual({ stars: true, milkyWay: false, twinkle: false });
     // The same instant twice gives the same sky (SC-006).
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-    await page.clock.runFor(1500);
+    await jumpClock(page, 1500);
     const clip = { x: 760, y: 120, width: 360, height: 180 };
     // Under a loaded machine a late tile or light transition may still repaint once; the sky
     // itself has nothing that changes, so two shots in a row match once the map has settled.

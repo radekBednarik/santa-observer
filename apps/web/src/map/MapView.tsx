@@ -322,7 +322,10 @@ export function MapView({ config, route }: { config: AppConfig; route: Route }) 
   const updaterRef = useRef<MapUpdater | null>(null);
   // Rendering quality (T074): low under prefers-reduced-motion or a sustained low frame rate.
   const [monitor] = useState(() =>
-    createQualityMonitor({ reducedMotion: reducedMotionQuery()?.matches ?? false }),
+    createQualityMonitor({
+      reducedMotion: reducedMotionQuery()?.matches ?? false,
+      minFps: window.__SANTA_MIN_FPS__,
+    }),
   );
   const [quality, setQuality] = useState<Quality>(monitor.quality);
   // The view actually shown (the globe can fail and fall back to 2D).

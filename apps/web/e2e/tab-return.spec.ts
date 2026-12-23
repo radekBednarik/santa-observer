@@ -12,7 +12,7 @@ const SLOW_MS = 100;
 
 /** Stop real time; from here on only `frames` moves the page clock. */
 async function pauseClock(page: Page) {
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 }
 
 /** Run animation frames `stepMs` apart for `totalMs` of page time, one frame per step. */
@@ -34,7 +34,7 @@ async function setHidden(page: Page, hidden: boolean) {
 
 test.describe('returning to the tab', () => {
   // Software WebGL in headless browsers: a smaller view keeps the globe responsive.
-  test.use({ viewport: { width: 960, height: 600 } });
+  test.use({ viewport: { width: 960, height: 600 }, judgeFrames: true });
   test.slow();
 
   test('a busy return keeps full quality (US1, FR-001, SC-001)', async ({

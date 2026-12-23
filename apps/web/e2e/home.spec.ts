@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { bringerRoute, departureUtc, returnUtc } from '@santa/core';
-import { expect, test } from './fixtures.ts';
+import { expect, jumpClock, test } from './fixtures.ts';
 import { journeyRoute } from './route.ts';
 
 // specs/014-floating-home (contracts/home-ui.md, quickstart.md): the gift-bringer's floating home,
@@ -29,7 +29,7 @@ async function open3d(page: Page, setJourneyTime: (iso: string) => Promise<void>
 /** Freeze the page clock at `t` and let a few frames draw for that instant. */
 async function freezeAt(page: Page, t: number) {
   await page.clock.pauseAt(t);
-  await page.clock.runFor(300);
+  await page.clock.runFor(100);
 }
 
 test.describe('floating home', () => {
@@ -63,7 +63,7 @@ test.describe('floating home', () => {
     expect(leaving.progress).toBeGreaterThan(0.45);
     expect(leaving.progress).toBeLessThan(0.55);
 
-    await page.clock.runFor(7_000);
+    await jumpClock(page, 7_000);
     await expect(map).toHaveAttribute('data-home-phase', 'away');
     const away = await homeInfo(page);
     expect(away.shown).toBe(true);
@@ -79,7 +79,7 @@ test.describe('floating home', () => {
     expect(landing.kind).toBe('landing');
     expect(landing.progress).toBeGreaterThan(0.45);
     expect(landing.progress).toBeLessThan(0.55);
-    await page.clock.runFor(7_000);
+    await jumpClock(page, 7_000);
     await expect(map).toHaveAttribute('data-home-phase', 'parked');
   });
 

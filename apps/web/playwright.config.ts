@@ -31,6 +31,9 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        // A quarter of the pixels to draw in software, in the same layout. Specs that measure single
+        // pixels set 1.
+        deviceScaleFactor: 0.5,
         // Software WebGL2 for headless runs (MapLibre 6 requires WebGL2).
         launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
       },

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, jumpClock, test } from './fixtures.ts';
 
 // specs/010-webgl-context-restore: the browser may take the map's WebGL context away (memory
 // pressure, GPU reset, background tabs) and give it back. The standard WEBGL_lose_context
@@ -96,7 +96,7 @@ test.describe('after the browser resets the map graphics', () => {
     await expect(map).toHaveAttribute('data-next-stop', nextStop ?? '');
     const drawn = () => page.evaluate(() => window.__SANTA_RENDERED__?.join(','));
     const before = await drawn();
-    await page.clock.runFor(2000);
+    await jumpClock(page, 2000);
     await expect.poll(drawn).not.toBe(before);
 
     // A second loss in the same visit, with a switch to the globe while the graphics are gone:

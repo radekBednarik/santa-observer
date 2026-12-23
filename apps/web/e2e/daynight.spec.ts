@@ -11,6 +11,8 @@ import { journeyRoute } from './route.ts';
 /** Christmas Eve 10:00 UTC: the sun over East Africa (≈ −23.4°, 30°), the date line in night. */
 const MORNING = '2026-12-24T10:00:00.000Z';
 const VIEWPORT = { width: 1280, height: 800 };
+// Colours are read from screenshots at map positions.
+test.use({ deviceScaleFactor: 1 });
 
 type Rgb = [number, number, number];
 const luminance = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -225,9 +227,8 @@ test.describe('day and night on the globe (specs/015 US2, US4)', () => {
     const night = await groundAround(page);
     // Midday in Bethlehem on Christmas Eve, his home waiting for him: day.
     await page.clock.setSystemTime(Date.parse('2026-12-24T10:00:00Z'));
-    await page.waitForTimeout(1500);
-    const day = await groundAround(page);
-    expect(night).toBeLessThan(day * 0.5);
+    // The daylight comes gradually, sooner or later depending on the machine.
+    await expect.poll(() => groundAround(page), { timeout: 30_000 }).toBeGreaterThan(night * 2);
     // The stable itself is in the midday sun (FR-011).
     await expect
       .poll(() => page.evaluate(() => window.__SANTA_LIGHTING__?.home?.keyIntensity))
