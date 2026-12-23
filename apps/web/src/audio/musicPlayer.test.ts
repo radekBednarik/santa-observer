@@ -21,9 +21,13 @@ class FakeElement implements MusicElement {
   currentTime = 0;
   duration = LENGTH_S;
   playing = false;
+  ended = false;
   plays = 0;
   /** What play() does: allowed, or refused as without a user gesture. */
   static refuse = false;
+  get paused() {
+    return !this.playing;
+  }
   private listeners: Record<string, (() => void)[]> = {};
   play() {
     this.plays++;
@@ -46,7 +50,7 @@ class FakeElement implements MusicElement {
   addEventListener(type: string, listener: () => void) {
     (this.listeners[type] ??= []).push(listener);
   }
-  fire(type: 'timeupdate' | 'ended' | 'error') {
+  fire(type: 'timeupdate' | 'pause' | 'ended' | 'error') {
     for (const listener of this.listeners[type] ?? []) listener();
   }
   /** Play on to `seconds` before the end. */
@@ -62,7 +66,7 @@ const flush = async () => {
 
 function setup() {
   const elements: FakeElement[] = [];
-  const gains: { target: number; disconnect: () => void }[] = [];
+  const gains: { initial: number; target: number; disconnect: () => void }[] = [];
   const timers = new Map<number, () => void>();
   const requests: { url: string; resolve: () => void; reject: () => void }[] = [];
   const unloaded: string[] = [];
@@ -72,10 +76,13 @@ function setup() {
     state: 'running',
     resume: vi.fn(() => Promise.resolve()),
     createGain: () => {
-      const entry = { target: 0, disconnect: vi.fn() };
+      const entry = { initial: 1, target: 0, disconnect: vi.fn() };
       gains.push(entry);
       return {
         gain: {
+          set value(value: number) {
+            entry.initial = value;
+          },
           setTargetAtTime: (value: number) => (entry.target = value),
           cancelScheduledValues: () => undefined,
         },
@@ -117,8 +124,10 @@ function setup() {
     },
     clearTimeout: (id) => timers.delete(id),
   };
-  const player = createMusicPlayer(TRACKS, deps, () => 0);
+  const onNeedsGesture = vi.fn();
+  const player = createMusicPlayer(TRACKS, deps, () => 0, onNeedsGesture);
   return {
+    onNeedsGesture,
     player,
     elements,
     gains,
@@ -351,6 +360,134 @@ describe('createMusicPlayer (specs/027)', () => {
     s.ctx.state = 'interrupted';
     s.player.setWanted(true);
     expect(s.ctx.resume).toHaveBeenCalled();
+  });
+
+  it('starts each element silent, whatever the audio clock does', async () => {
+    await playing(s);
+    expect(s.gains.map((g) => g.initial)).toEqual([0, 0]);
+  });
+
+  it('asks for a gesture when playing is refused later, and the gesture brings it back', async () => {
+    await playing(s);
+    s.player.setWanted(false);
+    s.elapse();
+    FakeElement.refuse = true;
+    s.player.setWanted(true);
+    expect(s.onNeedsGesture).not.toHaveBeenCalled();
+    await flush();
+    expect(s.onNeedsGesture).toHaveBeenCalledTimes(1);
+    expect(s.player.state.needsGesture).toBe(true);
+    FakeElement.refuse = false;
+    s.player.unlock();
+    await flush();
+    expect(s.deck(0).playing).toBe(true);
+    expect(s.player.state.needsGesture).toBe(false);
+  });
+
+  it('asks for a gesture when the system pauses the music, not when the player does', async () => {
+    await playing(s);
+    s.player.setWanted(false);
+    s.elapse();
+    s.deck(0).fire('pause');
+    s.player.setWanted(true);
+    // The event of an earlier pause may arrive when it plays again.
+    s.deck(0).fire('pause');
+    await flush();
+    expect(s.onNeedsGesture).not.toHaveBeenCalled();
+
+    s.deck(0).playing = false;
+    s.deck(0).fire('pause');
+    expect(s.onNeedsGesture).toHaveBeenCalledTimes(1);
+    s.player.unlock();
+    await flush();
+    expect(s.deck(0).playing).toBe(true);
+  });
+
+  it('does not take the natural end of a track for an interruption', async () => {
+    await playing(s);
+    s.deck(0).playing = false;
+    s.deck(0).ended = true;
+    s.deck(0).fire('pause');
+    expect(s.onNeedsGesture).not.toHaveBeenCalled();
+  });
+
+  it('goes on with the next track when the current one breaks while that is loading', async () => {
+    await playing(s);
+    s.set({ auto: false });
+    s.deck(0).toEnd(PRELOAD_S);
+    s.deck(0).fire('error');
+    expect(s.requests).toHaveLength(2);
+    s.requests[1]?.resolve();
+    await flush();
+    expect(s.player.state).toMatchObject({ status: 'playing', track: 'b.mp3' });
+    expect(s.deck(1).playing).toBe(true);
+  });
+
+  it('goes on with the preloaded track when the current one breaks', async () => {
+    await playing(s);
+    s.deck(0).toEnd(PRELOAD_S);
+    await flush();
+    s.deck(0).fire('error');
+    expect(s.player.state).toMatchObject({ status: 'playing', track: 'b.mp3' });
+    expect(s.requests).toHaveLength(2);
+  });
+
+  it('keeps the new track when the one fading out breaks', async () => {
+    await playing(s);
+    s.deck(0).toEnd(PRELOAD_S);
+    await flush();
+    s.deck(0).toEnd(CROSSFADE_S);
+    s.deck(0).fire('error');
+    await flush();
+    expect(s.player.state.track).toBe('b.mp3');
+    expect(s.requests).toHaveLength(2);
+  });
+
+  it('requests nothing more once switched off, whatever fails or ends (FR-007)', async () => {
+    s.set({ auto: false });
+    s.player.setWanted(true);
+    s.player.unlock();
+    s.player.setWanted(false);
+    s.requests[0]?.reject();
+    await flush();
+    expect(s.requests).toHaveLength(1);
+
+    s.set({ auto: true });
+    s.player.setWanted(true);
+    await flush();
+    expect(s.player.state.status).toBe('playing');
+    s.player.setWanted(false);
+    s.deck(0).fire('ended');
+    await flush();
+    expect(s.requests).toHaveLength(2);
+    s.player.setWanted(true);
+    await flush();
+    expect(s.player.state.status).toBe('playing');
+  });
+
+  it('switched off as a track ends, does not start the preloaded one', async () => {
+    await playing(s);
+    s.deck(0).toEnd(PRELOAD_S);
+    await flush();
+    s.player.setWanted(false);
+    s.deck(0).fire('ended');
+    expect(s.deck(1).playing).toBe(false);
+    s.elapse();
+    s.player.setWanted(true);
+    expect(s.deck(1).playing).toBe(true);
+  });
+
+  it('gives up after a failed round also while a track is still playing', async () => {
+    await playing(s);
+    s.deck(0).toEnd(PRELOAD_S + 1);
+    s.set({ auto: false });
+    // Each download fails only after the playing track has reported its time again.
+    for (let left = PRELOAD_S; left > CROSSFADE_S; left--) {
+      s.deck(0).toEnd(left);
+      s.requests.at(-1)?.reject();
+      await flush();
+    }
+    expect(s.requests).toHaveLength(1 + TRACKS.length);
   });
 
   it('stops and frees everything on dispose, also a download on its way', async () => {

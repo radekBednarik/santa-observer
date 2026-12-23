@@ -99,6 +99,9 @@ export function useSleighBells(ticker: Ticker | null): void {
       }),
       // A different order on every visit.
       mulberry32(Date.now()),
+      () => {
+        listen();
+      },
     );
     // Built lazily on the bell player's context once it exists (after the first gesture).
     let synth: RefreshmentSynth | null = null;
@@ -155,9 +158,21 @@ export function useSleighBells(ticker: Ticker | null): void {
     function unlock() {
       if (supported) {
         player.unlock();
+        watchContext();
         music.unlock();
       }
       stopWhenUnlocked();
+    }
+    // A phone call can take the audio away without hiding the page: the next gesture resumes it.
+    let watched: EventTarget | null = null;
+    const onContextState = () => {
+      if (!player.state.ready) listen();
+    };
+    function watchContext() {
+      const ctx = player.context()?.ctx;
+      if (watched || !(ctx instanceof EventTarget)) return;
+      watched = ctx;
+      watched.addEventListener('statechange', onContextState);
     }
     /** Nothing (more) needs a gesture: both the audio context and the music may play. */
     function stopWhenUnlocked() {
@@ -261,6 +276,7 @@ export function useSleighBells(ticker: Ticker | null): void {
       unsubscribe();
       unsubscribeMusic();
       stopListening();
+      watched?.removeEventListener('statechange', onContextState);
       document.removeEventListener('visibilitychange', onVisibility);
       synth?.dispose();
       encounterSynth?.dispose();

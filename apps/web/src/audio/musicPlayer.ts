@@ -28,6 +28,7 @@ interface NodeLike {
 
 interface GainLike extends NodeLike {
   gain: {
+    value: number;
     setTargetAtTime(value: number, startTime: number, timeConstant: number): unknown;
     cancelScheduledValues(startTime: number): unknown;
   };
@@ -46,11 +47,13 @@ export interface MusicElement {
   src: string;
   readonly currentTime: number;
   readonly duration: number;
+  readonly paused: boolean;
+  readonly ended: boolean;
   play(): Promise<void>;
   pause(): void;
   load(): void;
   removeAttribute(name: string): void;
-  addEventListener(type: 'timeupdate' | 'ended' | 'error', listener: () => void): void;
+  addEventListener(type: 'timeupdate' | 'pause' | 'ended' | 'error', listener: () => void): void;
 }
 
 export interface MusicDeps {
@@ -84,7 +87,7 @@ export interface MusicPlayer {
     track: string | null;
     /** Tracks started so far. */
     started: number;
-    /** Wanted, but nothing has been allowed to play yet. */
+    /** Wanted, but not allowed to play yet, refused later, or paused by the system. */
     needsGesture: boolean;
   }>;
 }
@@ -93,8 +96,8 @@ interface Deck {
   element: MusicElement;
   source: NodeLike;
   gain: GainLike;
-  /** The loaded track, or null. */
-  loaded: { url: string; file: string; started: boolean } | null;
+  /** The loaded track, or null; `proven` once it has really played. */
+  loaded: { url: string; file: string; started: boolean; proven: boolean } | null;
 }
 
 export const browserMusicDeps = (context: MusicDeps['context']): MusicDeps => ({
@@ -123,6 +126,8 @@ export function createMusicPlayer(
   tracks: readonly [MusicTrackRef, ...MusicTrackRef[]],
   deps: MusicDeps,
   rng: () => number,
+  /** `needsGesture` turned true on its own: call unlock() in the next gesture. */
+  onNeedsGesture: () => void = () => undefined,
 ): MusicPlayer {
   const playlist = createPlaylist(tracks, rng);
   const abort = new AbortController();
@@ -153,6 +158,11 @@ export function createMusicPlayer(
     deck.gain.gain.setTargetAtTime(value, ctx.currentTime, timeConstant);
   };
 
+  const block = () => {
+    blocked = true;
+    if (wanted) onNeedsGesture();
+  };
+
   const play = (deck: Deck) => {
     deck.element.play().then(
       () => {
@@ -162,7 +172,7 @@ export function createMusicPlayer(
       (error: unknown) => {
         // Refused without a gesture: unlock() tries again. An interrupted play() needs nothing, and
         // a broken file also reports through the element's error event.
-        if (error instanceof Error && error.name === 'NotAllowedError') blocked = true;
+        if (error instanceof Error && error.name === 'NotAllowedError') block();
       },
     );
   };
@@ -199,7 +209,7 @@ export function createMusicPlayer(
           deps.unload(url);
           return;
         }
-        deck.loaded = { url, file: track.file, started: false };
+        deck.loaded = { url, file: track.file, started: false, proven: false };
         deck.element.src = url;
         // A preloaded track waits for the crossfade; a late one comes in as soon as it is here.
         if (deck === current && wanted) start(deck, FADE_IN_TIME_CONSTANT_S);
@@ -217,7 +227,8 @@ export function createMusicPlayer(
       failures = 0;
       gaveUp = true;
     }
-    fill(deck);
+    // Switched off, nothing is requested: go() or the end of the current track fills it later.
+    if (wanted) fill(deck);
   };
 
   const swap = () => {
@@ -228,7 +239,10 @@ export function createMusicPlayer(
     const next = other;
     if (deck !== current || !next || !wanted || !deck.loaded) return;
     const left = deck.element.duration - deck.element.currentTime;
-    if (deck.element.currentTime > 0) failures = 0;
+    if (!deck.loaded.proven && deck.element.currentTime > 0) {
+      deck.loaded.proven = true;
+      failures = 0;
+    }
     if (!(left <= PRELOAD_S)) return;
     if (!next.loaded) {
       fill(next);
@@ -245,14 +259,31 @@ export function createMusicPlayer(
     // The next track was not ready for a crossfade: play it now, or as soon as it has loaded.
     const next = other;
     swap();
+    if (!wanted) return;
     if (next.loaded) start(next, FADE_IN_TIME_CONSTANT_S);
     else fill(next);
   };
 
   const onError = (deck: Deck) => {
     if (!deck.loaded) return;
+    const fadingOut = deck !== current && deck.loaded.started;
     empty(deck);
-    fail(deck);
+    if (fadingOut) return;
+    if (deck !== current || !other || other.loaded?.started) {
+      fail(deck);
+      return;
+    }
+    // The other deck has the next track, or is loading it: go on with that.
+    const next = other;
+    swap();
+    if (!next.loaded) fail(next);
+    else if (wanted) start(next, FADE_IN_TIME_CONSTANT_S);
+  };
+
+  /** Paused by the system (a phone call, a media key), not by this player nor by the track's end. */
+  const onPause = (deck: Deck) => {
+    if (deck !== current || !wanted || !deck.loaded?.started) return;
+    if (deck.element.paused && !deck.element.ended) block();
   };
 
   const createDeck = (context: MusicContext, destination: unknown): Deck => {
@@ -260,11 +291,14 @@ export function createMusicPlayer(
     const source = context.createMediaElementSource(element as never);
     const gain = context.createGain();
     const deck: Deck = { element, source, gain, loaded: null };
-    gain.gain.setTargetAtTime(0, context.currentTime, SWITCH_TIME_CONSTANT_S);
+    gain.gain.value = 0;
     source.connect(gain);
     gain.connect(destination);
     element.addEventListener('timeupdate', () => {
       onTime(deck);
+    });
+    element.addEventListener('pause', () => {
+      onPause(deck);
     });
     element.addEventListener('ended', () => {
       onEnded(deck);

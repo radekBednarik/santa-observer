@@ -174,7 +174,8 @@ body,
 }
 
 /* Narrow desktop windows and upright tablets: no room for the round switches between My location and
-   "Behind Santa" (specs/022 added the third, specs/027 the fourth), so they stand beside the map switches, one per row. */
+   "Behind Santa" (specs/022 added the third, specs/027 the fourth), so they stand beside the map
+   switches, one per row. */
 @media (min-width: 601px) and (max-width: 56rem) and (min-height: 501px) {
   .follow-controls .sound-button,
   .follow-controls .snow-button {
@@ -336,6 +337,13 @@ body,
   .landmark-card.auto .landmark-photo .frame {
     flex: 0 1 auto;
     min-height: 0;
+  }
+}
+
+/* Where the round switches stand in a column (above), its top one is higher than the map switches. */
+@media (min-width: 601px) and (max-width: 56rem) and (min-height: 501px) {
+  .app .stop-details.landmark-card.auto {
+    max-height: calc(100% - 4.5rem - 18.25rem);
   }
 }
 

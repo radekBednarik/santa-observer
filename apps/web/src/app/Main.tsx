@@ -88,7 +88,7 @@ export function Main() {
     if (viewDecided && shouldAutoOpenGuide()) useAppStore.getState().openGuide('auto');
   }, [viewDecided]);
 
-  // Sleigh bells while Santa is out, louder near him (specs/008).
+  // Background music, and faint bells and effects while he is out (specs/027).
   useSleighBells(runtime?.ticker ?? null);
 
   useEffect(() => {

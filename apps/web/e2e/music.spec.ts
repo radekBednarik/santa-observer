@@ -108,3 +108,73 @@ test('starts off for a visitor who had turned the sound off before; its button s
   await status(page).toBe('playing');
   await expect(page.getByTestId('sound-button')).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('pauses with a hidden tab; a refused or interrupted play comes back with the next gesture', async ({
+  page,
+  setJourneyTime,
+}) => {
+  await page.addInitScript(() => {
+    const scope = window as unknown as { played: Set<HTMLMediaElement>; refuse: boolean };
+    scope.played = new Set();
+    scope.refuse = false;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its element below
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      scope.played.add(this);
+      return scope.refuse
+        ? Promise.reject(new DOMException('no gesture', 'NotAllowedError'))
+        : play.call(this);
+    };
+  });
+  const audible = () =>
+    expect.poll(() =>
+      page.evaluate(() => {
+        const { played } = window as unknown as { played: Set<HTMLMediaElement> };
+        return [...played].filter((element) => element.src !== '' && !element.paused).length;
+      }),
+    );
+  const setHidden = (hidden: boolean, refuse = false) =>
+    page.evaluate(
+      ([state, refused]) => {
+        (window as unknown as { refuse: boolean }).refuse = refused;
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          get: () => state,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      },
+      [hidden ? 'hidden' : 'visible', refuse] as const,
+    );
+
+  await setJourneyTime(OVER_LAND);
+  await open(page, { music: true });
+  await page.keyboard.press('Shift');
+  await audible().toBe(1);
+
+  await setHidden(true);
+  await status(page).toBe('paused');
+  await audible().toBe(0);
+  await setHidden(false);
+  await audible().toBe(1);
+
+  // Back in the tab the browser refuses to play: the next gesture brings the music back.
+  await setHidden(true);
+  await audible().toBe(0);
+  await setHidden(false, true);
+  await audible().toBe(0);
+  await page.evaluate(() => {
+    (window as unknown as { refuse: boolean }).refuse = false;
+  });
+  await page.keyboard.press('Shift');
+  await audible().toBe(1);
+
+  // The system pauses it, as for a phone call.
+  await page.evaluate(() => {
+    const { played } = window as unknown as { played: Set<HTMLMediaElement> };
+    for (const element of played) element.pause();
+  });
+  await audible().toBe(0);
+  await page.keyboard.press('Shift');
+  await audible().toBe(1);
+  expect(await music(page)).toMatchObject({ status: 'playing', started: 1 });
+});
