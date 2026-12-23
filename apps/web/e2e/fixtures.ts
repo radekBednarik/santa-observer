@@ -40,6 +40,19 @@ export interface SantaFixtures {
   guideSeen: boolean;
   /** Automatic: remembers the guide version before each page load while `guideSeen` is set. */
   seedGuideSeen: undefined;
+  /**
+   * Automatic: the page finishes drawing one frame before it starts the next. The map is drawn in
+   * software here, slower than the page asks for frames; unchecked, they pile up for many seconds,
+   * and every click, wheel step and screenshot waits behind them.
+   */
+  finishFrames: undefined;
+  /**
+   * Option: the app may judge its frames slow and switch to low quality (src/map/quality.ts). Off by
+   * default: in software they are slow, and the suite tests what visitors with a graphics card see.
+   */
+  judgeFrames: boolean;
+  /** Automatic: turns that judgement off unless `judgeFrames` is set. */
+  keepQuality: undefined;
 }
 
 const PREFERENCES_KEY = 'santa-observer:prefs:v1';
@@ -82,6 +95,18 @@ const TILEJSON = {
 export const test = base.extend<SantaFixtures>({
   firstVisit: [false, { option: true }],
   guideSeen: [true, { option: true }],
+  judgeFrames: [false, { option: true }],
+  keepQuality: [
+    async ({ context, judgeFrames }, use) => {
+      if (!judgeFrames) {
+        await context.addInitScript(() => {
+          window.__SANTA_MIN_FPS__ = 0;
+        });
+      }
+      await use(undefined);
+    },
+    { auto: true },
+  ],
   seedGuideSeen: [
     async ({ context, guideSeen }, use) => {
       if (guideSeen) {
@@ -107,6 +132,51 @@ export const test = base.extend<SantaFixtures>({
           },
           [PREFERENCES_KEY, JSON.stringify(SUITE_PREFERENCES)] as const,
         );
+      }
+      await use(undefined);
+    },
+    { auto: true },
+  ],
+  finishFrames: [
+    async ({ context }, use) => {
+      // Not while measuring the frame rate (E2E_PERF): waiting would be part of the result.
+      if (process.env.E2E_PERF !== '1') {
+        await context.addInitScript(() => {
+          const contexts = new Set<WebGL2RenderingContext>();
+          // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its canvas below
+          const getContext = HTMLCanvasElement.prototype.getContext as (
+            this: HTMLCanvasElement,
+            ...args: unknown[]
+          ) => RenderingContext | null;
+          HTMLCanvasElement.prototype.getContext = function (
+            this: HTMLCanvasElement,
+            ...args: unknown[]
+          ) {
+            const made = getContext.apply(this, args);
+            if (made instanceof WebGL2RenderingContext) contexts.add(made);
+            return made;
+          } as typeof HTMLCanvasElement.prototype.getContext;
+          const pixel = new Uint8Array(4);
+          // The browser's own frames, also while a test holds the page's clock.
+          const nextFrame = window.requestAnimationFrame.bind(window);
+          const finish = () => {
+            for (const gl of contexts) {
+              if (gl.isContextLost()) continue;
+              // Reading a pixel back waits for everything drawn so far.
+              const target = gl.getParameter(
+                gl.READ_FRAMEBUFFER_BINDING,
+              ) as WebGLFramebuffer | null;
+              const buffer = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING) as WebGLBuffer | null;
+              gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+              gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+              gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+              gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target);
+              gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+            }
+            nextFrame(finish);
+          };
+          nextFrame(finish);
+        });
       }
       await use(undefined);
     },
@@ -162,6 +232,8 @@ export const test = base.extend<SantaFixtures>({
       });
       await page.clock.install({ time: start });
     });
+    // A time request still being answered must not fail a test that has just ended.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   },
   santaState: async ({ page }, use) => {
     await use(() => readSantaState(page));
@@ -174,3 +246,12 @@ export async function readSantaState(page: Page): Promise<SantaDebugState> {
 }
 
 export { expect };
+
+/**
+ * Move the page's clock on by `ms` and draw only the last moments. `clock.runFor` draws every frame
+ * on the way, seconds of work per second in software: keep it for tests about those frames.
+ */
+export async function jumpClock(page: Page, ms: number) {
+  await page.clock.fastForward(ms - 100);
+  await page.clock.runFor(100);
+}

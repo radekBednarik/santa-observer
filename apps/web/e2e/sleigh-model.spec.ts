@@ -38,7 +38,7 @@ test.describe('3D sleigh team', () => {
 
     // Freeze time and let a few frames draw, so the model and the shared state are read for the
     // same instant (in one evaluate).
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await page.clock.runFor(500);
     const [model, state] = (await page.evaluate(() => [
       window.__SANTA_MODEL__,
@@ -94,17 +94,17 @@ test.describe('3D sleigh team', () => {
     const box = await map.boundingBox();
     if (!box) throw new Error('map not laid out');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    for (let i = 0; i < 6; i++) {
-      await page.mouse.wheel(0, 400);
-      await page.clock.runFor(300);
-    }
-    await expect.poll(async () => (await modelInfo(page))?.sizePx).toBeLessThan(60);
-    const before = (await modelInfo(page))?.sizePx ?? 0;
-    for (let i = 0; i < 6; i++) {
-      await page.mouse.wheel(0, -400);
-      await page.clock.runFor(300);
-    }
-    await expect.poll(async () => (await modelInfo(page))?.sizePx).toBeGreaterThan(before + 20);
+    // Wheel until it holds: a slow frame merges several steps into one.
+    const size = async () => (await modelInfo(page))?.sizePx ?? Number.NaN;
+    const wheelUntil = (deltaY: number, done: (px: number) => boolean) =>
+      expect(async () => {
+        if (done(await size())) return;
+        await page.mouse.wheel(0, deltaY);
+        throw new Error(`still ${String(await size())} px`);
+      }).toPass({ intervals: [250], timeout: 30_000 });
+    await wheelUntil(400, (px) => px < 60);
+    const before = await size();
+    await wheelUntil(-400, (px) => px > before + 20);
   });
 
   test('does not catch clicks meant for a stop (FR-017)', async ({ page, setJourneyTime }) => {
@@ -206,17 +206,22 @@ test.describe('3D sleigh team', () => {
     await expect(page.locator('.notice')).toHaveCount(0);
   });
 
-  // SC-003 depends on the machine (software WebGL in CI), so it is enforced only in an opt-in
-  // performance run, like the view-switch timing (Constitution III: deterministic gate).
-  test('keeps full quality with the animated model (SC-003, opt-in E2E_PERF=1)', async ({
-    page,
-    setJourneyTime,
-  }) => {
-    test.skip(process.env.E2E_PERF !== '1', 'performance run only');
-    const map = await open3d(page, setJourneyTime);
-    await expect(map).toHaveAttribute('data-model-animated', 'true');
-    // Warm-up window plus one measuring window of the quality monitor (5 s each), in real time.
-    await page.waitForTimeout(11_000);
-    await expect(map).toHaveAttribute('data-quality', 'high');
+  test.describe('measured', () => {
+    // As a visitor sees it: every pixel, and slow frames count.
+    test.use({ judgeFrames: true, deviceScaleFactor: 1 });
+
+    // SC-003 depends on the machine (software WebGL in CI), so it is enforced only in an opt-in
+    // performance run, like the view-switch timing (Constitution III: deterministic gate).
+    test('keeps full quality with the animated model (SC-003, opt-in E2E_PERF=1)', async ({
+      page,
+      setJourneyTime,
+    }) => {
+      test.skip(process.env.E2E_PERF !== '1', 'performance run only');
+      const map = await open3d(page, setJourneyTime);
+      await expect(map).toHaveAttribute('data-model-animated', 'true');
+      // Warm-up window plus one measuring window of the quality monitor (5 s each), in real time.
+      await page.waitForTimeout(11_000);
+      await expect(map).toHaveAttribute('data-quality', 'high');
+    });
   });
 });

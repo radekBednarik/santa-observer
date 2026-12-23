@@ -81,7 +81,6 @@ test('tiles open by themselves and go round the landmarks in view (US1, US2)', a
   await expect(card(page)).toHaveAttribute('data-origin', 'auto');
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
 
-  // Early on: a slow machine falls to low quality later, where the ring rests.
   await expect.poll(async () => (await ring(page))?.pulsing).toBe(true);
 
   const seen = new Set<string>();

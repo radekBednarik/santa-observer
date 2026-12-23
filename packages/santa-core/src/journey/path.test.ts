@@ -225,9 +225,10 @@ describe('travelledPathParts (specs/019 research R5)', () => {
       const options = stepKm === undefined ? {} : { stepKm };
       for (const t of instants) {
         const { flown, head } = travelledPathParts(route, Y, t, options);
-        expect([...flown, ...head.slice(1)], `at ${new Date(t).toISOString()}`).toEqual(
-          travelledPath(route, Y, t, options),
-        );
+        // As text: comparing thousands of points one by one is slow enough to time out on CI.
+        const joined = JSON.stringify([...flown, ...head.slice(1)]);
+        const whole = JSON.stringify(travelledPath(route, Y, t, options));
+        expect(joined === whole, `at ${new Date(t).toISOString()}`).toBe(true);
       }
     },
   );

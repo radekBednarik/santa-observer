@@ -233,7 +233,8 @@ test.describe('turning and tilting freely, and the compass (US2)', () => {
 
 test.describe('"Behind Santa" chase view (US3)', () => {
   async function settle(page: Page) {
-    for (let i = 0; i < 25; i++) await page.clock.runFor(100);
+    // One frame per 100 ms: `runFor` would draw six.
+    for (let i = 0; i < 25; i++) await page.clock.fastForward(100);
   }
 
   test('turns following on and turns the view with Santa', async ({ page, setJourneyTime }) => {

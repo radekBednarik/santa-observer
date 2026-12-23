@@ -9,6 +9,16 @@
 // that are slow most of the time are caught even with occasional long gaps.
 export type Quality = 'high' | 'low';
 
+declare global {
+  interface Window {
+    /**
+     * Set by the e2e suite only: replaces `minFps`. 0 never judges frames slow, so that what the
+     * suite tests does not depend on how fast its machine draws in software.
+     */
+    __SANTA_MIN_FPS__?: number;
+  }
+}
+
 export interface QualityMonitor {
   readonly quality: Quality;
   /** Call once per animation frame with a monotonic time in ms. */
@@ -26,7 +36,7 @@ export function createQualityMonitor(options: {
   /** Length of one measuring window. */
   windowMs?: number;
   /** A window whose median frame interval is longer than 1000 / minFps switches to low. */
-  minFps?: number;
+  minFps?: number | undefined;
   /** A longer gap between frames (frozen tab, sleep) restarts the window instead of counting. */
   maxGapMs?: number;
 }): QualityMonitor {

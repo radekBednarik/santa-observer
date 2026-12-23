@@ -1,7 +1,7 @@
 // Sleigh bells (specs/008, replacing the carols of specs/007), a world-sized gift count and
 // falling gifts (specs/007).
 import type { Page } from '@playwright/test';
-import { expect, readSantaState, test } from './fixtures.ts';
+import { expect, jumpClock, readSantaState, test } from './fixtures.ts';
 import { digits } from './route.ts';
 
 /** Mid-leg towards Khartoum over Africa (as in sleigh-model.spec.ts): in flight, over land. */
@@ -23,7 +23,7 @@ test.describe('world-sized gift count (US1)', () => {
     expect(before.phase).toBe('in-flight');
     expect(before.overLand).toBe(true);
     const shownBefore = digits(await page.getByTestId('info-gifts').textContent());
-    await page.clock.runFor(5000);
+    await jumpClock(page, 5000);
     const after = await readSantaState(page);
     expect(after.stopsVisited).toBe(before.stopsVisited);
     expect(after.giftsDelivered).toBeGreaterThan(before.giftsDelivered);
@@ -93,7 +93,7 @@ test.describe('sleigh bells (specs/008)', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     for (let i = 0; i < 6; i++) {
       await page.mouse.wheel(0, -400);
-      await page.clock.runFor(300);
+      await page.waitForTimeout(200);
     }
     await expect.poll(async () => (await audio(page))?.targetGain ?? 0).toBeGreaterThan(far);
   });

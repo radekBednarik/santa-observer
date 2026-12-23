@@ -227,4 +227,12 @@ describe('createQualityMonitor under the frame cap (specs/019)', () => {
     run(monitor, 0, 30, 20);
     expect(monitor.quality).toBe('high');
   });
+
+  it('never judges frames slow with minFps 0 (the e2e suite)', () => {
+    const monitor = createQualityMonitor({ reducedMotion: false, minFps: 0 });
+    for (let t = 0; t < 60_000; t += 500) monitor.frame(t);
+    expect(monitor.quality).toBe('high');
+    monitor.setReducedMotion(true);
+    expect(monitor.quality).toBe('low');
+  });
 });

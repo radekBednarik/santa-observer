@@ -122,7 +122,7 @@ for (const view of VIEWS) {
       setJourneyTime,
     }) => {
       test.slow();
-      // Low quality from the start, so slow frames cannot change it before the pinch is under way.
+      // Low quality from the start, so that the test can change it while the pinch is under way.
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await setJourneyTime(midLatitudeFlight());
       await open(page, view);

@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 
 // Khartoum: arrival 22:30:30Z, 20 s stop, then a 49° right turn on a ~5 s departure arc.
-const BEFORE_KHARTOUM = '2026-12-24T22:30:27.000Z';
+const BEFORE_KHARTOUM = '2026-12-24T22:30:20.000Z';
 /** Mid-leg towards Khartoum, as in sleigh-model.spec.ts. */
 const MID_LEG_TO_KHARTOUM = '2026-12-24T22:27:30.000Z';
 const ARRIVAL_MS = Date.parse('2026-12-24T22:30:30.000Z');
@@ -33,14 +33,15 @@ const sample = (page: Page) =>
 /** Freeze time, then step it in `stepMs` increments until `untilMs`, sampling each step. */
 async function stepThrough(page: Page, untilMs: number, stepMs: number): Promise<Sample[]> {
   // A margin, so a busy page cannot run past the pause point before it is set.
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   await page.clock.runFor(100);
   const samples = [await sample(page)];
   expect(Number.isFinite(samples[0]!.now)).toBe(true);
   const maxSteps = Math.ceil((untilMs - samples[0]!.now) / stepMs) + 5;
   while (samples.at(-1)!.now < untilMs) {
     expect(samples.length, 'journey time advances with the clock').toBeLessThanOrEqual(maxSteps);
-    await page.clock.runFor(stepMs);
+    // One frame per step: drawing every frame in between takes minutes in software.
+    await page.clock.fastForward(stepMs);
     const next = await sample(page);
     expect(Number.isFinite(next.now)).toBe(true);
     samples.push(next);
@@ -99,7 +100,7 @@ test.describe('natural turns', () => {
       straight: TAKE_OFF_MS + 9_000,
     };
     const at: Record<string, Sample> = {};
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await page.clock.runFor(100);
     const start = await sample(page);
     expect(start.now, 'loaded before Santa reached Khartoum').toBeLessThan(targets.parkedEarly);
