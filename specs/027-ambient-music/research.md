@@ -61,3 +61,5 @@ Chromium on the composed stack, analysers on the audio output, following on the 
 - Bells -39 to -42 dB while ringing, music -26 to -32 dB at the same time; bells silent after 7 s.
 - The next track is audible before the previous one has faded: no gap. A first version dipped by about
   8 dB in the middle of the crossfade; the fade-out was then slowed and the fade-in quickened.
+- SC-001 is measured on localhost and calculated for 25 Mbit/s: the largest file (5.4 MB) needs about
+  1.7 s more, so about 2.4 s in the worst case. The next track is requested 30 s ahead (SC-003).

@@ -8,8 +8,8 @@
 
 ## MusicTrack (apps/web/src/audio/musicTracks.ts)
 
-`file`, `url`, `title`, `author`, `sourceUrl` (https), `licence` ('CC BY 3.0' or 'CC BY 4.0'),
-`licenceUrl`, `changes`.
+`file`, `url`, `title`, `author`, `sourceUrl` (https), `licence` ('CC BY 3.0' or 'CC BY 4.0'). The
+licence links (`MUSIC_LICENCE_URLS`) and the changes made (`MUSIC_CHANGES`) are the same for all tracks.
 
 ## Music player
 

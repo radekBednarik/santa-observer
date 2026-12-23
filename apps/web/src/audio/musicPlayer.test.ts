@@ -403,6 +403,27 @@ describe('createMusicPlayer (specs/027)', () => {
     expect(s.deck(0).playing).toBe(true);
   });
 
+  it('interrupted during a crossfade, only the new track comes back and the next one follows', async () => {
+    await playing(s);
+    s.deck(0).toEnd(PRELOAD_S);
+    await flush();
+    s.deck(0).toEnd(CROSSFADE_S);
+    for (const deck of [s.deck(0), s.deck(1)]) {
+      deck.playing = false;
+      deck.fire('pause');
+    }
+    s.player.unlock();
+    await flush();
+    expect(s.elements.map((e) => e.playing)).toEqual([false, true]);
+    expect(s.deck(0).src).toBe('');
+
+    s.deck(1).toEnd(PRELOAD_S);
+    await flush();
+    expect(s.requests).toHaveLength(3);
+    s.deck(1).toEnd(CROSSFADE_S);
+    expect(s.player.state).toMatchObject({ track: 'c.mp3', started: 3 });
+  });
+
   it('does not take the natural end of a track for an interruption', async () => {
     await playing(s);
     s.deck(0).playing = false;

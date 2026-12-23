@@ -368,6 +368,8 @@ export function createMusicPlayer(
         current = createDeck(ctx, shared.destination);
         other = createDeck(ctx, shared.destination);
       }
+      // Interrupted during a crossfade: only the new track comes back.
+      dropOutgoing();
       // WebKit lets an element play later on its own once play() was called on it in a gesture,
       // even without a file; the pause keeps it from starting by itself when it gets one.
       for (const deck of [current, other]) {
