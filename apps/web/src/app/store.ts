@@ -55,8 +55,10 @@ export interface AppState {
   chase: boolean;
   /** Night map or satellite imagery (specs/004), the same in both views; persisted. */
   basemap: Basemap;
-  /** Sleigh bells on or off (specs/007 FR-009, specs/008 FR-007); on by default; persisted. */
+  /** Bells and effects on or off (specs/007 FR-009, specs/027 FR-015); on by default; persisted. */
   sound: boolean;
+  /** Background music on or off (specs/027 FR-008); on by default; persisted. */
+  music: boolean;
   /** Snowfall switch (specs/011 FR-026); on by default; persisted. */
   snow: boolean;
   /** Landmark cards open by themselves on the globe (specs/022); on by default; persisted. */
@@ -100,6 +102,7 @@ export interface AppState {
   setChase(chase: boolean): void;
   setBasemap(basemap: Basemap): void;
   setSound(sound: boolean): void;
+  setMusic(music: boolean): void;
   setSnow(snow: boolean): void;
   /** Turning it off also closes a card that opened by itself (specs/022 FR-009). */
   setAutoLandmarks(autoLandmarks: boolean): void;
@@ -149,6 +152,7 @@ export const initialAppState = {
   chase: false,
   basemap: 'night',
   sound: true,
+  music: true,
   snow: true,
   autoLandmarks: true,
   renderQuality: 'high',
@@ -178,6 +182,7 @@ function persist(state: AppState): void {
     basemap: state.basemap,
     chase: state.chase,
     sound: state.sound,
+    music: state.music,
     snow: state.snow,
     autoLandmarks: state.autoLandmarks,
     bringer: state.bringer,
@@ -210,6 +215,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       chase: prefs.chase && prefs.follow,
       basemap: prefs.basemap,
       sound: prefs.sound,
+      music: prefs.music,
       snow: prefs.snow,
       autoLandmarks: prefs.autoLandmarks,
       areaStopIndex: areaIndex >= 0 ? areaIndex : null,
@@ -244,6 +250,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
   setSound: (sound) => {
     set({ sound });
+    persist(get());
+  },
+  setMusic: (music) => {
+    set({ music });
     persist(get());
   },
   setSnow: (snow) => {

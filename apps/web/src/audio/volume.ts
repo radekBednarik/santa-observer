@@ -58,3 +58,15 @@ export function gainForDistance(km: number): number {
   const t = (Math.log(FAR_KM) - Math.log(km)) / (Math.log(FAR_KM) - Math.log(NEAR_KM));
   return MAX_GAIN * t * t;
 }
+
+/** Loudest bell gain (specs/027 research R5): about 9 dB under the music at the closest camera. */
+export const BELL_MAX_GAIN = 0.25;
+
+/**
+ * The bells' own gain for a distance gain: faint, and with a smaller spread than the effects have,
+ * so that they are neither prominent up close nor lost at the usual following distance.
+ */
+export function bellGain(distanceGain: number): number {
+  if (!(distanceGain > 0)) return 0;
+  return BELL_MAX_GAIN * Math.sqrt(Math.min(1, distanceGain / MAX_GAIN));
+}

@@ -18,7 +18,7 @@ export interface AudioCredit {
   changes: string;
 }
 
-/** All shipped audio together stays under 1 MB (SC-005). */
+/** The bell clips together stay under 1 MB (specs/008 SC-005); the music has its own budget. */
 export const AUDIO_BUDGET_BYTES = 1_048_576;
 
 export const BELL_CREDIT: AudioCredit = {
@@ -28,7 +28,7 @@ export const BELL_CREDIT: AudioCredit = {
   author: 'Dragon Studio',
   sourceUrl: 'https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-01-439600/',
   licence: 'Pixabay Content License',
-  changes: 'Unchanged; looped in the app.',
+  changes: 'Unchanged; rung in short, faint phrases.',
 };
 
 /** Ježíšek's little bell (specs/012 FR-017): synthesised for this app, dedicated CC0. */
@@ -40,7 +40,7 @@ export const LITTLE_BELL_CREDIT: AudioCredit = {
   sourceUrl:
     'https://github.com/radekBednarik/santa-observer/blob/main/apps/web/scripts/make-little-bell.ts',
   licence: 'CC0 1.0',
-  changes: 'Made for the app; rung in a calm pattern.',
+  changes: 'Made for the app; rung now and then.',
 };
 
 /** Every shipped audio file, in About order. */

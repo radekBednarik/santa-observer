@@ -53,7 +53,7 @@ describe('StatusView sound (specs/007 FR-009)', () => {
   it('offers the sleigh-bells switch when no map can be shown', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     render(<StatusView />);
-    const button = screen.getByRole('button', { name: 'Sound' });
+    const button = screen.getByRole('button', { name: 'Bells and effects' });
     expect(button.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(button);
     expect(useAppStore.getState().sound).toBe(false);

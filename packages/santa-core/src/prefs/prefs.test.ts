@@ -12,6 +12,7 @@ const FALLBACKS = {
   basemap: 'night',
   chase: false,
   sound: true,
+  music: true,
   snow: true,
   autoLandmarks: true,
   bringer: 'santa',
@@ -25,6 +26,7 @@ describe('parsePreferences', () => {
       basemap: 'satellite',
       chase: true,
       sound: true,
+      music: true,
       snow: true,
       autoLandmarks: true,
       bringer: 'santa',
@@ -39,6 +41,7 @@ describe('parsePreferences', () => {
       basemap: 'night',
       chase: false,
       sound: true,
+      music: true,
       snow: true,
       autoLandmarks: true,
       bringer: 'santa',
@@ -71,6 +74,7 @@ describe('parsePreferences', () => {
       basemap: 'night',
       chase: false,
       sound: true,
+      music: true,
       snow: true,
       autoLandmarks: true,
       bringer: 'santa',
@@ -86,6 +90,7 @@ describe('parsePreferences', () => {
       basemap: 'satellite',
       chase: false,
       sound: true,
+      music: true,
       snow: true,
       autoLandmarks: true,
       bringer: 'santa',
@@ -129,6 +134,7 @@ describe('parsePreferences', () => {
       basemap: 'night',
       chase: false,
       sound: true,
+      music: true,
       snow: true,
       autoLandmarks: true,
       bringer: 'santa',
@@ -154,6 +160,7 @@ describe('serializePreferences', () => {
       basemap: 'satellite',
       chase: true,
       sound: true,
+      music: true,
       snow: true,
       autoLandmarks: true,
       bringer: 'santa',
@@ -174,6 +181,7 @@ describe('serializePreferences', () => {
           basemap: 'night',
           chase: false,
           sound: true,
+          music: true,
           snow: true,
           autoLandmarks: true,
           bringer: 'santa',
@@ -185,10 +193,29 @@ describe('serializePreferences', () => {
       basemap: 'night',
       chase: false,
       sound: true,
+      music: true,
       snow: true,
       autoLandmarks: true,
       bringer: 'santa',
     });
+  });
+});
+
+describe('music preference (specs/027 FR-008, FR-009)', () => {
+  const music = (saved: object) => parsePreferences(JSON.stringify(saved), route).music;
+
+  it('is on for a first visit and round-trips on its own', () => {
+    expect(DEFAULT_PREFERENCES.music).toBe(true);
+    const prefs = { ...DEFAULT_PREFERENCES, music: false };
+    expect(parsePreferences(serializePreferences(prefs), route)).toEqual(prefs);
+    expect(music({ music: true, sound: false })).toBe(true);
+  });
+
+  it('follows the saved sound when no music choice is saved', () => {
+    expect(music({ sound: false })).toBe(false);
+    expect(music({ sound: true })).toBe(true);
+    expect(music({ view: '2d' })).toBe(true);
+    expect(music({ sound: false, music: 'yes' })).toBe(false);
   });
 });
 

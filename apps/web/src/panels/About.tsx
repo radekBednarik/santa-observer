@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { useAppStore } from '../app/store.ts';
 import { BELL_CREDIT, LITTLE_BELL_CREDIT } from '../audio/credits.ts';
+import { MUSIC_CHANGES, MUSIC_LICENCE_URLS, MUSIC_TRACKS } from '../audio/musicTracks.ts';
 import { ASSET_CREDITS } from '../map/model/credits.ts';
 import { useLandmarkPhotos } from '../geo/useLandmarkPhotos.ts';
 import { formatGifts } from './format.ts';
@@ -207,6 +208,21 @@ export function About() {
             Earth too (public domain). Landmark facts are written for this project.
           </li>
           <PhotoCredits />
+          <li data-testid="about-music">
+            Music, with thanks to the composers. {MUSIC_CHANGES}
+            <ul>
+              {MUSIC_TRACKS.map((track) => (
+                <li key={track.file}>
+                  <ExternalLink href={track.sourceUrl}>{track.title}</ExternalLink> by{' '}
+                  {track.author} (
+                  <ExternalLink href={MUSIC_LICENCE_URLS[track.licence]}>
+                    {track.licence}
+                  </ExternalLink>
+                  ).
+                </li>
+              ))}
+            </ul>
+          </li>
           <li data-testid="about-bells">
             Jingle bells:{' '}
             <ExternalLink href={BELL_CREDIT.sourceUrl}>{BELL_CREDIT.title}</ExternalLink> by{' '}

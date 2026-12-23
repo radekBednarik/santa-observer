@@ -54,6 +54,8 @@ const SUITE_PREFERENCES = {
   basemap: 'night',
   chase: false,
   sound: true,
+  // Off: megabytes of music would load in every other spec (music.spec.ts).
+  music: false,
   snow: false,
   // Off: landmark tiles would open by themselves over other specs (auto-landmarks.spec.ts).
   autoLandmarks: false,

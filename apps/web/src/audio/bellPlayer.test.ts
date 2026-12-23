@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBellPlayer, LOOKAHEAD_S, TICK_MS, type BellDeps } from './bellPlayer.ts';
-import { LOOP_PERIOD_S, modeLevel } from './rhythm.ts';
+import { createBellPlayer, TICK_MS, type BellDeps } from './bellPlayer.ts';
+import { VOICES } from './bellPattern.ts';
 
 class FakeParam {
   value = 0;
@@ -102,7 +102,8 @@ function fakes() {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function ready(f: ReturnType<typeof fakes>) {
-  const player = createBellPlayer('bells.mp3', f.deps);
+  // rng 0: every pause is the shortest, 15 s after the bells have rung out.
+  const player = createBellPlayer('bells.mp3', f.deps, { rng: () => 0 });
   player.unlock();
   await flush();
   return player;
@@ -158,20 +159,18 @@ describe('createBellPlayer', () => {
     expect(player.state.supported).toBe(false);
   });
 
-  it('loops the clip seamlessly in flight: a new copy every loop period (FR-003)', async () => {
+  it('rings a phrase of two copies in flight, then pauses (specs/027 FR-012)', async () => {
     const player = await ready(f);
     player.setGain(0.5);
     player.setMode('flying');
     expect(player.state.playing).toBe(true);
-    f.advance(12);
+    f.advance(30);
     const times = starts(f);
-    expect(times.length).toBeGreaterThanOrEqual(5);
-    expect(times.length).toBeLessThanOrEqual(6);
-    for (let i = 1; i < times.length; i++) {
-      expect((times[i] ?? 0) - (times[i - 1] ?? 0)).toBeCloseTo(LOOP_PERIOD_S, 6);
-    }
-    for (const t of times) expect(t).toBeLessThanOrEqual(f.context.currentTime + LOOKAHEAD_S);
-    expect(player.state.loops).toBe(times.length);
+    // A phrase at 0.05 s; it has rung out 6.5 s later, and the next comes 15 s after that.
+    expect(times).toHaveLength(4);
+    expect((times[1] ?? 0) - (times[0] ?? 0)).toBeCloseTo(2.4, 6);
+    expect((times[2] ?? 0) - (times[0] ?? 0)).toBeCloseTo(21.5, 1);
+    expect(player.state.loops).toBe(4);
     expect(masterTarget(f)).toBe(0.5);
   });
 
@@ -183,33 +182,20 @@ describe('createBellPlayer', () => {
     expect(f.copies()).toHaveLength(0);
     await flush();
     f.advance(0.1);
+    expect(f.copies()).toHaveLength(VOICES.sleigh.phrase.length);
+  });
+
+  it('rings one light copy on arrival, stays quiet at the stop, and one on departure (FR-013)', async () => {
+    const player = await ready(f);
+    player.setMode('parked');
+    player.cue('arrival');
+    f.advance(20);
     expect(f.copies()).toHaveLength(1);
-  });
-
-  it('softens at a stop without restarting the loop, and comes back up on departure (FR-004)', async () => {
-    const player = await ready(f);
-    player.setGain(0.5);
+    expect(f.gains[1]?.gain.value).toBe(VOICES.sleigh.arrival[0]?.level);
     player.setMode('flying');
-    f.advance(3);
-    const before = starts(f);
-    player.setMode('parked');
-    expect(masterTarget(f)).toBeCloseTo(0.5 * modeLevel('parked'));
-    f.advance(6);
-    player.setMode('flying');
-    expect(masterTarget(f)).toBe(0.5);
-    f.advance(3);
-    const times = starts(f);
-    expect(times.slice(0, before.length)).toEqual(before);
-    for (let i = 1; i < times.length; i++) {
-      expect((times[i] ?? 0) - (times[i - 1] ?? 0)).toBeCloseTo(LOOP_PERIOD_S, 6);
-    }
-  });
-
-  it('distance changes at a stop keep the softer level', async () => {
-    const player = await ready(f);
-    player.setMode('parked');
-    player.setGain(0.8);
-    expect(masterTarget(f)).toBeCloseTo(0.8 * modeLevel('parked'));
+    player.cue('departure');
+    f.advance(1);
+    expect(f.copies()).toHaveLength(2);
   });
 
   it('turning off fades out, stops scheduling and stops copies after the fade (FR-007)', async () => {
@@ -226,7 +212,7 @@ describe('createBellPlayer', () => {
     expect(f.copies().every((s) => s.stopped)).toBe(true);
   });
 
-  it('turning back on during the fade keeps the loop going on its pulse', async () => {
+  it('turning back on during the fade lets the bells ring out, then pauses', async () => {
     const player = await ready(f);
     player.setGain(0.6);
     player.setMode('flying');
@@ -235,13 +221,12 @@ describe('createBellPlayer', () => {
     f.advance(0.1);
     player.setMode('flying');
     expect(masterTarget(f)).toBe(0.6);
-    f.advance(4);
+    f.advance(10);
     expect(f.copies().filter((s) => s.stopped)).toHaveLength(0);
-    const times = starts(f);
-    expect((times[1] ?? 0) - (times[0] ?? 0)).toBeCloseTo(LOOP_PERIOD_S, 6);
+    expect(f.copies()).toHaveLength(2);
   });
 
-  it('pauseNow stops every copy at once and resumes without a burst (FR-008)', async () => {
+  it('pauseNow stops every copy at once and resumes after a pause, without a burst (FR-008)', async () => {
     const player = await ready(f);
     player.setMode('flying');
     f.advance(3);
@@ -252,8 +237,10 @@ describe('createBellPlayer', () => {
     f.advance(30);
     expect(f.copies()).toHaveLength(count);
     player.setMode('flying');
-    f.advance(0.05);
-    expect(f.copies().slice(count)).toHaveLength(1);
+    f.advance(14);
+    expect(f.copies()).toHaveLength(count);
+    f.advance(2);
+    expect(f.copies()).toHaveLength(count + 2);
   });
 
   it('forgets ended copies so long sessions do not grow', async () => {
@@ -336,15 +323,15 @@ describe("Ježíšek's little bell voice (specs/012 FR-016)", () => {
     expect(strikes()).toHaveLength(0);
   });
 
-  it('rings single soft strikes in flight instead of the loop', async () => {
+  it('rings single soft strikes in flight, 15 to 40 s apart (specs/027 FR-012)', async () => {
     const player = await readyWithLittleBell();
     player.setVoice('little-bell');
     player.setGain(0.6);
     player.setMode('flying');
-    f.advance(10);
+    f.advance(40);
     expect(f.copies()).toHaveLength(0);
-    // rng 0: a ring at once, then every 4 s.
-    expect(strikes().map((s) => Math.round((s.startedAt ?? 0) * 10) / 10)).toEqual([0.1, 4.1, 8.1]);
+    // rng 0: a ring at once, then every 1.6 s of ringing plus 15 s of pause.
+    expect(strikes().map((s) => Math.round(s.startedAt ?? 0))).toEqual([0, 17, 33]);
     expect(player.state.strikes).toBe(3);
     // The master follows distance only; each strike carries its own level.
     expect(masterTarget(f)).toBe(0.6);
@@ -355,9 +342,9 @@ describe("Ježíšek's little bell voice (specs/012 FR-016)", () => {
     const player = await readyWithLittleBell();
     player.setVoice('little-bell');
     player.setMode('parked');
-    player.arrive();
+    player.cue('arrival');
     f.advance(0.1);
-    expect(strikes().map((s) => s.startedAt)).toHaveLength(3);
+    expect(strikes()).toHaveLength(3);
     f.advance(20);
     expect(strikes()).toHaveLength(3);
   });
@@ -365,13 +352,13 @@ describe("Ježíšek's little bell voice (specs/012 FR-016)", () => {
   it('ignores an arrival while silent', async () => {
     const player = await readyWithLittleBell();
     player.setVoice('little-bell');
-    player.arrive();
+    player.cue('arrival');
     player.setMode('parked');
     f.advance(1);
     expect(strikes()).toHaveLength(0);
   });
 
-  it('goes back to the sleigh-bell loop when Santa is chosen again', async () => {
+  it('goes back to the sleigh bells when Santa is chosen again', async () => {
     const player = await readyWithLittleBell();
     player.setVoice('little-bell');
     player.setMode('flying');

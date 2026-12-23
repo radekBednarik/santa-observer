@@ -30,7 +30,13 @@ test('notices leave the follow and landmark buttons clickable at 768 px', async 
   await expect(page.getByTestId('notice-time')).toBeVisible();
   // The round switches stand in a column here; the top one is on the globe only (specs/022).
   await page.getByTestId('view-3d').click();
-  for (const id of ['follow-button', 'auto-landmarks-button', 'snow-button', 'sound-button']) {
+  for (const id of [
+    'follow-button',
+    'auto-landmarks-button',
+    'snow-button',
+    'music-button',
+    'sound-button',
+  ]) {
     const button = await page.getByTestId(id).boundingBox();
     if (!button) throw new Error(`no ${id}`);
     const topmost = await page.evaluate(

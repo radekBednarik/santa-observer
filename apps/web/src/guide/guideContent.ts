@@ -30,10 +30,10 @@ export interface GuidePage {
   items: readonly string[];
 }
 
-/** What the speaker plays, in a sentence (specs/012: sleigh bells for Santa, a bell for Ježíšek). */
-const SOUND: Record<Bringer, { what: string; verb: string; pronoun: string }> = {
-  santa: { what: 'sleigh bells', verb: 'jingle', pronoun: 'they' },
-  jezisek: { what: 'little bell', verb: 'rings', pronoun: 'it' },
+/** What the speaker plays besides effects (specs/012: sleigh bells for Santa, a bell for Ježíšek). */
+const BELLS: Record<Bringer, string> = {
+  santa: 'faint sleigh bells',
+  jezisek: 'a faint little bell',
 };
 
 export function buildGuide(s: GuideSituation): GuidePage[] {
@@ -41,7 +41,6 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
   const touch = s.pointer === 'touch';
   const press = touch ? 'Tap' : 'Click';
   const globe = s.mapView && s.globe;
-  const sound = SOUND[s.bringer];
 
   const welcome: string[] = [
     s.mapView
@@ -133,10 +132,10 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
   );
   if (s.audio) {
     const first = touch ? 'tap' : 'click or key press';
-    // The volume follows the camera's distance to him; the text view plays at a fixed level.
+    // The bells follow the camera's distance to him; the text view plays them at a fixed level.
     const louder = s.mapView ? ', louder as you zoom in on him' : '';
     settings.push(
-      `Speaker button: ${sound.what} on or off. ${cap(sound.pronoun)} ${sound.verb} while ${name} is out, after your first ${first}${louder}.`,
+      `Note button: music on or off. Speaker button: ${BELLS[s.bringer]} and effects${louder}. Sound starts after your first ${first}.`,
     );
   }
   settings.push('The snowflake button turns snowfall on or off.');
@@ -161,8 +160,4 @@ export function buildGuide(s: GuideSituation): GuidePage[] {
     { id: 'preview', title: 'Preview', items: preview },
   ];
   return pages.filter((page) => page.items.length > 0);
-}
-
-function cap(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1);
 }

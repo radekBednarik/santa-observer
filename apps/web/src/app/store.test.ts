@@ -214,6 +214,7 @@ describe('app store', () => {
         basemap: 'satellite',
         chase: false,
         sound: true,
+        music: true,
         snow: true,
         autoLandmarks: true,
         bringer: 'santa',
@@ -226,6 +227,7 @@ describe('app store', () => {
         basemap: 'satellite',
         chase: false,
         sound: true,
+        music: true,
         snow: true,
         autoLandmarks: true,
         bringer: 'santa',
@@ -250,6 +252,25 @@ describe('app store', () => {
       localStorage.setItem(KEY, JSON.stringify({ sound: false }));
       useAppStore.getState().ready(route, DEFAULT_CONFIG);
       expect(useAppStore.getState().sound).toBe(false);
+    });
+  });
+
+  describe('music (specs/027 FR-008, FR-009)', () => {
+    it('starts on and is saved apart from the sound', () => {
+      localStorage.clear();
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().music).toBe(true);
+      useAppStore.getState().setMusic(false);
+      expect(saved()).toMatchObject({ music: false, sound: true });
+      useAppStore.getState().setSound(false);
+      useAppStore.getState().setMusic(true);
+      expect(saved()).toMatchObject({ music: true, sound: false });
+    });
+
+    it('starts off for a visitor who had turned the sound off before', () => {
+      localStorage.setItem(KEY, JSON.stringify({ sound: false }));
+      useAppStore.getState().ready(route, DEFAULT_CONFIG);
+      expect(useAppStore.getState().music).toBe(false);
     });
   });
 

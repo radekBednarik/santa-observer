@@ -95,7 +95,7 @@ describe('texts with Ježíšek chosen', () => {
     );
     expect(screen.getByRole('button', { name: /Follow Ježíšek/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Behind Ježíšek' })).toBeTruthy();
-    expect(screen.getByTestId('sound-button').getAttribute('title')).toBe('Bell on');
+    expect(screen.getByTestId('sound-button').getAttribute('title')).toBe('Bell and effects on');
   });
 
   it('writes notices in his words', () => {

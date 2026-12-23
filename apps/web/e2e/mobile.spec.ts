@@ -139,7 +139,7 @@ for (const viewport of [
 ]) {
   test.describe(`globe controls ${String(viewport.width)}x${String(viewport.height)}`, () => {
     test.use({ viewport });
-    test('Follow, Behind Santa, Sound and the compass fit beside the other controls', async ({
+    test('Follow, Behind Santa, Music, Sound and the compass fit beside the other controls', async ({
       page,
       setJourneyTime,
     }) => {
@@ -157,7 +157,9 @@ for (const viewport of [
         '.my-location .pill-row',
         '[data-testid="follow-button"]',
         '[data-testid="chase-button"]',
+        '[data-testid="music-button"]',
         '[data-testid="sound-button"]',
+        '[data-testid="snow-button"]',
         '[data-testid="compass-button"]',
       ];
       const boxes = [];

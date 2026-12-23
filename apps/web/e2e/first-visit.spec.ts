@@ -19,6 +19,7 @@ test('opens on the satellite 3D globe, following Santa from behind', async ({
   await expect(page.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('chase-button')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('sound-button')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('music-button')).toHaveAttribute('aria-pressed', 'true');
 
   // A choice made on the first visit is what the next visit starts from.
   await page.getByTestId('basemap-night').click();

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BELL_MAX_GAIN,
+  bellGain,
   cameraDistanceKm,
   FAR_KM,
   gainForDistance,
@@ -7,6 +9,7 @@ import {
   NEAR_KM,
   type CameraView,
 } from './volume.ts';
+import { MUSIC_GAIN } from './musicPlayer.ts';
 
 const view = (patch: Partial<CameraView> = {}): CameraView => ({
   center: { lng: 0, lat: 0 },
@@ -90,5 +93,28 @@ describe('gainForDistance', () => {
 
   it('treats invalid distances as silent', () => {
     expect(gainForDistance(Number.NaN)).toBe(0);
+  });
+});
+
+describe('bellGain (specs/027 FR-014)', () => {
+  const db = (gain: number) => 20 * Math.log10(gain);
+  /** Loudest half second of the clips and the loudness of the music files (research R2, R5). */
+  const CLIP_DB = -18.2;
+  const MUSIC_DB = -20.5;
+
+  it('keeps the closest bells at least 6 dB below the music', () => {
+    // Full-level strikes are the sleigh bells' (-20.8 dB); the little bell strikes at 0.7 at most.
+    const sleigh = -20.8 + db(bellGain(MAX_GAIN));
+    const little = CLIP_DB + db(0.7) + db(bellGain(MAX_GAIN));
+    const music = MUSIC_DB + db(MUSIC_GAIN);
+    expect(music - Math.max(sleigh, little)).toBeGreaterThanOrEqual(6);
+  });
+
+  it('falls with the distance to silence, more gently than the distance gain', () => {
+    expect(bellGain(MAX_GAIN)).toBe(BELL_MAX_GAIN);
+    expect(bellGain(MAX_GAIN / 4)).toBeCloseTo(BELL_MAX_GAIN / 2);
+    expect(bellGain(0)).toBe(0);
+    expect(bellGain(Number.NaN)).toBe(0);
+    expect(bellGain(5)).toBe(BELL_MAX_GAIN);
   });
 });

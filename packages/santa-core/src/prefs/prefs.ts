@@ -13,8 +13,10 @@ export interface ViewPreferences {
   basemap: Basemap;
   /** "Behind Santa" chase view on the globe (specs/005 FR-012). */
   chase: boolean;
-  /** Carols on or off (specs/007 FR-009); on by default. */
+  /** Bells and effects on or off (specs/007 FR-009, specs/027 FR-015); on by default. */
   sound: boolean;
+  /** Background music on or off (specs/027 FR-008); on by default. */
+  music: boolean;
   /** Snowfall over the page (specs/011 FR-026); on by default, also for earlier visitors. */
   snow: boolean;
   /** Landmark tiles open by themselves (specs/022 FR-008); on by default, also for earlier visitors. */
@@ -27,7 +29,7 @@ export interface ViewPreferences {
 
 /**
  * A first visit (nothing saved, or nothing readable): the satellite globe, following Santa from
- * behind, with carols on (specs/007 FR-023).
+ * behind, with sound and music on (specs/007 FR-023, specs/027 FR-008).
  */
 export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
   view: '3d',
@@ -35,6 +37,7 @@ export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
   basemap: 'satellite',
   chase: true,
   sound: true,
+  music: true,
   snow: true,
   autoLandmarks: true,
   bringer: 'santa',
@@ -43,9 +46,10 @@ export const DEFAULT_PREFERENCES: Readonly<ViewPreferences> = Object.freeze({
 /**
  * Fallbacks for a field missing from (or invalid in) saved preferences: a returning visitor keeps
  * the behaviour they had before that field existed (night map: specs/004 FR-007; chase off:
- * specs/005), so new first-visit defaults never change someone's saved setup.
+ * specs/005), so new first-visit defaults never change someone's saved setup. `music` has none here: it
+ * follows the saved sound choice (specs/027 FR-009).
  */
-const FIELD_FALLBACKS: Readonly<ViewPreferences> = Object.freeze({
+const FIELD_FALLBACKS: Readonly<Omit<ViewPreferences, 'music'>> = Object.freeze({
   view: '2d',
   follow: true,
   basemap: 'night',
@@ -68,6 +72,7 @@ export function parsePreferences(raw: string | null, route: Route): ViewPreferen
     return { ...DEFAULT_PREFERENCES };
   }
   const record = data as Record<string, unknown>;
+  const sound = typeof record.sound === 'boolean' ? record.sound : FIELD_FALLBACKS.sound;
   const prefs: ViewPreferences = {
     view: record.view === '2d' || record.view === '3d' ? record.view : FIELD_FALLBACKS.view,
     follow: typeof record.follow === 'boolean' ? record.follow : FIELD_FALLBACKS.follow,
@@ -76,7 +81,9 @@ export function parsePreferences(raw: string | null, route: Route): ViewPreferen
         ? record.basemap
         : FIELD_FALLBACKS.basemap,
     chase: typeof record.chase === 'boolean' ? record.chase : FIELD_FALLBACKS.chase,
-    sound: typeof record.sound === 'boolean' ? record.sound : FIELD_FALLBACKS.sound,
+    sound,
+    // Someone who had chosen silence before there was music keeps it.
+    music: typeof record.music === 'boolean' ? record.music : sound,
     snow: typeof record.snow === 'boolean' ? record.snow : FIELD_FALLBACKS.snow,
     autoLandmarks:
       typeof record.autoLandmarks === 'boolean'
@@ -104,6 +111,7 @@ export function serializePreferences(prefs: ViewPreferences): string {
     basemap: prefs.basemap,
     chase: prefs.chase,
     sound: prefs.sound,
+    music: prefs.music,
     snow: prefs.snow,
     autoLandmarks: prefs.autoLandmarks,
     bringer: prefs.bringer,

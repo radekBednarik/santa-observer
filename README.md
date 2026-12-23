@@ -48,8 +48,9 @@ Cloudflare Workers straight from GitHub. Same app, same behaviour, two ways to r
 - **Night map or satellite view**, on both the map and the globe.
 - **Fly the camera yourself.** Orbit around Santa, ride "Behind Santa", or spin north back up with
   the compass.
-- **Jingle bells and snowfall.** The bells grow louder as you fly closer. Both have an off switch,
-  and reduced-motion settings are respected.
+- **Festive music, faint bells and snowfall.** Eight calm pieces by real composers play in the
+  background, with a distant jingle or chime now and then. Each has an off switch, and
+  reduced-motion settings are respected.
 - **"When does he reach me?"** Search for your city or use "My location", worked out on your
   device and never stored.
 - **A friendly guide** explains every control on your first visit. "How to use" ("?" on phones)
@@ -333,10 +334,14 @@ pnpm --filter @santa/route-data photos uluru      # one landmark, keeps the othe
 - Landmark photos: [Wikimedia Commons](https://commons.wikimedia.org/), public domain or CC0
   only, credited on each card and in About (`packages/route-data/data/landmark-photos.json`).
 - World population: UN World Population Prospects 2024, medium variant.
+- Music: Midvinter by Scott Buckley, Frost Waltz and Frozen Star by Kevin MacLeod, Winter Days by FSM
+  Team (CC BY 4.0); Christmas Vibes and Winter by Alex-Productions, Morning Frost by Jonathan Shaw,
+  Snowy Winter's Night by Ted Kerr (CC BY 3.0). Trimmed, loudness-matched and re-encoded; sources in
+  `apps/web/src/audio/music/CREDITS.md`. It must stay under 32 MB.
 - Jingle bells:
   [Soft Jingle Bells 01](https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-01-439600/)
   by Dragon Studio, [Pixabay Content License](https://pixabay.com/service/license-summary/), see
-  `apps/web/src/audio/assets/CREDITS.md`. Audio must stay under 1 MB
+  `apps/web/src/audio/assets/CREDITS.md`. The bell clips must stay under 1 MB
   (`apps/web/src/audio/credits.test.ts`).
 - Ježíšek's bell: synthesised by `apps/web/scripts/make-little-bell.ts`, CC0 1.0.
 - Favicon: hand-drawn Santa hat (`apps/web/public/favicon.svg`); touch icon rendered with

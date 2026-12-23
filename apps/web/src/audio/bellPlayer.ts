@@ -1,19 +1,19 @@
-// Soft jingle bells through Web Audio (specs/008, change of 2026-12-06): one decoded clip, looped
-// seamlessly by a look-ahead scheduler on the audio clock ("A Tale of Two Clocks"): a new copy
-// starts every LOOP_PERIOD_S while the previous one rings out. Copies play into a master gain set
-// to distance volume x mode level, so arriving at a stop only softens the loop, it never restarts
-// it. Nothing is created before unlock() (called from the first user interaction, for autoplay
-// policies). Failures never throw: if the clip cannot be loaded or decoded, the player goes quiet
-// until reload.
-import { modeLevel, nextLoopStart, type BellMode } from './rhythm.ts';
-import { createLittleBell, type LittleBell } from './littleBell.ts';
+// The faint bells through Web Audio (specs/008, specs/012, specs/027): two decoded clips, Santa's
+// jingle bells and Ježíšek's little bell, struck when bellPattern.ts says so. Every strike has its
+// own level and plays into a master gain that follows the camera distance. Nothing is created
+// before unlock() (called from the first user interaction, for autoplay policies). Failures never
+// throw: if the clip cannot be loaded or decoded, the player goes quiet until reload.
+import {
+  createBellPattern,
+  type BellEvent,
+  type BellMode,
+  type BellPattern,
+  type BellVoice,
+} from './bellPattern.ts';
 import { mulberry32 } from '../map/model/gifts.ts';
 
-/** Which bells ring: Santa's sleigh bells or Ježíšek's little bell (specs/012 FR-016). */
-export type BellVoice = 'sleigh' | 'little-bell';
-
-/** Seed of the little bell's pauses: the same night rings the same way in tests. */
-const LITTLE_BELL_SEED = 1224;
+/** Seed of the pauses: the same night rings the same way in tests. */
+const PATTERN_SEED = 1224;
 
 /** Gain time constant in seconds: changes settle in about half a second (specs/007 FR-012). */
 const GAIN_TIME_CONSTANT_S = 0.15;
@@ -21,8 +21,6 @@ const GAIN_TIME_CONSTANT_S = 0.15;
 const FADE_OUT_MS = 400;
 /** How often the scheduler wakes up. */
 export const TICK_MS = 50;
-/** How far ahead of the audio clock copies are scheduled. */
-export const LOOKAHEAD_S = 0.2;
 
 interface GainParam {
   value: number;
@@ -76,10 +74,10 @@ export interface BellPlayerState {
   readonly ready: boolean;
   /** The clip is decoded. */
   loaded: boolean;
-  /** Looping (flying or parked) and not failed; the fade-out counts as stopped. */
+  /** He is out and the bells may ring (they mostly pause); the fade-out counts as stopped. */
   readonly playing: boolean;
   mode: BellMode;
-  /** Copies of the clip started so far. */
+  /** Copies of the jingle-bell clip started so far. */
   loops: number;
   voice: BellVoice;
   /** Little-bell strikes started so far (specs/012). */
@@ -95,16 +93,16 @@ export interface BellPlayer {
    * allows in a gesture.
    */
   unlock(): void;
-  /** Loop at full level, loop softly, or fade out to silence. */
+  /** Ring now and then (flying), only for events (parked), or fade out to silence. */
   setMode(mode: BellMode): void;
   /** Stop at once, without the fade (page hidden). */
   pauseNow(): void;
-  /** Target distance gain, applied smoothly while playing. */
+  /** Target gain, applied smoothly while playing. */
   setGain(gain: number): void;
-  /** Ring the sleigh-bell loop or the little bell's strikes (specs/012); silent until loaded. */
+  /** Ring the sleigh bells or the little bell (specs/012); silent until loaded. */
   setVoice(voice: BellVoice): void;
-  /** He has just arrived at a stop: the little bell rings its arrival strikes. */
-  arrive(): void;
+  /** He has just arrived at a stop or left it: ring once, unless bells rang a moment ago. */
+  cue(event: BellEvent): void;
   /** Stop everything and close the audio context; the player is dead afterwards. */
   dispose(): void;
   /**
@@ -151,7 +149,7 @@ export const browserBellDeps = (): BellDeps => ({
 export interface BellPlayerOptions {
   /** Ježíšek's little bell clip; without it the little-bell voice stays silent. */
   littleBellUrl?: string;
-  /** Seeded source of the little bell's pauses (tests inject one). */
+  /** Seeded source of the pauses (tests inject one). */
   rng?: () => number;
 }
 
@@ -164,15 +162,13 @@ export function createBellPlayer(
   let master: GainNodeLike | null = null;
   let buffer: unknown = null;
   let littleBuffer: unknown = null;
-  const rng = options.rng ?? mulberry32(LITTLE_BELL_SEED);
-  let littleBell: LittleBell = createLittleBell(rng);
-  let arrived = false;
+  const rng = options.rng ?? mulberry32(PATTERN_SEED);
+  let pattern: BellPattern = createBellPattern('sleigh', rng);
+  let event: BellEvent | null = null;
   let disposed = false;
   let targetGain = 0;
   let tickTimer: number | null = null;
   let fadeTimer: number | null = null;
-  /** Start of the latest copy on the audio clock, or null when the loop is not running. */
-  let lastStart: number | null = null;
   const voices = new Set<BufferSourceLike>();
 
   const state: BellPlayerState = {
@@ -197,11 +193,6 @@ export function createBellPlayer(
     master.gain.cancelScheduledValues(context.currentTime);
     master.gain.setTargetAtTime(value, context.currentTime, GAIN_TIME_CONSTANT_S);
   };
-  /** Distance volume times the mode's level; the little bell sets each strike's own level. */
-  const applyLevel = () => {
-    rampTo(state.voice === 'little-bell' ? targetGain : targetGain * modeLevel(state.mode));
-  };
-
   const release = (source: BufferSourceLike) => {
     voices.delete(source);
     source.onended = null;
@@ -223,26 +214,13 @@ export function createBellPlayer(
     if (id !== null) deps.clearTimeout(id);
   };
 
-  const startCopy = (time: number) => {
-    if (!context || !master) return;
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(master);
-    source.onended = () => {
-      release(source);
-    };
-    voices.add(source);
-    source.start(Math.max(time, context.currentTime));
-    state.loops++;
-  };
-
-  /** One strike of the little bell at `time`, at `level` of the distance volume. */
-  const startStrike = (time: number, level: number) => {
+  /** One strike of `clip` at `time`, at `level` of the bells' volume. */
+  const strike = (clip: unknown, time: number, level: number) => {
     if (!context || !master) return;
     const source = context.createBufferSource();
     const gain = context.createGain();
     gain.gain.value = level;
-    source.buffer = littleBuffer;
+    source.buffer = clip;
     source.connect(gain);
     gain.connect(master);
     source.onended = () => {
@@ -251,26 +229,23 @@ export function createBellPlayer(
     };
     voices.add(source);
     source.start(Math.max(time, context.currentTime));
-    state.strikes++;
+    if (state.voice === 'sleigh') state.loops++;
+    else state.strikes++;
   };
 
   const schedule = () => {
-    if (!context) return;
-    if (state.voice === 'little-bell') {
-      if (littleBuffer === null) return;
-      const strikes = littleBell.update(context.currentTime, state.mode, arrived);
-      arrived = false;
-      for (const strike of strikes) startStrike(strike.at, strike.level);
-      return;
-    }
-    if (buffer === null) return;
-    const now = context.currentTime;
-    for (;;) {
-      const start = nextLoopStart(lastStart, now);
-      if (start > now + LOOKAHEAD_S) return;
-      startCopy(start);
-      lastStart = start;
-    }
+    const clip = state.voice === 'sleigh' ? buffer : littleBuffer;
+    const happened = event;
+    event = null;
+    if (!context || clip === null) return;
+    for (const { at, level } of pattern.update(context.currentTime, state.mode, happened))
+      strike(clip, at, level);
+  };
+
+  /** Tell the pattern that nothing may be heard, so it starts with a pause next time. */
+  const hush = () => {
+    event = null;
+    if (context) pattern.update(context.currentTime, 'silent', null);
   };
 
   const tick = () => {
@@ -369,7 +344,7 @@ export function createBellPlayer(
       if (disposed || !state.unlocked || state.failed || mode === state.mode) return;
       state.mode = mode;
       if (mode === 'silent') {
-        arrived = false;
+        hush();
         stopTicking();
         rampTo(0);
         cancelTimer(fadeTimer);
@@ -377,47 +352,42 @@ export function createBellPlayer(
           fadeTimer = null;
           if (state.playing) return;
           stopAll();
-          lastStart = null;
         }, FADE_OUT_MS);
         return;
       }
-      // Flying <-> parked only changes the level: the loop keeps its pulse (FR-004).
       cancelTimer(fadeTimer);
       fadeTimer = null;
-      applyLevel();
+      rampTo(targetGain);
       tickTimer ??= deps.setTimeout(tick, 0);
     },
     pauseNow() {
       if (disposed) return;
-      arrived = false;
-      littleBell = createLittleBell(rng);
+      hush();
       state.mode = 'silent';
       stopTicking();
       cancelTimer(fadeTimer);
       fadeTimer = null;
       rampTo(0);
       stopAll();
-      lastStart = null;
     },
     setGain(gain) {
       const clamped = Number.isFinite(gain) ? Math.min(1, Math.max(0, gain)) : 0;
       if (clamped === targetGain) return;
       targetGain = clamped;
-      if (state.playing) applyLevel();
+      if (state.playing) rampTo(targetGain);
     },
     setVoice(voice) {
       if (disposed || voice === state.voice) return;
       // A switch of gift-bringer: the other bells start afresh at the current level.
       state.voice = voice;
       stopAll();
-      lastStart = null;
-      arrived = false;
-      littleBell = createLittleBell(rng);
-      if (state.playing) applyLevel();
+      event = null;
+      pattern = createBellPattern(voice, rng);
+      if (state.playing) rampTo(targetGain);
     },
-    arrive() {
+    cue(happened) {
       if (disposed || !state.playing) return;
-      arrived = true;
+      event = happened;
     },
     dispose() {
       if (disposed) return;
